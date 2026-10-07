@@ -390,18 +390,19 @@ function walkJsFiles(dir: string, acc: string[] = []): string[] {
  * `@shared/` with the relative path from that file's directory to `dist/shared/`. The result is ESM
  * imports — CSP-safe, no import map, and the depth math is done once by the build, not by hand.
  */
+export function sharedAliasSpecifierPrefix(fileDir: string, sharedDir: string, p: typeof path = path): string {
+  // Import specifiers are URLs: a Windows build host's `\` would otherwise land in the JS string as an escape.
+  let rel = p.relative(fileDir, sharedDir).split(p.sep).join('/');
+  if (!rel.startsWith('.')) rel = `./${rel}`;
+  return rel;
+}
+
 function rewriteSharedAlias(rendererDist: string): void {
   const sharedDir = path.join(rendererDist, 'shared');
   for (const file of walkJsFiles(rendererDist)) {
     const code = fs.readFileSync(file, 'utf-8');
     if (!code.includes('@shared/')) continue;
-
-    // Import specifiers are URLs, so they need `/` on every OS.
-    // Mac/Linux use `/`
-    // Windows: converts `\` to `/`
-    // (otherwise `\` is treated as escape string).
-    let rel = path.relative(path.dirname(file), sharedDir).split(path.sep).join('/');
-    if (!rel.startsWith('.')) rel = `./${rel}`;
+    const rel = sharedAliasSpecifierPrefix(path.dirname(file), sharedDir);
     // Match the specifier in both quote styles esbuild may emit (e.g. `from"@shared/x.js"`).
     fs.writeFileSync(file, code.replace(/(["'])@shared\//g, `$1${rel}/`), 'utf-8');
   }

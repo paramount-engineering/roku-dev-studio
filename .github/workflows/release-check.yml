@@ -1,0 +1,141 @@
+# Release check on a real Windows / Linux runner — on demand only.
+#
+# When:  before cutting a release, or after a change that touches Windows/Linux behaviour
+#        (build scripts, main-process paths, native modules, installer config).
+# How:   gh workflow run release-check.yml -f platform=win        (or -f platform=linux)
+#        gh workflow run release-check.yml -f platform=win -f only=C-01,C-04 -f record=false
+# Then:  gh run watch <id>; gh run download <id>
+#        → release-check-<platform>-<id>/<platform>/<runId>/  report.json, summary.md, run.log, per-check PNGs,
+#          screencast/frames.json (CDP frames; open release-check-reports/index.html — the single viewer for every run — to play them),
+#          desktop.mkv (full-desktop ffmpeg recording made by the harness itself —
+#          Xvfb + x11grab on linux, gdigrab on windows; its start instant is in summary.md / report.json files.desktopVideo)
+#        → installer-<platform>-<id>/      the CI-built Setup/Portable .exe or .deb/.AppImage
+#          (a Windows-host-built exe for a later UTM run, without publishing a release)
+# The summary.md is also rendered in the job summary tab of the run.
+name: Release Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Runner OS / artifact to test'
+        type: choice
+        options: [win, linux]
+        default: win
+      only:
+        description: 'Comma-separated check ids (empty = all applicable)'
+        type: string
+        default: ''
+      record:
+        description: 'Record desktop video + CDP screencast'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Release check (${{ inputs.platform }})
+    runs-on: ${{ inputs.platform == 'win' && 'windows-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10  # v6.0.3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e  # v6.4.0
+        with:
+          node-version: '24.17.0'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build mcp (its CI-guarded prepare did not run)
+        run: npm run build -w roku-dev-studio-mcp
+
+      - name: Build desktop app
+        # Same chain as release.yml: build:bundle -> clean:dist -> electron-builder --publish never.
+        run: npm run build:${{ inputs.platform }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Locate the built installer
+        run: |
+          shopt -s globstar nullglob
+          if [ "${{ inputs.platform }}" = win ]; then
+            set -- apps/roku-dev-studio/dist/windows/x64/*Setup*.exe
+          else
+            set -- apps/roku-dev-studio/dist/**/*-amd64.deb
+          fi
+          [ $# -gt 0 ] || { echo "::error::no installer found under apps/roku-dev-studio/dist"; find apps/roku-dev-studio/dist -maxdepth 3 | head -50; exit 1; }
+          f=$1; for x in "$@"; do [ "$x" -nt "$f" ] && f=$x; done
+          echo "ARTIFACT=$GITHUB_WORKSPACE/$f" >> "$GITHUB_ENV"
+          echo "artifact: $f"
+
+      - name: Install xvfb + ffmpeg (linux)
+        if: inputs.platform == 'linux'
+        run: |
+          command -v Xvfb >/dev/null && command -v ffmpeg >/dev/null && exit 0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb ffmpeg
+
+      - name: Install ffmpeg (windows)
+        if: inputs.platform == 'win' && inputs.record
+        shell: pwsh
+        run: if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+
+      - name: Run release check
+        env:
+          ONLY: ${{ inputs.only }}
+          RECORD: ${{ inputs.record }}
+        run: |
+          extra=()
+          [ -n "$ONLY" ] && extra+=(--only "$ONLY")
+          [ "$RECORD" = false ] && extra+=(--no-record)
+          cd apps/roku-dev-studio
+          # npx, not `npm run … --`: npm re-quotes through cmd.exe on Windows and the space-containing paths would split.
+          npx tsx scripts/release-check/run.ts --platform ${{ inputs.platform }} --artifact "$ARTIFACT" \
+            --artifact-source "ci-run-${{ github.run_id }}" \
+            --report-dir "$GITHUB_WORKSPACE/release-check-reports" "${extra[@]}"
+
+      - name: Job summary
+        if: always()
+        run: |
+          shopt -s nullglob
+          set -- release-check-reports/*/*/summary.md
+          if [ $# -gt 0 ]; then
+            f=$1; for x in "$@"; do [ "$x" -nt "$f" ] && f=$x; done
+            d=$(dirname "$f")
+            printf 'Evidence artifact: **release-check-%s-%s** → **%s**; file links below are relative to that directory.\n\n' \
+              "${{ inputs.platform }}" "${{ github.run_id }}" "${d#release-check-reports/}" >> "$GITHUB_STEP_SUMMARY"
+            cat "$f" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No summary.md was produced — the harness did not reach report writing; see run.log / step output." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload release-check evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: release-check-${{ inputs.platform }}-${{ github.run_id }}
+          path: release-check-reports/**
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload installer
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: installer-${{ inputs.platform }}-${{ github.run_id }}
+          # Not dist/windows/**/*.exe: dist/windows/unpacked/ holds the app tree + node_modules .exe files.
+          path: |
+            apps/roku-dev-studio/dist/windows/x64/*.exe
+            apps/roku-dev-studio/dist/**/*.deb
+            apps/roku-dev-studio/dist/**/*.AppImage
+          if-no-files-found: warn
+          retention-days: 5

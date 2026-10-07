@@ -37,6 +37,9 @@ apps/roku-dev-studio/renderer/vendor/*.mjs
 # Solid + Vite renderer production build (see apps/roku-dev-studio/vite.config.ts)
 apps/roku-dev-studio/renderer-vite-dist/
 
+# Packaged-build test reports (see apps/roku-dev-studio/scripts/release-check/)
+apps/roku-dev-studio/reports/
+
 # System files
 .DS_Store
 
