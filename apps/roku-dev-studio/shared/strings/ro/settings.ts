@@ -50,6 +50,16 @@ export const settings = {
   mcpOpenConfigFile: 'Deschide fișierul de configurare',
   mcpInstallToEnable: (label: string): string => `Instalați ${label} pentru a activa.`,
   mcpEnableAria: (label: string): string => `Activează MCP pentru ${label}`,
+  // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
+  toolRequestsRowTitle: 'Cereri de instrumente de la agenți',
+  toolRequestsRowDesc: 'Permiteți agenților AI să sugereze instrumente noi care le-ar face munca mai rapidă sau mai eficientă. Revizuiți fiecare sugestie și decideți dacă o înregistrați ca issue pe GitHub.',
+  toolRequestsOpenBtn: 'Vezi cererile',
+  toolRequestsOpenAria: 'Deschide fereastra modală de revizuire a cererilor de instrumente',
+  toolRequestsEnableAria: 'Activează cererile de instrumente de la agenți',
+  toolRequestsBadgeAria: (n: number): string => {
+    const de = n !== 0 && (n % 100 === 0 || n % 100 >= 20);
+    return `${n} ${de ? 'de ' : ''}${n === 1 ? 'cerere de instrumente nerevizuită' : 'cereri de instrumente nerevizuite'}`;
+  },
   mcpToolsButton: 'Vezi instrumentele MCP',
   mcpToolsModalTitle: 'Instrumente MCP',
   mcpToolsModalAria: 'Instrumente MCP expuse agenților AI',
@@ -64,6 +74,7 @@ export const settings = {
     debugger: 'Depanator',
     networkInspector: 'Inspector de rețea',
     actionScripts: 'Scripturi de acțiune',
+    toolRequests: 'Cereri de instrumente',
   },
   mcpToolDescriptions: {
     probe_bridge: 'Verifică dacă Roku Dev Studio însuși este pornit și accesibil.',
@@ -117,6 +128,9 @@ export const settings = {
     get_capability_bundle: 'Un singur payload cu toate capacitățile statice — acțiuni, vocabular, presetări, contractul de autorizare.',
     validate_script: 'Validează un Action Script cu mai mulți pași înainte de a-l trimite către builder.',
     send_script_to_builder: 'Trimite un Action Script validat în Dev Studio Builder pentru revizuire.',
+    list_tool_requests: 'Listează cererile de instrumente deja înregistrate în această instalare, împreună cu starea lor, astfel încât un agent să nu ceară din nou același instrument.',
+    request_tool: 'Propune un instrument nou care ar face munca agenților mai rapidă sau mai eficientă, sub forma unei cereri locale sanitizate pe care o revizuiți înainte de a decide dacă o înregistrați ca issue pe GitHub.',
+    add_tool_request_context: 'Adaugă o notă scurtă la o cerere de instrument existentă, după ce aceeași lipsă a fost întâlnită din nou.',
   },
 
   // Network Inspector — status line

@@ -618,7 +618,33 @@ var IPC = {
   RceVideoOffer: "rce:video-offer",
   /** Main → renderer: signaling lifecycle state (connecting/reconnecting/stopped/error) — not the
    *  actual media/ICE connection state, which only the renderer's RTCPeerConnection knows. */
-  RceVideoStatus: "rce:video-status"
+  RceVideoStatus: "rce:video-status",
+  // Agent Tool Requests (Settings → MCP Server → Tool Requests). Handlers: main/tool-requests/ipc.ts;
+  // preload surface: `settingsApi.toolRequests` (shared/tool-requests-types.ts ToolRequestsSettingsApi).
+  ToolRequestsList: "tool-requests:list",
+  ToolRequestsUpdate: "tool-requests:update",
+  ToolRequestsSetArchived: "tool-requests:set-archived",
+  ToolRequestsSetDismissed: "tool-requests:set-dismissed",
+  ToolRequestsDelete: "tool-requests:delete",
+  ToolRequestsMerge: "tool-requests:merge",
+  ToolRequestsIssueDraft: "tool-requests:issue-draft",
+  ToolRequestsSubmit: "tool-requests:submit",
+  ToolRequestsLinkIssue: "tool-requests:link-issue",
+  ToolRequestsMarkSubmitted: "tool-requests:mark-submitted",
+  ToolRequestsMarkAvailable: "tool-requests:mark-available",
+  ToolRequestsRefreshStatus: "tool-requests:refresh-status",
+  ToolRequestsExport: "tool-requests:export",
+  ToolRequestsImportPreview: "tool-requests:import-preview",
+  ToolRequestsImportApply: "tool-requests:import-apply",
+  ToolRequestsBadgeCount: "tool-requests:badge-count",
+  /** Main → every window: the queue changed (new agent request, edit, status refresh, …). */
+  ToolRequestsChanged: "tool-requests:changed",
+  /** Main → main window: show the one-time "Agents can now suggest new tools" notice. */
+  ToolRequestsFirstLaunchNotice: "tool-requests:first-launch-notice",
+  /** Main window → main: the notice was dismissed or its link followed; never show it again. */
+  /** Settings window → main: read the clipboard ONCE (on window focus after a Submit) and return the issue it holds, if any. */
+  ToolRequestsClipboardIssue: "tool-requests:clipboard-issue",
+  ToolRequestsNoticeSeen: "tool-requests:notice-seen"
 };
 
 // network-session-viewer-preload.ts

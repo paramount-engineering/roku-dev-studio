@@ -33,6 +33,10 @@ const repoRoot = path.resolve(appDir, '../..');
 
 const operationsPath = path.join(repoRoot, 'packages/roku-dev-studio-api/lib/operations.ts');
 const toolsPath = path.join(repoRoot, 'packages/roku-dev-studio-mcp/src/tools.ts');
+// Hand-written tools also live in src/tool-requests.ts (the Agent Tool Requests trio, registered
+// from tools.ts via buildToolRequestTools). Its names are scanned the same way; TOOL_CATEGORY_GROUPS
+// still lives in tools.ts alone.
+const toolRequestsPath = path.join(repoRoot, 'packages/roku-dev-studio-mcp/src/tool-requests.ts');
 const modalPath = path.join(appDir, 'renderer/components/settings/mcp-tools-modal.ts');
 const mcpReadmePath = path.join(repoRoot, 'packages/roku-dev-studio-mcp/README.md');
 const settingsStringsPath = path.join(appDir, 'shared/strings/settings.ts');
@@ -50,11 +54,12 @@ function scanLeadingKeyValues(src: string, key: string): Set<string> {
 
 const operationsSrc = readFileSync(operationsPath, 'utf8');
 const toolsSrc = readFileSync(toolsPath, 'utf8');
+const toolRequestsSrc = readFileSync(toolRequestsPath, 'utf8');
 const modalSrc = readFileSync(modalPath, 'utf8');
 const mcpReadmeSrc = readFileSync(mcpReadmePath, 'utf8');
 
 const opBackedNames = scanLeadingKeyValues(operationsSrc, 'id');
-const bespokeNames = scanLeadingKeyValues(toolsSrc, 'name');
+const bespokeNames = scanLeadingKeyValues(`${toolsSrc}\n${toolRequestsSrc}`, 'name');
 const realNames = new Set<string>();
 opBackedNames.forEach((n) => realNames.add(n));
 bespokeNames.forEach((n) => realNames.add(n));

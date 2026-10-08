@@ -13,6 +13,8 @@ import {
   sanitizeMcpClientsPayload
 } from './mcp-clients';
 import type { McpClientId } from './mcp-clients';
+import { TOOL_REQUESTS_SETTING_KEYS } from '../shared/tool-requests-types';
+import { isToolRequestsEnabled } from './tool-requests/settings';
 import { initNetworkInspectorFromSettings } from './network-inspector/index';
 import { getCapturePlatform } from './network-inspector/index';
 import {
@@ -127,6 +129,12 @@ export type SettingsWindowSavePayload = {
    * off removes it. Keys not present here are left untouched.
    */
   mcpClients?: Partial<Record<McpClientId, boolean>>;
+  /**
+   * Agent Tool Requests on/off. TRI-STATE on disk (unset / on / off, see design §13.3): the renderer
+   * includes this ONLY when the user actually flipped the toggle, and main writes it only when present,
+   * so an explicit choice is never clobbered by a Save of unrelated settings or by an update.
+   */
+  toolRequestsEnabled?: boolean;
   /** When true, Network Inspector captures hotspot traffic for local devices. */
   networkInspectorEnabled: boolean;
   networkInspectorMitmEnabled?: boolean;
@@ -455,6 +463,8 @@ function registerSettingsWindowIpc(
       })(),
       secretStoreStatus: deps.getSecretStoreStatus(),
       mcpClients: mcpClientsState,
+      // Effective flag (unset → on; design §13.3 tri-state lives on disk only).
+      toolRequestsEnabled: isToolRequestsEnabled(settings),
       mcpClientDetections: mcpDetections.map((d) => ({
         id: d.id,
         label: d.label,
@@ -539,6 +549,10 @@ function registerSettingsWindowIpc(
           mcpStored[r.id] = r.enabled;
         }
         settings['mcpEnabledClients'] = mcpStored;
+
+        if (typeof payload.toolRequestsEnabled === 'boolean') {
+          settings[TOOL_REQUESTS_SETTING_KEYS.enabled] = payload.toolRequestsEnabled;
+        }
 
         if (!saveSettings(settings)) {
           return { success: false, error: S.settings.saveWriteFailedError };

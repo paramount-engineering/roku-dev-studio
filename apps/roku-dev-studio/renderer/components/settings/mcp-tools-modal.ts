@@ -95,8 +95,16 @@ const MCP_TOOL_GROUPS: McpToolGroup[] = [
   {
     categoryKey: 'actionScripts',
     toolNames: ['list_action_types', 'get_action_schema', 'get_capability_bundle', 'validate_script', 'send_script_to_builder']
+  },
+  {
+    categoryKey: 'toolRequests',
+    toolNames: ['list_tool_requests', 'request_tool', 'add_tool_request_context']
   }
 ];
+
+/** Every tool name in the in-app catalog, flat — the renderer's "live tool list" for the Tool Requests
+ *  `Available` status (shared/tool-requests-status.ts `requestIssueStatus`). */
+export const MCP_TOOL_NAMES: readonly string[] = MCP_TOOL_GROUPS.flatMap((g) => g.toolNames);
 
 const TOTAL_TOOL_COUNT = MCP_TOOL_GROUPS.reduce((sum, g) => sum + g.toolNames.length, 0);
 

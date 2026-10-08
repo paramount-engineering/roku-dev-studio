@@ -12,11 +12,10 @@ import { autoUpdater } from 'electron-updater';
 import { IPC } from '../shared/ipc/channels';
 import { classifyUpdaterError, isMissingMetadataError, type UpdaterErrorReason } from '../shared/updater-errors';
 import { mainError, mainWarn } from './log.js';
+import { GITHUB_API_REPO_URL, GITHUB_REPO_URL } from '../shared/github-repo';
 
 const path = require('path');
-const GITHUB_OWNER = 'paramount-engineering';
-const GITHUB_REPO = 'roku-dev-studio';
-const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
+const LATEST_RELEASE_API_URL = `${GITHUB_API_REPO_URL}/releases/latest`;
 // Dev-only (see setupAutoUpdater): lets a local test server stand in for the GitHub API so the
 // "release has no updater metadata" fallback can be exercised end to end. Packaged builds ignore it.
 let latestReleaseApiUrl = LATEST_RELEASE_API_URL;
@@ -36,7 +35,7 @@ async function isUpdateAssetDownloadable(info: { version?: unknown; files?: Arra
   const version = normalizeVersion(info.version);
   if (typeof fileUrl !== 'string' || !fileUrl || !version) return true;
   try {
-    const url = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/v${version}/${encodeURIComponent(fileUrl)}`;
+    const url = `${GITHUB_REPO_URL}/releases/download/v${version}/${encodeURIComponent(fileUrl)}`;
     const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
     return response.ok;
   } catch {
@@ -411,7 +410,7 @@ export function setupAutoUpdater(
         info: {
           title: String(json?.name || json?.tag_name || 'Latest Release'),
           body: String(json?.body || ''),
-          htmlUrl: String(json?.html_url || 'https://github.com/paramount-engineering/roku-dev-studio/releases/latest')
+          htmlUrl: String(json?.html_url || `${GITHUB_REPO_URL}/releases/latest`)
         }
       };
     } catch (e: any) {

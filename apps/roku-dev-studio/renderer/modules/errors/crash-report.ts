@@ -1,7 +1,6 @@
 import { S } from '@shared/strings/index.js';
 import { redactSensitive } from './redact.js';
-
-const REPO_URL = 'https://github.com/paramount-engineering/roku-dev-studio';
+import { GITHUB_REPO_URL } from '@shared/github-repo.js';
 /** Conservative ceiling so the encoded `issues/new` URL stays well under browsers'/GitHub's
  *  practical query-length limits. */
 const MAX_URL_LENGTH = 8000;
@@ -103,7 +102,7 @@ export function buildPlainCrashInfo(err: CapturedError, appInfo: AppInfo | null)
 
 export function buildGithubIssueUrl(title: string, body: string): string {
   const encode = (t: string, b: string): string =>
-    `${REPO_URL}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent(b)}`;
+    `${GITHUB_REPO_URL}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent(b)}`;
 
   let url = encode(title, body);
   if (url.length <= MAX_URL_LENGTH) return url;

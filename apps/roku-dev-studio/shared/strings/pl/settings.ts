@@ -50,6 +50,17 @@ export const settings = {
   mcpOpenConfigFile: 'Otwórz plik konfiguracyjny',
   mcpInstallToEnable: (label: string): string => `Zainstaluj ${label}, aby włączyć.`,
   mcpEnableAria: (label: string): string => `Włącz MCP dla ${label}`,
+  // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
+  toolRequestsRowTitle: 'Prośby agentów o narzędzia',
+  toolRequestsRowDesc: 'Pozwól agentom AI proponować nowe narzędzia, które przyspieszyłyby lub usprawniły ich pracę. Każdą sugestię przeglądasz i decydujesz, czy utworzyć z niej zgłoszenie w GitHub.',
+  toolRequestsOpenBtn: 'Zobacz prośby',
+  toolRequestsOpenAria: 'Otwórz okno przeglądu próśb o narzędzia',
+  toolRequestsEnableAria: 'Włącz prośby agentów o narzędzia',
+  toolRequestsBadgeAria: (n: number): string => {
+    const few = n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14);
+    const phrase = n === 1 ? 'nieprzejrzana prośba o narzędzie' : few ? 'nieprzejrzane prośby o narzędzia' : 'nieprzejrzanych próśb o narzędzia';
+    return `${n} ${phrase}`;
+  },
   mcpToolsButton: 'Zobacz narzędzia MCP',
   mcpToolsModalTitle: 'Narzędzia MCP',
   mcpToolsModalAria: 'Narzędzia MCP udostępnione agentom AI',
@@ -64,6 +75,7 @@ export const settings = {
     debugger: 'Debugger',
     networkInspector: 'Inspektor sieci',
     actionScripts: 'Skrypty akcji',
+    toolRequests: 'Prośby o narzędzia',
   },
   mcpToolDescriptions: {
     probe_bridge: 'Sprawdź, czy sam Roku Dev Studio jest uruchomiony i dostępny.',
@@ -117,6 +129,9 @@ export const settings = {
     get_capability_bundle: 'Jeden pakiet ze wszystkimi statycznymi możliwościami — akcje, słownik, ustawienia domyślne, kontrakt autorski.',
     validate_script: 'Zweryfikuj wieloetapowy Action Script przed wysłaniem go do buildera.',
     send_script_to_builder: 'Wyślij zweryfikowany Action Script do Dev Studio Buildera do przeglądu.',
+    list_tool_requests: 'Wypisz prośby o narzędzia złożone już w tej instalacji wraz z ich statusem, aby agent nigdy nie prosił o to samo ponownie.',
+    request_tool: 'Zaproponuj nowe narzędzie, które przyspieszyłoby lub usprawniło pracę agenta — jako oczyszczoną lokalną prośbę, którą przeglądasz, zanim zdecydujesz, czy utworzyć z niej zgłoszenie w GitHub.',
+    add_tool_request_context: 'Dodaj krótką notatkę do istniejącej prośby o narzędzie po ponownym natrafieniu na tę samą lukę.',
   },
 
   // Network Inspector — status line

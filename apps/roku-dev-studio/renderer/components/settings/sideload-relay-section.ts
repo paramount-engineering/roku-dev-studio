@@ -10,7 +10,7 @@
  */
 
 import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
-import { animateHeight } from '../../modules/utils/dom.js';
+import { animateHeight, h, svg, ICON_CLOSE_PATH } from '../../modules/utils/dom.js';
 import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { deviceKey } from '@shared/platform/device-identity.js';
 import { S } from '@shared/strings/index.js';
@@ -68,30 +68,6 @@ let scanned = false;
 let modalRows: ModalRow[] = [];
 /** A Relay Dev Password is already saved in the backend. */
 let hasSavedPassword = false;
-
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string> = {},
-  children: (Node | string)[] = []
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') node.className = v;
-    else node.setAttribute(k, v);
-  }
-  for (const c of children) node.append(typeof c === 'string' ? document.createTextNode(c) : c);
-  return node;
-}
-
-/** X icon for modal close buttons — inline (this window has no shared SVG sprite), matches the
- * shared .modal-close look used app-wide. */
-function CLOSE_ICON_SVG(): Node {
-  const span = document.createElement('span');
-  span.setAttribute('aria-hidden', 'true');
-  span.innerHTML =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  return span;
-}
 
 /** Eye / eye-off icon pair for the password reveal toggle (CSS swaps which shows). */
 function EYE_SVG(): Node {
@@ -679,7 +655,7 @@ function buildDom(root: HTMLElement): void {
           h('button', { type: 'button', class: 'sr-scan-btn', id: 'srRescanBtn' }, [
             h('span', { class: 'sr-scan-text' }, [S.sideloadRelay.scanBtn])
           ]),
-          h('button', { type: 'button', class: 'modal-close', id: 'srModalClose', title: S.common.close, 'aria-label': S.common.close }, [CLOSE_ICON_SVG()])
+          h('button', { type: 'button', class: 'modal-close', id: 'srModalClose', title: S.common.close, 'aria-label': S.common.close }, [svg(ICON_CLOSE_PATH)])
         ])
       ]),
       h('div', { class: 'sr-modal-sub', id: 'srModalSubtitle' }, [S.sideloadRelay.modalSubtitle]),

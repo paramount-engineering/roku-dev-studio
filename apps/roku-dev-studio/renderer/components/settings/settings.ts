@@ -15,6 +15,8 @@ import {
 } from '@shared/network-inspector/setup-guide.js';
 import { initSideloadRelaySection } from './sideload-relay-section.js';
 import { openMcpToolsModal } from './mcp-tools-modal.js';
+import { openToolRequestsModal } from './tool-requests-modal.js';
+import type { ToolRequestsSettingsApi } from '@shared/tool-requests-types.js';
 import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { animateHeight } from '../../modules/utils/dom.js';
 import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
@@ -36,6 +38,15 @@ installCrashCapture({
   getAppInfo: api.getAppInfo,
   openExternal: api.openExternal
 });
+
+// Agent Tool Requests (Settings → MCP Server). The row's toggle is TRI-STATE on disk (unset / on /
+// off, design §13.3): the save payload carries `toolRequestsEnabled` ONLY after the user flipped the
+// toggle in this window session, so Save-from-another-panel or Reset to Defaults never silently
+// turns the implicit default into an explicit choice.
+const trApi = api.toolRequests as ToolRequestsSettingsApi | undefined;
+let toolRequestsToggleFlipped = false;
+/** The SAVED (effective) state — what the modal's empty state reflects, not the unsaved toggle position. */
+let toolRequestsEnabledEffective = true;
 
 const INITIAL_SECTION = new URLSearchParams(window.location.search).get('section') || '';
 const INITIAL_HIGHLIGHT = new URLSearchParams(window.location.search).get('highlight') || '';
@@ -1139,6 +1150,7 @@ function buildPayload() {
       return out;
     })(),
     hostPlatform: HOST_PLATFORM,
+    ...(toolRequestsToggleFlipped ? { toolRequestsEnabled: boolFromToggle('optToolRequestsEnabled') } : {}),
   };
 }
 
@@ -1436,6 +1448,8 @@ api.getState().then(function (state: any) {
     mcpClientsState[id] = !!stateMcp[id];
   });
   renderMcpClients();
+  toolRequestsEnabledEffective = state.toolRequestsEnabled !== false;
+  setToggle('optToolRequestsEnabled', toolRequestsEnabledEffective);
   buildTimingRows(state);
   validateAllTimingPanels();
   // All toggles/sections are now populated in the DOM — tell main it can reveal the window
@@ -1464,8 +1478,44 @@ if (btnViewMcpTools) {
     openMcpToolsModal(btnViewMcpTools);
   });
 }
+// Agent Tool Requests row: the toggle only writes once the user flips it; the button ALWAYS opens the
+// modal — empty queue or feature off included (design §13.1) — so existing requests stay reviewable.
+wireToggleAria('optToolRequestsEnabled');
+var optToolRequests = el('optToolRequestsEnabled') as HTMLInputElement | null;
+if (optToolRequests) {
+  optToolRequests.addEventListener('change', function () { toolRequestsToggleFlipped = true; });
+}
+var btnOpenToolRequests = el('btnOpenToolRequests') as HTMLButtonElement | null;
+if (btnOpenToolRequests) {
+  btnOpenToolRequests.addEventListener('click', function () {
+    openToolRequestsModal(btnOpenToolRequests, { enabled: toolRequestsEnabledEffective });
+  });
+}
+function refreshToolRequestsBadges() {
+  if (!trApi) return;
+  trApi.getBadgeCount().then(function (n) {
+    var count = typeof n === 'number' && n > 0 ? n : 0;
+    var badge = el('toolRequestsBadge');
+    if (badge) {
+      badge.hidden = count === 0;
+      badge.textContent = count ? String(count) : '';
+      badge.setAttribute('aria-label', S.settings.toolRequestsBadgeAria(count));
+    }
+    // Nav tab badge is a data attribute + CSS ::after so the tab's textContent stays the plain label.
+    var nav = el('nav-mcp-server');
+    if (nav) {
+      if (count) nav.setAttribute('data-tool-requests-count', String(count));
+      else nav.removeAttribute('data-tool-requests-count');
+    }
+  }).catch(function () {});
+}
+refreshToolRequestsBadges();
+if (trApi) trApi.onChanged(refreshToolRequestsBadges);
 var btnResetMcpServer = el('btnResetMcpServer');
 if (btnResetMcpServer) {
+  // Resets the client toggles only. The Agent Tool Requests toggle is deliberately left alone: its
+  // tri-state is written only on an explicit flip, so "defaulting" it here would either write a
+  // choice the user never made or show a position that doesn't match what's saved.
   btnResetMcpServer.addEventListener('click', function () {
     mcpClientDetections.forEach(function (det) {
       if (!det || !det.installed) return;
@@ -1512,6 +1562,7 @@ if (api && typeof api.onLocaleChanged === 'function') {
       setLanguageSelect(pref);
       populateNiBoundLabels();
       populateNiSetupModal();
+      refreshToolRequestsBadges(); // badge aria-label follows the locale
       requestAnimationFrame(syncSettingsHelpTooltips); // re-derive clamp/tooltip for the new locale's text
     });
   });
@@ -1694,7 +1745,14 @@ wireSaveButton('btnSaveGeneral', () => S.settings.generalSaved, 'saveStatusGener
 wireSaveButton('btnSaveActionScripts', () => S.settings.actionScriptsSaved, 'saveStatusActionScripts');
 wireSaveButton('btnSaveDevicePerf', () => S.settings.devicePerfSaved, 'saveStatusDevicePerf');
 wireSaveButton('btnSaveTiming', () => S.settings.timingSaved, 'saveStatusTiming');
-wireSaveButton('btnSaveMcpServer', () => S.settings.mcpSaved, 'saveStatusMcpServer');
+wireSaveButton('btnSaveMcpServer', () => S.settings.mcpSaved, 'saveStatusMcpServer', function () {
+  // The flip is now persisted: the saved state is the toggle position, and later saves need not
+  // re-send it (they would write the same value, but the intent is "write only on an explicit flip").
+  if (toolRequestsToggleFlipped) {
+    toolRequestsEnabledEffective = boolFromToggle('optToolRequestsEnabled');
+    toolRequestsToggleFlipped = false;
+  }
+});
 
 (function wireNetworkInspectorSave() {
   var btn = el('btnSaveNetworkInspector') as HTMLButtonElement | null;
@@ -1755,6 +1813,9 @@ if (headerClose) {
 }
 document.addEventListener('keydown', function (e: KeyboardEvent) {
   if (e.key !== 'Escape') return;
+  // Self-contained modals (Tool Requests, View MCP Tools) handle Escape themselves — don't ALSO
+  // close the whole Settings window underneath them.
+  if (document.querySelector('.tool-requests-overlay, .mcp-tools-overlay')) return;
   if (isNiSetupOpen()) {
     closeNiSetup();
     return;

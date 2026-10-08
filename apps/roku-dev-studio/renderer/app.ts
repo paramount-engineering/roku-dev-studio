@@ -103,6 +103,7 @@ import {
 } from './modules/mcp-bridge-client.js';
 import { peekAppConnector } from './modules/app-connector/index.js';
 import { mountUpdateNotification } from './components/modals/update-notification.js';
+import { initToolRequestsNotice } from './components/modals/tool-requests-notice.js';
 import { setupWelcomeFeatureModals } from './components/modals/welcome-feature-modal.js';
 import { setupMainWindowFileDropZone } from './modules/utils/main-window-file-drop.js';
 
@@ -9267,6 +9268,7 @@ function runInit() {
   ensureMcpStoredPasswordBridge();
   ensureMcpAgentScreenshotBridge();
   mountUpdateNotification();
+  initToolRequestsNotice();
   setupWelcomeFeatureModals();
   setupMainWindowFileDropZone();
   onMcpAgentAction((payload) => {

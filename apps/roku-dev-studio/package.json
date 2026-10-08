@@ -23,6 +23,8 @@
     "verify:telnet-single-flight": "tsx scripts/verify-telnet-single-flight.ts",
     "verify:held-pool": "tsx scripts/verify-held-pool.ts",
     "verify:debugger-enabled": "tsx scripts/verify-debugger-enabled.ts",
+    "verify:tool-requests": "tsx scripts/verify-tool-requests.ts",
+    "verify:tool-requests-view": "cross-env TSX_TSCONFIG_PATH=./tsconfig.scripts.json tsx scripts/verify-tool-requests-view.ts",
     "verify:mcp-tools": "tsx scripts/verify-mcp-tools-catalog.ts",
     "verify:rce-account-prune": "tsx scripts/verify-rce-account-prune.ts",
     "verify:artifact-names": "tsx scripts/verify-artifact-names.ts",
@@ -145,14 +147,26 @@
     "compression": "maximum",
     "fileAssociations": [
       {
-        "ext": ["log", "txt", "text", "out", "err", "trace"],
+        "ext": [
+          "log",
+          "txt",
+          "text",
+          "out",
+          "err",
+          "trace"
+        ],
         "name": "Log File",
         "description": "Console / log text file",
         "role": "Viewer",
         "rank": "Alternate"
       },
       {
-        "ext": ["rds-network-inspector.json", "har", "pcap", "pcapng"],
+        "ext": [
+          "rds-network-inspector.json",
+          "har",
+          "pcap",
+          "pcapng"
+        ],
         "name": "Network Session",
         "description": "Roku Dev Studio network capture session",
         "role": "Viewer",

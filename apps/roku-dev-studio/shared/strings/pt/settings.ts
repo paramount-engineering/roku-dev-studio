@@ -50,6 +50,14 @@ export const settings = {
   mcpOpenConfigFile: 'Abrir arquivo de configuração',
   mcpInstallToEnable: (label: string): string => `Instale ${label} para ativar.`,
   mcpEnableAria: (label: string): string => `Ativar MCP para ${label}`,
+  // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
+  toolRequestsRowTitle: 'Solicitações de ferramentas de agentes',
+  toolRequestsRowDesc: 'Permita que agentes de IA sugiram novas ferramentas que tornariam o trabalho deles mais rápido ou eficiente. Você revisa cada sugestão e decide se deseja registrá-la como uma issue no GitHub.',
+  toolRequestsOpenBtn: 'Ver solicitações',
+  toolRequestsOpenAria: 'Abrir o modal de revisão de solicitações de ferramentas',
+  toolRequestsEnableAria: 'Ativar solicitações de ferramentas de agentes',
+  toolRequestsBadgeAria: (n: number): string =>
+    `${n} solicitaç${n === 1 ? 'ão' : 'ões'} de ferramenta${n === 1 ? '' : 's'} não revisada${n === 1 ? '' : 's'}`,
   mcpToolsButton: 'Ver ferramentas MCP',
   mcpToolsModalTitle: 'Ferramentas MCP',
   mcpToolsModalAria: 'Ferramentas MCP expostas a agentes de IA',
@@ -64,6 +72,7 @@ export const settings = {
     debugger: 'Depurador',
     networkInspector: 'Inspetor de rede',
     actionScripts: 'Scripts de ação',
+    toolRequests: 'Solicitações de ferramentas',
   },
   mcpToolDescriptions: {
     probe_bridge: 'Verificar se o próprio Roku Dev Studio está em execução e acessível.',
@@ -117,6 +126,9 @@ export const settings = {
     get_capability_bundle: 'Um único payload com todas as capacidades estáticas — ações, vocabulário, predefinições, contrato de criação.',
     validate_script: 'Validar um Action Script de múltiplas etapas antes de enviá-lo ao builder.',
     send_script_to_builder: 'Enviar um Action Script validado para o Dev Studio Builder para revisão.',
+    list_tool_requests: 'Listar as solicitações de ferramentas já registradas nesta instalação, com seu status, para que um agente nunca solicite a mesma ferramenta de novo.',
+    request_tool: 'Propor uma nova ferramenta que tornaria o trabalho do agente mais rápido ou eficiente, como uma solicitação local sanitizada que você revisa antes de decidir se a registra como uma issue no GitHub.',
+    add_tool_request_context: 'Adicionar uma nota curta a uma solicitação de ferramenta existente ao esbarrar na mesma limitação de novo.',
   },
 
   // Network Inspector — status line

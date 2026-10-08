@@ -1189,6 +1189,21 @@ contextBridge.exposeInMainWorld('rdsMcpBridge', {
   }
 });
 
+/**
+ * Agent Tool Requests — main-window surface. Only the one-time first-launch notice lives here
+ * (design §13.2); the queue itself is managed from the Settings window (preload-settings.ts).
+ */
+contextBridge.exposeInMainWorld('rdsToolRequests', {
+  /** Main asks this window to show the dismissible "Agents can now suggest new tools" notice. */
+  onFirstLaunchNotice: (callback: () => void) => {
+    const handler = (_event: IpcRendererEvent) => callback();
+    ipcRenderer.on(IPC.ToolRequestsFirstLaunchNotice, handler);
+    return () => ipcRenderer.removeListener(IPC.ToolRequestsFirstLaunchNotice, handler);
+  },
+  /** The notice was dismissed or its link followed — record it as seen, forever. */
+  noticeSeen: () => ipcRenderer.invoke(IPC.ToolRequestsNoticeSeen)
+});
+
 contextBridge.exposeInMainWorld('rdsUpdater', {
   check: () => ipcRenderer.invoke(IPC.UpdaterCheck),
   download: () => ipcRenderer.invoke(IPC.UpdaterDownload),

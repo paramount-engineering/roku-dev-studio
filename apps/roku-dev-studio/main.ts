@@ -143,8 +143,16 @@ const { initSettings, loadSettings, saveSettings, registerSettingsIpc } = requir
 const secretStore = require('./main/secret-store') as typeof import('./main/secret-store');
 const { dropRelayTargetIfPasswordRemoved } = require('./main/ipc/relay-handlers') as typeof import('./main/ipc/relay-handlers');
 const { forgetEphemeralRemoteLocations, pruneOrphanedRceAccounts } = require('./main/remote-locations') as typeof import('./main/remote-locations');
-const { startMcpBridge } = require('./main/mcp-bridge');
-const { getDeviceInfo, getDeviceId } = require('roku-dev-studio-api');
+const { startMcpBridge, getBridgeKnownDeviceNames, getBridgeKnownDeviceSerials, getBridgeReachableLocalIps, getBridgeKnownToolNames } =
+  require('./main/mcp-bridge') as typeof import('./main/mcp-bridge');
+const { ToolRequestsStore } = require('./main/tool-requests/store') as typeof import('./main/tool-requests/store');
+const { createKnownContextProvider } = require('./main/tool-requests/known-context') as typeof import('./main/tool-requests/known-context');
+const { createToolRequestsService } = require('./main/tool-requests/service') as typeof import('./main/tool-requests/service');
+const { setupToolRequestsIpc } = require('./main/tool-requests/ipc') as typeof import('./main/tool-requests/ipc');
+const { readToolRequestsEnabledSetting } = require('./main/tool-requests/settings') as typeof import('./main/tool-requests/settings');
+const { TOOL_REQUESTS_FILE_NAME, TOOL_REQUESTS_SETTING_KEYS } = require('./shared/tool-requests-types') as typeof import('./shared/tool-requests-types');
+const { openExternalUrl } = require('./main/open-external-url') as typeof import('./main/open-external-url');
+const { getDeviceInfo, getDeviceId, query: ecpQuery, ALL_OPS: ROKU_ALL_OPS } = require('roku-dev-studio-api');
 const { mainLog, mainWarn, mainError } = require('./main/log');
 
 // ============================================
@@ -441,6 +449,14 @@ function createWindow(appState: AppWindowState, opts: { startHidden?: boolean } 
   }
 
   loadMainRenderer(win);
+
+  // Agent Tool Requests first-launch notice (design §13.2): every load until the renderer reports
+  // it seen (dismissed or followed) — never when the user has explicitly turned the feature off.
+  win.webContents.on('did-finish-load', () => {
+    const settings = loadSettings();
+    if (settings[TOOL_REQUESTS_SETTING_KEYS.noticeSeen] === true || readToolRequestsEnabledSetting(settings) === 'off') return;
+    if (!win.isDestroyed()) win.webContents.send(IPC.ToolRequestsFirstLaunchNotice);
+  });
 
   // Create application menu (rebuildable so a locale switch re-labels it live).
   const applyApplicationMenu = () => {
@@ -807,6 +823,24 @@ function registerSecretsIpc(ipc: typeof ipcMain) {
   });
 }
 
+const XML_NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/** ECP `/query/apps` XML → app titles: `<app id="dev" …>Title &amp; More</app>` → "Title & More". */
+function parseEcpAppTitles(xml: string): string[] {
+  const titles: string[] = [];
+  for (const m of xml.matchAll(/<app\b[^>]*>([^<]*)<\/app>/gi)) {
+    const title = m[1]
+      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole: string, ent: string) => {
+        if (ent[0] !== '#') return XML_NAMED_ENTITIES[ent.toLowerCase()] ?? whole;
+        const code = /^#x/i.test(ent) ? parseInt(ent.slice(2), 16) : parseInt(ent.slice(1), 10);
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+      })
+      .trim();
+    if (title) titles.push(title);
+  }
+  return titles;
+}
+
 app.whenReady().then(() => {
   registerStripAuxWindowMenus(app);
   initSettings(app);
@@ -1116,11 +1150,85 @@ app.whenReady().then(() => {
     }
   }
 
+  // Agent Tool Requests: queue + service shared by the MCP bridge (agent side) and the Settings
+  // window IPC (user side). The sanitizer's known-context reads live bridge state (device names,
+  // reachable IPs → ECP app titles) and Network Inspector hostnames; every lookup swallows errors.
+  const toolRequestsStore = new ToolRequestsStore(path.join(app.getPath('userData'), TOOL_REQUESTS_FILE_NAME));
+  toolRequestsStore.load();
+  // Tool names for `existing_tools_considered` validation and the derived "available" status on the
+  // user-facing routes: the live list the MCP server last reported over the bridge (exact, but empty
+  // until an agent connects — so the last reported list is remembered in settings across launches and
+  // stored requests naming hand-written tools are not flagged "unknown" at cold start) unioned with
+  // every op-backed tool id (ALL_OPS → one MCP tool each). The renderer's hand-written catalog is not
+  // reachable from main, and docs/mcp-tools.json is not packaged, so neither is used here.
+  const getToolRequestsKnownToolNames = (): string[] => {
+    const live = getBridgeKnownToolNames();
+    const settings = loadSettings();
+    const remembered = settings[TOOL_REQUESTS_SETTING_KEYS.knownToolNames];
+    const rememberedNames: string[] = Array.isArray(remembered) ? remembered.filter((n: unknown): n is string => typeof n === 'string') : [];
+    if (live.length && JSON.stringify(live) !== JSON.stringify(rememberedNames)) {
+      settings[TOOL_REQUESTS_SETTING_KEYS.knownToolNames] = live;
+      saveSettings(settings);
+    }
+    return [...new Set<string>([...(live.length ? live : rememberedNames), ...ROKU_ALL_OPS.map((op: { id: string }) => op.id)])];
+  };
+  const toolRequests = createToolRequestsService({
+    store: toolRequestsStore,
+    getKnownToolNames: getToolRequestsKnownToolNames,
+    knownContext: createKnownContextProvider({
+      getDeviceNames: getBridgeKnownDeviceNames,
+      getDeviceSerials: getBridgeKnownDeviceSerials,
+      getReachableDeviceIps: getBridgeReachableLocalIps,
+      queryAppNames: async (ip: string) => {
+        const res = await ecpQuery(ip, '/query/apps');
+        return res?.success && typeof res.data === 'string' ? parseEcpAppTitles(res.data) : [];
+      },
+      getNetworkHosts: () => {
+        try {
+          const { getNetworkInspectorService } = require('./main/network-inspector/index') as typeof import('./main/network-inspector/index');
+          const hosts = new Set<string>();
+          for (const ev of getNetworkInspectorService(safeSendToRenderer).queryEventSummaries({ limit: 500 })) {
+            let host = ev.hostname || ev.sni || '';
+            if (!host && ev.httpRequest?.url) {
+              try {
+                host = new URL(ev.httpRequest.url).hostname;
+              } catch {
+                /* relative or malformed URL — nothing to learn */
+              }
+            }
+            if (host) hosts.add(host);
+          }
+          return [...hosts];
+        } catch {
+          return [];
+        }
+      }
+    }),
+    loadSettings,
+    saveSettings,
+    rdsVersion: app.getVersion(),
+    openExternal: (url: string) => openExternalUrl(shell, url),
+    copyToClipboard: (text: string) => clipboard.writeText(text)
+  });
+
   startMcpBridge({
     app,
     ipcMain,
     getActiveWebContents: () =>
-      mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null
+      mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null,
+    toolRequests
+  });
+
+  setupToolRequestsIpc(ipcMain, {
+    service: toolRequests,
+    dialog,
+    getKnownToolNames: getToolRequestsKnownToolNames,
+    getAllWindows: () => BrowserWindow.getAllWindows(),
+    ownerWindow: (event: import('electron').IpcMainInvokeEvent) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      return win && !win.isDestroyed() ? win : null;
+    },
+    readClipboardText: () => clipboard.readText(),
   });
 
   registerSettingsWindowIpc(ipcMain, Menu, dialog, {

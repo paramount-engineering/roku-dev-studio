@@ -14,6 +14,7 @@ import { animateHeight } from '../../modules/utils/dom.js';
 import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { registerRetranslate } from '../../modules/ui/retranslate-registry.js';
 import { S } from '@shared/strings/index.js';
+import { GITHUB_REPO_URL } from '@shared/github-repo.js';
 
 interface UpdaterStatus {
   type: 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'ready' | 'error';
@@ -33,7 +34,7 @@ interface UpdaterStatus {
 
 const BANNER_ID = 'rds-update-banner';
 const BANNER_CLASS = 'rds-update-banner';
-const LATEST_RELEASE_URL = 'https://github.com/paramount-engineering/roku-dev-studio/releases/latest';
+const LATEST_RELEASE_URL = `${GITHUB_REPO_URL}/releases/latest`;
 const RELEASE_NOTES_MODAL_ID = 'rds-release-notes-modal';
 
 type LatestReleaseInfo = {
@@ -324,7 +325,8 @@ function showReleaseNotesModal(opts: { bannerOpener?: HTMLElement | null } = {})
   }
 }
 
-function ensureBannerStyles(): void {
+/** Bottom-right banner styles — shared with the Agent Tool Requests first-launch notice (same tier, same surface). */
+export function ensureBannerStyles(): void {
   if (document.getElementById('rds-update-banner-style')) return;
   const style = document.createElement('style');
   style.id = 'rds-update-banner-style';
@@ -344,7 +346,7 @@ function ensureBannerStyles(): void {
   // and lives in the modal tier (see .rds-release-notes-overlay below).
   style.textContent = `
     /* ── Update notification banner ─────────────────────────────────── */
-    #rds-update-banner {
+    .rds-banner {
       position: fixed;
       bottom: 20px;
       right: 20px;
@@ -368,7 +370,7 @@ function ensureBannerStyles(): void {
       from { opacity: 0; transform: translateY(12px) scale(0.97); }
       to   { opacity: 1; transform: translateY(0) scale(1); }
     }
-    #rds-update-banner.rds-banner-out {
+    .rds-banner.rds-banner-out {
       animation: rds-banner-out 0.18s ease forwards;
     }
     @keyframes rds-banner-out {
@@ -678,8 +680,8 @@ function ensureBannerStyles(): void {
 function removeBanner(): void {
   // Select by class, not id: a rapid status change (e.g. checking → available)
   // can briefly leave a previous banner mid-fade, and we must tear down every
-  // one so none is orphaned. The id is kept intact so the fading banner keeps
-  // its `position: fixed` styling (dropping it would reflow the whole window).
+  // one so none is orphaned. The `rds-banner` class is kept intact so the fading banner
+  // keeps its `position: fixed` styling (dropping it would reflow the whole window).
   const banners = document.querySelectorAll(`.${BANNER_CLASS}`);
   banners.forEach((el) => {
     el.classList.add('rds-banner-out');
@@ -813,7 +815,7 @@ function renderBanner(status: UpdaterStatus): void {
 
   const banner = document.createElement('div');
   banner.id = BANNER_ID;
-  banner.classList.add(BANNER_CLASS);
+  banner.classList.add('rds-banner', BANNER_CLASS);
   banner.setAttribute('role', 'status');
   banner.setAttribute('aria-live', 'polite');
 

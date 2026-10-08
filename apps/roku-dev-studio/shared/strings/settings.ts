@@ -49,6 +49,13 @@ export const settings = {
   mcpOpenConfigFile: 'Open Config File',
   mcpInstallToEnable: (label: string): string => `Install ${label} to enable.`,
   mcpEnableAria: (label: string): string => `Enable MCP for ${label}`,
+  // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
+  toolRequestsRowTitle: 'Agent Tool Requests',
+  toolRequestsRowDesc: 'Allow AI agents to suggest new tools that would make their work faster or more efficient. You review each suggestion and decide whether to file it as a GitHub issue.',
+  toolRequestsOpenBtn: 'View Requests',
+  toolRequestsOpenAria: 'Open the Tool Requests review modal',
+  toolRequestsEnableAria: 'Enable Agent Tool Requests',
+  toolRequestsBadgeAria: (n: number): string => `${n} unreviewed tool request${n === 1 ? '' : 's'}`,
   mcpToolsButton: 'View MCP Tools',
   mcpToolsModalTitle: 'MCP Tools',
   mcpToolsModalAria: 'MCP tools exposed to AI agents',
@@ -66,6 +73,7 @@ export const settings = {
     debugger: 'Debugger',
     networkInspector: 'Network Inspector',
     actionScripts: 'Action Scripts',
+    toolRequests: 'Tool Requests',
   },
   // One-line description per MCP tool for the View MCP Tools modal, keyed by the tool's literal
   // MCP name (kept as-is — those are protocol identifiers, not translatable). The descriptions
@@ -123,6 +131,9 @@ export const settings = {
     get_capability_bundle: 'Single payload of every static capability — actions, vocab, presets, authoring contract.',
     validate_script: 'Validate a multi-step Action Script before sending it to the builder.',
     send_script_to_builder: 'Drop a validated Action Script into Dev Studio Builder for review.',
+    list_tool_requests: 'List tool requests already filed in this install, with their status, so an agent never re-requests one.',
+    request_tool: 'Propose a new tool that would make agent work faster or more efficient, as a sanitized local request you review before deciding whether to file it as a GitHub issue.',
+    add_tool_request_context: 'Add a short note to an existing tool request after hitting the same gap again.',
   },
 
   // Network Inspector — status line
