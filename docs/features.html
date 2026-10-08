@@ -322,6 +322,7 @@
     <li><strong>Two surfaces:</strong> Direct device ops for one-shot actions (including <code>network_inspector_find</code> for full-content search across captured requests / responses and <code>device_performance_metrics</code> for time-sliced CPU / memory / object series with chart selection, time window and downsampling) plus Action Scripts for multi-step / conditional flows that drop into the Builder for human review</li>
     <li><strong>Toasts on agent actions:</strong> Destructive ops surface a non-blocking toast so you always see what the agent did</li>
     <li><strong>Passwords stay local:</strong> Sideload / screenshot / delete-sideload reuse the password the device panel remembered — the agent never sends one</li>
+    <li><strong>Agent Tool Requests:</strong> An agent can propose a new tool that would make its work faster or more efficient (<code>request_tool</code>, after checking <code>list_tool_requests</code>; <code>add_tool_request_context</code> adds a note to an existing request, listed under Problem when the issue is filed). Requests are sanitized (URLs, hosts, IDs, file names, code, and names from the current session are rejected in favour of placeholders like <code>&lt;component&gt;</code>), deduplicated and stored locally — nothing leaves the machine. Review them in Settings → MCP Server → View Requests: edit, archive, dismiss, delete, merge, search / filter / sort, and Submit as a prefilled issue you create yourself in the browser; Link Issue then tracks its status (Open / In Progress / Done / Declined / Duplicate / Available) with no GitHub credentials. On by default; the toggle in the same row turns it off</li>
   </ul>
   <img src="images/SETTINGS_MCP_SERVER.png" alt="Settings → MCP Server panel">
   <p>See the dedicated <a href="mcp.html">MCP page</a> for the full tool catalog, connection architecture, and security notes — or the <a href="https://github.com/paramount-engineering/roku-dev-studio/blob/main/packages/roku-dev-studio-mcp/README.md" target="_blank" rel="noopener noreferrer">MCP package README</a> for exact parameter schemas.</p>
@@ -408,7 +409,7 @@
     <li><strong>Timing &amp; Network:</strong> Connection / query / telnet timeouts and other knobs</li>
     <li><strong>Network Inspector:</strong> Enable the local MITM proxy and hotspot packet capture</li>
     <li><strong>Sideload Relay:</strong> Advertise RDS as a Roku and fan one sideload out to many devices</li>
-    <li><strong>MCP Server:</strong> Toggle roku-dev-studio in your AI client(s)</li>
+    <li><strong>MCP Server:</strong> Toggle roku-dev-studio in your AI client(s); Agent Tool Requests on/off and View Requests</li>
   </ul>
   <div class="shot-grid shot-grid-2">
     <figure><img src="images/SETTINGS_GENERAL.png" alt="Settings General"><figcaption>General</figcaption></figure>
