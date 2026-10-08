@@ -18,6 +18,8 @@ The server exposes **two surfaces** so the agent can pick the right tool for the
 
 The picker rule (lives in the server's `instructions`, in the `roku-dev-studio://quick-start.md` resource, and in the `roku-action-script-quickstart` prompt): **single deterministic action → direct op**; **multi-step / conditional / polling / saved-or-reviewed flow → Action Script**.
 
+A third, optional surface — **Tool Requests** (`list_tool_requests`, `request_tool`, `add_tool_request_context`) — lets an agent suggest a tool that would make its work faster or more efficient; the user reviews it and decides whether to file it as a GitHub issue. Requests are sanitized, deduplicated and stored locally; the user reviews them in **Settings → MCP Server → Tool Requests** and is the only one who can publish one. Design: `.discussion-docs/agent-tool-requests-design.md`.
+
 ## End-to-end flow
 
 ```
@@ -79,8 +81,9 @@ The contract on each hop:
 ```
 src/
 ├── index.ts                ← stdio JSON-RPC 2.0 transport + dispatch
-├── tools.ts                ← tool catalog (DISCOVERY_TOOLS, BRIDGE_TOOLS, NETWORK_INSPECTOR_TOOLS, DEBUGGER_TOOLS + auto-generated OP_BACKED_TOOLS)
-├── resources.ts            ← MCP resources (quick-start.md, action-script-contract.md, capability-bundle.json, authoring-rules.json)
+├── tools.ts                ← tool catalog (DISCOVERY_TOOLS, BRIDGE_TOOLS, NETWORK_INSPECTOR_TOOLS, DEBUGGER_TOOLS, tool-requests tools + auto-generated OP_BACKED_TOOLS)
+├── tool-requests.ts        ← Tool Requests tools + initialize clientInfo, per-process session id, enabled probe, "unsupported" hint
+├── resources.ts            ← MCP resources (quick-start.md, action-script-contract.md, capability-bundle.json, authoring-rules.json, tool-requests-guide.md)
 ├── prompts.ts              ← MCP prompts + tiny `{{var}}` renderer
 ├── agent-contract.ts       ← re-exports the script-authoring contract string
 ├── validator.ts            ← Action Script validator (mirrors roku-dev-studio-api)
@@ -91,6 +94,8 @@ src/
 │   ├── server-instructions.md
 │   ├── action-script-contract.md
 │   ├── quick-start.md
+│   ├── tool-requests-instructions.md   ← appended to server instructions unless the feature is off
+│   ├── tool-requests-guide.md          ← roku-dev-studio://tool-requests-guide.md ({{limit}} placeholders filled from the shared contract)
 │   └── prompts/
 │       ├── one-shot-action.md
 │       ├── action-script-quickstart.md
@@ -100,6 +105,7 @@ src/
 build.mjs                   ← esbuild bundle (CJS, single file, .md inlined via text loader)
 scripts/gen-docs.mjs        ← bundles + runs gen-docs-entry.ts → docs/mcp-tools.json (the docs site's tool reference)
 scripts/gen-docs-entry.ts
+scripts/verify-tool-requests-contract.ts ← boots dist/index.cjs against a fake bridge; asserts the Tool Requests wire contract
 dist/index.cjs              ← what ships and what hosts spawn
 ```
 
@@ -145,6 +151,16 @@ Stateful and event-driven (control port 8081) — attach first, then most verbs 
 | `debugger_evaluate` | live | Run a BrightScript expression in the halted frame (REPL). |
 | `debugger_set_breakpoints`, `debugger_remove_breakpoints`, `debugger_list_breakpoints` | live | Add, remove, or list tracked breakpoints and their verified / queued state. |
 
+### Tool Requests (hand-written)
+
+Agents suggest tools that would make their work faster or more efficient; the user reviews each one and decides whether to file it as a GitHub issue (`src/tool-requests.ts`). Every call POSTs to the bridge's `/tool-requests/*` routes with the agent's handshake `clientInfo`, a per-process `session_id` (rate limits) and the live tool list (dedup against existing tools); main sanitizes, deduplicates and stores. Result codes travel in the body: `created` / `duplicate_of` / `already_available` / `previously_declined` / `updated` are answers, everything else (`rejected_sensitive`, `invalid_field`, `rate_limited`, `queue_full`, `not_found`, `disabled`) is `isError` with the same body in `structuredContent`. When the user turns the feature off, all three return `disabled`, the server-instructions block is omitted on the next connection, and the "unsupported operation" hint stops.
+
+| Tool | Live? | Notes |
+| --- | --- | --- |
+| `list_tool_requests` | live | Compact entries (`id`, `proposed_name`, `summary`, `state`, `issue_status`, `reports_count`); call before `request_tool`. |
+| `request_tool` | live | File a sanitized, deduplicated request locally for the user to review. Never submits to GitHub. |
+| `add_tool_request_context` | live | Add a one-line note to an existing request instead of filing a near-duplicate. |
+
 ### Auto-generated from `roku-dev-studio-api/lib/operations.ALL_OPS`
 
 Every entry in `ALL_OPS` is wired into the MCP catalog by `opToMcpTool` in `tools.ts`. Today that produces these tools, each with `annotations` set from the op descriptor:
@@ -164,7 +180,7 @@ Every tool ships with `annotations` so hosts can make safe-by-default UI decisio
 | `idempotentHint: true` | Same args produce the same result. |
 | `openWorldHint: true` | Touches an external device or the network. |
 
-For op-backed tools `readOnlyHint` comes from the op's `readOnly` axis, `destructiveHint` from its `destructive` flag, and `idempotentHint` from its explicit `idempotent` axis (falling back to `readOnly`, since reads are inherently idempotent — a mutating op such as `telnet_connect` or `delete_sideload` opts in) (`openWorldHint` is always true). For bespoke tools they're set inline in `tools.ts`.
+For op-backed tools `readOnlyHint` comes from the op's `readOnly` axis, `destructiveHint` from its `destructive` flag, and `idempotentHint` from its explicit `idempotent` axis (falling back to `readOnly`, since reads are inherently idempotent — a mutating op such as `telnet_connect` or `delete_sideload` opts in) (`openWorldHint` is always true). For bespoke tools they're set inline in `tools.ts` / `tool-requests.ts`.
 
 ## Resources
 
@@ -176,6 +192,7 @@ Lazy-loaded via `resources/list` + `resources/read`. Bodies are sourced from `sr
 | `roku-dev-studio://action-script-contract.md` | Canonical JSON shape for `validate_script` / `send_script_to_builder`. |
 | `roku-dev-studio://capability-bundle.json` | Same JSON as `get_capability_bundle` — actions, vocabularies, RALE built-ins, presets, authoring rules, op directory, the agent contract. Load **once**, cache. |
 | `roku-dev-studio://authoring-rules.json` | Hard authoring rules in machine-readable form. |
+| `roku-dev-studio://tool-requests-guide.md` | Tool Requests guide: full `request_tool` field schema with limits, good vs bad wording, token-efficiency guidance, every status / result code, privacy rules. The capability bundle's `toolRequests` section is the short form. |
 
 ## Prompts
 
@@ -221,6 +238,8 @@ Per-launch token. Removed on shutdown. `userData` matches Electron's `app.getPat
 | `/network-inspector/status` | GET | `network_inspector_status` | Capture / MITM state, `ready`, `prerequisites[]`. |
 | `/network-inspector/events`, `/network-inspector/event-detail`, `/network-inspector/analyze`, `/network-inspector/find` | POST | `network_inspector_list_events` / `_get_event_detail` / `_analyze` / `_find` | Read the captured-event buffer held in main. |
 | `/network-inspector/ca-info` | GET | `network_inspector_get_ca_info` | MITM CA fingerprint + proxy info. |
+| `/tool-requests/status` | GET | `initialize` (short-timeout probe, cached per process) | `{ enabled }`. `false` omits the Tool Requests block from `instructions` and the "unsupported" hint; unknown (app closed, 404) counts as enabled. |
+| `/tool-requests/list`, `/tool-requests/request`, `/tool-requests/context` | POST | `list_tool_requests` / `request_tool` / `add_tool_request_context` | Bodies `BridgeListBody` / `BridgeRequestToolBody` / `BridgeAddContextBody` (shared/tool-requests-types.ts): agent_client + session_id + the live tool list. Always HTTP 200 with the result code in the body; 400 only for unparseable JSON. |
 | `/debugger/<verb>` | POST | every `debugger_*` tool | One verb per tool (`attach`, `status`, `wait-for-stop`, `callstack`, …) against the main-process debug session controller. Unknown verb → 404; no session yet → 409 ("attach first"). |
 | `/ecp-query`, `/keypress`, `/launch`, `/input-text`, `/deep-link`, `/ecp-post`, `/sideload`, `/delete-sideload`, `/screenshot`, `/scan-devices`, `/get-app-icon`, `/test-connection`, `/rale/get-node-by-id` | POST | back-compat | Older per-op aliases kept for stability. New code should prefer `/op/<id>`. |
 
@@ -302,7 +321,7 @@ Almost always: just add the descriptor to `roku-dev-studio-api/lib/operations.ts
 
 ### A new bespoke tool
 
-Add an entry to the matching category array in `src/tools.ts` — `DISCOVERY_TOOLS`, `BRIDGE_TOOLS`, `NETWORK_INSPECTOR_TOOLS`, or `DEBUGGER_TOOLS` — with `name`, `title`, `description`, `inputSchema`, `annotations`, and `handler`. `registerTools(array, category)` at the bottom of the file assigns the docs category automatically. Keep the description short and steer agents toward direct ops where appropriate (see the existing `validate_script` / `send_script_to_builder` descriptions for the picker-rule pattern).
+Add an entry to the matching category array in `src/tools.ts` — `DISCOVERY_TOOLS`, `BRIDGE_TOOLS`, `NETWORK_INSPECTOR_TOOLS`, or `DEBUGGER_TOOLS` (Tool Requests tools live in `src/tool-requests.ts`) — with `name`, `title`, `description`, `inputSchema`, all four `annotations` hints, and `handler`; add its name to `TOOL_CATEGORY_GROUPS` (the docs-site / in-app grouping) and an example to `src/tool-examples.ts` — `npm run docs` fails on a tool missing either. Keep the description short and steer agents toward direct ops where appropriate (see the existing `validate_script` / `send_script_to_builder` descriptions for the picker-rule pattern).
 
 ### A new prompt
 
@@ -323,7 +342,7 @@ Cursor caches the tool / resource / prompt list at `~/.cursor/projects/<project>
 1. **Cursor → Settings → MCP** → toggle `user-roku-dev-studio` off, then on. Cursor respawns the child process and re-runs discovery.
 2. *Or* `rm -rf ~/.cursor/projects/<project>/mcps/user-roku-dev-studio` and restart Cursor.
 
-After refresh you should see 51 tools (30 bespoke + 21 op-backed), 4 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
+After refresh you should see 54 tools (33 bespoke + 21 op-backed), 5 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
 
 ## Design background
 

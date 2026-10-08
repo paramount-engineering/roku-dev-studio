@@ -91,5 +91,31 @@ export const TOOL_EXAMPLES: Record<string, Record<string, unknown>> = {
   get_action_schema: { type: 'keypress' },
   get_capability_bundle: {},
   validate_script: { script: SMOKE_TEST_SCRIPT },
-  send_script_to_builder: { script: SMOKE_TEST_SCRIPT, device: DEVICE }
+  send_script_to_builder: { script: SMOKE_TEST_SCRIPT, device: DEVICE },
+
+  // Tool Requests
+  list_tool_requests: { category: 'network', query: 'status' },
+  request_tool: {
+    proposed_name: 'assert_request_status',
+    summary: 'Assert that a captured request returned a specific HTTP status',
+    problem:
+      'While debugging a failing network call, captured requests could be listed but not asserted on in one step. Checking the status of a request to <endpoint> took a list call plus a detail call per candidate.',
+    existing_tools_considered: ['network_inspector_find', 'network_inspector_list_events'],
+    why_insufficient: 'They return events but have no assertion or status-filter result.',
+    workaround_used: 'Fetched each event and compared the status manually.',
+    proposed_inputs: [
+      { name: 'host_filter', type: 'string', required: false, description: 'Substring of the host to match' },
+      { name: 'status', type: 'integer', required: true, description: 'Expected HTTP status code' }
+    ],
+    expected_output: 'Pass/fail plus the matching event ids',
+    example_call: 'assert_request_status(host_filter=<host>, status=200)',
+    category: 'network',
+    impact: 'slowed_down',
+    efficiency_impact: 'moderate',
+    efficiency_note: 'Replaces repeated list-and-detail calls with one filtered check'
+  },
+  add_tool_request_context: {
+    id: 'tr_01J8Z3Q0K6H5X2Y7W9V4T1R8N3',
+    note: 'Hit the same gap when checking responses from <endpoint> during playback.'
+  }
 };

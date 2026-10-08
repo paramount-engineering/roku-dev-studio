@@ -131,6 +131,8 @@ export type BridgeRequest = {
   method: 'GET' | 'POST';
   pathname: string;
   body?: unknown;
+  /** Per-request ceiling; defaults to REQUEST_TIMEOUT_MS. Short probes (tool-requests status) pass a small value. */
+  timeoutMs?: number;
 };
 
 export type BridgeResponse<T = unknown> =
@@ -160,7 +162,7 @@ export async function bridgeRequest<T = unknown>(req: BridgeRequest): Promise<Br
         method: req.method,
         path: req.pathname,
         headers,
-        timeout: REQUEST_TIMEOUT_MS
+        timeout: req.timeoutMs ?? REQUEST_TIMEOUT_MS
       },
       (res) => {
         const chunks: Buffer[] = [];

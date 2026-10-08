@@ -11,13 +11,15 @@
  */
 
 import { mcpError } from './log.js';
-import { TOOLS, findTool, type Tool } from './tools.js';
+import { TOOLS, findTool, toolDescriptionText, type Tool } from './tools.js';
 import { listResources, readResource } from './resources.js';
 import { listPrompts, getPrompt } from './prompts.js';
 import SERVER_INSTRUCTIONS from './prose/server-instructions.md';
+import TOOL_REQUESTS_INSTRUCTIONS from './prose/tool-requests-instructions.md';
+import { probeToolRequestsEnabled, setClientInfo } from './tool-requests.js';
 
 /** Bump when the server's tool surface changes in a way agents care about. */
-const SERVER_VERSION = '0.3.0';
+const SERVER_VERSION = '0.4.0';
 const SERVER_NAME = 'roku-dev-studio';
 
 /** Negotiate against this protocol version. Mirrors the MCP "latest" stable. */
@@ -68,9 +70,7 @@ function toolToWire(t: Tool): Record<string, unknown> {
   return {
     name: t.name,
     title: t.title || t.name,
-    // The MCP protocol's `description` is a plain string — a tool authored as an array of
-    // points (see the `Tool` type) still joins into one string here for real agents.
-    description: Array.isArray(t.description) ? t.description.join(' ') : t.description,
+    description: toolDescriptionText(t),
     inputSchema: t.inputSchema,
     ...(t.annotations ? { annotations: t.annotations } : {})
   };
@@ -89,6 +89,16 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse | nul
 
   switch (req.method) {
     case 'initialize': {
+      // The handshake's clientInfo is the only trustworthy agent identity (Tool Requests stamp it).
+      setClientInfo(req.params?.clientInfo);
+      // Design 8.4: omit the Tool Requests block only when the bridge explicitly says the feature is
+      // off. Unknown (app closed, short-timeout probe failed) → include; tools stay listed either way
+      // and answer `disabled` themselves, so listChanged stays false.
+      const toolRequestsEnabled = await probeToolRequestsEnabled();
+      const instructions =
+        toolRequestsEnabled === false
+          ? SERVER_INSTRUCTIONS.trim()
+          : `${SERVER_INSTRUCTIONS.trim()}\n\n${TOOL_REQUESTS_INSTRUCTIONS.trim()}`;
       return makeResult(id, {
         protocolVersion: PROTOCOL_VERSION,
         serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
@@ -97,7 +107,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse | nul
           resources: { listChanged: false, subscribe: false },
           prompts: { listChanged: false }
         },
-        instructions: SERVER_INSTRUCTIONS.trim()
+        instructions
       });
     }
     case 'ping':
