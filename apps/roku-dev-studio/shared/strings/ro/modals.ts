@@ -110,11 +110,12 @@ export const modals = {
     },
     mcpServer: {
       blurb:
-        'Expuneți Roku Dev Studio agenților IA prin Model Context Protocol, astfel încât asistenții să vă poată controla dispozitivul în bucla de dezvoltare.',
+        'Expuneți Roku Dev Studio agenților IA prin Model Context Protocol, astfel încât asistenții să vă poată controla dispozitivul în bucla de dezvoltare și să sugereze instrumentele care le-au lipsit.',
       points: [
         'Lansați aplicații, apăsați taste și faceți capturi de ecran prin instrumentele MCP',
         'Interogați starea dispozitivului programatic',
         'Aduceți agenți IA în fluxul de testare și depanare',
+        'Revizuiți sugestiile de instrumente ale agenților și înregistrați-le pe cele utile ca issue-uri pe GitHub',
       ],
     },
     deviceRemote: {

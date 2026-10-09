@@ -199,16 +199,17 @@ function selectEl<T extends string>(options: ReadonlyArray<{ value: T; label: st
   return sel;
 }
 
-let current: { focus(): void } | null = null;
+let current: { focus(): void; select(id: string): void } | null = null;
 
 /**
  * Open the Tool Requests modal. `opener` is the button that triggered it (origin of the grow/shrink
  * motion; null for programmatic opens). `ctx.enabled` is the SAVED Agent Tool Requests state and only
  * selects the §13.1 empty-state message — the modal opens and works regardless.
  */
-export function openToolRequestsModal(opener: HTMLElement | null | undefined, ctx: { enabled: boolean }): void {
+export function openToolRequestsModal(opener: HTMLElement | null | undefined, ctx: { enabled: boolean; focusId?: string }): void {
   if (current) {
     current.focus();
+    if (ctx.focusId) current.select(ctx.focusId);
     return;
   }
   const trApi = (window as unknown as { settingsApi?: { toolRequests?: ToolRequestsSettingsApi } }).settingsApi?.toolRequests;
@@ -950,6 +951,15 @@ export function openToolRequestsModal(opener: HTMLElement | null | undefined, ct
     render();
   }
 
+  /** Deep link (new-request toast, pending reminder, Settings query): show `id`, select it, scroll to it. */
+  async function focusRequest(id: string): Promise<void> {
+    if (!requests.some((r) => r.id === id)) await reload();
+    if (closed || !requests.some((r) => r.id === id)) return;
+    if (!applyView(requests, view).some((r) => r.id === id)) setView({ ...view, search: '', show: 'all' });
+    await setActive(id);
+    listEl.querySelector<HTMLElement>('.tr-row.active')?.scrollIntoView({ block: 'nearest' });
+  }
+
   async function refreshStatuses(force: boolean): Promise<void> {
     try {
       const res = await trApi!.refreshStatus(undefined, force);
@@ -1275,7 +1285,10 @@ export function openToolRequestsModal(opener: HTMLElement | null | undefined, ct
   // Closing the Settings window inside the undo window must still commit pending deletes.
   window.addEventListener('pagehide', flushPendingDeletes);
   window.addEventListener('focus', onWindowFocus);
-  current = { focus: () => searchInput.focus() };
+  current = { focus: () => searchInput.focus(), select: (id) => void focusRequest(id) };
 
-  void reload().then(() => refreshStatuses(false));
+  void reload().then(async () => {
+    if (ctx.focusId) await focusRequest(ctx.focusId);
+    return refreshStatuses(false);
+  });
 }

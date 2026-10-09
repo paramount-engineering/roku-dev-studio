@@ -196,6 +196,9 @@ export type ToolRequestIssueDraft = {
   body_in_url: boolean;
 };
 
+/** Main → main window reminder payload: how many New requests wait, and the newest one to land on. */
+export type ToolRequestsPendingNotice = { count: number; latestId: string };
+
 /** Title/body as edited in the Submit sheet; a blank field means "use the generated text". */
 export type ToolRequestIssueEdits = { title: string; body: string };
 

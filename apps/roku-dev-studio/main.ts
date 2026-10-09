@@ -222,6 +222,10 @@ function appendDebugLogLine(line: string) {
 }
 
 let mainWindow: import('electron').BrowserWindow | undefined;
+/** Agent Tool Requests service, once created in whenReady (the main window's load hook reads it). */
+let toolRequestsService: import('./main/tool-requests/service').ToolRequestsService | null = null;
+/** The pending-requests reminder waits this long after a load so it lands after the startup clutter. */
+const TOOL_REQUESTS_REMINDER_DELAY_MS = 6000;
 let developerModeEnabled = false;
 let privacyModeEnabled = false;
 
@@ -454,8 +458,24 @@ function createWindow(appState: AppWindowState, opts: { startHidden?: boolean } 
   // it seen (dismissed or followed) — never when the user has explicitly turned the feature off.
   win.webContents.on('did-finish-load', () => {
     const settings = loadSettings();
-    if (settings[TOOL_REQUESTS_SETTING_KEYS.noticeSeen] === true || readToolRequestsEnabledSetting(settings) === 'off') return;
-    if (!win.isDestroyed()) win.webContents.send(IPC.ToolRequestsFirstLaunchNotice);
+    if (readToolRequestsEnabledSetting(settings) === 'off') return;
+    if (settings[TOOL_REQUESTS_SETTING_KEYS.noticeSeen] !== true) {
+      if (!win.isDestroyed()) win.webContents.send(IPC.ToolRequestsFirstLaunchNotice);
+      return;
+    }
+    // Reminder, once per load and a few seconds in: New requests are waiting. Not persisted, so it
+    // comes back on the next launch while something still waits — a nudge, never a nag.
+    setTimeout(() => {
+      const svc = toolRequestsService;
+      if (!svc || win.isDestroyed()) return;
+      const pending = svc
+        .getAll()
+        .filter((r) => r.state === 'new' && !r.archived)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      if (!pending.length) return;
+      const payload: import('./shared/tool-requests-types').ToolRequestsPendingNotice = { count: pending.length, latestId: pending[0].id };
+      win.webContents.send(IPC.ToolRequestsPendingNotice, payload);
+    }, TOOL_REQUESTS_REMINDER_DELAY_MS);
   });
 
   // Create application menu (rebuildable so a locale switch re-labels it live).
@@ -911,12 +931,14 @@ app.whenReady().then(() => {
   // section and/or with a specific row scrolled-to and highlighted.
   ipcMain.on(
     IPC.SettingsOpen,
-    (event: import('electron').IpcMainEvent, payload: { section?: unknown; highlightId?: unknown }) => {
+    (event: import('electron').IpcMainEvent, payload: { section?: unknown; highlightId?: unknown; toolRequestId?: unknown }) => {
       const parent = BrowserWindow.fromWebContents(event.sender) || mainWindow;
       if (!parent) return;
       const section = typeof payload?.section === 'string' ? payload.section : undefined;
       const highlightId = typeof payload?.highlightId === 'string' ? payload.highlightId : undefined;
-      showSettingsDialog(parent, section, highlightId);
+      // Agent Tool Requests deep link (toast / reminder): open the modal on this request.
+      const toolRequestId = typeof payload?.toolRequestId === 'string' ? payload.toolRequestId : undefined;
+      showSettingsDialog(parent, section, highlightId, toolRequestId);
     }
   );
 
@@ -1219,6 +1241,7 @@ app.whenReady().then(() => {
     toolRequests
   });
 
+  toolRequestsService = toolRequests;
   setupToolRequestsIpc(ipcMain, {
     service: toolRequests,
     dialog,

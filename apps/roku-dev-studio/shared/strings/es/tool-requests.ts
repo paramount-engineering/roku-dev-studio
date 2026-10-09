@@ -228,6 +228,8 @@ export const toolRequests = {
   // `linkHtml` is the trusted "Configuración → Servidor MCP" button markup the module builds from `noticeLink`.
   noticeBodyHtml: (linkHtml: string): string => `Los agentes ahora pueden sugerir nuevas herramientas. Revíselas en ${linkHtml}. Allí también puede desactivar esta función.`,
   noticeLink: 'Configuración → Servidor MCP',
+  pendingNoticeBodyHtml: (n: number, linkHtml: string): string => `${n === 1 ? 'Una solicitud de herramienta está pendiente' : `${n} solicitudes de herramientas están pendientes`} de su revisión. ${linkHtml}`,
+  pendingNoticeLink: 'Revisar solicitudes',
 
   // Link Issue / status refresh / import errors raised in main (main/tool-requests/{issue,status,service}.ts)
   // and shown verbatim in the modal. `linkErrorOtherRepo` wording is fixed by design §11.
@@ -245,7 +247,7 @@ export const toolRequests = {
   importNotARequest: 'No es un objeto de solicitud de herramienta con un id.',
 
   // Main-window toast when an agent files a request over the MCP bridge (main/mcp-bridge.ts)
-  agentRequestedToast: (summary: string): string => `Un agente de IA solicitó una nueva herramienta: ${summary}`,
+  agentRequestedToast: (summary: string): string => `Un agente de IA solicitó una nueva herramienta: ${summary}. Haga clic para revisar.`,
 
   // Export / import file dialogs (main/tool-requests/ipc.ts)
   jsonFileFilter: 'Archivos JSON',

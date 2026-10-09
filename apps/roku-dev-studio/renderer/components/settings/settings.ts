@@ -50,6 +50,8 @@ let toolRequestsEnabledEffective = true;
 
 const INITIAL_SECTION = new URLSearchParams(window.location.search).get('section') || '';
 const INITIAL_HIGHLIGHT = new URLSearchParams(window.location.search).get('highlight') || '';
+/** Agent Tool Requests deep link: open the modal on this request once the window is populated. */
+const INITIAL_TOOL_REQUEST = new URLSearchParams(window.location.search).get('toolRequest') || '';
 
 // The main process passes the already-resolved effective locale in the query so we
 // can apply it SYNCHRONOUSLY here — before the first `applyI18n(document)` below —
@@ -1450,6 +1452,7 @@ api.getState().then(function (state: any) {
   renderMcpClients();
   toolRequestsEnabledEffective = state.toolRequestsEnabled !== false;
   setToggle('optToolRequestsEnabled', toolRequestsEnabledEffective);
+  if (INITIAL_TOOL_REQUEST) { setTimeout(function () { openToolRequestsAt(INITIAL_TOOL_REQUEST); }, MOTION_FALLBACK_MS); }
   buildTimingRows(state);
   validateAllTimingPanels();
   // All toggles/sections are now populated in the DOM — tell main it can reveal the window
@@ -1490,6 +1493,10 @@ if (btnOpenToolRequests) {
   btnOpenToolRequests.addEventListener('click', function () {
     openToolRequestsModal(btnOpenToolRequests, { enabled: toolRequestsEnabledEffective });
   });
+}
+/** Deep link from the main window (new-request toast, pending reminder): the modal, landed on `id`. */
+function openToolRequestsAt(id: string): void {
+  openToolRequestsModal(btnOpenToolRequests, { enabled: toolRequestsEnabledEffective, focusId: id });
 }
 function refreshToolRequestsBadges() {
   if (!trApi) return;
@@ -1846,9 +1853,10 @@ function highlightSettingsRow(rowId: string): void {
 }
 
 (window as any).requestCloseSettingsWindow = requestCloseSettingsWindow;
-(window as any).rdsNavigateSettingsSection = function (id: string, highlightId?: string) {
+(window as any).rdsNavigateSettingsSection = function (id: string, highlightId?: string, toolRequestId?: string) {
   if (id) { try { selectSection(id); } catch (e) {} }
   if (highlightId) { setTimeout(function () { highlightSettingsRow(highlightId); }, 80); }
+  if (toolRequestId) { setTimeout(function () { openToolRequestsAt(toolRequestId); }, 120); }
 };
 
 try { initSideloadRelaySection(); } catch (e) {}

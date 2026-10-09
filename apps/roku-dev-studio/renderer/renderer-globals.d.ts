@@ -57,6 +57,7 @@ declare global {
     rdsToolRequests?: {
       onFirstLaunchNotice: (callback: () => void) => () => void;
       noticeSeen: () => Promise<unknown>;
+      onPendingNotice: (callback: (payload: { count: number; latestId: string }) => void) => () => void;
     };
     /** Preload bridge for action-script-if-eval (see action-script-if-client). */
     actionScriptIf?: unknown;

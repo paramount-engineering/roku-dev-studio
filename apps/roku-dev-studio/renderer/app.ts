@@ -9274,7 +9274,9 @@ function runInit() {
   onMcpAgentAction((payload) => {
     if (!payload || typeof payload.summary !== 'string' || !payload.summary) return;
     const variant = payload.level === 'destructive' ? 'warning' : 'info';
-    showToast(payload.summary, variant);
+    // A new Agent Tool Request: the toast deep-links to it (Settings → MCP Server → the modal, that row).
+    const toolRequestId = typeof payload.details?.toolRequestId === 'string' ? payload.details.toolRequestId : null;
+    showToast(payload.summary, variant, toolRequestId ? () => window.roku?.openSettings?.('mcp-server', 'toolRequestsRow', toolRequestId) : undefined);
   });
   // App-wide instant tooltip for every `[title]`/`[data-tip]`/`[data-tip-html]` in this window,
   // covering both the static template and anything appended later (event-delegated on body) —

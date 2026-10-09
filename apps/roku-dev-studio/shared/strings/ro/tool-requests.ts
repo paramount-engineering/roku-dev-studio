@@ -236,6 +236,8 @@ export const toolRequests = {
   // `linkHtml` is the trusted "Settings → MCP Server" button markup the module builds from `noticeLink`.
   noticeBodyHtml: (linkHtml: string): string => `Agenții pot sugera acum instrumente noi. Revizuiți-le în ${linkHtml}. Puteți dezactiva opțiunea tot de acolo.`,
   noticeLink: 'Setări → Server MCP',
+  pendingNoticeBodyHtml: (n: number, linkHtml: string): string => `${count(n, 'cerere de instrument', 'cereri de instrumente')} așteaptă revizuirea dvs. ${linkHtml}`,
+  pendingNoticeLink: 'Revizuiți cererile',
 
   // Link Issue / status refresh / import errors raised in main (main/tool-requests/{issue,status,service}.ts)
   // and shown verbatim in the modal. `linkErrorOtherRepo` wording is fixed by design §11.
@@ -253,7 +255,7 @@ export const toolRequests = {
   importNotARequest: 'Nu este un obiect de cerere de instrument cu un id.',
 
   // Main-window toast when an agent files a request over the MCP bridge (main/mcp-bridge.ts)
-  agentRequestedToast: (summary: string): string => `Un agent IA a solicitat un instrument nou: ${summary}`,
+  agentRequestedToast: (summary: string): string => `Un agent IA a solicitat un instrument nou: ${summary}. Faceți clic pentru a revizui.`,
 
   // Export / import file dialogs (main/tool-requests/ipc.ts)
   jsonFileFilter: 'Fișiere JSON',

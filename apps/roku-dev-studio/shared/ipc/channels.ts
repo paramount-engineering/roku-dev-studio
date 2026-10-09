@@ -646,6 +646,8 @@ export const IPC = {
   ToolRequestsChanged: 'tool-requests:changed',
   /** Main → main window: show the one-time "Agents can now suggest new tools" notice. */
   ToolRequestsFirstLaunchNotice: 'tool-requests:first-launch-notice',
+  /** Main → main window, once per load: New requests are waiting (`ToolRequestsPendingNotice` payload). */
+  ToolRequestsPendingNotice: 'tool-requests:pending-notice',
   /** Main window → main: the notice was dismissed or its link followed; never show it again. */
   /** Settings window → main: read the clipboard ONCE (on window focus after a Submit) and return the issue it holds, if any. */
   ToolRequestsClipboardIssue: 'tool-requests:clipboard-issue',

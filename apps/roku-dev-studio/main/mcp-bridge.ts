@@ -2254,7 +2254,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await svc.request(isPlainObject(body.input) ? body.input : {}, knownTools, toolRequestsCallContext(body));
       if (result.result === 'created') {
         const summary = svc.getAll().find((r) => r.id === result.id)?.summary ?? '';
-        notifyAgentAction({ level: 'info', summary: S.toolRequests.agentRequestedToast(summary) });
+        notifyAgentAction({ level: 'info', summary: S.toolRequests.agentRequestedToast(summary), details: { toolRequestId: result.id } });
       }
       sendJson(res, 200, result);
       return;
