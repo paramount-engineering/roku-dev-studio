@@ -380,6 +380,7 @@ export const IPC = {
    *  isolated service failure (e.g. a crashed channel dropping Telnet) doesn't mean the device
    *  itself is unreachable. */
   DeviceConnectionSuspect: 'device-connection-suspect',
+  DeviceConnectionAlive: 'device-connection-alive',
   /** Win/Linux title-bar hamburger → main-process menu actions. */
   AppMenuAction: 'app-menu:action',
   ShowAboutDialog: 'show-about-dialog',

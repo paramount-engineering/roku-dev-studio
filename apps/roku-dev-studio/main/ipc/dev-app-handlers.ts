@@ -14,6 +14,7 @@ import { S } from '../../shared/strings/index';
 import { DEBUGGER_ENABLED_DEVICES_KEY, isDebuggerEnabled, withDebuggerEnabled } from '../../shared/platform/debugger-enabled';
 import { notifyDebuggerReattach } from './debugger-handlers';
 import { recallDebugZip, rememberDebugZip } from '../debug-sideload-memory';
+import { hintReachabilityFromResult, withReachabilityHint } from '../device-connection-suspect';
 
 const fs = require('fs');
 const path = require('path');
@@ -221,6 +222,7 @@ function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dial
       cleanInstall: debugEnabled,
       ...(extraFields ? { extraFields } : {})
     });
+    hintReachabilityFromResult(ip, result);
     const sideloadSucceeded = !!result && (result as { success?: boolean }).success !== false;
     if (sideloadSucceeded) {
       try {
@@ -259,6 +261,7 @@ function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dial
       cleanInstall: true,
       extraFields: [{ name: 'remotedebug', value: '1' }]
     });
+    hintReachabilityFromResult(ip, result);
     if (result && (result as { success?: boolean }).success !== false) {
       try {
         // The zip is the one we just recalled (already remembered under the device's key) — no
@@ -366,12 +369,13 @@ function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dial
 
   // Developer password check: Digest GET http://device/ (same as browser sign-in; no screenshot required)
   ipcMain.handle(IPC.RokuVerifyDevAuth, async (_event: IpcMainInvokeEvent, { ip, password }: IpPasswordPayload) => {
-    return verifyDeveloperDigestAuth({ ip, password: password || '' });
+    return withReachabilityHint(ip, () => verifyDeveloperDigestAuth({ ip, password: password || '' }));
   });
 
   // Take screenshot from Roku device (single implementation in lib/roku-screenshot.js; used by Dev App and Action Executor)
   ipcMain.handle(IPC.RokuScreenshot, async (_event: IpcMainInvokeEvent, { ip, password, waitAfterTriggerMs }: IpPasswordScreenshotPayload) => {
     const result = await captureRokuScreenshot({ ip, password, waitAfterTriggerMs });
+    hintReachabilityFromResult(ip, result);
     if (!result.success) {
       return result;
     }

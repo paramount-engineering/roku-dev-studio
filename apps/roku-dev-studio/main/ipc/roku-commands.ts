@@ -11,7 +11,7 @@ import type {
   IpTextPayload
 } from '../../shared/ipc/payloads';
 import { IPC } from '../../shared/ipc/channels';
-import { notifyDeviceConnectionSuspect } from '../device-connection-suspect';
+import { withReachabilityHint } from '../device-connection-suspect';
 
 const {
   keypress,
@@ -26,28 +26,6 @@ const {
 } = require('roku-dev-studio-api');
 
 type IpOnly = { ip: string };
-
-/**
- * `ecpRequest` (roku-dev-studio-api/ecp.ts) sets `statusCode` only when the device actually
- * responded (including 4xx/5xx) — a connection-level failure (ECONNREFUSED, EHOSTDOWN, a
- * timeout, …) never gets that far, so it never has one. That absence is a cleaner signal than
- * string-matching the error text: it can't accidentally match an auth/HTTP-status failure,
- * which says nothing about reachability.
- */
-function isConnectionLevelFailure(result: unknown): boolean {
-  if (result == null || typeof result !== 'object') return false;
-  const r = result as { success?: unknown; statusCode?: unknown };
-  return r.success === false && r.statusCode == null;
-}
-
-/** Runs `fn`, and if its result looks like a connection-level failure (not an HTTP-status/auth
- *  error), hints the shared reachability check to re-run *now* instead of waiting for its next
- *  scheduled tick. Does not itself decide "offline" — see `device-connection-suspect.ts`. */
-async function withReachabilityHint<T>(ip: string, fn: () => Promise<T>): Promise<T> {
-  const result = await fn();
-  if (isConnectionLevelFailure(result)) notifyDeviceConnectionSuspect(ip);
-  return result;
-}
 
 /**
  * Setup basic Roku command IPC handlers

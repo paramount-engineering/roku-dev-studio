@@ -6937,14 +6937,21 @@ async function checkConnectedRceDevice(
  * from local ECP/Telnet handlers, which don't know about relay-routed connections.
  */
 function wireDeviceConnectionSuspectListener(): void {
-  window.roku.onDeviceConnectionSuspect(({ ip }: { ip: string }) => {
+  const recheckLocal = (ip: string, onlyIfOffline: boolean): void => {
     for (const [deviceKey, connection] of state.connectedDevices) {
       if (connection.isRemote) continue;
       const deviceIp = deviceKey.includes(':') ? deviceKey.split(':')[1] : deviceKey;
       if (deviceIp !== ip) continue;
+      if (onlyIfOffline && connection.isReachable !== false) continue;
       void checkDeviceConnection(ip, null, null);
     }
-  });
+  };
+  window.roku.onDeviceConnectionSuspect(({ ip }: { ip: string }) => recheckLocal(ip, false));
+  // The success-side twin: a live request just got an answer from a device this panel still
+  // shows as offline (power-cycled with its tab open while the scheduled probe sits in its
+  // widened backoff, up to CONNECTION_CHECK_BACKOFF_MAX_MS). Re-probe now so the banner clears
+  // on the first thing that works instead of minutes later. Ignored while already online.
+  window.roku.onDeviceConnectionAlive(({ ip }: { ip: string }) => recheckLocal(ip, true));
 }
 
 /**
