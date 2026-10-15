@@ -328,22 +328,29 @@ function renderObjectsResourceMonitor(
   totalCount: number,
   totalBytes: number | null,
   channelMemBytes: number,
-  mode: ObjectsMode
+  mode: ObjectsMode,
+  sampledAtMs: number | null
 ): void {
-  // Skip the (expensive) rebuild when nothing that affects the rendered output changed.
-  // The "Updated:" label is intentionally part of this — it reflects when the data last
-  // changed, not wall-clock ticks. Signature is cheap (O(rows), rows are few dozen).
-  let sig = `${mode}|${totalCount}|${totalBytes}|${channelMemBytes}`;
-  for (const r of rows) sig += `|${r.label}:${r.count}:${r.bytes ?? ''}`;
-  if (objectsRmSignatures.get(rm) === sig) return;
-  objectsRmSignatures.set(rm, sig);
-
-  const now = new Date();
-  const timeStr = S.devApp.updatedAt(now.toLocaleTimeString(undefined, {
+  // "Updated:" is the wall time of the poll these rows came from — never the render time. A
+  // Count/Memory switch or a chanperf-only change (e.g. the app leaving the foreground) re-renders
+  // the same rows and used to restamp them as fresh.
+  const timeStr = S.devApp.updatedAt(new Date(sampledAtMs ?? Date.now()).toLocaleTimeString(undefined, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit'
   }));
+
+  // Skip the (expensive) rebuild when nothing that affects the rendered rows changed. Signature is
+  // cheap (O(rows), rows are few dozen).
+  let sig = `${mode}|${totalCount}|${totalBytes}|${channelMemBytes}`;
+  for (const r of rows) sig += `|${r.label}:${r.count}:${r.bytes ?? ''}`;
+  if (objectsRmSignatures.get(rm) === sig) {
+    // Same data → keep the DOM; only the sample time moves on with each fresh (identical) poll.
+    const timeEl = footerEl?.querySelector('[data-objects-time]');
+    if (timeEl && timeEl.textContent !== timeStr) timeEl.textContent = timeStr;
+    return;
+  }
+  objectsRmSignatures.set(rm, sig);
 
   const hasDevTotalBytes = totalBytes != null && totalBytes > 0;
   const hasRowBytes = rows.some((r) => typeof r.bytes === 'number' && r.bytes > 0);
@@ -589,6 +596,8 @@ export function setupRemoteTabMetrics(
 
   let lastObjectRows: ObjectCountRow[] = [];
   let lastObjectTotalBytes: number | null = null;
+  /** Wall ms of the poll `lastObjectRows` came from — what the footer's "Updated:" shows. */
+  let lastObjectRowsUpdatedAt: number | null = null;
   let lastChanperfMemUsed = 0;
   /** Last chanperf-reported plugin memory cap (`total` / `limit`); keeps axis scale stable between polls. */
   let lastChanperfMemLimitBytes: number | null = null;
@@ -1342,7 +1351,8 @@ export function setupRemoteTabMetrics(
         totalLast ?? 0,
         lastObjectTotalBytes,
         lastChanperfMemUsed,
-        objectsMode
+        objectsMode,
+        lastObjectRowsUpdatedAt
       );
     } else if ((totalLast ?? 0) > 0) {
       // Hide the rows host, don't just empty it: it is `flex: 1` like the fallback wrap, so left in
@@ -1456,6 +1466,7 @@ export function setupRemoteTabMetrics(
         const bd = parseObjectCountsBreakdown(oc.data);
         lastObjectRows = bd.rows;
         lastObjectTotalBytes = bd.totalBytes;
+        lastObjectRowsUpdatedAt = Date.now();
         pushRing(ringObjTotal, bd.total >= 0 ? bd.total : null);
         pushRing(ringObjectRows, bd.rows);
         pushRing(ringObjTotalBytes, bd.totalBytes);
