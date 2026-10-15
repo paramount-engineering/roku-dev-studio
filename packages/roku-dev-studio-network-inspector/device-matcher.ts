@@ -1,11 +1,12 @@
 import * as http from 'http';
 import type { HotspotClientDevice } from './types';
 
-const { getDeviceInfo: fetchDeviceInfo } = require('roku-dev-studio-api') as {
+const { getDeviceInfo: fetchDeviceInfo, isRelaySelfDevice } = require('roku-dev-studio-api') as {
   getDeviceInfo: (
     ip: string,
     opts?: { includeSameSubnet?: boolean }
   ) => Promise<Record<string, unknown> | null>;
+  isRelaySelfDevice: (d: Record<string, unknown> | null | undefined) => boolean;
 };
 
 type ProbeResult = HotspotClientDevice | null;
@@ -39,7 +40,9 @@ function probeRokuOnHotspot(ip: string): Promise<ProbeResult> {
           }
           fetchDeviceInfo(ip, { includeSameSubnet: true })
             .then((info) => {
-              if (!info) {
+              // The hotspot gateway is this machine: with the Sideload Relay on, its ECP emulator
+              // answers as a Roku. Drop that identity — RDS is never a client of itself.
+              if (!info || isRelaySelfDevice(info)) {
                 resolve(null);
                 return;
               }

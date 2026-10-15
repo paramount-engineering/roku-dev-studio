@@ -14,7 +14,6 @@ import type { SafeSendFn } from '../../shared/ipc/payloads';
 import type { RelayBootConfig, RelayTarget, RelayDeviceCandidate } from '../../shared/sideload-relay/types';
 import { loadSettings, saveSettings } from '../settings';
 import { getSideloadRelayService, initSideloadRelayFromSettings } from '../sideload-relay/index';
-import { isRelaySelfDevice } from '../sideload-relay/fake-device-info';
 import { remoteHttpRequest } from '../remote-http';
 import { readRemoteLocations } from '../remote-locations';
 import { recordRemoteDeviceSeen } from '../remote-device-registry';
@@ -326,7 +325,6 @@ function setupRelayHandlers(
       const ssdp = await rokuApi.ssdpDiscover({ timeout: 5000 });
       const subnet = payload?.includeSubnetScan ? await rokuApi.subnetScan({}) : [];
       for (const d of [...ssdp, ...subnet]) {
-        if (isRelaySelfDevice(d as { serialNumber?: unknown; modelName?: unknown })) continue;
         add(toCandidate(d as Record<string, unknown>, 'Local', false, allPasswords));
       }
 
