@@ -4304,6 +4304,10 @@
     .remote-objects-fallback-wrap[hidden] {
       display: none !important;
     }
+    /* Same author-`display:flex` vs `[hidden]` gotcha as the fallback wrap above. */
+    .remote-objects-rm[hidden] {
+      display: none !important;
+    }
     .remote-quad-remote .remote-quad-remote-scroll {
       flex: 1;
       min-height: 0;

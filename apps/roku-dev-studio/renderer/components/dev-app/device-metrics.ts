@@ -1332,6 +1332,7 @@ export function setupRemoteTabMetrics(
     const hasBreakdown = lastObjectRows.length > 0;
     if (hasBreakdown) {
       elObjFallback.hidden = true;
+      elObjRm.hidden = false;
       if (elObjFooter) elObjFooter.hidden = false;
       renderObjectsResourceMonitor(
         elObjRm,
@@ -1344,7 +1345,11 @@ export function setupRemoteTabMetrics(
         objectsMode
       );
     } else if ((totalLast ?? 0) > 0) {
+      // Hide the rows host, don't just empty it: it is `flex: 1` like the fallback wrap, so left in
+      // the flow it kept half the body and the total-only chart drew at half height (seen when the
+      // device drops offline and the breakdown goes away while the total ring still has samples).
       elObjRm.innerHTML = '';
+      elObjRm.hidden = true;
       if (elObjFooter) {
         elObjFooter.hidden = true;
         elObjFooter.innerHTML = '';
@@ -1369,6 +1374,7 @@ export function setupRemoteTabMetrics(
       });
     } else {
       elObjFallback.hidden = true;
+      elObjRm.hidden = false;
       const emptyMsg =
         devAppForeground === false
           ? S.devApp.objectsEmptyBackground
