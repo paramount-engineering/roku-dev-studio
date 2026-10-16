@@ -375,8 +375,47 @@ function validateIfConditionShape(cond: Record<string, unknown>, mediaPlayerStat
   };
 }
 
+/**
+ * Evaluate an `if` *step*: its single `condition`, or `conditions[]` combined by `match` — `all`
+ * (default: every condition must hold) or `any` (at least one). Short-circuits like `&&` / `||`, so
+ * once the outcome is decided the remaining conditions are not evaluated (no extra device
+ * round-trips). A condition that cannot be evaluated fails the step, as before, naming its index.
+ * The runtime summary lists the conditions that were evaluated so the trace says which one decided.
+ */
+async function evaluateIfStepOnce(
+  step: unknown,
+  variables: Record<string, unknown>,
+  api: { query: (path: string) => Promise<Record<string, unknown>> },
+  raleCommand?: IfEvalRaleCommand | null
+): Promise<
+  { ok: true; branchThen: boolean; runtimeSummary?: string } | { ok: false; error: string }
+> {
+  if (!step || typeof step !== 'object') return { ok: false, error: 'if step must be an object' };
+  const s = step as Record<string, unknown>;
+  if (!Array.isArray(s.conditions)) {
+    return evaluateIfConditionOnce(s.condition, variables, api, raleCommand);
+  }
+  if (s.conditions.length === 0) return { ok: false, error: 'if.conditions must not be empty' };
+  const match = s.match === 'any' ? 'any' : 'all';
+  const summaries: string[] = [];
+  const done = (branchThen: boolean) => ({
+    ok: true as const,
+    branchThen,
+    runtimeSummary: `If (${match}) · ${summaries.join(' · ')} · took ${branchThen ? 'then' : 'else'}`
+  });
+  for (let i = 0; i < s.conditions.length; i++) {
+    const ev = await evaluateIfConditionOnce(s.conditions[i], variables, api, raleCommand);
+    if (!ev.ok) return { ok: false, error: `conditions[${i}]: ${ev.error}` };
+    summaries.push(`[${i + 1}] ${ev.runtimeSummary || (ev.branchThen ? 'true' : 'false')}`);
+    if (match === 'any' && ev.branchThen) return done(true);
+    if (match === 'all' && !ev.branchThen) return done(false);
+  }
+  return done(match === 'all');
+}
+
 module.exports = {
   evaluateIfConditionOnce,
+  evaluateIfStepOnce,
   validateIfConditionShape,
   normalizePathArg,
   RALE_NODE_FIELD_OPERATORS,

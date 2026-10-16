@@ -26,7 +26,7 @@ const {
   raleCommandSupportsAssignToVar,
   parseVariableDotPath
 } = require('./action-script-variables');
-const { evaluateIfConditionOnce, validateIfConditionShape } = require('./action-script-if-eval');
+const { evaluateIfStepOnce, validateIfConditionShape } = require('./action-script-if-eval');
 const { flattenStepsPreorder, preorderBlockSize } = require('./action-script-step-tree');
 const { MEDIA_STATES } = require('./action-script-wait-core');
 const { errorMessage } = require('roku-dev-studio-platform');
@@ -413,7 +413,7 @@ async function runActionScript(script: unknown, options: RunActionScriptOptions)
     let fi = 0;
     const scriptVersion = getScriptVersion(scr);
     /**
-     * `raleCommand` for `evaluateIfConditionOnce`: binds the current
+     * `raleCommand` for `evaluateIfStepOnce`: binds the current
      * `raleConnectionId` so the helper never has to know about connection ids.
      * Script-runner manages its own reconnect logic around the for-loop; here
      * we just surface a "Not connected" error if the id is missing.
@@ -483,12 +483,7 @@ async function runActionScript(script: unknown, options: RunActionScriptOptions)
         try {
           if (step.type === 'if') {
             ensureIfBranches(step);
-            const ev = await evaluateIfConditionOnce(
-              step.condition,
-              variables,
-              deviceApi as IfEvalApi,
-              ifRaleCommand
-            );
+            const ev = await evaluateIfStepOnce(step, variables, deviceApi as IfEvalApi, ifRaleCommand);
             if (!ev.ok) {
               result = { success: false, error: ev.error };
             } else {

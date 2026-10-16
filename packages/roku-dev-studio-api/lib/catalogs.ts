@@ -110,10 +110,11 @@ const STEP_SCHEMA = Object.freeze({
     description: 'Fixed delay (ms) or wait until condition (e.g. media-player state)'
   },
   if: {
-    required: ['condition', 'then', 'else'],
-    optional: [],
+    required: ['then', 'else'],
+    optional: ['condition', 'conditions', 'match'],
     label: 'If',
-    description: 'Conditional branch (requires script version 2): run then or else steps'
+    description:
+      'Conditional branch (requires script version 2): run then or else steps. One `condition`, or `conditions` (non-empty array, same vocabulary) combined by `match`: "all" (default) or "any". Never both.'
   }
 } as const);
 
