@@ -9,12 +9,14 @@ import { getParamValues } from '../inspector/parameter-inputs.js';
 import { getAssignToVarName, raleCommandSupportsAssignToVar } from './action-script-variables-client.js';
 import { OPS_NEED_VALUE } from './action-script-if-client.js';
 import {
-  syncRaleNodeFieldWaitValueRows,
-  syncIfConditionValueRows,
+  syncValueBoxes,
   parseRalePathFromTextarea,
-  coerceIfConditionValueFromText,
   conditionValueToInputString,
-  stringifyPathForTextarea
+  stringifyPathForTextarea,
+  addIfConditionRow,
+  populateIfConditionRow,
+  collectIfConditionRow,
+  type IfConditionRowOptions,
 } from './builder-step-helpers.js';
 import { S } from '@shared/strings/index.js';
 
@@ -176,59 +178,21 @@ export function createBuilderStepForm(ctx) {
       waitMode?.dispatchEvent(new Event('change'));
       source?.dispatchEvent(new Event('change'));
       if (source) source.dataset.waitPrevSrc = source.value || '';
-      syncRaleNodeFieldWaitValueRows(builderStepFields);
+      syncValueBoxes(builderStepFields);
     } else if (type === 'if') {
-      const srcEl = builderStepFields.querySelector('.builder-field-if-source');
-      const c = (step.condition && typeof step.condition === 'object' ? step.condition : {}) as Record<string, unknown>;
-      if (srcEl) srcEl.value = c.source || 'media-player';
-      if (c.source === 'media-player' || !c.source) {
-        const st = builderStepFields.querySelector('.builder-field-if-state');
-        if (st && c.state) st.value = c.state;
+      // One row per condition: `conditions[]` + `match`, or the single `condition` (one row).
+      const list = builderStepFields.querySelector('.builder-if-conditions');
+      const matchSel = builderStepFields.querySelector('.builder-field-if-match');
+      const conds: unknown[] =
+        Array.isArray(step.conditions) && step.conditions.length > 0
+          ? step.conditions
+          : [step.condition && typeof step.condition === 'object' ? step.condition : {}];
+      if (matchSel) matchSel.value = step.match === 'any' ? 'any' : 'all';
+      const rowOpts = (builderStepFields as HTMLElement & { _ifRowOpts?: IfConditionRowOptions })._ifRowOpts;
+      if (list && rowOpts) {
+        list.innerHTML = '';
+        for (const c of conds) populateIfConditionRow(addIfConditionRow(list, rowOpts), c);
       }
-      if (c.source === 'rale-node-field') {
-        const pathTa = builderStepFields.querySelector('.builder-field-if-rale-path');
-        const nodeId = builderStepFields.querySelector('.builder-field-if-rale-node-id');
-        const fieldIn = builderStepFields.querySelector('.builder-field-if-rale-field');
-        const operatorSel = builderStepFields.querySelector('.builder-field-if-rale-operator');
-        const valueIn = builderStepFields.querySelector('.builder-field-if-rale-value');
-        const caseCb = builderStepFields.querySelector('.builder-field-if-rale-caseInsensitive');
-        if (pathTa) {
-          pathTa.value = stringifyPathForTextarea(c.path);
-        }
-        if (nodeId && c.id != null) nodeId.value = String(c.id);
-        if (fieldIn && c.field != null) fieldIn.value = String(c.field);
-        if (operatorSel && c.operator) operatorSel.value = c.operator;
-        if (valueIn && c.value != null) {
-          valueIn.value = conditionValueToInputString(c.value);
-        }
-        if (caseCb) caseCb.checked = !!c.caseInsensitive;
-      }
-      if (c.source === 'variables') {
-        const vp = builderStepFields.querySelector('.builder-field-if-variablePath');
-        const operatorSel = builderStepFields.querySelector('.builder-field-if-vars-operator');
-        const valueIn = builderStepFields.querySelector('.builder-field-if-vars-value');
-        const caseCb = builderStepFields.querySelector('.builder-field-if-vars-caseInsensitive');
-        if (vp && c.variablePath != null) vp.value = String(c.variablePath);
-        if (operatorSel && c.operator) operatorSel.value = c.operator;
-        if (valueIn && c.value != null) {
-          valueIn.value = conditionValueToInputString(c.value);
-        }
-        if (caseCb) caseCb.checked = !!c.caseInsensitive;
-      }
-      if (c.source === 'active-app') {
-        const attrSel = builderStepFields.querySelector('.builder-field-if-active-app-attribute');
-        const operatorSel = builderStepFields.querySelector('.builder-field-if-active-app-operator');
-        const valueIn = builderStepFields.querySelector('.builder-field-if-active-app-value');
-        const caseCb = builderStepFields.querySelector('.builder-field-if-active-app-caseInsensitive');
-        if (attrSel && c.attribute != null) attrSel.value = String(c.attribute);
-        if (operatorSel && c.operator) operatorSel.value = c.operator;
-        if (valueIn && c.value != null) {
-          valueIn.value = conditionValueToInputString(c.value);
-        }
-        if (caseCb) caseCb.checked = !!c.caseInsensitive;
-      }
-      srcEl?.dispatchEvent(new Event('change'));
-      syncIfConditionValueRows(builderStepFields);
     }
   }
 
@@ -378,54 +342,16 @@ export function createBuilderStepForm(ctx) {
         if (pollEl && pollEl.value) step.pollIntervalMs = parseInt(pollEl.value, 10);
       }
     } else if (type === 'if') {
-      const srcEl = builderStepFields.querySelector('.builder-field-if-source');
-      const src = srcEl ? srcEl.value : 'media-player';
-      const cond: Record<string, unknown> = { source: src };
-      if (src === 'media-player') {
-        const st = builderStepFields.querySelector('.builder-field-if-state');
-        if (st && st.value) cond.state = st.value;
-      } else if (src === 'rale-node-field') {
-        const pathTa = builderStepFields.querySelector('.builder-field-if-rale-path');
-        const nodeId = builderStepFields.querySelector('.builder-field-if-rale-node-id');
-        const fieldIn = builderStepFields.querySelector('.builder-field-if-rale-field');
-        const operatorSel = builderStepFields.querySelector('.builder-field-if-rale-operator');
-        const valueIn = builderStepFields.querySelector('.builder-field-if-rale-value');
-        const caseCb = builderStepFields.querySelector('.builder-field-if-rale-caseInsensitive');
-        cond.path = parseRalePathFromTextarea(pathTa?.value);
-        if (nodeId) cond.id = nodeId.value.trim();
-        if (fieldIn) cond.field = fieldIn.value.trim();
-        if (operatorSel) cond.operator = operatorSel.value;
-        const op = operatorSel ? operatorSel.value : '';
-        if (valueIn && OPS_NEED_VALUE.has(op)) {
-          cond.value = coerceIfConditionValueFromText(valueIn.value);
-        }
-        if (caseCb && OPS_NEED_VALUE.has(op)) cond.caseInsensitive = !!caseCb.checked;
-      } else if (src === 'active-app') {
-        const attrSel = builderStepFields.querySelector('.builder-field-if-active-app-attribute');
-        const operatorSel = builderStepFields.querySelector('.builder-field-if-active-app-operator');
-        const valueIn = builderStepFields.querySelector('.builder-field-if-active-app-value');
-        const caseCb = builderStepFields.querySelector('.builder-field-if-active-app-caseInsensitive');
-        if (attrSel) cond.attribute = attrSel.value;
-        if (operatorSel) cond.operator = operatorSel.value;
-        const op = operatorSel ? operatorSel.value : '';
-        if (valueIn && OPS_NEED_VALUE.has(op)) {
-          cond.value = coerceIfConditionValueFromText(valueIn.value);
-        }
-        if (caseCb && OPS_NEED_VALUE.has(op)) cond.caseInsensitive = !!caseCb.checked;
-      } else if (src === 'variables') {
-        const vp = builderStepFields.querySelector('.builder-field-if-variablePath');
-        const operatorSel = builderStepFields.querySelector('.builder-field-if-vars-operator');
-        const valueIn = builderStepFields.querySelector('.builder-field-if-vars-value');
-        const caseCb = builderStepFields.querySelector('.builder-field-if-vars-caseInsensitive');
-        if (vp) cond.variablePath = vp.value.trim();
-        if (operatorSel) cond.operator = operatorSel.value;
-        const op = operatorSel ? operatorSel.value : '';
-        if (valueIn && OPS_NEED_VALUE.has(op)) {
-          cond.value = coerceIfConditionValueFromText(valueIn.value);
-        }
-        if (caseCb && OPS_NEED_VALUE.has(op)) cond.caseInsensitive = !!caseCb.checked;
+      const rows = Array.from(builderStepFields.querySelectorAll('.builder-if-item'));
+      const conds = rows.map(collectIfConditionRow);
+      const matchSel = builderStepFields.querySelector('.builder-field-if-match');
+      if (conds.length <= 1) {
+        // One condition keeps the compact single-`condition` form every existing script and agent uses.
+        step.condition = conds[0] || { source: 'media-player' };
+      } else {
+        step.conditions = conds;
+        step.match = matchSel && matchSel.value === 'any' ? 'any' : 'all';
       }
-      step.condition = cond;
       step.then = [];
       step.else = [];
     }

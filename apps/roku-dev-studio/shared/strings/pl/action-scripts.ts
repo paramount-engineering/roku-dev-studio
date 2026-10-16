@@ -42,8 +42,8 @@ export const actionScripts = {
   labelParameters: 'Parametry',
   labelLabelOptional: 'Etykieta (opcjonalnie)',
   placeholderScreenshotLabel: 'np. Po zalogowaniu',
-  labelWaitBeforeMs: 'Czekaj przed (ms)',
-  labelWaitAfterMs: 'Czekaj po (ms)',
+  labelWaitBefore: 'Czekaj przed',
+  labelWaitAfter: 'Czekaj po',
   placeholderWaitAfterDefault: '1500 (domyślnie)',
   titleWaitAfter:
     'Czas oczekiwania po wyzwoleniu przechwytywania przed pierwszym pobraniem. Zwiększ, jeśli obraz jest ucięty lub UI działa wolno (np. HUD).',
@@ -53,12 +53,13 @@ export const actionScripts = {
   waitModeFixedDelay: 'Stałe opóźnienie (ms)',
   waitModeUntilCondition: 'Do spełnienia warunku',
   labelWaitType: 'Typ oczekiwania',
-  labelDelayMs: 'Opóźnienie (ms)',
+  labelDelay: 'Opóźnienie',
   labelSource: 'Źródło',
   labelState: 'Stan',
   optionSelectState: '-- Wybierz stan --',
-  labelTimeoutMs: 'Limit czasu (ms)',
-  labelPollIntervalMs: 'Interwał odpytywania (ms)',
+  labelTimeout: 'Limit czasu',
+  labelPollInterval: 'Interwał odpytywania',
+  unitMs: 'ms',
   labelPathJsonArray: 'Ścieżka (tablica JSON)',
   labelNodeId: 'ID węzła',
   labelFieldName: 'Nazwa pola',
@@ -67,7 +68,6 @@ export const actionScripts = {
   placeholderCompareString: 'Ciąg do porównania',
   placeholderCompareValue: 'Wartość do porównania',
   caseInsensitive: 'Bez rozróżniania wielkości liter',
-  labelConditionSource: 'Źródło warunku',
   labelAttribute: 'Atrybut',
   placeholderActiveAppValue: 'np. dev, 837, YouTube',
   labelVariablePath: 'Ścieżka zmiennej',
@@ -88,7 +88,7 @@ export const actionScripts = {
   sourceVariables: 'Zmienne',
 
   // Value-with-operator label (Builder compare cells)
-  valueWithOperator: (op: string): string => `Wartość (${op})`,
+  labelValue: 'Wartość',
 
   // ── Shared actions list view (Builder + Executor) ──
   branchThen: 'Wtedy',
@@ -522,6 +522,31 @@ export const actionScripts = {
   descWaitWithDetails: (details: string): string => `Oczekiwanie · ${details}`,
   descIf: 'If (…)',
   descIfWithDetails: (details: string): string => `If · ${details}`,
+  ifMatchLabel: 'Jeśli',
+  ifMatchAll: 'wszystkie są prawdziwe',
+  ifMatchAny: 'dowolny jest prawdziwy',
+  addCondition: 'Dodaj warunek',
+  removeCondition: 'Usuń warunek',
+  moveConditionUp: 'Przenieś warunek wyżej',
+  moveConditionDown: 'Przenieś warunek niżej',
+  helpSubIfConditions: (n: number): string => `${n} ${n === 1 ? 'warunek' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'warunki' : 'warunków'}`,
+  helpBodyIfMultiAll: `
+    <p>
+      Uruchamia gałąź <strong>then</strong> tylko wtedy, gdy spełnione są <strong>wszystkie</strong> poniższe warunki,
+      w przeciwnym razie <strong>else</strong>. Warunki są sprawdzane po kolei i sprawdzanie kończy się na pierwszym
+      niespełnionym, więc dalsze nic nie kosztują, gdy wynik jest już znany.
+    </p>`,
+  helpBodyIfMultiAny: `
+    <p>
+      Uruchamia gałąź <strong>then</strong>, gdy spełniony jest <strong>co najmniej jeden</strong> z poniższych
+      warunków, w przeciwnym razie <strong>else</strong>. Warunki są sprawdzane po kolei i sprawdzanie kończy się
+      na pierwszym spełnionym.
+    </p>`,
+  ifConditionN: (n: number): string => `Warunek ${n}`,
+  ifDetailAllOf: (n: number): string => `wszystkie z ${n}`,
+  ifDetailAnyOf: (n: number): string => `dowolny z ${n}`,
+  caseSensitiveTip: 'Uwzględnianie wielkości liter włączone: wielkość liter musi się zgadzać.',
+  caseInsensitiveTip: 'Uwzględnianie wielkości liter wyłączone: wielkość liter jest ignorowana.',
 
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Stałe opóźnienie ${delayMs} ms`,

@@ -41,8 +41,8 @@ export const actionScripts = {
   labelParameters: 'Parameters',
   labelLabelOptional: 'Label (optional)',
   placeholderScreenshotLabel: 'e.g. After Login',
-  labelWaitBeforeMs: 'Wait Before (ms)',
-  labelWaitAfterMs: 'Wait After (ms)',
+  labelWaitBefore: 'Wait Before',
+  labelWaitAfter: 'Wait After',
   placeholderWaitAfterDefault: '1500 (default)',
   titleWaitAfter:
     'Time to wait after triggering capture before first download. Increase if image is truncated or UI is slow (e.g. HUD).',
@@ -52,12 +52,13 @@ export const actionScripts = {
   waitModeFixedDelay: 'Fixed Delay (ms)',
   waitModeUntilCondition: 'Until Condition',
   labelWaitType: 'Wait Type',
-  labelDelayMs: 'Delay (ms)',
+  labelDelay: 'Delay',
   labelSource: 'Source',
   labelState: 'State',
   optionSelectState: '-- Select State --',
-  labelTimeoutMs: 'Timeout (ms)',
-  labelPollIntervalMs: 'Poll Interval (ms)',
+  labelTimeout: 'Timeout',
+  labelPollInterval: 'Poll Interval',
+  unitMs: 'ms',
   labelPathJsonArray: 'Path (JSON array)',
   labelNodeId: 'Node ID',
   labelFieldName: 'Field Name',
@@ -66,7 +67,6 @@ export const actionScripts = {
   placeholderCompareString: 'Compare string',
   placeholderCompareValue: 'Compare Value',
   caseInsensitive: 'Case-insensitive',
-  labelConditionSource: 'Condition Source',
   labelAttribute: 'Attribute',
   placeholderActiveAppValue: 'e.g. dev, 837, YouTube',
   labelVariablePath: 'Variable Path',
@@ -87,7 +87,7 @@ export const actionScripts = {
   sourceVariables: 'Variables',
 
   // Value-with-operator label (Builder compare cells)
-  valueWithOperator: (op: string): string => `Value (${op})`,
+  labelValue: 'Value',
 
   // ── Shared actions list view (Builder + Executor) ──
   branchThen: 'Then',
@@ -512,6 +512,31 @@ export const actionScripts = {
   descWaitWithDetails: (details: string): string => `Wait · ${details}`,
   descIf: 'If (…)',
   descIfWithDetails: (details: string): string => `If · ${details}`,
+  // If step — several conditions (Builder header, condition rows, list details)
+  ifMatchLabel: 'If',
+  ifMatchAll: 'All are true',
+  ifMatchAny: 'Any is true',
+  addCondition: 'Add Condition',
+  removeCondition: 'Remove Condition',
+  moveConditionUp: 'Move Condition Up',
+  moveConditionDown: 'Move Condition Down',
+  helpSubIfConditions: (n: number): string => `${n} conditions`,
+  helpBodyIfMultiAll: `
+    <p>
+      Runs the <strong>then</strong> branch only when <strong>every</strong> condition below holds, otherwise
+      <strong>else</strong>. Conditions are checked in order and stop at the first one that fails, so later ones
+      cost nothing once the answer is known.
+    </p>`,
+  helpBodyIfMultiAny: `
+    <p>
+      Runs the <strong>then</strong> branch when <strong>at least one</strong> condition below holds, otherwise
+      <strong>else</strong>. Conditions are checked in order and stop at the first one that holds.
+    </p>`,
+  ifConditionN: (n: number): string => `Condition ${n}`,
+  ifDetailAllOf: (n: number): string => `all of ${n}`,
+  ifDetailAnyOf: (n: number): string => `any of ${n}`,
+  caseSensitiveTip: 'Match Case is On: Letter case must match.',
+  caseInsensitiveTip: 'Match Case is Off: Letter case is ignored.',
 
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Fixed Delay ${delayMs} ms`,

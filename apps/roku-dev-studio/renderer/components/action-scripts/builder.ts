@@ -806,6 +806,10 @@ export function setupBuilder(panel, api, context) {
   const shortcutTarget = builderSection || panel;
   shortcutTarget.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && (selectedStepIndex != null || addFormVisible)) {
+      // A modal above the Builder (step help, Save, Apply to Device, …) owns Escape while it is open.
+      // The key still arrives here first because the form field behind the modal keeps focus and the
+      // event bubbles through this section before reaching the modal's document-level listener.
+      if (document.querySelector('.modal-overlay.active')) return;
       dismissBuilderAddSurface();
       return;
     }

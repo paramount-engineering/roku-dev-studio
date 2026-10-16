@@ -27,7 +27,7 @@ import {
   getAssignToVarName,
   raleCommandSupportsAssignToVar
 } from './action-script-variables-client.js';
-import { evaluateIfConditionOnce } from './action-script-if-client.js';
+import { evaluateIfStepOnce } from './action-script-if-client.js';
 import { devLog, isDeveloperModeEnabled } from '../../modules/utils/dev-log.js';
 import {
   flattenStepsPreorder,
@@ -352,7 +352,18 @@ async function runTelnetSystemScriptStep(api, telnetCommand, onLog, shouldStop) 
  */
 export function formatIfStepListDetails(step) {
   if (!step || step.type !== 'if') return '';
-  const c = step.condition || {};
+  if (Array.isArray(step.conditions) && step.conditions.length > 0) {
+    const n = step.conditions.length;
+    const first = formatIfConditionDetails(step.conditions[0] || {});
+    if (n === 1) return first;
+    const head = step.match === 'any' ? S.actionScripts.ifDetailAnyOf(n) : S.actionScripts.ifDetailAllOf(n);
+    return `${head} · ${first} …`;
+  }
+  return formatIfConditionDetails(step.condition || {});
+}
+
+/** One condition's one-line description (shared by the single and the `conditions[]` forms). */
+function formatIfConditionDetails(c) {
   const src = c.source || 'media-player';
   if (src === 'media-player') {
     const st = c.state != null ? String(c.state).trim() : '';
@@ -606,12 +617,7 @@ export async function runScript(script, context, callbacks) {
       try {
         if (step.type === 'if') {
           ensureIfBranches(step);
-          const ev = await evaluateIfConditionOnce(
-            step.condition,
-            variables,
-            api,
-            engineRaleCommand
-          );
+          const ev = await evaluateIfStepOnce(step, variables, api, engineRaleCommand);
           if (!ev.ok) {
             onStepEnd && onStepEnd(myIdx, { success: false, error: ev.error });
             onError && onError(myIdx, new Error(ev.error));

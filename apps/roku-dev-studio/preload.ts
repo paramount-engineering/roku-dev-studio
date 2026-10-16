@@ -1005,6 +1005,13 @@ contextBridge.exposeInMainWorld('actionScriptIf', {
       api,
       typeof raleCommand === 'function' ? raleCommand : null
     ),
+  evaluateIfStepOnce: (step: unknown, variables: unknown, api: unknown, raleCommand: unknown) =>
+    actionScriptIfEval.evaluateIfStepOnce(
+      step,
+      variables,
+      api,
+      typeof raleCommand === 'function' ? raleCommand : null
+    ),
   validateIfConditionShape: (cond: unknown, mediaPlayerStateValues: unknown) =>
     actionScriptIfEval.validateIfConditionShape(cond, mediaPlayerStateValues || []),
   RALE_NODE_FIELD_OPERATORS: actionScriptNodeFieldConstants.RALE_NODE_FIELD_OPERATORS,

@@ -42,8 +42,8 @@ export const actionScripts = {
   labelParameters: 'Parametri',
   labelLabelOptional: 'Etichetă (opțional)',
   placeholderScreenshotLabel: 'ex. După autentificare',
-  labelWaitBeforeMs: 'Așteaptă înainte (ms)',
-  labelWaitAfterMs: 'Așteaptă după (ms)',
+  labelWaitBefore: 'Așteaptă înainte',
+  labelWaitAfter: 'Așteaptă după',
   placeholderWaitAfterDefault: '1500 (implicit)',
   titleWaitAfter:
     'Timpul de așteptare după declanșarea capturii înainte de prima descărcare. Măriți dacă imaginea este trunchiată sau UI este lent (ex. HUD).',
@@ -53,12 +53,13 @@ export const actionScripts = {
   waitModeFixedDelay: 'Întârziere fixă (ms)',
   waitModeUntilCondition: 'Până la condiție',
   labelWaitType: 'Tip de așteptare',
-  labelDelayMs: 'Întârziere (ms)',
+  labelDelay: 'Întârziere',
   labelSource: 'Sursă',
   labelState: 'Stare',
   optionSelectState: '-- Selectați starea --',
-  labelTimeoutMs: 'Timp limită (ms)',
-  labelPollIntervalMs: 'Interval de interogare (ms)',
+  labelTimeout: 'Timp limită',
+  labelPollInterval: 'Interval de interogare',
+  unitMs: 'ms',
   labelPathJsonArray: 'Cale (matrice JSON)',
   labelNodeId: 'ID nod',
   labelFieldName: 'Nume câmp',
@@ -67,7 +68,6 @@ export const actionScripts = {
   placeholderCompareString: 'Șir de comparat',
   placeholderCompareValue: 'Valoare de comparat',
   caseInsensitive: 'Insensibil la majuscule',
-  labelConditionSource: 'Sursa condiției',
   labelAttribute: 'Atribut',
   placeholderActiveAppValue: 'ex. dev, 837, YouTube',
   labelVariablePath: 'Cale variabilă',
@@ -88,7 +88,7 @@ export const actionScripts = {
   sourceVariables: 'Variabile',
 
   // Value-with-operator label (Builder compare cells)
-  valueWithOperator: (op: string): string => `Valoare (${op})`,
+  labelValue: 'Valoare',
 
   // ── Shared actions list view (Builder + Executor) ──
   branchThen: 'Atunci',
@@ -521,6 +521,30 @@ export const actionScripts = {
   descWaitWithDetails: (details: string): string => `Așteptare · ${details}`,
   descIf: 'Dacă (…)',
   descIfWithDetails: (details: string): string => `Dacă · ${details}`,
+  ifMatchLabel: 'Dacă',
+  ifMatchAll: 'toate sunt adevărate',
+  ifMatchAny: 'oricare este adevărată',
+  addCondition: 'Adaugă condiție',
+  removeCondition: 'Elimină condiția',
+  moveConditionUp: 'Mută condiția în sus',
+  moveConditionDown: 'Mută condiția în jos',
+  helpSubIfConditions: (n: number): string => `${n} ${n === 1 ? 'condiție' : 'condiții'}`,
+  helpBodyIfMultiAll: `
+    <p>
+      Rulează ramura <strong>then</strong> doar când <strong>fiecare</strong> condiție de mai jos este îndeplinită,
+      altfel <strong>else</strong>. Condițiile sunt verificate în ordine și se oprește la prima care nu este
+      îndeplinită, deci următoarele nu costă nimic odată ce răspunsul este cunoscut.
+    </p>`,
+  helpBodyIfMultiAny: `
+    <p>
+      Rulează ramura <strong>then</strong> când <strong>cel puțin una</strong> dintre condițiile de mai jos este
+      îndeplinită, altfel <strong>else</strong>. Condițiile sunt verificate în ordine și se oprește la prima îndeplinită.
+    </p>`,
+  ifConditionN: (n: number): string => `Condiția ${n}`,
+  ifDetailAllOf: (n: number): string => `toate din ${n}`,
+  ifDetailAnyOf: (n: number): string => `oricare din ${n}`,
+  caseSensitiveTip: 'Potrivirea majusculelor este activă: literele mari și mici trebuie să coincidă.',
+  caseInsensitiveTip: 'Potrivirea majusculelor este oprită: literele mari și mici sunt ignorate.',
 
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Întârziere fixă ${delayMs} ms`,

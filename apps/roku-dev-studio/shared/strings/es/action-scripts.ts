@@ -42,8 +42,8 @@ export const actionScripts = {
   labelParameters: 'Parámetros',
   labelLabelOptional: 'Etiqueta (opcional)',
   placeholderScreenshotLabel: 'p. ej. Después del inicio de sesión',
-  labelWaitBeforeMs: 'Esperar antes (ms)',
-  labelWaitAfterMs: 'Esperar después (ms)',
+  labelWaitBefore: 'Esperar antes',
+  labelWaitAfter: 'Esperar después',
   placeholderWaitAfterDefault: '1500 (predeterminado)',
   titleWaitAfter:
     'Tiempo de espera después de iniciar la captura antes de la primera descarga. Auméntelo si la imagen queda truncada o la UI está lenta (p. ej. HUD).',
@@ -53,12 +53,13 @@ export const actionScripts = {
   waitModeFixedDelay: 'Retraso fijo (ms)',
   waitModeUntilCondition: 'Hasta condición',
   labelWaitType: 'Tipo de espera',
-  labelDelayMs: 'Retraso (ms)',
+  labelDelay: 'Retraso',
   labelSource: 'Origen',
   labelState: 'Estado',
   optionSelectState: '-- Seleccionar estado --',
-  labelTimeoutMs: 'Tiempo límite (ms)',
-  labelPollIntervalMs: 'Intervalo de sondeo (ms)',
+  labelTimeout: 'Tiempo límite',
+  labelPollInterval: 'Intervalo de sondeo',
+  unitMs: 'ms',
   labelPathJsonArray: 'Ruta (arreglo JSON)',
   labelNodeId: 'ID de nodo',
   labelFieldName: 'Nombre del campo',
@@ -67,7 +68,6 @@ export const actionScripts = {
   placeholderCompareString: 'Cadena de comparación',
   placeholderCompareValue: 'Valor de comparación',
   caseInsensitive: 'No distingue mayúsculas',
-  labelConditionSource: 'Origen de la condición',
   labelAttribute: 'Atributo',
   placeholderActiveAppValue: 'p. ej. dev, 837, YouTube',
   labelVariablePath: 'Ruta de la variable',
@@ -88,7 +88,7 @@ export const actionScripts = {
   sourceVariables: 'Variables',
 
   // Value-with-operator label (Builder compare cells)
-  valueWithOperator: (op: string): string => `Valor (${op})`,
+  labelValue: 'Valor',
 
   // ── Shared actions list view (Builder + Executor) ──
   branchThen: 'Entonces',
@@ -513,6 +513,30 @@ export const actionScripts = {
   descWaitWithDetails: (details: string): string => `Esperar · ${details}`,
   descIf: 'If (…)',
   descIfWithDetails: (details: string): string => `If · ${details}`,
+  ifMatchLabel: 'Si',
+  ifMatchAll: 'todas son verdaderas',
+  ifMatchAny: 'cualquiera es verdadera',
+  addCondition: 'Añadir condición',
+  removeCondition: 'Quitar condición',
+  moveConditionUp: 'Subir condición',
+  moveConditionDown: 'Bajar condición',
+  helpSubIfConditions: (n: number): string => `${n} ${n === 1 ? 'condición' : 'condiciones'}`,
+  helpBodyIfMultiAll: `
+    <p>
+      Ejecuta la rama <strong>then</strong> solo cuando <strong>todas</strong> las condiciones de abajo se cumplen;
+      si no, <strong>else</strong>. Las condiciones se comprueban en orden y se detienen en la primera que falla, así
+      que las siguientes no cuestan nada una vez conocida la respuesta.
+    </p>`,
+  helpBodyIfMultiAny: `
+    <p>
+      Ejecuta la rama <strong>then</strong> cuando <strong>al menos una</strong> de las condiciones de abajo se cumple;
+      si no, <strong>else</strong>. Las condiciones se comprueban en orden y se detienen en la primera que se cumple.
+    </p>`,
+  ifConditionN: (n: number): string => `Condición ${n}`,
+  ifDetailAllOf: (n: number): string => `todas de ${n}`,
+  ifDetailAnyOf: (n: number): string => `cualquiera de ${n}`,
+  caseSensitiveTip: 'Coincidir mayúsculas activado: las letras deben coincidir.',
+  caseInsensitiveTip: 'Coincidir mayúsculas desactivado: se ignoran mayúsculas y minúsculas.',
 
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Retraso fijo ${delayMs} ms`,

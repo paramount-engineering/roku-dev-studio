@@ -42,8 +42,8 @@ export const actionScripts = {
   labelParameters: 'Параметри',
   labelLabelOptional: 'Мітка (необов’язково)',
   placeholderScreenshotLabel: 'напр. Після входу',
-  labelWaitBeforeMs: 'Очікування перед (мс)',
-  labelWaitAfterMs: 'Очікування після (мс)',
+  labelWaitBefore: 'Очікування перед',
+  labelWaitAfter: 'Очікування після',
   placeholderWaitAfterDefault: '1500 (за замовчуванням)',
   titleWaitAfter:
     'Час очікування після запуску захоплення перед першим завантаженням. Збільште, якщо зображення обрізане або UI повільний (напр. HUD).',
@@ -53,12 +53,13 @@ export const actionScripts = {
   waitModeFixedDelay: 'Фіксована затримка (мс)',
   waitModeUntilCondition: 'До виконання умови',
   labelWaitType: 'Тип очікування',
-  labelDelayMs: 'Затримка (мс)',
+  labelDelay: 'Затримка',
   labelSource: 'Джерело',
   labelState: 'Стан',
   optionSelectState: '-- Виберіть стан --',
-  labelTimeoutMs: 'Тайм-аут (мс)',
-  labelPollIntervalMs: 'Інтервал опитування (мс)',
+  labelTimeout: 'Тайм-аут',
+  labelPollInterval: 'Інтервал опитування',
+  unitMs: 'мс',
   labelPathJsonArray: 'Шлях (масив JSON)',
   labelNodeId: 'ID вузла',
   labelFieldName: 'Назва поля',
@@ -67,7 +68,6 @@ export const actionScripts = {
   placeholderCompareString: 'Рядок для порівняння',
   placeholderCompareValue: 'Значення для порівняння',
   caseInsensitive: 'Без урахування регістру',
-  labelConditionSource: 'Джерело умови',
   labelAttribute: 'Атрибут',
   placeholderActiveAppValue: 'напр. dev, 837, YouTube',
   labelVariablePath: 'Шлях змінної',
@@ -88,7 +88,7 @@ export const actionScripts = {
   sourceVariables: 'Змінні',
 
   // Value-with-operator label (Builder compare cells)
-  valueWithOperator: (op: string): string => `Значення (${op})`,
+  labelValue: 'Значення',
 
   // ── Shared actions list view (Builder + Executor) ──
   branchThen: 'Тоді',
@@ -522,6 +522,30 @@ export const actionScripts = {
   descWaitWithDetails: (details: string): string => `Очікування · ${details}`,
   descIf: 'If (…)',
   descIfWithDetails: (details: string): string => `If · ${details}`,
+  ifMatchLabel: 'Якщо',
+  ifMatchAll: 'усі істинні',
+  ifMatchAny: 'будь-яка істинна',
+  addCondition: 'Додати умову',
+  removeCondition: 'Вилучити умову',
+  moveConditionUp: 'Перемістити умову вгору',
+  moveConditionDown: 'Перемістити умову вниз',
+  helpSubIfConditions: (n: number): string => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'умова' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'умови' : 'умов'}`,
+  helpBodyIfMultiAll: `
+    <p>
+      Виконує гілку <strong>then</strong> лише тоді, коли виконуються <strong>усі</strong> умови нижче, інакше
+      <strong>else</strong>. Умови перевіряються по черзі, і перевірка зупиняється на першій невиконаній, тому
+      наступні нічого не коштують, щойно відповідь відома.
+    </p>`,
+  helpBodyIfMultiAny: `
+    <p>
+      Виконує гілку <strong>then</strong>, коли виконується <strong>щонайменше одна</strong> з умов нижче, інакше
+      <strong>else</strong>. Умови перевіряються по черзі, і перевірка зупиняється на першій виконаній.
+    </p>`,
+  ifConditionN: (n: number): string => `Умова ${n}`,
+  ifDetailAllOf: (n: number): string => `усі з ${n}`,
+  ifDetailAnyOf: (n: number): string => `будь-яка з ${n}`,
+  caseSensitiveTip: 'Урахування регістру ввімкнено: регістр літер має збігатися.',
+  caseInsensitiveTip: 'Урахування регістру вимкнено: регістр літер ігнорується.',
 
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Фіксована затримка ${delayMs} мс`,

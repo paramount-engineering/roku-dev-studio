@@ -11583,7 +11583,9 @@
     .action-scripts-builder-add-form-header {
       grid-column: 1 / -1;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 8px;
+      /* A hairline under the "Add Step" row separates it from the controls; the grid's row gap is the only
+         spacing below it (no extra margin), so the header sits close to what it labels. */
+      margin-bottom: 0; padding-bottom: 6px; border-bottom: 1px solid var(--border);
     }
     .action-scripts-builder-add-form-header-actions {
       display: flex;
@@ -11650,15 +11652,6 @@
         grid-row: 2;
         align-self: start;
       }
-      /* If step: full-width condition panels always on row 3 under [Action type | Condition | MP state? | Add]. */
-      .action-scripts-builder-add-section.builder-if-layout .builder-if-active-app-panel,
-      .action-scripts-builder-add-section.builder-if-layout .builder-if-rale-panel,
-      .action-scripts-builder-add-section.builder-if-layout .builder-if-vars-panel {
-        grid-row: 3;
-        /* Row-gap on add-section already separates row 2 vs 3; keep this small to avoid double banding */
-        padding-top: 8px;
-        box-sizing: border-box;
-      }
     }
     @media (max-width: 640px) {
       .action-scripts-builder-add-section { grid-template-columns: 1fr; }
@@ -11712,98 +11705,181 @@
         align-self: start;
       }
     }
+    /* If step — several conditions. The step-fields box is `display: contents` in this layout (like the
+       wait layout), so its children sit in the add-section grid directly: row 2 is three equal columns —
+       Action type | "If [All|Any are true]" | Add Action; row 3 is the condition list. Each condition item
+       is 10% | controls | 10%: the number badge in the left gutter, the controls body in the middle, and
+       the ✕ / + pair in the right gutter — outside the controls. The body's columns follow the source
+       (`data-source` on the block, set by toggleIfPanels): Media Player = 2 columns, one row (source |
+       state); Active App and Variables = 3 columns, one row (source | attribute or path | value);
+       RALE Node Field = 3 columns over two rows (source | path | node id / field | value spanning the
+       rest). The operator sits inside the value box (Shortcuts style), so it has no column of its own.
+       Column widths: Media Player 1 · 1 (two selects). The three compare sources share a quarter-width
+       source column so their selects line up: Active App 1 · 1 · 2 (short attribute select, the value
+       box gets the room); Variables and RALE 1 · 1.5 · 1.5 (RALE's Field sits under the source column,
+       its value box spanning the rest of row two). The panels' wrapper elements are `display: contents` so every
+       field is a body grid cell. */
+    .action-scripts-builder-add-section.builder-if-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-add-form-header { grid-column: 1 / -1; grid-row: 1; }
+    .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-step-fields.builder-if-step-fields { display: contents; }
+    .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-step-fields-container { grid-column: 1; grid-row: 2; }
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-match-row { grid-column: 2; grid-row: 2; min-width: 0; }
+    .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-add-step-wrap { grid-column: 3; grid-row: 2; }
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-conditions { grid-column: 1 / -1; grid-row: 3; }
+    .action-scripts-builder-step-fields .builder-field-if-match { width: 100%; min-width: 0; }
+    /* The list scrolls on its own past a few conditions so the sticky add-section stays compact. */
+    .action-scripts-builder-step-fields .builder-if-conditions {
+      display: flex; flex-direction: column; gap: 8px; min-width: 0;
+      max-height: min(42vh, 380px); overflow-y: auto; padding-right: 4px;
+    }
+    /* Item = the condition box + a stacked delete / add column beside it, both as tall as the box. */
+    .action-scripts-builder-step-fields .builder-if-item {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: stretch; min-width: 0;
+    }
+    .action-scripts-builder-step-fields .builder-if-condition {
+      grid-column: 1;
+      display: grid;
+      /* Index gutter: as wide as the action buttons beside the box (36px), never more than 10% of it. */
+      grid-template-columns: min(36px, 10%) minmax(0, 1fr);
+      column-gap: 10px; align-items: center;
+      min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: rgba(0, 0, 0, 0.12);
+    }
+    /* Index gutter: the badge, with move-up / move-down arrows above and below that appear while the
+       the pointer is over the item or it has focus. Arrows keep their space when hidden so the
+       badge never jumps; the first item's up and the last item's down are disabled. */
+    .action-scripts-builder-step-fields .builder-if-index-col {
+      grid-column: 1; align-self: stretch; min-width: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    }
+    .action-scripts-builder-step-fields .builder-if-condition-index {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px;
+      border-radius: 11px; background: rgba(139, 92, 246, 0.18); color: var(--accent-purple);
+      font-size: 11px; font-weight: 700; cursor: default;
+    }
+    .action-scripts-builder-step-fields .builder-if-move-up,
+    .action-scripts-builder-step-fields .builder-if-move-down {
+      display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 18px; padding: 0;
+      border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer;
+      visibility: hidden; opacity: 0; transition: opacity 0.12s, color 0.15s, background 0.15s;
+    }
+    .action-scripts-builder-step-fields .builder-if-item:hover .builder-if-move-up,
+    .action-scripts-builder-step-fields .builder-if-item:hover .builder-if-move-down,
+    .action-scripts-builder-step-fields .builder-if-item:focus-within .builder-if-move-up,
+    .action-scripts-builder-step-fields .builder-if-item:focus-within .builder-if-move-down { visibility: visible; opacity: 1; }
+    /* The item itself is focusable (click its padding or Tab to it) so a condition can be moved without
+       first selecting one of its controls; a soft ring marks it. */
+    .action-scripts-builder-step-fields .builder-if-item:focus-visible { outline: none; }
+    .action-scripts-builder-step-fields .builder-if-item:focus-visible > .builder-if-condition { border-color: var(--accent-purple); }
+    .action-scripts-builder-step-fields .builder-if-move-up:hover:not(:disabled),
+    .action-scripts-builder-step-fields .builder-if-move-down:hover:not(:disabled) { color: var(--accent-purple); background: rgba(139, 92, 246, 0.14); }
+    .action-scripts-builder-step-fields .builder-if-move-up:disabled,
+    .action-scripts-builder-step-fields .builder-if-move-down:disabled { opacity: 0.25; cursor: default; }
+    .action-scripts-builder-step-fields .builder-if-move-up .icon,
+    .action-scripts-builder-step-fields .builder-if-move-down .icon { pointer-events: none; }
+    .action-scripts-builder-step-fields .builder-if-condition-body {
+      grid-column: 2; min-width: 0;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: end;
+    }
+    .action-scripts-builder-step-fields .builder-if-item[data-source="active-app"] .builder-if-condition-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
+    .action-scripts-builder-step-fields .builder-if-item[data-source="variables"] .builder-if-condition-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); }
+    .action-scripts-builder-step-fields .builder-if-item[data-source="rale-node-field"] .builder-if-condition-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); align-items: start; }
+    .action-scripts-builder-step-fields .builder-if-row-actions {
+      grid-column: 2; align-self: stretch;
+      display: flex; flex-direction: column; gap: 6px; min-width: 0;
+    }
+    .action-scripts-builder-step-fields .builder-if-remove-btn,
+    .action-scripts-builder-step-fields .builder-if-insert-btn {
+      flex: 1 1 0; min-height: 0; width: 36px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.12);
+      color: var(--text-muted); font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .action-scripts-builder-step-fields .builder-if-remove-btn .icon,
+    .action-scripts-builder-step-fields .builder-if-insert-btn .icon { pointer-events: none; }
+    .action-scripts-builder-step-fields .builder-if-remove-btn:hover { color: var(--accent-red); border-color: var(--accent-red); }
+    .action-scripts-builder-step-fields .builder-if-insert-btn:hover { color: var(--accent-purple); border-color: var(--accent-purple); }
+    .action-scripts-builder-step-fields .builder-if-remove-btn[hidden] { display: none; }
+    /* Body grid placement. Every wrapper between the body and a field is `display: contents` (the inline
+       `display:none` toggleIfPanels sets on a hidden panel still wins), so the fields auto-flow into the
+       source's column count; only the source cell is pinned to (1,1). */
+    .action-scripts-builder-step-fields .builder-if-condition-body .builder-if-grid-slot-condition { grid-column: 1; grid-row: 1; }
+    .action-scripts-builder-step-fields .builder-if-condition-body .builder-if-grid-slot-mp-state,
+    .action-scripts-builder-step-fields .builder-if-condition-body .builder-if-grid-slot-attr { grid-column: 2; grid-row: 1; }
+    .action-scripts-builder-step-fields .builder-if-item[data-source="active-app"] .builder-if-active-app-value-cell,
+    .action-scripts-builder-step-fields .builder-if-item[data-source="variables"] .builder-if-vars-value-cell { grid-column: 3; grid-row: 1; }
+    .action-scripts-builder-step-fields .builder-if-item[data-source="rale-node-field"] .builder-if-rale-value-cell { grid-column: 2 / -1; }
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-active-app-panel,
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-vars-panel,
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-rale-panel,
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-rale-panel .builder-wait-rale-inner,
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-rale-panel .builder-wait-rale-row-main { display: contents; }
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-panel[style*="none"] { display: none; }
+    .action-scripts-builder-step-fields .builder-if-condition-body .builder-field-group { min-width: 0; }
+    .action-scripts-builder-step-fields .builder-if-condition-body .builder-wait-rale-path-col textarea { min-height: 42px; }
+    /* Compare-value box: ONE bordered control — operator select | text input | "Aa" toggle (Shortcuts
+       style). The wrapper owns the white background, border, radius and the focus ring (:focus-within),
+       so the segments never outline separately — before, the input's own focus ring made it look like it
+       shrank away from the toggle. Segments are borderless inside it with hairline dividers. Lit purple
+       "Aa" = case must match; grey, struck through = case-insensitive. When the operator needs no value
+       (hasAnyValue / hasNoValue; `--no-value`, set by syncValueBoxes) only the operator remains and fills
+       the box. `.builder-unit-box` reuses the same shell for a number input with a unit suffix ("ms").
+       The label selector out-specifies the builder's generic field-label rule (uppercase, margins). */
+    .action-scripts-builder-step-fields .builder-value-box {
+      display: flex; align-items: stretch; min-width: 0;
+      border: 1px solid var(--border); border-radius: 8px; background: #fff; overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .action-scripts-builder-step-fields .builder-value-box:focus-within {
+      border-color: var(--accent-purple); box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+    }
+    .action-scripts-builder-step-fields .builder-value-box > select.builder-value-op,
+    .action-scripts-builder-step-fields .builder-value-box > select.builder-value-op:focus {
+      flex: 0 0 auto; width: auto; min-width: 0; max-width: 45%; padding: 10px 8px;
+      border: none; border-right: 1px solid rgba(0, 0, 0, 0.12); border-radius: 0; box-shadow: none; outline: none;
+      background: transparent; color: var(--accent-purple); font-weight: 600;
+    }
+    .action-scripts-builder-step-fields .builder-value-box.builder-value-box--no-value > select.builder-value-op { flex: 1 1 auto; max-width: none; border-right: none; }
+    .action-scripts-builder-step-fields .builder-value-box.builder-value-box--no-value > label.builder-ci-toggle,
+    .action-scripts-builder-step-fields .builder-value-box.builder-value-box--no-value > input { display: none; }
+    .action-scripts-builder-step-fields .builder-value-box > .builder-unit {
+      flex: 0 0 auto; display: inline-flex; align-items: center; padding: 0 10px;
+      border-left: 1px solid rgba(0, 0, 0, 0.12); color: #6b7280; font-size: 12px; user-select: none; pointer-events: none;
+    }
+    .action-scripts-builder-step-fields .builder-value-box > label.builder-ci-toggle {
+      position: relative; display: inline-flex; align-items: center; justify-content: center;
+      flex: 0 0 auto; margin: 0; padding: 0 7px; box-sizing: border-box;
+      border: none; border-left: 1px solid rgba(0, 0, 0, 0.12); border-radius: 0;
+      background: transparent; color: var(--accent-purple);
+      font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: none;
+      cursor: pointer; user-select: none; transition: color 0.15s;
+    }
+    .action-scripts-builder-step-fields .builder-value-box > label.builder-ci-toggle:has(.builder-ci-toggle-input:checked) {
+      color: #9ca3af; text-decoration: line-through;
+    }
+    .action-scripts-builder-step-fields .builder-ci-toggle-input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+    .action-scripts-builder-step-fields .builder-value-box > input,
+    .action-scripts-builder-step-fields .builder-value-box > input:focus {
+      flex: 1 1 auto; min-width: 0; border: none; border-radius: 0; box-shadow: none; outline: none; background: transparent;
+    }
+    @media (max-width: 640px) {
+      .action-scripts-builder-add-section.builder-if-layout { grid-template-columns: 1fr; }
+      .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-step-fields-container,
+      .action-scripts-builder-add-section.builder-if-layout .builder-if-match-row,
+      .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-add-step-wrap,
+      .action-scripts-builder-add-section.builder-if-layout .builder-if-conditions { grid-column: 1; grid-row: auto; }
+      .action-scripts-builder-add-section.builder-if-layout .builder-if-condition { grid-template-columns: 36px minmax(0, 1fr); }
+      .action-scripts-builder-add-section.builder-if-layout .builder-if-condition .builder-if-condition-body { grid-template-columns: 1fr; }
+      .action-scripts-builder-add-section.builder-if-layout .builder-if-condition .builder-if-condition-body .builder-field-group { grid-column: 1; grid-row: auto; }
+    }
+    /* Step help modal: per-source section headings when an `if` has several conditions. */
+    .action-step-help-h4 {
+      margin: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary);
+    }
     .action-scripts-builder-step-fields-container { grid-column: 1; min-width: 0; }
     .action-scripts-builder-step-fields-container select.action-scripts-select { min-width: 140px; }
     .action-scripts-builder-step-fields { grid-column: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: start; min-width: 0; }
     .action-scripts-builder-step-fields .builder-field-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    /* If step: Active app / Variables — full-width block; operator, value, case-insensitive in three columns */
-    .action-scripts-builder-step-fields .builder-if-active-app-panel,
-    .action-scripts-builder-step-fields .builder-if-vars-panel {
-      grid-column: 1 / -1;
-      display: flex;
-      flex-direction: column;
-      /* Space between attribute/path block and compare row (same band as .builder-wait-rale-inner gap) */
-      gap: 14px;
-      min-width: 0;
-      width: 100%;
-    }
-    .action-scripts-builder-step-fields .builder-if-compare-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      /* Row gap: stacked Operator / Value / Case on narrow viewports; column gap: desktop three-column row */
-      gap: 18px 14px;
-      align-items: start;
-      width: 100%;
-      min-width: 0;
-    }
-    @media (max-width: 640px) {
-      .action-scripts-builder-step-fields .builder-if-compare-row {
-        grid-template-columns: 1fr;
-      }
-    }
-    /* If step — RALE node field: same grid structure as Wait → condition → RALE node field */
-    .action-scripts-builder-step-fields .builder-if-rale-panel {
-      grid-column: 1 / -1;
-      min-width: 0;
-      width: 100%;
-    }
-    .action-scripts-builder-step-fields .builder-if-rale-panel .builder-wait-rale-inner {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      min-width: 0;
-      width: 100%;
-    }
-    .action-scripts-builder-step-fields .builder-if-rale-panel .builder-wait-rale-row-main {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px 14px;
-      min-width: 0;
-      align-items: start;
-    }
-    .action-scripts-builder-step-fields .builder-if-rale-panel .builder-if-rale-row-bottom--two-cols {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px 14px;
-      min-width: 0;
-      align-items: start;
-    }
-    /* Wait + If: case-insensitive column — spacer aligns with sibling labels; row-inner matches text/select band */
-    .action-scripts-builder-step-fields .builder-wait-rale-ci-cell span.builder-wait-rale-ci-label-spacer {
-      visibility: hidden;
-      margin: 0;
-      padding: 0;
-      pointer-events: none;
-      user-select: none;
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.3;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      flex-shrink: 0;
-      min-height: calc(11px * 1.3);
-    }
-    .action-scripts-builder-step-fields .builder-wait-rale-ci-cell .builder-wait-ci-row-inner {
-      display: flex;
-      align-items: center;
-      min-width: 0;
-      flex: 1 1 auto;
-      min-height: calc(10px + 10px + 1.3 * 13px + 2px);
-    }
-    .action-scripts-builder-step-fields .builder-wait-rale-ci-cell .builder-wait-ci-inline input {
-      width: auto; min-width: auto; margin: 0; flex-shrink: 0;
-    }
-    @media (max-width: 640px) {
-      .action-scripts-builder-step-fields .builder-if-rale-panel .builder-wait-rale-row-main,
-      .action-scripts-builder-step-fields .builder-if-rale-panel .builder-if-rale-row-bottom--two-cols {
-        grid-template-columns: 1fr;
-      }
-    }
-    .action-scripts-builder-step-fields .builder-wait-ci-inline {
-      display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;
-      font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: normal;
-      color: var(--text, inherit); line-height: 1.3;
-    }
     /* Wait step: dense rows inside the step-fields grid (full width of column 2). */
     .action-scripts-builder-step-fields.builder-wait-step-fields .builder-wait-mp-row {
       grid-column: 1 / -1;
@@ -11828,20 +11904,18 @@
     }
     .action-scripts-builder-step-fields.builder-wait-step-fields .builder-wait-rale-row-main {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
       min-width: 0;
       align-items: start;
     }
+    /* Value box takes half the row; Timeout and Poll Interval share the other half. */
     .action-scripts-builder-step-fields.builder-wait-step-fields .builder-wait-rale-row-bottom {
       display: grid;
       gap: 10px;
       min-width: 0;
       align-items: start;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .action-scripts-builder-step-fields.builder-wait-step-fields .builder-wait-rale-row-bottom.builder-wait-rale-bottom--no-value {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
     }
     .action-scripts-builder-step-fields .builder-file-path-row {
       display: flex; gap: 0; align-items: stretch; border-radius: 8px; overflow: hidden;
@@ -11971,7 +12045,7 @@
     }
     @media (min-width: 641px) {
       .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-add-step-wrap {
-        grid-column: 4;
+        grid-column: 3;
         grid-row: 2;
       }
     }
@@ -11989,41 +12063,17 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    /* If step: display:contents always; 4-column desktop grid lives in min-width 641px so narrow layouts can stack (see max-width 640). */
-    .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-step-fields.builder-if-step-fields {
-      display: contents;
-    }
+    /* If step: the layout itself (three equal columns, display:contents step box, condition blocks) is
+       defined with the condition-block rules above; this keeps only what still applies here. */
     .action-scripts-builder-add-section.builder-if-layout .builder-field-group {
       gap: 8px;
     }
-    .action-scripts-builder-add-section.builder-if-layout .builder-if-active-app-panel,
-    .action-scripts-builder-add-section.builder-if-layout .builder-if-rale-panel,
-    .action-scripts-builder-add-section.builder-if-layout .builder-if-vars-panel {
-      grid-column: 1 / -1;
-      min-width: 0;
-    }
     @media (min-width: 641px) {
       .action-scripts-builder-add-section.builder-if-layout {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        row-gap: 16px;
+        row-gap: 12px;
         column-gap: 14px;
         align-items: start;
         align-content: start;
-      }
-      .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-step-fields-container {
-        grid-column: 1;
-        grid-row: 2;
-        min-width: 0;
-      }
-      .action-scripts-builder-add-section.builder-if-layout .builder-if-grid-slot-condition {
-        grid-column: 2;
-        grid-row: 2;
-        min-width: 0;
-      }
-      .action-scripts-builder-add-section.builder-if-layout .builder-if-grid-slot-mp-state {
-        grid-column: 3;
-        grid-row: 2;
-        min-width: 0;
       }
       .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-add-step-wrap {
         /* Pin spacer+button to row 2 bottom so it lines up with label+control band */
