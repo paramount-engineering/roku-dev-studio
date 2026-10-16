@@ -632,6 +632,11 @@ contextBridge.exposeInMainWorld('roku', {
     ipcRenderer.on(IPC.DeviceConnectionAlive, handler);
     return () => ipcRenderer.removeListener(IPC.DeviceConnectionAlive, handler);
   },
+  onSystemResumed: (callback: (data: { networkChanged: boolean }) => void) => {
+    const handler = (_event: IpcRendererEvent, data: { networkChanged: boolean }) => callback(data);
+    ipcRenderer.on(IPC.SystemResumed, handler);
+    return () => ipcRenderer.removeListener(IPC.SystemResumed, handler);
+  },
 
   // ============================================
   // BrightScript Debugger (debug protocol, port 8081) — local + remote session control, push events

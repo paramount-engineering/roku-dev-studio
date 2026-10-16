@@ -413,6 +413,8 @@ var init_channels = __esm({
        *  itself is unreachable. */
       DeviceConnectionSuspect: "device-connection-suspect",
       DeviceConnectionAlive: "device-connection-alive",
+      /** main → renderer: the machine woke from sleep; `networkChanged` = host IPv4 addresses differ from before. */
+      SystemResumed: "system-resumed",
       /** Win/Linux title-bar hamburger → main-process menu actions. */
       AppMenuAction: "app-menu:action",
       ShowAboutDialog: "show-about-dialog",
