@@ -104,6 +104,10 @@ The validator only hard-rejects primitive values (string / number / boolean) for
 ### wait / if — rale-node-field
 - `path`: array (use `[]` for root), `id`: string, `field`: string, `operator`, `value` when the operator requires it. See the RALE node-field operators in `get_capability_bundle`.
 
+### if — several conditions
+- Either one `condition`, or `conditions`: a **non-empty array** of condition objects (same vocabulary as above) plus `match`: `"all"` (default — every condition must hold) or `"any"` (at least one). Never both `condition` and `conditions` on the same step.
+- Evaluation is left to right and short-circuits like `&&` / `||`, so put the cheapest condition first.
+
 ### Other rules
 - See the authoring rules in `get_capability_bundle` (or read `roku-dev-studio://authoring-rules.json` directly) for hard constraints — e.g. never embed `devPassword` in JSON.
 - **device** on bridge tools: optional string — Roku **IP** or **serial**; omit to use the device tab the user has focused in Dev Studio.
