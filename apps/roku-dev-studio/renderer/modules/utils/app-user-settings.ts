@@ -10,6 +10,12 @@ import {
 } from './constants.js';
 import { rendererError } from './logger.js';
 import { SYSTEM_LOCALE } from '@shared/strings/index.js';
+import {
+  AUTO_SCAN_TRIGGERS_KEY,
+  AUTO_SCAN_TRIGGER_DEFAULTS,
+  sanitizeAutoScanTriggers,
+  type AutoScanTriggers
+} from '@shared/auto-scan-policy.js';
 import { setLocaleFromPreference } from './locale-pref.js';
 
 /** Persisted language preference: a locale code (e.g. 'en') or 'system'. Default 'system'. */
@@ -66,6 +72,9 @@ export let KEYBOARD_REMOTE_SHORTCUTS_ENABLED = false;
 export let TRY_DEMO_APP_ENABLED = true;
 
 export let AUTO_CONNECT_LAST_DEVICE_ENABLED = false;
+
+/** Settings → Timing & Network → Automatic Scans. Read at fire time by every trigger (`shouldAutoScan`). */
+export let AUTO_SCAN_TRIGGERS: AutoScanTriggers = { ...AUTO_SCAN_TRIGGER_DEFAULTS };
 
 export let REMEMBER_SIDEBAR_TOGGLE = false;
 
@@ -202,6 +211,9 @@ export async function loadPersistedAppSettings(): Promise<void> {
     } else {
       AUTO_CONNECT_LAST_DEVICE_ENABLED = false;
     }
+
+    const autoScanRes = await window.roku.getSetting(AUTO_SCAN_TRIGGERS_KEY);
+    AUTO_SCAN_TRIGGERS = sanitizeAutoScanTriggers(autoScanRes && autoScanRes.success ? autoScanRes.value : undefined);
 
     const rememberSidebarRes = await window.roku.getSetting(SETTINGS_KEY_REMEMBER_SIDEBAR_TOGGLE);
     if (rememberSidebarRes && rememberSidebarRes.success && typeof rememberSidebarRes.value === 'boolean') {

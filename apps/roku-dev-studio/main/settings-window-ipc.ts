@@ -2,6 +2,7 @@
  * IPC for the Settings modal window: load/save app-settings.json + sync modes with main process.
  */
 
+import { AUTO_SCAN_TRIGGERS_KEY, sanitizeAutoScanTriggers } from '../shared/auto-scan-policy';
 import type { Dialog, IpcMain, IpcMainInvokeEvent, Menu } from 'electron';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
@@ -113,6 +114,8 @@ export type SettingsWindowSavePayload = {
   autoConnectLastDeviceEnabled: boolean;
   /** When true, persist primary sidebar collapsed state (localStorage). Default off. */
   rememberSidebarToggle: boolean;
+  /** Settings → Timing & Network → Automatic Scans (shared/auto-scan-policy.ts); sanitised on save. */
+  autoScanTriggers?: unknown;
   /**
    * When true, Dev Passwords are persisted across launches via the OS
    * keychain (`safeStorage`). Default **off** — on macOS this causes a
@@ -377,6 +380,7 @@ function registerSettingsWindowIpc(
     const language = typeof languageRaw === 'string' && languageRaw.trim() ? languageRaw.trim() : 'system';
     const rememberSidebarRaw = settings['rememberSidebarToggle'];
     const rememberSidebarToggle = typeof rememberSidebarRaw === 'boolean' ? rememberSidebarRaw : false;
+    const autoScanTriggers = sanitizeAutoScanTriggers(settings[AUTO_SCAN_TRIGGERS_KEY]);
     const rememberPasswordsInKeychainRaw = settings['rememberPasswordsInKeychain'];
     const rememberPasswordsInKeychain =
       typeof rememberPasswordsInKeychainRaw === 'boolean' ? rememberPasswordsInKeychainRaw : false;
@@ -432,6 +436,7 @@ function registerSettingsWindowIpc(
       autoConnectLastDeviceEnabled,
       language,
       rememberSidebarToggle,
+      autoScanTriggers,
       rememberPasswordsInKeychain,
       networkInspectorEnabled,
       networkInspectorMitmEnabled,
@@ -504,6 +509,7 @@ function registerSettingsWindowIpc(
         settings['language'] =
           typeof payload.language === 'string' && payload.language.trim() ? payload.language.trim() : 'system';
         settings['rememberSidebarToggle'] = !!payload.rememberSidebarToggle;
+        settings[AUTO_SCAN_TRIGGERS_KEY] = sanitizeAutoScanTriggers(payload.autoScanTriggers);
         settings['rememberPasswordsInKeychain'] = !!payload.rememberPasswordsInKeychain;
         settings['networkInspectorEnabled'] = !!payload.networkInspectorEnabled;
         settings['networkInspectorMitmEnabled'] = !!payload.networkInspectorMitmEnabled;

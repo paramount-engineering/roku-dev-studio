@@ -23,6 +23,7 @@ import { S, applyI18n, availableLocales, getLocale, matchLocale, localeLabel, se
 import { applyLocalePreference } from '../../modules/utils/locale-live.js';
 import { setLocaleFromPreference } from '../../modules/utils/locale-pref.js';
 import { installCrashCapture } from '../../modules/errors/install.js';
+import { AUTO_SCAN_TRIGGER_DEFAULTS, sanitizeAutoScanTriggers, type AutoScanTriggers } from '@shared/auto-scan-policy.js';
 
 const api = (window as any).settingsApi;
 if (!api) {
@@ -288,6 +289,47 @@ function setToggle(id: string, enabled: boolean) {
     c.checked = !!enabled;
     syncSwitchAria(id);
   }
+}
+
+// Timing & Network ▸ Automatic Scans — one grouped setting (shared/auto-scan-policy.ts).
+var AUTO_SCAN_TOGGLE_IDS: Record<string, keyof AutoScanTriggers> = {
+  optAutoScanEnabled: 'enabled',
+  optAutoScanOnReachabilityFlip: 'onReachabilityFlip',
+  optAutoScanOnSystemResume: 'onSystemResume',
+  optAutoScanOnNetworkChange: 'onNetworkChange',
+  optAutoScanOnRemoteLocationOnline: 'onRemoteLocationOnline',
+  optAutoScanToast: 'toastOnRun'
+};
+
+function readAutoScanTriggers(): AutoScanTriggers {
+  var out: Record<string, unknown> = {};
+  Object.keys(AUTO_SCAN_TOGGLE_IDS).forEach(function (id) {
+    out[AUTO_SCAN_TOGGLE_IDS[id]] = boolFromToggle(id);
+  });
+  var sel = el('selAutoScanBackground');
+  out.backgroundAfterMinutes = sel ? Number(sel.value) : AUTO_SCAN_TRIGGER_DEFAULTS.backgroundAfterMinutes;
+  return sanitizeAutoScanTriggers(out);
+}
+
+function applyAutoScanTriggers(raw: unknown) {
+  var t = sanitizeAutoScanTriggers(raw);
+  Object.keys(AUTO_SCAN_TOGGLE_IDS).forEach(function (id) {
+    setToggle(id, t[AUTO_SCAN_TOGGLE_IDS[id]] === true);
+  });
+  var sel = el('selAutoScanBackground');
+  if (sel) sel.value = String(t.backgroundAfterMinutes);
+  syncAutoScanDependents();
+}
+
+/** Master switch off: children dim and stop reacting, values are kept. */
+function syncAutoScanDependents() {
+  var on = boolFromToggle('optAutoScanEnabled');
+  var children = el('autoScanChildren');
+  if (children) children.classList.toggle('is-disabled', !on);
+  Object.keys(AUTO_SCAN_TOGGLE_IDS).forEach(function (id) {
+    if (id !== 'optAutoScanEnabled' && el(id)) el(id).disabled = !on;
+  });
+  if (el('selAutoScanBackground')) el('selAutoScanBackground').disabled = !on;
 }
 
 function wireToggleAria(id: string) {
@@ -1113,6 +1155,7 @@ function buildPayload() {
     crashReportingEnabled: boolFromToggle('optCrashReporting'),
     autoConnectLastDeviceEnabled: boolFromToggle('optAutoConnectLast'),
     rememberSidebarToggle: boolFromToggle('optRememberSidebarToggle'),
+    autoScanTriggers: readAutoScanTriggers(),
     rememberPasswordsInKeychain: boolFromToggle('optRememberPasswordsInKeychain'),
     networkInspectorEnabled: (currentNiPlace() === 'local')
       ? boolFromToggle('optNetworkInspector')
@@ -1389,6 +1432,7 @@ api.getState().then(function (state: any) {
   setToggle('optCrashReporting', state.crashReportingEnabled !== false);
   setToggle('optAutoConnectLast', state.autoConnectLastDeviceEnabled === true);
   setToggle('optRememberSidebarToggle', state.rememberSidebarToggle === true);
+  applyAutoScanTriggers(state.autoScanTriggers);
   setToggle('optRememberPasswordsInKeychain', state.rememberPasswordsInKeychain === true);
   setLanguageSelect(langPref);
   keychainSnap = state.secretStoreStatus || null;
@@ -1478,6 +1522,7 @@ if (btnResetMcpServer) {
 }
 el('btnResetTiming').addEventListener('click', function () {
   applyDefaultsForKeys(TIMING_KEYS);
+  applyAutoScanTriggers(AUTO_SCAN_TRIGGER_DEFAULTS);
   validateTimingPanel('Timing');
 });
 var btnResetDevicePerf = el('btnResetDevicePerf');
@@ -1565,6 +1610,8 @@ if (tryDemoAppOpenBtn) {
 wireToggleAria('optAutoConnectLast');
 wireToggleAria('optRememberSidebarToggle');
 wireToggleAria('optRememberPasswordsInKeychain');
+Object.keys(AUTO_SCAN_TOGGLE_IDS).forEach(wireToggleAria);
+if (el('optAutoScanEnabled')) el('optAutoScanEnabled').addEventListener('change', syncAutoScanDependents);
 var optKeychain = el('optRememberPasswordsInKeychain') as HTMLInputElement | null;
 if (optKeychain) {
   optKeychain.addEventListener('change', function () {

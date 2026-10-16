@@ -162,7 +162,6 @@ export const app = {
   labelSnapshots: 'Знімки',
   expand: 'Розгорнути',
   minimize: 'Згорнути',
-  reconnect: 'Перепідключити',
   atLocation: (value: string, location: string): string => `${value} @ ${location}`,
 
   // Device context menu
@@ -246,6 +245,28 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
     return `Автоматично підключено до ${count} ${phrase}.`;
   },
 
+  offlineStatus: 'Офлайн',
+
+  autoScanReasonOffline: (label: string): string => `${label} зник з мережі. Повторне сканування локальних пристроїв.`,
+  autoScanReasonOnline: (label: string): string => `${label} знову в мережі. Повторне сканування локальних пристроїв.`,
+  autoScanReasonResume: 'Комп’ютер прокинувся зі сну. Повторне сканування локальних пристроїв.',
+  autoScanReasonBackground: (duration: string): string => `Застосунок був у фоні ${duration}. Повторне сканування локальних пристроїв.`,
+  autoScanReasonNetwork: 'Мережа змінилася. Повторне сканування локальних пристроїв.',
+  autoScanReasonRemoteOnline: (location: string): string => `${location} знову в мережі. Оновлення її пристроїв.`,
+  autoScanReasonRemoteDeviceOffline: (label: string, location: string): string => `${label} зник з мережі. Оновлення: ${location}.`,
+  autoScanReasonRemoteDeviceOnline: (label: string, location: string): string => `${label} знову в мережі. Оновлення: ${location}.`,
+  autoScanBurst: (clauses: string): string => `${clauses}. Повторне сканування локальних пристроїв.`,
+  autoScanBurstOffline: (n: number): string => `офлайн: ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'пристрій' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'пристрої' : 'пристроїв'}`,
+  autoScanBurstOnline: (n: number): string => `знову в мережі: ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'пристрій' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'пристрої' : 'пристроїв'}`,
+  autoScanBurstResume: 'комп’ютер прокинувся зі сну',
+  autoScanBurstBackground: 'застосунок повернувся з фону',
+  autoScanBurstNetwork: 'мережа змінилася',
+  autoScanFound: (n: number): string => `Знайдено нових пристроїв: ${n}.`,
+  autoScanRetired: (n: number): string => `Вилучено пристроїв, яких більше немає в мережі: ${n}.`,
+  autoScanFoundAndRetired: (found: number, removed: number): string => `Знайдено нових: ${found}, вилучено: ${removed}.`,
+  autoScanDurationMin: (m: number): string => `${m} хв`,
+  autoScanDurationHrMin: (h: number, m: number): string => `${h} год ${m} хв`,
+
   // Manual connect
   couldNotConnectToIp: (ip: string): string =>
     `Не вдалося підключитися до ${ip}. Переконайтеся, що пристрій Roku увімкнено та доступний.`,
@@ -313,7 +334,7 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   floatingRemoteToggleTitle: 'Перемкнути плаваючий пульт, що супроводжує вас за межами вкладок Remote і Dev App',
   floatingRemoteToggleAria: 'Перемкнути плаваючий пульт',
   floatingRemote: 'Плаваючий пульт',
-  tryDemoAppTitle: 'Спробувати вбудований демонстраційний канал Roku Dev Studio Showcase',
+  tryDemoAppTitle: 'Спробувати вбудований демонстраційний застосунок Roku Dev Studio Showcase',
   tryDemoAppAria: 'Спробувати демо-додаток',
   tryDemoApp: 'Спробувати Демо-Додаток',
   appMenu: 'Меню застосунку',

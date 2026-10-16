@@ -161,7 +161,6 @@ export const app = {
   labelSnapshots: 'Snapshots',
   expand: 'Expand',
   minimize: 'Minimize',
-  reconnect: 'Reconnect',
   atLocation: (value: string, location: string): string => `${value} @ ${location}`,
 
   // Device context menu
@@ -237,6 +236,30 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
   connectedMultipleAutomatically: (count: number): string =>
     `Connected to ${count} saved devices automatically.`,
 
+  // Sidebar card for a connected device the probe can't reach: a disabled status replaces the action.
+  offlineStatus: 'Offline',
+
+  // Automatic scans — start toast names the trigger; completion toast only when the list changed.
+  autoScanReasonOffline: (label: string): string => `${label} went offline. Rescanning local devices.`,
+  autoScanReasonOnline: (label: string): string => `${label} is back online. Rescanning local devices.`,
+  autoScanReasonResume: 'Computer woke from sleep. Rescanning local devices.',
+  autoScanReasonBackground: (duration: string): string => `App was in the background for ${duration}. Rescanning local devices.`,
+  autoScanReasonNetwork: 'Network changed. Rescanning local devices.',
+  autoScanReasonRemoteOnline: (location: string): string => `${location} is back online. Refreshing its devices.`,
+  autoScanReasonRemoteDeviceOffline: (label: string, location: string): string => `${label} went offline. Refreshing ${location}.`,
+  autoScanReasonRemoteDeviceOnline: (label: string, location: string): string => `${label} is back online. Refreshing ${location}.`,
+  autoScanBurst: (clauses: string): string => `${clauses}. Rescanning local devices.`,
+  autoScanBurstOffline: (n: number): string => `${n} device${n === 1 ? '' : 's'} went offline`,
+  autoScanBurstOnline: (n: number): string => `${n} device${n === 1 ? '' : 's'} came back online`,
+  autoScanBurstResume: 'computer woke from sleep',
+  autoScanBurstBackground: 'app returned from the background',
+  autoScanBurstNetwork: 'network changed',
+  autoScanFound: (n: number): string => `Found ${n} new device${n === 1 ? '' : 's'}.`,
+  autoScanRetired: (n: number): string => `Removed ${n} device${n === 1 ? '' : 's'} no longer on the network.`,
+  autoScanFoundAndRetired: (found: number, removed: number): string => `Found ${found} new device${found === 1 ? '' : 's'}, removed ${removed}.`,
+  autoScanDurationMin: (m: number): string => `${m} min`,
+  autoScanDurationHrMin: (h: number, m: number): string => `${h} hr ${m} min`,
+
   // Manual connect
   couldNotConnectToIp: (ip: string): string =>
     `Could not connect to ${ip}. Make sure the Roku device is on and accessible.`,
@@ -304,7 +327,7 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
   floatingRemoteToggleTitle: 'Toggle a Floating Remote that follows you outside Remote and Dev App tabs',
   floatingRemoteToggleAria: 'Toggle Floating Remote',
   floatingRemote: 'Floating Remote',
-  tryDemoAppTitle: 'Try the bundled Roku Dev Studio Showcase demo channel',
+  tryDemoAppTitle: 'Try the bundled Roku Dev Studio Showcase demo app',
   tryDemoAppAria: 'Try Demo App',
   tryDemoApp: 'Try Demo App',
   appMenu: 'App Menu',

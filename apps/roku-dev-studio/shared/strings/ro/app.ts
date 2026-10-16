@@ -156,7 +156,6 @@ export const app = {
   labelSnapshots: 'Instantanee',
   expand: 'Extinde',
   minimize: 'Minimizează',
-  reconnect: 'Reconectează',
   atLocation: (value: string, location: string): string => `${value} @ ${location}`,
 
   // Device context menu
@@ -233,6 +232,28 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
     return `Conectat automat la ${count} ${de ? 'de ' : ''}dispozitive salvate.`;
   },
 
+  offlineStatus: 'Offline',
+
+  autoScanReasonOffline: (label: string): string => `${label} a devenit offline. Rescanare dispozitive locale.`,
+  autoScanReasonOnline: (label: string): string => `${label} este din nou online. Rescanare dispozitive locale.`,
+  autoScanReasonResume: 'Computerul s-a trezit din repaus. Rescanare dispozitive locale.',
+  autoScanReasonBackground: (duration: string): string => `Aplicația a stat în fundal ${duration}. Rescanare dispozitive locale.`,
+  autoScanReasonNetwork: 'Rețeaua s-a schimbat. Rescanare dispozitive locale.',
+  autoScanReasonRemoteOnline: (location: string): string => `${location} este din nou online. Se reîmprospătează dispozitivele sale.`,
+  autoScanReasonRemoteDeviceOffline: (label: string, location: string): string => `${label} a devenit offline. Se reîmprospătează ${location}.`,
+  autoScanReasonRemoteDeviceOnline: (label: string, location: string): string => `${label} este din nou online. Se reîmprospătează ${location}.`,
+  autoScanBurst: (clauses: string): string => `${clauses}. Rescanare dispozitive locale.`,
+  autoScanBurstOffline: (n: number): string => `offline: ${n} ${n === 1 ? 'dispozitiv' : n < 20 ? 'dispozitive' : 'de dispozitive'}`,
+  autoScanBurstOnline: (n: number): string => `din nou online: ${n} ${n === 1 ? 'dispozitiv' : n < 20 ? 'dispozitive' : 'de dispozitive'}`,
+  autoScanBurstResume: 'computerul s-a trezit din repaus',
+  autoScanBurstBackground: 'aplicația a revenit din fundal',
+  autoScanBurstNetwork: 'rețeaua s-a schimbat',
+  autoScanFound: (n: number): string => `Dispozitive noi găsite: ${n}.`,
+  autoScanRetired: (n: number): string => `Dispozitive eliminate (nu mai sunt în rețea): ${n}.`,
+  autoScanFoundAndRetired: (found: number, removed: number): string => `Dispozitive noi: ${found}, eliminate: ${removed}.`,
+  autoScanDurationMin: (m: number): string => `${m} min`,
+  autoScanDurationHrMin: (h: number, m: number): string => `${h} h ${m} min`,
+
   // Manual connect
   couldNotConnectToIp: (ip: string): string =>
     `Nu s-a putut conecta la ${ip}. Asigurați-vă că dispozitivul Roku este pornit și accesibil.`,
@@ -300,7 +321,7 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   floatingRemoteToggleTitle: 'Comută o telecomandă flotantă care te urmează în afara filelor Telecomandă și Dev App',
   floatingRemoteToggleAria: 'Comută telecomanda flotantă',
   floatingRemote: 'Telecomandă flotantă',
-  tryDemoAppTitle: 'Încearcă canalul demonstrativ inclus Roku Dev Studio Showcase',
+  tryDemoAppTitle: 'Încearcă aplicația demonstrativă inclusă Roku Dev Studio Showcase',
   tryDemoAppAria: 'Încearcă aplicația demo',
   tryDemoApp: 'Încearcă Aplicația Demo',
   appMenu: 'Meniul aplicației',

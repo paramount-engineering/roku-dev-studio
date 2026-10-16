@@ -152,7 +152,6 @@ export const app = {
   labelSnapshots: 'Migawki',
   expand: 'Rozwiń',
   minimize: 'Zwiń',
-  reconnect: 'Połącz ponownie',
   atLocation: (value: string, location: string): string => `${value} @ ${location}`,
 
   // Device context menu
@@ -230,6 +229,28 @@ WiFi MAC: ${d.wifiMac || 'N/D'}`,
     return `Automatycznie połączono ${count} ${word}.`;
   },
 
+  offlineStatus: 'Offline',
+
+  autoScanReasonOffline: (label: string): string => `${label} jest offline. Ponowne skanowanie urządzeń lokalnych.`,
+  autoScanReasonOnline: (label: string): string => `${label} znów jest online. Ponowne skanowanie urządzeń lokalnych.`,
+  autoScanReasonResume: 'Komputer wybudził się z uśpienia. Ponowne skanowanie urządzeń lokalnych.',
+  autoScanReasonBackground: (duration: string): string => `Aplikacja była w tle przez ${duration}. Ponowne skanowanie urządzeń lokalnych.`,
+  autoScanReasonNetwork: 'Sieć się zmieniła. Ponowne skanowanie urządzeń lokalnych.',
+  autoScanReasonRemoteOnline: (location: string): string => `${location} znów jest online. Odświeżanie jej urządzeń.`,
+  autoScanReasonRemoteDeviceOffline: (label: string, location: string): string => `${label} jest offline. Odświeżanie: ${location}.`,
+  autoScanReasonRemoteDeviceOnline: (label: string, location: string): string => `${label} znów jest online. Odświeżanie: ${location}.`,
+  autoScanBurst: (clauses: string): string => `${clauses}. Ponowne skanowanie urządzeń lokalnych.`,
+  autoScanBurstOffline: (n: number): string => `offline: ${n} ${n === 1 ? 'urządzenie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'urządzenia' : 'urządzeń'}`,
+  autoScanBurstOnline: (n: number): string => `znów online: ${n} ${n === 1 ? 'urządzenie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'urządzenia' : 'urządzeń'}`,
+  autoScanBurstResume: 'komputer wybudził się z uśpienia',
+  autoScanBurstBackground: 'aplikacja wróciła z tła',
+  autoScanBurstNetwork: 'sieć się zmieniła',
+  autoScanFound: (n: number): string => `Znaleziono nowe urządzenia: ${n}.`,
+  autoScanRetired: (n: number): string => `Usunięto urządzenia, których nie ma już w sieci: ${n}.`,
+  autoScanFoundAndRetired: (found: number, removed: number): string => `Znaleziono nowe: ${found}, usunięto: ${removed}.`,
+  autoScanDurationMin: (m: number): string => `${m} min`,
+  autoScanDurationHrMin: (h: number, m: number): string => `${h} godz. ${m} min`,
+
   // Manual connect
   couldNotConnectToIp: (ip: string): string =>
     `Nie można połączyć się z ${ip}. Upewnij się, że urządzenie Roku jest włączone i dostępne.`,
@@ -297,7 +318,7 @@ WiFi MAC: ${d.wifiMac || 'N/D'}`,
   floatingRemoteToggleTitle: 'Przełącz pływający pilot, który towarzyszy Ci poza kartami Pilot i Dev App',
   floatingRemoteToggleAria: 'Przełącz pływający pilot',
   floatingRemote: 'Pływający pilot',
-  tryDemoAppTitle: 'Wypróbuj dołączony kanał demonstracyjny Roku Dev Studio Showcase',
+  tryDemoAppTitle: 'Wypróbuj dołączoną aplikację demonstracyjną Roku Dev Studio Showcase',
   tryDemoAppAria: 'Wypróbuj aplikację demo',
   tryDemoApp: 'Wypróbuj Aplikację Demo',
   appMenu: 'Menu aplikacji',

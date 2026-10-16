@@ -154,7 +154,6 @@ export const app = {
   labelSnapshots: 'Instantáneas',
   expand: 'Expandir',
   minimize: 'Minimizar',
-  reconnect: 'Reconectar',
   atLocation: (value: string, location: string): string => `${value} @ ${location}`,
 
   // Device context menu
@@ -229,6 +228,29 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   connectedMultipleAutomatically: (count: number): string =>
     `Se conectó a ${count} dispositivos guardados automáticamente.`,
 
+  offlineStatus: 'Sin conexión',
+
+  autoScanReasonOffline: (label: string): string => `${label} se desconectó. Volviendo a escanear los dispositivos locales.`,
+  autoScanReasonOnline: (label: string): string => `${label} vuelve a estar en línea. Volviendo a escanear los dispositivos locales.`,
+  autoScanReasonResume: 'El equipo despertó de la suspensión. Volviendo a escanear los dispositivos locales.',
+  autoScanReasonBackground: (duration: string): string => `La app estuvo en segundo plano ${duration}. Volviendo a escanear los dispositivos locales.`,
+  autoScanReasonNetwork: 'La red cambió. Volviendo a escanear los dispositivos locales.',
+  autoScanReasonRemoteOnline: (location: string): string => `${location} vuelve a estar en línea. Actualizando sus dispositivos.`,
+  autoScanReasonRemoteDeviceOffline: (label: string, location: string): string => `${label} se desconectó. Actualizando ${location}.`,
+  autoScanReasonRemoteDeviceOnline: (label: string, location: string): string => `${label} vuelve a estar en línea. Actualizando ${location}.`,
+  autoScanBurst: (clauses: string): string => `${clauses}. Volviendo a escanear los dispositivos locales.`,
+  autoScanBurstOffline: (n: number): string => (n === 1 ? '1 dispositivo se desconectó' : `${n} dispositivos se desconectaron`),
+  autoScanBurstOnline: (n: number): string => (n === 1 ? '1 dispositivo volvió a estar en línea' : `${n} dispositivos volvieron a estar en línea`),
+  autoScanBurstResume: 'el equipo despertó de la suspensión',
+  autoScanBurstBackground: 'la app volvió del segundo plano',
+  autoScanBurstNetwork: 'la red cambió',
+  autoScanFound: (n: number): string => (n === 1 ? 'Se encontró 1 dispositivo nuevo.' : `Se encontraron ${n} dispositivos nuevos.`),
+  autoScanRetired: (n: number): string =>
+    n === 1 ? 'Se quitó 1 dispositivo que ya no está en la red.' : `Se quitaron ${n} dispositivos que ya no están en la red.`,
+  autoScanFoundAndRetired: (found: number, removed: number): string => `Encontrados ${found} nuevo(s), quitados ${removed}.`,
+  autoScanDurationMin: (m: number): string => `${m} min`,
+  autoScanDurationHrMin: (h: number, m: number): string => `${h} h ${m} min`,
+
   // Manual connect
   couldNotConnectToIp: (ip: string): string =>
     `No se pudo conectar a ${ip}. Asegúrese de que el dispositivo Roku esté encendido y accesible.`,
@@ -296,7 +318,7 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   floatingRemoteToggleTitle: 'Alternar un control remoto flotante que lo sigue fuera de las pestañas Remoto y Dev App',
   floatingRemoteToggleAria: 'Alternar control remoto flotante',
   floatingRemote: 'Control remoto flotante',
-  tryDemoAppTitle: 'Probar el canal de demostración incluido de Roku Dev Studio Showcase',
+  tryDemoAppTitle: 'Probar la app de demostración incluida de Roku Dev Studio Showcase',
   tryDemoAppAria: 'Probar App de Demostración',
   tryDemoApp: 'Probar App de Demostración',
   appMenu: 'Menú de la app',

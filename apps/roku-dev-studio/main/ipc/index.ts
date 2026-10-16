@@ -1,5 +1,6 @@
 // IPC handlers index - wires all IPC handler modules together
 
+import { wireSystemResumeSignal } from '../system-resume-signal';
 import type { App, BrowserWindow, Clipboard, Dialog } from 'electron';
 import type { GetDeviceIdFn, GetDeviceInfoFn, SafeSendFn } from '../../shared/ipc/payloads';
 import { setupDeviceDiscovery } from './device-discovery';
@@ -55,6 +56,7 @@ function setupIpcHandlers(
   setupSystemHandlers(mainWindow, dialog, Menu, clipboard, app, state);
   setupNetworkInspectorHandlers(mainWindow, safeSendToRenderer, dialog, app.getPath('userData'));
   setupRelayHandlers(mainWindow, safeSendToRenderer, state);
+  wireSystemResumeSignal(safeSendToRenderer);
   setupDebuggerHandlers(mainWindow);
   setupRceHandlers();
   setupRceVideoHandlers();

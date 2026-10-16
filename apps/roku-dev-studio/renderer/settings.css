@@ -419,6 +419,35 @@ ul.help-blurb li {
   border-color: var(--accent-red);
   box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
 }
+/* Grouped sub-section inside a panel (Timing & Network ▸ Automatic Scans). The trigger rows sit in a
+   nested sub-box under the master switch and dim + stop reacting while it is off; values are kept. */
+#autoScanGroup { margin-top: 14px; }
+/* The shared select is sized for the Language row; this one only ever shows "30 min" / "2 hr". */
+#selAutoScanBackground { flex: 0 0 auto; width: auto; min-width: 0; }
+.settings-group-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.settings-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.settings-group-header .help-blurb { margin-bottom: 0; }
+.settings-group-children {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  transition: opacity 0.15s;
+}
+.settings-group-children.is-disabled { opacity: 0.5; pointer-events: none; }
 .settings-row-toggle {
   display: flex;
   align-items: center;
@@ -1318,3 +1347,25 @@ body.privacy-mode .location-server-url:hover,
 body.privacy-mode .info-value[data-privacy="mask"]:hover {
   filter: blur(0);
 }
+
+/* Rows carry their own vertical padding plus a divider. At a card's edge that padding stacks on the
+   card's own, so the first and last rows sat twice as far from the edge as any row sits from its
+   divider. The rows at a card's edges drop their outer padding so every row breathes the same amount.
+   Scoped to the card edge on purpose: a timing row that follows a toggle row inside the same card
+   (General, Device Performance) must keep its padding or that one gap turns tighter than the rest. */
+.settings-section > .settings-row-toggle:first-child,
+.settings-section > .settings-row-input:first-child,
+/* Sideload Relay: a hidden gate warning is the DOM's first child; the row after it is the visual first. */
+.settings-section > .sr-gate-warning[hidden]:first-child + .settings-row-toggle { padding-top: 0; }
+.settings-section > .settings-row-toggle:last-child,
+.settings-section > .settings-row-input:last-child,
+/* Sideload Relay: the summary row is always its last visible row. */
+.settings-section > .sr-summary-row { padding-bottom: 0; border-bottom: none; }
+/* Rows inside a rows container (timing rows, MCP clients) that itself sits at the card's edge. */
+.settings-section > :first-child > .timing-row:first-child,
+.settings-section > :first-child > .mcp-client-row:first-child { padding-top: 0; }
+.settings-section > :last-child > .timing-row:last-child,
+.settings-section > :last-child > .mcp-client-row:last-child { padding-bottom: 0; border-bottom: none; }
+/* The Automatic Scans sub-box bounds its own rows with its own padding. */
+.settings-group-children > :first-child { padding-top: 0; }
+.settings-group-children > :last-child { padding-bottom: 0; border-bottom: none; }

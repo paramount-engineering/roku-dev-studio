@@ -991,8 +991,12 @@
       transform: rotate(-90deg);
     }
     
-    .connect-btn.reconnect { background: var(--accent-amber); }
-    .connect-btn.reconnect:hover { background: var(--accent-red); }
+    /* Connected device the probe can't reach: a disabled status stands in for the action — there is
+       nothing to reconnect to; the probe / alive hint bring the card back on their own. The card's
+       `.disconnected` look above is derived from `connection.isReachable` at render time. */
+    .connect-btn.offline,
+    .connect-btn.offline:hover { background: var(--bg-tertiary); color: var(--text-muted); cursor: default; }
+    .device-name .status-dot.offline { background: var(--accent-red); animation: none; }
     
     .device-card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-width: 0; }
     
