@@ -20,6 +20,7 @@
     "verify:main-window-file-drop": "cross-env TSX_TSCONFIG_PATH=./tsconfig.scripts.json tsx scripts/verify-main-window-file-drop.ts",
     "verify:log-file-window-chunking": "tsx scripts/verify-log-file-window-chunking.ts",
     "verify:i18n": "tsx scripts/verify-i18n-keys.ts",
+    "verify:i18n-translations": "tsx scripts/verify-i18n-translations.ts",
     "verify:telnet-single-flight": "tsx scripts/verify-telnet-single-flight.ts",
     "verify:held-pool": "tsx scripts/verify-held-pool.ts",
     "verify:debugger-enabled": "tsx scripts/verify-debugger-enabled.ts",
