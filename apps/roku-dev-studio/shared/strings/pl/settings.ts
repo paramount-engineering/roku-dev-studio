@@ -76,7 +76,7 @@ export const settings = {
     input_text: 'Wpisz zwykły tekst w aktualnie aktywnym polu wejściowym.',
     launch_app: 'Uruchom kanał na jego ekranie głównym.',
     deep_link: 'Uruchom kanał od razu na konkretnej treści za pomocą głębokiego linku ECP.',
-    ecp_query: 'Wykonaj tylko-do-odczytu GET ECP — informacje o urządzeniu, zainstalowane aplikacje, aktywna aplikacja, stan odtwarzacza, …',
+    ecp_query: 'Wykonaj tylko-do-odczytu GET ECP po informacje o urządzeniu, zainstalowane aplikacje, aktywną aplikację, stan odtwarzacza i więcej.',
     ecp_post: 'Wykonaj POST na dowolny punkt końcowy ECP (ze skutkami).',
     screenshot: 'Przechwyć aktualny ekran urządzenia, zwrócony w treści jako obraz.',
     get_app_icon: 'Pobierz ikonę aplikacji kanału.',
@@ -117,6 +117,8 @@ export const settings = {
     get_capability_bundle: 'Jeden pakiet ze wszystkimi statycznymi możliwościami — akcje, słownik, ustawienia domyślne, kontrakt autorski.',
     validate_script: 'Zweryfikuj wieloetapowy Action Script przed wysłaniem go do buildera.',
     send_script_to_builder: 'Wyślij zweryfikowany Action Script do Dev Studio Buildera do przeglądu.',
+    run_action_script: 'Uruchom zweryfikowany Action Script na urządzeniu. Działa tylko, gdy opcja „Pozwól agentom AI uruchamiać Action Scripts” jest włączona.',
+    get_action_script_run: 'Sprawdź postęp i wyniki uruchomienia Action Script rozpoczętego przez agenta.',
   },
 
   // Network Inspector — status line
@@ -326,6 +328,10 @@ export const settings = {
   actionScriptsBlurb:
     'Domyślny folder na zrzuty ekranu i dzienniki, gdy skrypt musi coś zapisać. Nadal możesz wybrać inny folder przy każdym uruchomieniu.',
   chooseFolder: 'Wybierz folder…',
+  agentRunScriptsToggle: 'Pozwól agentom AI uruchamiać Action Scripts',
+  agentRunScriptsToggleDesc: 'Pozwala agentom AI połączonym przez MCP uruchamiać Action Scripts na Twoich urządzeniach. Gdy wyłączone, mogą jedynie przesyłać skrypty do Buildera do Twojego przeglądu. Wymaga włączonego klienta MCP.',
+  agentRunScriptsToggleAria: 'Pozwól agentom AI uruchamiać Action Scripts',
+  agentRunScriptsMcpLink: 'Otwórz ustawienia Serwera MCP',
 
   // Device Performance section
   devicePerfIntroHtml: `Obowiązuje, gdy <strong>Pokaż wydajność urządzenia</strong> jest włączone, Roku ma Tryb dewelopera, a Dev App jest na pierwszym planie. Gdy poniżej włączone jest <strong>Zapamiętaj „Pokaż wydajność urządzenia”</strong>, sekcja pilota przywraca układ poczwórny dla każdego urządzenia.`,

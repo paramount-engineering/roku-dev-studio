@@ -86,7 +86,7 @@
               <div class="settings-row-toggle" id="tryDemoAppSettingsRow">
                 <div class="settings-row-text">
                   <strong data-i18n="settings.tryDemoAppToggle">Show Try Demo App Button</strong>
-                  <span class="settings-row-desc" data-i18n="settings.tryDemoAppToggleDesc">When On, a Try Demo App button appears in the title bar for sideloading the bundled Roku Dev Studio Showcase demo channel to a device.</span>
+                  <span class="settings-row-desc" data-i18n="settings.tryDemoAppToggleDesc">When On, a Try Demo App button appears in the title bar for sideloading the bundled Roku Dev Studio Showcase Demo App to a device.</span>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" id="tryDemoAppOpenBtn" data-i18n="settings.tryDemoAppOpenBtn" data-i18n-aria-label="settings.tryDemoAppOpenBtnAria" aria-label="Open the Try Demo App picker" hidden>Open Demo App</button>
                 <label class="settings-toggle-wrap" for="optTryDemoApp">
@@ -155,6 +155,23 @@
                   <div id="folderDisplay" class="folder-integrated-path empty" data-i18n="settings.noFolderSet">No folder set</div>
                   <button type="button" class="folder-integrated-btn" id="btnBrowseFolder" data-i18n="settings.chooseFolder">Choose Folder…</button>
                 </div>
+              </div>
+            </div>
+            <!-- MCP: whether agents may run scripts themselves (`run_action_script`). Enforced in main/mcp-bridge.ts. -->
+            <div class="settings-section" id="agentRunScriptsSection">
+              <!-- Gated on at least one enabled MCP client (syncAgentRunGate in settings.ts); the link jumps to that section. -->
+              <div class="settings-row-toggle" id="agentRunScriptsRow">
+                <div class="settings-row-text">
+                  <strong data-i18n="settings.agentRunScriptsToggle">Let AI Agents Run Action Scripts</strong>
+                  <span class="settings-row-desc">
+                    <span data-i18n="settings.agentRunScriptsToggleDesc">Lets MCP-connected AI agents run Action Scripts on your devices. When Off, they can only send scripts to the Builder for your review. Requires an enabled MCP client.</span>
+                    <button type="button" class="settings-inline-link" id="agentRunScriptsMcpLink" data-i18n="settings.agentRunScriptsMcpLink">Open MCP Server settings</button>
+                  </span>
+                </div>
+                <label class="settings-toggle-wrap" for="optAgentRunScripts">
+                  <input type="checkbox" id="optAgentRunScripts" class="settings-toggle-input" role="switch" aria-label="Let AI agents run Action Scripts" aria-checked="false" data-i18n-aria-label="settings.agentRunScriptsToggleAria" />
+                  <span class="settings-toggle-ui" aria-hidden="true"></span>
+                </label>
               </div>
             </div>
           </div>

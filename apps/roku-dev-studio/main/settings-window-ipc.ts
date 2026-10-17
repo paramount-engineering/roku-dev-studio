@@ -6,7 +6,7 @@ import { AUTO_SCAN_TRIGGERS_KEY, sanitizeAutoScanTriggers } from '../shared/auto
 import type { Dialog, IpcMain, IpcMainInvokeEvent, Menu } from 'electron';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
-import { loadSettings, saveSettings } from './settings';
+import { loadSettings, saveSettings, ACTION_SCRIPTS_AGENT_RUN_KEY } from './settings';
 import {
   applyMcpClients,
   detectMcpClients,
@@ -102,6 +102,8 @@ export type SettingsWindowSavePayload = {
   debugLoggingEnabled: boolean;
   timingOverrides: Record<string, unknown>;
   actionScriptDefaultSaveFolder: string;
+  /** Settings → Action Scripts: let MCP-connected AI agents run scripts (`run_action_script`). Default off. */
+  actionScriptsAgentRunEnabled: boolean;
   /** When true, Remote Section remembers Show Device Performance per device. Default off until enabled in Settings. */
   devicePerformanceRememberQuadPerDevice: boolean;
   /** When true, keyboard drives the Roku only on Remote / Dev App inner tabs for the active device tab. */
@@ -364,6 +366,7 @@ function registerSettingsWindowIpc(
     const folderRaw = settings['action-script-default-save-folder'];
     const actionScriptDefaultSaveFolder =
       typeof folderRaw === 'string' && folderRaw.trim() !== '' ? folderRaw.trim() : '';
+    const actionScriptsAgentRunEnabled = settings[ACTION_SCRIPTS_AGENT_RUN_KEY] === true;
     const rememberRaw = settings['devicePerformanceRememberQuadPerDevice'];
     const devicePerformanceRememberQuadPerDevice =
       typeof rememberRaw === 'boolean' ? rememberRaw : false;
@@ -429,6 +432,7 @@ function registerSettingsWindowIpc(
         TIMING_KEYS.map((k) => [k, { ...TIMING_LABELS[k], ...BOUNDS[k] }])
       ) as Record<TimingKey, { title: string; hint: string; min: number; max: number }>,
       actionScriptDefaultSaveFolder,
+      actionScriptsAgentRunEnabled,
       devicePerformanceRememberQuadPerDevice,
       keyboardRemoteShortcutsEnabled,
       tryDemoAppEnabled,
@@ -504,6 +508,7 @@ function registerSettingsWindowIpc(
         settings['devicePerformanceRememberQuadPerDevice'] = !!payload.devicePerformanceRememberQuadPerDevice;
         settings['keyboardRemoteShortcutsEnabled'] = !!payload.keyboardRemoteShortcutsEnabled;
         settings['tryDemoAppEnabled'] = payload.tryDemoAppEnabled !== false;
+        settings[ACTION_SCRIPTS_AGENT_RUN_KEY] = payload.actionScriptsAgentRunEnabled === true;
         settings['crashReportingEnabled'] = payload.crashReportingEnabled !== false;
         settings['autoConnectLastDeviceEnabled'] = !!payload.autoConnectLastDeviceEnabled;
         settings['language'] =

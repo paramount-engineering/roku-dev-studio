@@ -76,7 +76,7 @@ export const settings = {
     input_text: 'Escribir texto literal en el campo de entrada actualmente enfocado.',
     launch_app: 'Iniciar un canal en su pantalla de inicio.',
     deep_link: 'Iniciar un canal directamente en un contenido específico mediante un enlace profundo ECP.',
-    ecp_query: 'Ejecutar un GET ECP de solo lectura: información del dispositivo, apps instaladas, app activa, estado del reproductor, …',
+    ecp_query: 'Ejecutar un GET ECP de solo lectura para información del dispositivo, apps instaladas, app activa, estado del reproductor y más.',
     ecp_post: 'Enviar un POST a un endpoint ECP arbitrario (con efectos secundarios).',
     screenshot: 'Capturar la pantalla actual del dispositivo, devuelta en línea como una imagen.',
     get_app_icon: 'Obtener el icono de un canal.',
@@ -117,6 +117,8 @@ export const settings = {
     get_capability_bundle: 'Un único payload con todas las capacidades estáticas: acciones, vocabulario, ajustes predefinidos, contrato de autoría.',
     validate_script: 'Validar un Action Script de varios pasos antes de enviarlo al generador.',
     send_script_to_builder: 'Enviar un Action Script validado al Dev Studio Builder para su revisión.',
+    run_action_script: 'Ejecutar un Action Script validado en un dispositivo. Solo funciona mientras «Permitir que los agentes de IA ejecuten Action Scripts» está activado.',
+    get_action_script_run: 'Consultar el progreso y los resultados de una ejecución de Action Script iniciada por un agente.',
   },
 
   // Network Inspector — status line
@@ -322,6 +324,10 @@ export const settings = {
   actionScriptsBlurb:
     'Carpeta predeterminada para capturas de pantalla y registros cuando un script necesita guardarlos. Aún puede elegir otra carpeta en cada ejecución.',
   chooseFolder: 'Elegir carpeta…',
+  agentRunScriptsToggle: 'Permitir que los agentes de IA ejecuten Action Scripts',
+  agentRunScriptsToggleDesc: 'Permite que los agentes de IA conectados por MCP ejecuten Action Scripts en tus dispositivos. Cuando está desactivado, solo pueden enviar scripts al Builder para que los revises. Requiere un cliente MCP activado.',
+  agentRunScriptsToggleAria: 'Permitir que los agentes de IA ejecuten Action Scripts',
+  agentRunScriptsMcpLink: 'Abrir los ajustes del Servidor MCP',
 
   // Device Performance section
   devicePerfIntroHtml: `Se aplica mientras <strong>Mostrar rendimiento del dispositivo</strong> está activado, el Roku tiene el Modo de desarrollador y la Dev App está en primer plano. Cuando <strong>Recordar 'Mostrar rendimiento del dispositivo'</strong> está activado más abajo, la sección del control remoto restaura la disposición cuádruple por dispositivo.`,

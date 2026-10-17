@@ -82,7 +82,7 @@ export const settings = {
     input_text: 'Type literal text into the currently focused input field.',
     launch_app: 'Launch a channel to its home screen.',
     deep_link: 'Launch a channel straight into specific content via an ECP deep link.',
-    ecp_query: 'Run a read-only ECP GET — device info, installed apps, active app, media state, …',
+    ecp_query: 'Run a read-only ECP GET for device info, installed apps, the active app, media state and more.',
     ecp_post: 'POST to an arbitrary ECP endpoint (side-effecting).',
     screenshot: 'Capture the current device screen, returned inline as an image.',
     get_app_icon: "Fetch a channel's app icon.",
@@ -123,6 +123,8 @@ export const settings = {
     get_capability_bundle: 'Single payload of every static capability — actions, vocab, presets, authoring contract.',
     validate_script: 'Validate a multi-step Action Script before sending it to the builder.',
     send_script_to_builder: 'Drop a validated Action Script into Dev Studio Builder for review.',
+    run_action_script: 'Run a validated Action Script on a device. Only works while "Let AI Agents Run Action Scripts" is On.',
+    get_action_script_run: 'Check the progress and results of an Action Script run started by an agent.',
   },
 
   // Network Inspector — status line
@@ -288,7 +290,7 @@ export const settings = {
   useKeyboardRemoteAria: 'Roku Remote - Use Keyboard ',
   tryDemoAppToggle: 'Show Try Demo App Button',
   tryDemoAppToggleDesc:
-    'When On, a Try Demo App button appears in the title bar for sideloading the bundled Roku Dev Studio Showcase demo app to a device.',
+    'When On, a Try Demo App button appears in the title bar for sideloading the bundled Roku Dev Studio Showcase Demo App to a device.',
   tryDemoAppToggleAria: 'Show Try Demo App button',
   tryDemoAppOpenBtn: 'Open Demo App',
   tryDemoAppOpenBtnAria: 'Open the Try Demo App picker',
@@ -336,6 +338,10 @@ export const settings = {
   actionScriptsBlurb:
     'Default folder for screenshots and logs when a script needs saves. You can still pick another folder per run.',
   chooseFolder: 'Choose Folder…',
+  agentRunScriptsToggle: 'Let AI Agents Run Action Scripts',
+  agentRunScriptsToggleDesc: 'Lets MCP-connected AI agents run Action Scripts on your devices. When Off, they can only send scripts to the Builder for your review. Requires an enabled MCP client.',
+  agentRunScriptsToggleAria: 'Let AI agents run Action Scripts',
+  agentRunScriptsMcpLink: 'Open MCP Server settings',
 
   // Device Performance section
   devicePerfIntroHtml: `Applies while <strong>Device Performance</strong> is showing, the Roku has Developer Mode, and the Dev App is in the foreground. When <strong>Remember Device Performance</strong> is on below, the Remote Section restores the quad layout per device.`,

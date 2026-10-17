@@ -94,11 +94,36 @@ const MCP_TOOL_GROUPS: McpToolGroup[] = [
   },
   {
     categoryKey: 'actionScripts',
-    toolNames: ['list_action_types', 'get_action_schema', 'get_capability_bundle', 'validate_script', 'send_script_to_builder']
+    toolNames: [
+      'list_action_types',
+      'get_action_schema',
+      'get_capability_bundle',
+      'validate_script',
+      'send_script_to_builder',
+      'run_action_script',
+      'get_action_script_run'
+    ]
   }
 ];
 
 const TOTAL_TOOL_COUNT = MCP_TOOL_GROUPS.reduce((sum, g) => sum + g.toolNames.length, 0);
+
+/**
+ * run_action_script's description quotes the Settings toggle that gates it; render that title as a
+ * link straight to the toggle (Action Scripts section, row highlighted). Every locale's description
+ * embeds its own translated `agentRunScriptsToggle`, so the match is locale-agnostic.
+ */
+function descHtml(name: ToolName): string {
+  const desc = S.settings.mcpToolDescriptions[name];
+  const title = S.settings.agentRunScriptsToggle;
+  const at = name === 'run_action_script' ? desc.indexOf(title) : -1;
+  if (at < 0) return escapeHtml(desc);
+  return (
+    escapeHtml(desc.slice(0, at)) +
+    `<button type="button" class="settings-inline-link mcp-tools-setting-link">${escapeHtml(title)}</button>` +
+    escapeHtml(desc.slice(at + title.length))
+  );
+}
 
 function renderGroupsHtml(): string {
   return MCP_TOOL_GROUPS.map((group) => {
@@ -107,7 +132,7 @@ function renderGroupsHtml(): string {
         (name) =>
           `<div class="mcp-tools-row">
             <code class="mcp-tools-name">${escapeHtml(name)}</code>
-            <span class="mcp-tools-desc">${escapeHtml(S.settings.mcpToolDescriptions[name])}</span>
+            <span class="mcp-tools-desc">${descHtml(name)}</span>
           </div>`
       )
       .join('');
@@ -150,4 +175,13 @@ export function openMcpToolsModal(opener?: HTMLElement | null): void {
   document.addEventListener('keydown', onKey);
   attachBackdropClickToClose(overlay, close);
   overlay.querySelector('.mcp-tools-close')?.addEventListener('click', close);
+  // Deep link to the gating toggle: close, switch to Action Scripts, flash the row
+  // (same path the Try Demo App modal uses — `rdsNavigateSettingsSection` in settings.ts).
+  overlay.querySelectorAll('.mcp-tools-setting-link').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      close();
+      const nav = (window as unknown as { rdsNavigateSettingsSection?: (id: string, highlightId?: string) => void }).rdsNavigateSettingsSection;
+      nav?.('action-scripts', 'agentRunScriptsRow');
+    });
+  });
 }

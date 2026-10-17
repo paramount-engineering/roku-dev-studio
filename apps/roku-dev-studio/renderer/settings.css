@@ -324,11 +324,15 @@ ul.help-blurb li {
 .mcp-tools-group { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .mcp-tools-group-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text-primary); background: var(--bg-tertiary); border-bottom: 1px solid var(--border); }
 .mcp-tools-group-count { font-weight: 500; color: var(--text-muted); font-size: 11px; }
-.mcp-tools-list { display: flex; flex-direction: column; }
-.mcp-tools-row { display: flex; align-items: baseline; gap: 12px; padding: 7px 12px; border-top: 1px solid var(--border); }
-.mcp-tools-list .mcp-tools-row:first-child { border-top: none; }
-.mcp-tools-name { flex: 0 0 auto; font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--accent-cyan); white-space: nowrap; }
-.mcp-tools-desc { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+/* Two aligned columns per group: the name column is as wide as that group's longest tool name
+   (max-content), so every description in the group starts at the same x. Rows are display:contents
+   so the name/description cells are the grid items; the row rule lives on the cells. */
+.mcp-tools-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 14px; align-items: baseline; }
+.mcp-tools-row { display: contents; }
+.mcp-tools-row > * { padding: 7px 0; border-top: 1px solid var(--border); }
+.mcp-tools-list .mcp-tools-row:first-child > * { border-top: none; }
+.mcp-tools-name { padding-left: 12px; font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--accent-cyan); white-space: nowrap; }
+.mcp-tools-desc { padding-right: 12px; min-width: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
 .timing-row {
   display: flex;
   align-items: center;
@@ -421,7 +425,8 @@ ul.help-blurb li {
 }
 /* Grouped sub-section inside a panel (Timing & Network ▸ Automatic Scans). The trigger rows sit in a
    nested sub-box under the master switch and dim + stop reacting while it is off; values are kept. */
-#autoScanGroup { margin-top: 14px; }
+#autoScanGroup,
+#agentRunScriptsSection { margin-top: 14px; }
 /* The shared select is sized for the Language row; this one only ever shows "30 min" / "2 hr". */
 #selAutoScanBackground { flex: 0 0 auto; width: auto; min-width: 0; }
 .settings-group-title {
@@ -448,6 +453,16 @@ ul.help-blurb li {
   transition: opacity 0.15s;
 }
 .settings-group-children.is-disabled { opacity: 0.5; pointer-events: none; }
+/* A single gated row: dim the title + switch, keep the description (and its link) readable. */
+.settings-row-toggle.is-disabled > .settings-row-text > strong { opacity: 0.55; }
+.settings-row-toggle.is-disabled > .settings-toggle-wrap { opacity: 0.5; pointer-events: none; }
+/* Button styled as an inline text link inside a row description (jumps to another section). */
+.settings-inline-link {
+  display: inline; margin: 0; padding: 0; border: none; background: none;
+  font: inherit; color: var(--accent-purple, #8b5cf6); cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+}
+.settings-inline-link:hover { color: var(--text-primary, #e8e8f0); }
+.settings-inline-link:focus-visible { outline: 2px solid var(--accent-purple, #8b5cf6); outline-offset: 2px; border-radius: 2px; }
 .settings-row-toggle {
   display: flex;
   align-items: center;

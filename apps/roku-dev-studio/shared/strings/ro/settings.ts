@@ -76,7 +76,7 @@ export const settings = {
     input_text: 'Introduce text literal în câmpul de introducere focalizat curent.',
     launch_app: 'Lansează un canal pe ecranul său principal.',
     deep_link: 'Lansează un canal direct pe un conținut specific printr-un link direct ECP.',
-    ecp_query: 'Execută un GET ECP doar-citire — informații despre dispozitiv, aplicații instalate, aplicație activă, stare player, …',
+    ecp_query: 'Execută un GET ECP doar-citire pentru informații despre dispozitiv, aplicații instalate, aplicația activă, starea playerului și altele.',
     ecp_post: 'Trimite un POST către un endpoint ECP arbitrar (cu efecte secundare).',
     screenshot: 'Capturează ecranul curent al dispozitivului, returnat direct ca imagine.',
     get_app_icon: 'Obține pictograma unui canal.',
@@ -117,6 +117,8 @@ export const settings = {
     get_capability_bundle: 'Un singur payload cu toate capacitățile statice — acțiuni, vocabular, presetări, contractul de autorizare.',
     validate_script: 'Validează un Action Script cu mai mulți pași înainte de a-l trimite către builder.',
     send_script_to_builder: 'Trimite un Action Script validat în Dev Studio Builder pentru revizuire.',
+    run_action_script: 'Rulează un Action Script validat pe un dispozitiv. Funcționează doar cât timp „Permite agenților AI să ruleze Action Scripts” este activat.',
+    get_action_script_run: 'Verifică progresul și rezultatele unei rulări de Action Script pornite de un agent.',
   },
 
   // Network Inspector — status line
@@ -326,6 +328,10 @@ export const settings = {
   actionScriptsBlurb:
     'Folderul implicit pentru capturi de ecran și jurnale când un script trebuie să salveze. Puteți alege oricând alt folder la fiecare rulare.',
   chooseFolder: 'Alege folderul…',
+  agentRunScriptsToggle: 'Permite agenților AI să ruleze Action Scripts',
+  agentRunScriptsToggleDesc: 'Permite agenților AI conectați prin MCP să ruleze Action Scripts pe dispozitivele tale. Când este dezactivat, pot doar trimite scripturi în Builder pentru revizuirea ta. Necesită un client MCP activat.',
+  agentRunScriptsToggleAria: 'Permite agenților AI să ruleze Action Scripts',
+  agentRunScriptsMcpLink: 'Deschide setările Server MCP',
 
   // Device Performance section
   devicePerfIntroHtml: `Se aplică cât timp <strong>Afișează performanța dispozitivului</strong> este activat, dispozitivul Roku are Modul dezvoltator, iar Dev App este în prim-plan. Când <strong>Reține „Afișează performanța dispozitivului”</strong> este activat mai jos, secțiunea telecomenzii restaurează aspectul cvadruplu pentru fiecare dispozitiv.`,

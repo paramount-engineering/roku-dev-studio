@@ -340,7 +340,27 @@ function wireToggleAria(id: string) {
   });
 }
 
+/**
+ * Action Scripts → "Let AI Agents Run Action Scripts" only makes sense once an agent can reach the
+ * app, so it is enabled only while at least one MCP client is enabled (live window state — the
+ * MCP Server section's toggles, before or after Save). With none enabled it is forced Off.
+ */
+function syncAgentRunGate() {
+  var on = MCP_CLIENT_IDS.some(function (id) { return !!mcpClientsState[id]; });
+  var inp = el('optAgentRunScripts') as HTMLInputElement | null;
+  if (inp) {
+    inp.disabled = !on;
+    if (!on && inp.checked) {
+      inp.checked = false;
+      syncSwitchAria('optAgentRunScripts');
+    }
+  }
+  var row = el('agentRunScriptsRow');
+  if (row) row.classList.toggle('is-disabled', !on);
+}
+
 function renderMcpClients() {
+  syncAgentRunGate();
   var container = el('mcpClientsList');
   if (!container) return;
   container.innerHTML = '';
@@ -425,6 +445,7 @@ function renderMcpClients() {
     input.addEventListener('change', function () {
       mcpClientsState[id] = !!input.checked;
       input.setAttribute('aria-checked', input.checked ? 'true' : 'false');
+      syncAgentRunGate();
     });
     var ui = document.createElement('span');
     ui.className = 'settings-toggle-ui';
@@ -1149,6 +1170,7 @@ function buildPayload() {
     debugLoggingEnabled: boolFromToggle('optDebugLog'),
     timingOverrides: readTimingOverrides(),
     actionScriptDefaultSaveFolder: folderPath,
+    actionScriptsAgentRunEnabled: boolFromToggle('optAgentRunScripts'),
     devicePerformanceRememberQuadPerDevice: boolFromToggle('optDevicePerfRememberQuad'),
     keyboardRemoteShortcutsEnabled: boolFromToggle('optKeyboardRemote'),
     tryDemoAppEnabled: boolFromToggle('optTryDemoApp'),
@@ -1428,6 +1450,7 @@ api.getState().then(function (state: any) {
   setToggle('optDebugLog', !!state.debugLoggingEnabled);
   setToggle('optKeyboardRemote', state.keyboardRemoteShortcutsEnabled === true);
   setToggle('optTryDemoApp', state.tryDemoAppEnabled !== false);
+  setToggle('optAgentRunScripts', state.actionScriptsAgentRunEnabled === true);
   syncTryDemoAppOpenBtnVisibility();
   setToggle('optCrashReporting', state.crashReportingEnabled !== false);
   setToggle('optAutoConnectLast', state.autoConnectLastDeviceEnabled === true);
@@ -1500,6 +1523,7 @@ var btnResetActionScripts = el('btnResetActionScripts');
 if (btnResetActionScripts) {
   btnResetActionScripts.addEventListener('click', function () {
     setFolderDisplay('');
+    setToggle('optAgentRunScripts', false);
   });
 }
 var btnViewMcpTools = el('btnViewMcpTools');
@@ -1584,6 +1608,13 @@ if (optPrivacy) {
   });
 }
 wireToggleAria('optKeyboardRemote');
+wireToggleAria('optAgentRunScripts');
+var agentRunScriptsMcpLink = el('agentRunScriptsMcpLink');
+if (agentRunScriptsMcpLink) {
+  agentRunScriptsMcpLink.addEventListener('click', function () {
+    selectSection('mcp-server');
+  });
+}
 // "Open Demo App" button next to the toggle: only useful once the titlebar button itself is
 // hidden (toggle off), since it's otherwise redundant with that always-visible button.
 var optTryDemoApp = el('optTryDemoApp') as HTMLInputElement | null;
