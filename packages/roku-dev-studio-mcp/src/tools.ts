@@ -377,11 +377,17 @@ function getCapabilityBundle(): ToolResult {
 async function probeBridge(): Promise<ToolResult> {
   const status = await getBridgeStatus();
   if (status.live) {
+    // Settings → Action Scripts → "Let AI Agents Run Action Scripts" — tells the agent up front
+    // whether run_action_script is available or scripts must go through send_script_to_builder.
+    const health = await bridgeRequest<{ actionScriptAgentRun?: boolean }>({ method: 'GET', pathname: '/health' });
+    const actionScriptAgentRun =
+      health.ok && health.body && typeof health.body === 'object' ? health.body.actionScriptAgentRun === true : false;
     return jsonResult({
       live: true,
       pid: status.descriptor.pid,
       port: status.descriptor.port,
-      startedAt: status.descriptor.startedAt
+      startedAt: status.descriptor.startedAt,
+      actionScriptAgentRun
     });
   }
   return jsonResult({ live: false, reason: status.reason });
@@ -461,37 +467,59 @@ function validateScriptTool(args: Record<string, unknown>): ToolResult {
   });
 }
 
-async function sendScriptToBuilder(args: Record<string, unknown>): Promise<ToolResult> {
+/**
+ * Parse + validate the `script` argument shared by send_script_to_builder and run_action_script:
+ * accepts an object or a JSON string, and runs the same structural checks as validate_script.
+ */
+function parseValidatedScriptArg(
+  args: Record<string, unknown>,
+  toolName: string
+): { script: Record<string, unknown> } | { error: ToolResult } {
   let script: unknown = args.script;
   if (typeof script === 'string') {
     try {
       script = JSON.parse(script);
     } catch (e) {
-      return errorResult(
-        `Invalid input: could not parse "script" as JSON — ${e instanceof Error ? e.message : String(e)}.`,
-        { code: 'script_parse_error', argument: 'script' }
-      );
+      return {
+        error: errorResult(
+          `Invalid input: could not parse "script" as JSON — ${e instanceof Error ? e.message : String(e)}.`,
+          { code: 'script_parse_error', argument: 'script' }
+        )
+      };
     }
   }
   if (script == null) {
-    return errorResult('Invalid input: missing required argument "script".', {
-      code: 'missing_script',
-      argument: 'script'
-    });
+    return {
+      error: errorResult('Invalid input: missing required argument "script".', {
+        code: 'missing_script',
+        argument: 'script'
+      })
+    };
   }
   if (typeof script !== 'object' || Array.isArray(script)) {
-    return errorResult('Invalid input: "script" must be a JSON object with a "steps" array.', {
-      code: 'script_not_object'
-    });
+    return {
+      error: errorResult('Invalid input: "script" must be a JSON object with a "steps" array.', {
+        code: 'script_not_object'
+      })
+    };
   }
   const validation = validateScript(script);
   if (!validation.ok) {
     const wrapped = wrapValidationForAgent(validation);
-    return errorResult(
-      `Refusing to send: the same structural checks as validate_script failed.\n\n${formatValidationErrorsForAgent(validation.errors)}\n\nCall validate_script with this script, fix every error until ok=true, then retry send_script_to_builder.`,
-      wrapped
-    );
+    return {
+      error: errorResult(
+        `Refusing to ${toolName === 'run_action_script' ? 'run' : 'send'}: the same structural checks as validate_script failed.\n\n${formatValidationErrorsForAgent(validation.errors)}\n\nCall validate_script with this script, fix every error until ok=true, then retry ${toolName}.`,
+        wrapped
+      )
+    };
   }
+  return { script: script as Record<string, unknown> };
+}
+
+async function sendScriptToBuilder(args: Record<string, unknown>): Promise<ToolResult> {
+  const parsed = parseValidatedScriptArg(args, 'send_script_to_builder');
+  if ('error' in parsed) return parsed.error;
+  const { script } = parsed;
   const device = optionalDevice(args);
   const res = await bridgeRequest({
     method: 'POST',
@@ -511,6 +539,53 @@ async function sendScriptToBuilder(args: Record<string, unknown>): Promise<ToolR
     inputReminder:
       'Arguments used: script (object), device (optional). Same script shape as validate_script; see get_capability_bundle.actionScriptAgentContract.'
   });
+}
+
+/**
+ * Run a validated script in Dev Studio's Executor. Main enforces the user's
+ * "Let AI Agents Run Action Scripts" setting (403 when off); the renderer starts the run and
+ * answers immediately with a runId — scripts with `wait` steps can take minutes, far past the
+ * bridge request timeout, so progress is read back with get_action_script_run.
+ */
+async function runActionScriptTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const parsed = parseValidatedScriptArg(args, 'run_action_script');
+  if ('error' in parsed) return parsed.error;
+  const device = optionalDevice(args);
+  const payload: Record<string, unknown> = { tool: 'run_action_script', args: { script: parsed.script } };
+  if (device) payload.device = device;
+  const res = await bridgeRequest<{ runId?: unknown; stepCount?: unknown }>({ method: 'POST', pathname: '/tool', body: payload });
+  if (!res.ok) {
+    if (res.status === 403) {
+      return errorResult(
+        `Not allowed: ${res.error}\n\nFall back to send_script_to_builder so the user can review and run the script, and tell them the setting to turn on if they want you to run scripts directly.`,
+        { code: 'agent_run_disabled', httpStatus: 403, fallback: 'send_script_to_builder', device: device || null }
+      );
+    }
+    return errorResult(
+      `Bridge refused run_action_script: ${res.error} (HTTP ${res.status}). Dev Studio must be running with the target device tab open and reachable.`,
+      { httpStatus: res.status, bridgeError: res.error, device: device || null }
+    );
+  }
+  const body = res.body && typeof res.body === 'object' ? res.body : {};
+  return jsonResult({
+    started: true,
+    runId: String(body.runId ?? ''),
+    stepCount: typeof body.stepCount === 'number' ? body.stepCount : 0,
+    note: 'Run started in Roku Dev Studio\'s Executor; the user can watch, pause or stop it there. Poll get_action_script_run({ runId }) every few seconds until status is no longer "running".'
+  });
+}
+
+async function getActionScriptRunTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const runId = String(args.runId ?? '').trim();
+  if (!runId) {
+    return errorResult('Missing required argument "runId" (from run_action_script).', { code: 'missing_run_id', argument: 'runId' });
+  }
+  const device = optionalDevice(args);
+  const payload: Record<string, unknown> = { tool: 'get_action_script_run', args: { runId } };
+  if (device) payload.device = device;
+  const res = await bridgeRequest({ method: 'POST', pathname: '/tool', body: payload });
+  if (!res.ok) return bridgeToolFailure('get_action_script_run', res);
+  return jsonResult(res.body);
 }
 
 /**
@@ -1628,8 +1703,9 @@ const BRIDGE_TOOLS: Tool[] = [
     name: 'probe_bridge',
     title: 'Probe Dev Studio Bridge',
     description: [
-      'Returns `{ live, port, pid, startedAt }` or `{ live: false, reason }`.',
-      'Call **once per session** before the first bridge-dependent tool; once `live=true`, call direct ops (keypress, launch_app, ecp_query, rale_command, …) and `send_script_to_builder` freely without re-probing.'
+      'Returns `{ live, port, pid, startedAt, actionScriptAgentRun }` or `{ live: false, reason }`.',
+      'Call **once per session** before the first bridge-dependent tool; once `live=true`, call direct ops (keypress, launch_app, ecp_query, rale_command, …) and `send_script_to_builder` freely without re-probing.',
+      '`actionScriptAgentRun` mirrors the user\'s Settings → Action Scripts → "Let AI Agents Run Action Scripts" toggle: `true` means you may call `run_action_script`; `false` (the default) means scripts must go through `send_script_to_builder` for the human to run.'
     ],
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     outputSchema: {
@@ -1639,6 +1715,7 @@ const BRIDGE_TOOLS: Tool[] = [
         pid: { type: 'number' },
         port: { type: 'number' },
         startedAt: { type: 'string' },
+        actionScriptAgentRun: { type: 'boolean' },
         reason: { type: 'string' }
       },
       required: ['live'],
@@ -1821,6 +1898,7 @@ const BRIDGE_TOOLS: Tool[] = [
     title: 'Send Script to Builder',
     description: [
       'Drop a validated Action Script into Dev Studio Builder for human review (does not auto-run). Runs the same validation as `validate_script`.',
+      'This is the default hand-off. Only if `probe_bridge` reported `actionScriptAgentRun: true` and the user wants the script executed now, use `run_action_script` instead.',
       'Arguments: `script` (object or JSON string), optional `device`.',
       '**Use only for multi-step / conditional / saved-or-reviewed flows** — if the task is a single deterministic action (one keypress, one launch, one RALE command, one ECP query/POST, one screenshot), call the matching direct op (`keypress`, `launch_app`, `rale_command`, `ecp_query`, `ecp_post`, `screenshot`, …) directly instead of wrapping it in a one-step script.'
     ],
@@ -1855,6 +1933,85 @@ const BRIDGE_TOOLS: Tool[] = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     handler: async (args) => sendScriptToBuilder(args)
+  },
+  {
+    name: 'run_action_script',
+    title: 'Run Action Script',
+    description: [
+      'Run a validated Action Script on a device **right now**, inside Dev Studio\'s Executor (the user sees every step and can pause or stop it). Runs the same validation as `validate_script`.',
+      'Gated by the user: only works while Settings → Action Scripts → "Let AI Agents Run Action Scripts" is On. `probe_bridge` reports that toggle as `actionScriptAgentRun`; when it is false the bridge answers 403 — use `send_script_to_builder` instead and ask the user to run it (or to turn the setting on).',
+      'Returns as soon as the run starts: `{ started, runId, stepCount }`. Poll `get_action_script_run({ runId })` for step status and results — scripts with `wait` steps can take minutes.',
+      'Arguments: `script` (object or JSON string), optional `device`. Never embed `devPassword`; Dev Studio supplies the stored one. One run per device tab at a time.'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        script: {
+          description:
+            'Required. Same shape as for validate_script: object with `steps` array, or a JSON string that parses to that object.',
+          oneOf: [{ type: 'object' }, { type: 'string' }]
+        },
+        device: {
+          type: 'string',
+          description:
+            'Optional. Target Roku IP (e.g. 192.168.1.68) or serial. Must match an open Dev Studio device tab when provided.'
+        }
+      },
+      required: ['script'],
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        started: { type: 'boolean' },
+        runId: { type: 'string' },
+        stepCount: { type: 'number' },
+        note: { type: 'string' }
+      },
+      required: ['started', 'runId', 'stepCount', 'note'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    handler: async (args) => runActionScriptTool(args)
+  },
+  {
+    name: 'get_action_script_run',
+    title: 'Get Action Script Run',
+    description: [
+      'Status and per-step results of an Action Script run started with `run_action_script`.',
+      'Returns `{ runId, status, startedAt, finishedAt?, stepCount, steps: [{ index, step, status, detail? }], summary: { done, error, skipped }, error? }` where `status` is `running` | `completed` | `stopped` | `failed`.',
+      'Poll every few seconds while `status` is `running`. Only the last few runs per device tab are kept.',
+      'Arguments: `runId` (from run_action_script), optional `device` (the device the run was started on).'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        runId: { type: 'string', description: 'Required. The `runId` returned by run_action_script.' },
+        device: {
+          type: 'string',
+          description: 'Optional. Target Roku IP or serial — the device tab the run was started on.'
+        }
+      },
+      required: ['runId'],
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        runId: { type: 'string' },
+        status: { type: 'string', enum: ['running', 'completed', 'stopped', 'failed'] },
+        startedAt: { type: 'string' },
+        finishedAt: { type: 'string' },
+        stepCount: { type: 'number' },
+        steps: { type: 'array' },
+        summary: { type: 'object', additionalProperties: true },
+        error: { type: 'string' }
+      },
+      required: ['runId', 'status', 'startedAt', 'stepCount', 'steps', 'summary'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => getActionScriptRunTool(args)
   }
 ];
 
@@ -1903,7 +2060,10 @@ export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
     'network_inspector_status', 'network_inspector_list_events', 'network_inspector_get_event_detail', 'network_inspector_find',
     'network_inspector_analyze', 'network_inspector_get_ca_info'
   ],
-  'Action Scripts': ['list_action_types', 'get_action_schema', 'get_capability_bundle', 'validate_script', 'send_script_to_builder']
+  'Action Scripts': [
+    'list_action_types', 'get_action_schema', 'get_capability_bundle', 'validate_script', 'send_script_to_builder',
+    'run_action_script', 'get_action_script_run'
+  ]
 };
 export const TOOL_CATEGORIES: Record<string, string> = {};
 for (const [category, names] of Object.entries(TOOL_CATEGORY_GROUPS)) {

@@ -91,5 +91,7 @@ export const TOOL_EXAMPLES: Record<string, Record<string, unknown>> = {
   get_action_schema: { type: 'keypress' },
   get_capability_bundle: {},
   validate_script: { script: SMOKE_TEST_SCRIPT },
-  send_script_to_builder: { script: SMOKE_TEST_SCRIPT, device: DEVICE }
+  send_script_to_builder: { script: SMOKE_TEST_SCRIPT, device: DEVICE },
+  run_action_script: { script: SMOKE_TEST_SCRIPT, device: DEVICE },
+  get_action_script_run: { runId: '2026-10-16T10-30-00', device: DEVICE }
 };

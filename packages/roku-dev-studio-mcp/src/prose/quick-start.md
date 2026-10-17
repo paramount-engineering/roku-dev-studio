@@ -16,7 +16,10 @@ device through the Roku Dev Studio desktop app and exposes **two surfaces**:
    and which tools each one supports.
 2. **Action Scripts** — `validate_script` + `send_script_to_builder`.
    A script opens in the Builder UI for the human to review. Nothing runs
-   automatically.
+   automatically — unless the user has turned on **Settings → Action
+   Scripts → "Let AI Agents Run Action Scripts"**, in which case
+   `run_action_script` runs a validated script in Dev Studio's Executor and
+   `get_action_script_run` reads back its progress (§6a).
 
 ## 1. Pick the surface **before** picking tools
 
@@ -35,10 +38,13 @@ device through the Roku Dev Studio desktop app and exposes **two surfaces**:
 ## 2. Before doing anything (once per session)
 
 ```
-probe_bridge        → { live, port, pid, startedAt } | { live: false, reason }
+probe_bridge        → { live, port, pid, startedAt, actionScriptAgentRun } | { live: false, reason }
 ```
 
 If `live` is **false**, stop and tell the user to open Roku Dev Studio.
+Remember `actionScriptAgentRun`: it is the user's "Let AI Agents Run Action
+Scripts" setting (default `false`) and decides whether §6 ends in
+`send_script_to_builder` or `run_action_script`.
 After one successful probe, call bridge-dependent tools (direct ops **and**
 `send_script_to_builder`) freely — no need to re-probe before each call.
 
@@ -199,10 +205,35 @@ never be a one-step script.
    `expected` per issue.
 4. Hand off with `send_script_to_builder({ script })`. This drops the
    script into the Builder UI for the human to review and run — it does not
-   auto-execute.
+   auto-execute. This is the default; see §6a for when you may run it
+   yourself.
 
 Never embed the Dev Password in script JSON. Dev Studio supplies it from
 local storage at run time.
+
+### 6a. Running a script yourself (only when the user allows it)
+
+`probe_bridge` returned `actionScriptAgentRun: true` **and** the user asked
+for the script to be executed (not just drafted) → you may run it:
+
+```
+run_action_script({ script, device? })   → { started, runId, stepCount }
+get_action_script_run({ runId, device? }) → { status, steps[], summary, … }
+```
+
+- The run happens in Dev Studio's Executor on that device tab, visible to
+  the user, who can pause or stop it. One run per device tab at a time.
+- `run_action_script` returns as soon as the run starts. Poll
+  `get_action_script_run` every few seconds until `status` is no longer
+  `running` (`completed`, `stopped`, or `failed`); each `steps[]` entry has
+  `status` and a `detail` string (result text or error).
+- When `actionScriptAgentRun` is `false` the bridge answers **403** — do not
+  retry or look for a workaround. Fall back to `send_script_to_builder` and
+  tell the user the setting to turn on if they want you to run scripts
+  directly.
+- A script that saves files needs a default save folder (Settings → Action
+  Scripts); one that sideloads needs the device's stored Dev Password. Both
+  come back as plain errors from `run_action_script` — relay them.
 
 ## 7. Live read-only lookups
 

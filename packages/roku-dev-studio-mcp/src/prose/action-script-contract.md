@@ -1,11 +1,11 @@
-## Action Script JSON (validate_script / send_script_to_builder)
+## Action Script JSON (validate_script / send_script_to_builder / run_action_script)
 
 ### When to use Action Scripts vs direct ops
 
 This server exposes two ways to act on a Roku — **before** authoring a script, confirm it is the right surface.
 
 1. **Direct ops** — one-shot tools that do exactly one thing: `keypress`, `launch_app`, `input_text`, `deep_link`, `ecp_query`, `ecp_post`, `rale_command`, `app_function`, `screenshot`, `sideload`, `delete_sideload`, `test_connection`, `scan_devices`, `get_app_icon`, `app_connector_connect` / `app_connector_disconnect`, `rale_get_node_by_id`, `telnet_connect` / `telnet_disconnect` / `get_telnet_log`.
-2. **Action Scripts** — `validate_script` + `send_script_to_builder`. The script opens in the Builder for human review; nothing runs automatically.
+2. **Action Scripts** — `validate_script` + `send_script_to_builder`. The script opens in the Builder for human review; nothing runs automatically. Only while the user has turned on Settings → Action Scripts → "Let AI Agents Run Action Scripts" (`probe_bridge` → `actionScriptAgentRun: true`) may you instead run it with `run_action_script` and poll `get_action_script_run`.
 
 **Pick a direct op when:**
 - The task is a single deterministic action (press Home, launch YouTube, send one POST, run one RALE built-in, **call one App Connector Function** via `app_function`, read `/query/active-app`, take one screenshot).
@@ -117,7 +117,7 @@ The validator only hard-rejects primitive values (string / number / boolean) for
 2. `get_capability_bundle` (covers authoring rules too — no separate call needed)
 3. `list_app_connector_functions`
 4. `validate_script` — fix every entry in `errors[]` until `ok: true`
-5. `send_script_to_builder`
+5. `send_script_to_builder` — or, only if `actionScriptAgentRun` was `true` and the user wants it executed now, `run_action_script` then `get_action_script_run` until `status` leaves `running`
 
 ### Reading tool results
 - Success and validation responses are JSON in the tool **text** content and in **structuredContent** when the host supports it.
