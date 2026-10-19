@@ -58,12 +58,14 @@ npm-debug.log*
 # Wiz security scan output (per-developer)
 .wiz/*
 
-# Local Claude Code config, skills, worktrees — kept out of the repo
+# Local Agents config, skills, worktrees — kept out of the repo
 .claude/
+.agents/
 .discussion-docs/
 .cursor/
 CLAUDE.md
 apps/roku-dev-studio/port-terminal-preload.bundled.cjs
+skills-lock.json
 
 # Code-signing material — never commit
 *.p12
