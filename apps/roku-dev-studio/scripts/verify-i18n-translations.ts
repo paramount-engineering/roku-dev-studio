@@ -8,7 +8,9 @@
  *
  *   1. `i18n-todo` markers — keys still carrying the English placeholder.
  *   2. English wording that changed since each locale file was last committed (git) — existing
- *      translations that may now be stale.
+ *      translations that may now be stale. Entries whose locale file ALSO has uncommitted edits are
+ *      listed separately as "re-checked in working tree?" and not counted — right after a
+ *      translation pass the locale edits aren't committed yet, so git alone can't tell.
  *   3. Locale values identical to the English value with no marker — usually product names /
  *      tokens that are legitimately the same, listed for a quick eyeball.
  *
@@ -79,6 +81,7 @@ for (const code of locales) {
   if (!existsSync(dir)) continue;
   const todos: string[] = [];
   const stale: string[] = [];
+  const staleButEdited: string[] = [];
   const sameAsEnglish: string[] = [];
 
   for (const file of areaFiles(dir)) {
@@ -101,7 +104,13 @@ for (const code of locales) {
         const markedHere = new Set(
           src.split('\n').filter((l) => MARKER.test(l)).map((l) => (KEY_AT_LINE_START.exec(l) || [])[1]).filter(Boolean)
         );
-        for (const k of changed) if (!markedHere.has(k)) stale.push(`${rel}  ${k}  (shared/strings/${file} changed since ${lastSha.slice(0, 7)})`);
+        // Locale file edited in the working tree (uncommitted) → probably already re-checked by a
+        // translation pass; report but don't count.
+        const localeEdited = git(['status', '--porcelain', '--', rel]) !== '';
+        for (const k of changed) {
+          if (markedHere.has(k)) continue;
+          (localeEdited ? staleButEdited : stale).push(`${rel}  ${k}  (shared/strings/${file} changed since ${lastSha.slice(0, 7)})`);
+        }
       }
     }
   }
@@ -119,6 +128,10 @@ for (const code of locales) {
   for (const t of todos) console.log('    ' + t);
   console.log(`  English changed since locale last committed: ${stale.length}`);
   for (const s of stale) console.log('    ' + s);
+  if (staleButEdited.length) {
+    console.log(`  … same, but locale file has uncommitted edits (re-checked in working tree?): ${staleButEdited.length}`);
+    for (const s of staleButEdited) console.log('    ' + s);
+  }
   console.log(`  identical to English (no marker; usually product names/tokens): ${sameAsEnglish.length}${showIdentical ? '' : '  (--show-identical to list)'}`);
   if (showIdentical) for (const k of sameAsEnglish) console.log('    ' + k);
 }
