@@ -9,7 +9,7 @@
  * dedicated `sideloadRelay*` IPC.
  */
 
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { animateHeight } from '../../modules/utils/dom.js';
 import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { deviceKey } from '@shared/platform/device-identity.js';
@@ -549,6 +549,10 @@ async function scanDevices(force = false): Promise<void> {
   }
 }
 
+/** Escape-stack entry while the setup modal is open: peels an inline password editor first,
+ *  then the modal — never the whole Settings window (its handler yields to open layers). */
+let detachSetupEsc: (() => void) | null = null;
+
 function openSetupModal(): void {
   const overlay = document.getElementById('srSetupOverlay');
   if (!overlay) return;
@@ -558,12 +562,23 @@ function openSetupModal(): void {
   prepareModalOpenOrigin(overlay, document.getElementById('srSetupBtn'));
   overlay.removeAttribute('hidden');
   playModalOpenMotion(overlay);
+  detachSetupEsc?.();
+  detachSetupEsc = attachEscToClose(() => {
+    if (pwEditingKey) {
+      pwEditingKey = null;
+      renderModalTable();
+    } else {
+      closeSetupModal();
+    }
+  });
   void scanDevices();
 }
 
 function closeSetupModal(): void {
   const overlay = document.getElementById('srSetupOverlay');
   if (!overlay) return;
+  detachSetupEsc?.();
+  detachSetupEsc = null;
   closeModalWithOriginMotion(overlay, () => overlay.setAttribute('hidden', ''));
 }
 
@@ -877,28 +892,6 @@ export function initSideloadRelaySection(): void {
   document.getElementById('srRescanBtn')?.addEventListener('click', () => void scanDevices(true));
   const srSetupOverlay = document.getElementById('srSetupOverlay');
   if (srSetupOverlay instanceof HTMLElement) attachBackdropClickToClose(srSetupOverlay, closeSetupModal);
-
-  // Escape should peel back only the top layer: an open inline password editor
-  // first, then this modal — never the whole Settings window while the modal is
-  // up. Capture phase + stopImmediatePropagation pre-empts the settings-level
-  // Escape handler that closes the window.
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key !== 'Escape') return;
-      const overlay = document.getElementById('srSetupOverlay');
-      if (!overlay || overlay.hasAttribute('hidden')) return;
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      if (pwEditingKey) {
-        pwEditingKey = null;
-        renderModalTable();
-      } else {
-        closeSetupModal();
-      }
-    },
-    true
-  );
 
   api.sideloadRelayGetConfig().then((res: any) => {
     const cfg = res && res.config;

@@ -40,6 +40,8 @@ export const actionScripts = {
   selectAFunction: 'Selectați o funcție',
   labelCommand: 'Comandă',
   labelParameters: 'Parametri',
+  paramTooltip: (index: number, total: number, name: string, type: string): string =>
+    `Parametrul ${index} din ${total}: ${name}, tip ${type}.`,
   labelLabelOptional: 'Etichetă (opțional)',
   placeholderScreenshotLabel: 'ex. După autentificare',
   labelWaitBefore: 'Așteaptă înainte',
@@ -96,7 +98,7 @@ export const actionScripts = {
   dragToReorder: 'Trageți pentru a reordona',
   columnType: 'Tip',
   columnDetails: 'Detalii',
-  addStep: 'Adaugă pas',
+  addStep: 'Adaugă acțiune',
   pasteStepBtn: 'Lipește pasul',
   pasteActionTooltip: 'Lipiți aici acțiunea copiată',
   ariaThenBranchPrefix: 'Ramura Atunci. ',
@@ -166,7 +168,7 @@ export const actionScripts = {
 
   // ── Shared RALE preflight errors (Executor + Import) ──
   errDevAppRequired:
-    'Roku Developer Application trebuie lansată pentru a stabili o conexiune App Connector. Deschideți Developer Application pe dispozitivul Roku (sau lansați canalul sideload din fila Dev App), apoi încercați din nou.',
+    'Roku Developer Application trebuie lansată pentru a stabili o conexiune App Connector. Deschideți Developer Application pe dispozitivul Roku (sau lansați aplicația dvs. încărcată prin sideload din fila Dev App), apoi încercați din nou.',
   errRaleConnection:
     'Instrumentul nu a putut stabili o conexiune App Connector. Asigurați-vă că Dev App rulează cu Modul dezvoltator activat și că portul corect este setat în fila App Connector, apoi încercați din nou. Scriptul nu poate fi executat până când o conexiune nu este disponibilă.',
 
@@ -174,7 +176,7 @@ export const actionScripts = {
   errScreenshotPassword:
     'Parola de dezvoltator este necesară pentru Captura de ecran. Specificați-o în script (devPassword) sau introduceți-o în timpul validării.',
   errScreenshotDevApp:
-    'Captura de ecran necesită ca Developer App să fie activă. Lansați mai întâi canalul sideload din fila Dev App.',
+    'Captura de ecran necesită ca Developer App să fie activă. Lansați mai întâi aplicația dvs. încărcată prin sideload din fila Dev App.',
   errDevicePerformanceInRds:
     'Performanță dispozitiv este disponibilă doar la rularea Action Scripts în Roku Dev Studio.',
 
@@ -196,7 +198,7 @@ export const actionScripts = {
   validating: 'Se validează…',
   errPasteOrUpload: 'Lipiți sau încărcați un script (JSON).',
   errMissingAppFunctions: (list: string): string =>
-    `Următoarele funcții de aplicație (App Function) nu sunt disponibile din aplicație: ${list}. Asigurați-vă că acest canal expune aceste funcții (sau eliminați acești pași din script), apoi încercați din nou.`,
+    `Următoarele funcții de aplicație (App Function) nu sunt disponibile din aplicație: ${list}. Asigurați-vă că aplicația dvs. expune aceste funcții (sau eliminați acești pași din script), apoi încercați din nou.`,
   expectedSuffix: (values: string): string => `\n   așteptat: ${values}`,
   errFileNotFound: (path: string): string => `Fișier negăsit: ${path}`,
   statusValid: '✓ Valid',
@@ -256,7 +258,7 @@ export const actionScripts = {
   helpSubCustomEndpoint: 'Endpoint personalizat',
   helpSubSelectPost: 'Selectați un POST',
   helpSubFixedDelay: 'Întârziere fixă',
-  helpUntilCondition: (srcLabel: string): string => `Până la condiție · ${srcLabel}`,
+  helpUntilCondition: (srcLabel: string): string => `Până la condiția: ${srcLabel}`,
   helpSubSelectCommand: 'Selectați o comandă',
   helpSubSelectKey: 'Selectați o tastă',
   helpSubSelectCommandShort: 'Selectați comanda',
@@ -273,7 +275,7 @@ export const actionScripts = {
   `,
   helpBodyQueryTelnetPlugins: `
     <p>
-      Rulează comanda telnet de dezvoltator <strong>plugins</strong> (lista de canale împachetate / rezumatul pluginurilor). Acestea sunt
+      Rulează comanda telnet de dezvoltator <strong>Plugins</strong> (lista aplicațiilor împachetate / rezumatul pluginurilor). Acestea sunt
       aceleași date ca la alegerea presetării Plugins în fluxurile mai vechi, exprimate ca o presetare de interogare.
     </p>
     <p>Necesită acces de dezvoltator la dispozitiv (la fel ca alte interogări dev-plugin).</p>
@@ -323,7 +325,7 @@ export const actionScripts = {
   helpBodyIfActiveApp: `
     <p>
       Compară un atribut din <code>/query/active-app</code> (app id, tip, versiune, nume) folosind operatorul și
-      valoarea pe care le setați. Util pentru ramificare când un anumit canal este în prim-plan.
+      valoarea pe care le setați. Util pentru ramificare când o anumită aplicație este în prim-plan.
     </p>
   `,
   helpBodyIfRale: `
@@ -344,7 +346,7 @@ export const actionScripts = {
   `,
   helpBodyAppFunctionNone: `
     <p>
-      Conectați <strong>App Connector</strong> pentru ca funcțiile exportate ale canalului dvs. să apară în listă, apoi alegeți o
+      Conectați <strong>App Connector</strong> pentru ca funcțiile exportate ale aplicației dvs. să apară în listă, apoi alegeți o
       funcție pentru a-i vedea parametrii.
     </p>
   `,
@@ -389,23 +391,23 @@ export const actionScripts = {
   `,
   helpFallbackLaunch: `
     <p>
-      Lansează un canal după <strong>app ID</strong>. <strong>Parametrii</strong> opționali pot furniza un Deep-Link sau argumente
-      de lansare, în funcție de canal.
+      Lansează o aplicație după <strong>app ID</strong>. <strong>Parametrii</strong> opționali pot furniza un Deep-Link sau argumente
+      de lansare, în funcție de aplicație.
     </p>
   `,
   helpFallbackSideload: `
     <p>
-      Încarcă un pachet din <strong>calea fișierului</strong> și îl instalează ca fiind canalul de dezvoltator sideload. Furnizați o
+      Încarcă un pachet din <strong>calea fișierului</strong> și îl instalează ca aplicație de dezvoltare încărcată prin sideload. Furnizați o
       parolă de dezvoltator pe pas sau prin <code>devPassword</code> în script atunci când este necesar.
     </p>
   `,
   helpFallbackDeleteSideload: `
-    <p>Elimină canalul de dezvoltator sideload. Parola opțională corespunde setărilor de securitate dev ale dispozitivului dvs.</p>
+    <p>Elimină aplicația de dezvoltare încărcată prin sideload. Parola opțională corespunde setărilor de securitate dev ale dispozitivului dvs.</p>
   `,
   helpFallbackAppFunction: `
     <p>
       Apelează o <strong>funcție BrightScript</strong> prin App Connector. Subtitlul arată <strong>funcția
-      selectată</strong>. Parametrii corespund semnăturii exportate a canalului; folosiți <strong>Setează variabila</strong> pentru a captura o
+      selectată</strong>. Parametrii corespund semnăturii exportate a aplicației; folosiți <strong>Setează variabila</strong> pentru a captura o
       valoare returnată pentru pași ulteriori.
     </p>
   `,
@@ -423,9 +425,9 @@ export const actionScripts = {
     </p>
     <h4>Grafic</h4>
     <p>
-      <strong>Obiecte BrightScript</strong>, <strong>Utilizare CPU</strong>, <strong>Utilizare memorie</strong>
-      (capturează atât Sistem, cât și Grafică), sau <strong>Toate împreună</strong> (un singur rezultat combinat: CPU, apoi
-      memorie, apoi obiecte). CPU și memoria provin din aceeași interogare de performanță a canalului.
+      <strong>Obiecte BrightScript</strong>, <strong>Utilizare CPU</strong>, <strong>Utilizare memorie</strong> (capturează atât
+      Sistem, cât și Grafică) sau <strong>Toate împreună</strong> (un singur rezultat combinat: CPU, apoi memorie, apoi obiecte). CPU și
+      memoria provin din aceeași interogare de performanță a aplicației.
     </p>
     <h4>Etichetă opțională</h4>
     <p>Afișată în antetul rezultatelor, similar cu pasul de captură de ecran.</p>
@@ -518,9 +520,9 @@ export const actionScripts = {
   descDevicePerformanceLabel: (label: string, chart: string): string =>
     `Performanță dispozitiv (${label}) — ${chart}`,
   descWait: 'Așteptare',
-  descWaitWithDetails: (details: string): string => `Așteptare · ${details}`,
+  descWaitWithDetails: (details: string): string => `Așteptare: ${details}`,
   descIf: 'Dacă (…)',
-  descIfWithDetails: (details: string): string => `Dacă · ${details}`,
+  descIfWithDetails: (details: string): string => `Dacă: ${details}`,
   ifMatchLabel: 'Dacă',
   ifMatchAll: 'toate sunt adevărate',
   ifMatchAny: 'oricare este adevărată',
@@ -549,22 +551,22 @@ export const actionScripts = {
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Întârziere fixă ${delayMs} ms`,
   waitDetailTiming: (maxSec: number, pollMs: number): string =>
-    ` · max ${maxSec}s · interogare ${pollMs}ms`,
-  waitDetailMediaPlayerState: (state: string): string => `Player media · până la starea "${state}"`,
-  waitDetailMediaPlayerCheck: (check: string): string => `Player media · până la ${check}`,
-  waitDetailRale: (line: string): string => `Câmp nod RALE · ${line}`,
-  waitDetailRaleIncomplete: 'Câmp nod RALE · (incomplet)',
-  waitDetailGenericSource: (src: string): string => `Așteptare · sursă ${src}`,
+    ` (max ${maxSec} s, interogare la ${pollMs} ms)`,
+  waitDetailMediaPlayerState: (state: string): string => `Player media până la starea "${state}"`,
+  waitDetailMediaPlayerCheck: (check: string): string => `Player media până la ${check}`,
+  waitDetailRale: (line: string): string => `Câmp nod RALE: ${line}`,
+  waitDetailRaleIncomplete: 'Câmp nod RALE: incomplet',
+  waitDetailGenericSource: (src: string): string => `Așteptare după sursa ${src}`,
 
   // ── Executor: if-step Details column (formatIfStepListDetails) ──
-  ifDetailMediaPlayerState: (state: string): string => `Player media · stare "${state}"`,
-  ifDetailMediaPlayerCheck: (check: string): string => `Player media · ${check}`,
-  ifDetailRale: (line: string): string => `Câmp nod RALE · ${line}`,
-  ifDetailRaleEmpty: 'Câmp nod RALE · …',
-  ifDetailVariable: (path: string): string => `Variabilă · $${path}`,
-  ifDetailVariableEmpty: 'Variabilă · …',
-  ifDetailActiveApp: (attr: string): string => `Aplicație activă · ${attr}`,
-  ifDetailActiveAppEmpty: 'Aplicație activă · …',
+  ifDetailMediaPlayerState: (state: string): string => `Stare player media "${state}"`,
+  ifDetailMediaPlayerCheck: (check: string): string => `Player media ${check}`,
+  ifDetailRale: (line: string): string => `Câmp nod RALE: ${line}`,
+  ifDetailRaleEmpty: 'Câmp nod RALE: nesetat',
+  ifDetailVariable: (path: string): string => `Variabilă $${path}`,
+  ifDetailVariableEmpty: 'Variabilă: nesetată',
+  ifDetailActiveApp: (attr: string): string => `Aplicație activă ${attr}`,
+  ifDetailActiveAppEmpty: 'Aplicație activă: nesetată',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Se așteaptă ${ms} ms...`,

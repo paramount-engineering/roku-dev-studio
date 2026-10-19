@@ -8,7 +8,7 @@
 export const settings = {
   // Bootstrap / fatal
   apiUnavailable: 'Settings API unavailable.',
-  loadFailedMessage: 'Failed to open Settings. Please try again.',
+  loadFailedMessage: 'Settings could not load. Close this window and open Settings again.',
 
   // General section
   noFolderSet: 'No folder set',
@@ -55,8 +55,8 @@ export const settings = {
   mcpToolsIntro: (count: number): string =>
     `The ${count} tools Roku Dev Studio exposes to AI agents over the Model Context Protocol, grouped by area.`,
   // Category headers for the View MCP Tools modal. Tool names/descriptions themselves stay in
-  // English there (protocol-facing content, the same text an AI agent sees — not app UI copy),
-  // but these group labels ARE app UI copy, so they route through the catalog like everything else.
+  // English there (protocol-facing content, the same text an AI agent sees — not AppUI copy),
+  // but these group labels ARE AppUI copy, so they route through the catalog like everything else.
   mcpToolCategories: {
     discovery: 'Device Connection & Discovery',
     remote: 'Remote Control & ECP',
@@ -69,7 +69,7 @@ export const settings = {
   },
   // One-line description per MCP tool for the View MCP Tools modal, keyed by the tool's literal
   // MCP name (kept as-is — those are protocol identifiers, not translatable). The descriptions
-  // themselves ARE app UI copy (shown to a human in Settings), so unlike the tool names they route
+  // themselves ARE AppUI copy (shown to a human in Settings), so unlike the tool names they route
   // through the catalog and get translated per locale.
   mcpToolDescriptions: {
     probe_bridge: 'Check whether Roku Dev Studio itself is running and reachable.',
@@ -80,14 +80,14 @@ export const settings = {
     get_selected_device: 'Return the device tab currently focused in Dev Studio.',
     keypress: 'Send one ECP remote key (Up / Down / Select / Home / Play / …).',
     input_text: 'Type literal text into the currently focused input field.',
-    launch_app: 'Launch a channel to its home screen.',
-    deep_link: 'Launch a channel straight into specific content via an ECP deep link.',
+    launch_app: 'Launch an App to its home screen.',
+    deep_link: 'Launch an App straight into specific content via an ECP deep link.',
     ecp_query: 'Run a read-only ECP GET for device info, installed apps, the active app, media state and more.',
     ecp_post: 'POST to an arbitrary ECP endpoint (side-effecting).',
     screenshot: 'Capture the current device screen, returned inline as an image.',
-    get_app_icon: "Fetch a channel's app icon.",
+    get_app_icon: "Fetch an App's icon.",
     device_performance_metrics: 'Time-series CPU / Memory / BrightScript Objects data over a requested window, with a decoding legend.',
-    sideload: 'Upload and install a .zip channel package, replacing any current Dev App.',
+    sideload: 'Upload and install a .zip App package, replacing any current Dev App.',
     delete_sideload: 'Remove the currently sideloaded Dev App.',
     telnet_connect: 'Open the BrightScript debug console (port 8085).',
     telnet_disconnect: 'Close the BrightScript debug console.',
@@ -95,16 +95,16 @@ export const settings = {
     console_monitor_findings: 'Analyze the console buffer for recognized BrightScript issues and crashes.',
     app_connector_connect: 'Open a RALE / App Connector session against the running Dev App.',
     app_connector_disconnect: 'Close the RALE / App Connector session.',
-    app_function: 'Invoke one channel-exposed function through the App Connector.',
-    list_app_connector_functions: "List the running channel's available RALE functions and parameters.",
+    app_function: 'Invoke one App-exposed function through the App Connector.',
+    list_app_connector_functions: "List the running App's available RALE functions and parameters.",
     rale_command: 'Run any built-in RALE command, including destructive registry operations.',
     rale_get_node_by_id: 'Read-only fetch of one SceneGraph node by id.',
-    debugger_attach: 'Open a BrightScript debug session (the channel must be launched with debugging).',
+    debugger_attach: 'Open a BrightScript debug session (the App must be launched with debugging).',
     debugger_status: 'Return the session state without blocking.',
     debugger_set_breakpoints: 'Add breakpoints — registers immediately while halted.',
     debugger_list_breakpoints: 'List tracked breakpoints and their verified / queued state.',
     debugger_remove_breakpoints: 'Remove breakpoints by file and line.',
-    debugger_pause: 'Request a halt of a running channel.',
+    debugger_pause: 'Request a halt of a running App.',
     debugger_continue: 'Resume execution from a halted state.',
     debugger_step: 'Single-step the halted thread (over / in / out).',
     debugger_wait_for_stop: 'Block until the next halt, returning a full stop snapshot.',
@@ -134,7 +134,7 @@ export const settings = {
   niPlatformLinux: 'hotspot interface on Linux',
   niStatusEnabled: (platformHint: string): string =>
     `Status: enabled — waiting for hotspot interface (${platformHint}).`,
-  niMitmSuffix: (port: number): string => ` · MITM proxy on port ${port}`,
+  niMitmSuffix: (port: number): string => `, MITM proxy on port ${port}`,
 
   // Network Inspector — capture setup (BPF)
   captureAccessEnabled: 'Capture Access Enabled',
@@ -156,7 +156,7 @@ export const settings = {
   niSetupGuide: {
     titlePrefix: 'Hotspot Capture Setup',
     darwin: {
-      intro: `<strong>Optional — for hotspot capture only.</strong> Decrypting your sideloaded dev channel works on any network without this setup. These steps add hotspot capture of DNS/TLS SNI from <em>all</em> of a Roku's traffic via your Mac's Internet Sharing hotspot (<code class="mcp-inline-code">bridge100</code>). Local devices only.`,
+      intro: `<strong>Optional — for hotspot capture only.</strong> Decrypting your sideloaded Dev App works on any network without this setup. These steps add hotspot capture of DNS/TLS SNI from <em>all</em> of a Roku's traffic via your Mac's Internet Sharing hotspot (<code class="mcp-inline-code">bridge100</code>). Local devices only.`,
       enableSharing: `<strong>Enable Internet Sharing</strong> — RDS captures on <code class="mcp-inline-code">bridge100</code> once it's on:`,
       sharingSteps: [
         `Open <strong>System Settings → General → Sharing</strong>`,
@@ -167,7 +167,7 @@ export const settings = {
       captureBody: `macOS creates <code class="mcp-inline-code">/dev/bpf*</code> as root-only. Run the one-time setup below to restore access across reboots (admin password required, like Wireshark's ChmodBPF). Or install <a href="https://www.wireshark.org/download.html" target="_blank" rel="noopener noreferrer" class="mcp-link">Wireshark</a> and run its ChmodBPF installer.`
     },
     win32: {
-      intro: `<strong>Optional — for hotspot capture only.</strong> Decrypting your sideloaded dev channel works on any network without this setup (the MITM proxy handles both same-Wi-Fi and hotspot). These steps add hotspot capture of DNS/TLS SNI from <em>all</em> of a Roku's traffic when it's connected through this PC's hotspot. Local devices only.`,
+      intro: `<strong>Optional — for hotspot capture only.</strong> Decrypting your sideloaded Dev App works on any network without this setup (the MITM proxy handles both same-Wi-Fi and hotspot). These steps add hotspot capture of DNS/TLS SNI from <em>all</em> of a Roku's traffic when it's connected through this PC's hotspot. Local devices only.`,
       enableHotspot: `<strong>Enable a hotspot yourself (optional)</strong> — RDS doesn't toggle Windows networking; you control it:`,
       hotspotSteps: [
         `Open <strong>Settings → Network &amp; internet → Mobile hotspot</strong>`,
@@ -175,7 +175,7 @@ export const settings = {
         `Connect your Roku to that hotspot — RDS auto-detects the virtual adapter`
       ],
       npcapHead: 'Hotspot Capture Access (Npcap)',
-      npcapBody: `Hotspot capture (DNS/TLS SNI from all of the Roku's traffic) needs the <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">Npcap</a> driver. This is optional — leave it out and MITM proxying still records your sideloaded dev channel.`,
+      npcapBody: `Hotspot capture (DNS/TLS SNI from all of the Roku's traffic) needs the <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">Npcap</a> driver. This is optional — leave it out and MITM proxying still records your sideloaded Dev App.`,
       npcapSteps: [
         `Download and run the installer from <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">npcap.com</a>`,
         `During setup, enable <strong>“Install Npcap in WinPcap API-compatible Mode”</strong>`,
@@ -184,7 +184,7 @@ export const settings = {
       npcapNote: `Already have Npcap but capture still won't start? Reinstall Roku Dev Studio so its native capture module matches this build.`
     },
     linux: {
-      intro: `<strong>Optional — for hotspot capture only.</strong> Decrypting your sideloaded dev channel works on any network without this setup. These steps add hotspot capture of DNS/TLS SNI from <em>all</em> of a Roku's traffic by sharing this machine's connection. Local devices only.`,
+      intro: `<strong>Optional — for hotspot capture only.</strong> Decrypting your sideloaded Dev App works on any network without this setup. These steps add hotspot capture of DNS/TLS SNI from <em>all</em> of a Roku's traffic by sharing this machine's connection. Local devices only.`,
       shareConnection: `<strong>Share your connection</strong> so the Roku routes through this machine:`,
       shareSteps: [
         `Use NetworkManager → <strong>“Shared to other computers”</strong> on a Wi-Fi/Ethernet connection (gateway <code class="mcp-inline-code">10.42.0.1</code>), or run a hostapd hotspot`,
@@ -224,7 +224,7 @@ export const settings = {
     SCREENSHOT_DEBOUNCE_DELAY: { title: 'Screenshot Debounce(ms)', hint: 'Delay after key press before auto-screenshot.' },
     SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Screenshot After Launch(ms)', hint: 'Wait after Dev App launch before screenshot.' },
     TELNET_TIMEOUT: { title: 'Telnet Connect Timeout(ms)', hint: 'Debug Console / System Telnet.' },
-    CONNECTION_CHECK_INTERVAL: { title: 'Device Active Check(ms)', hint: 'How often connected devices are polled: device info, ECP state, and whether the Dev App channel is in the foreground.' },
+    CONNECTION_CHECK_INTERVAL: { title: 'Device Active Check(ms)', hint: 'How often connected devices are polled: device info, ECP state, and whether the Dev App is in the foreground.' },
     DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Sampling Rate(ms)', hint: 'Chanperf + object-count poll cadence. Lower = fresher data, more ECP traffic; needs Developer Mode and Control by Mobile Apps.' },
     DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Chart History Time(minutes)', hint: 'How far back the CPU and System Memory charts plot' },
     TOAST_DISPLAY_DURATION: { title: 'Toast Duration(s)', hint: 'Success/Error toast visibility.' },
@@ -300,7 +300,7 @@ export const settings = {
   crashReportingToggleAria: 'Show crash reports',
   autoConnect: 'Auto Connect to Devices',
   autoConnectDesc:
-    'When On, the app will automatically connect to devices that were stayed connected when closing the app in the previous session.',
+    'When On, the app will automatically connect to devices that were still connected when the app was closed in the previous session.',
   // Timing & Network ▸ Automatic Scans (shared/auto-scan-policy.ts)
   autoScanGroupTitle: 'Automatic Scans',
   autoScanGroupDesc: 'Rescan the Roku devices when something makes it stale.',
@@ -355,10 +355,10 @@ export const settings = {
   niPlaceAria: 'Network Inspector location',
   enableNetworkInspector: 'Enable Network Inspector',
   enableNetworkInspectorDesc:
-    "Inspect a device's network traffic. Decrypts your dev channel's HTTPS via the local proxy (any network); a hotspot also captures DNS/SNI. Stored locally only.",
+    "Inspect a device's network traffic. Decrypts your Dev App's HTTPS via the local proxy (any network); a hotspot also captures DNS/SNI. Stored locally only.",
   mitmProxyPort: 'MITM Proxy Port',
   mitmProxyPortDesc:
-    "Port the local decrypting proxy listens on. Route your sideloaded dev channel through it — stock channels can't be intercepted.",
+    "Port the local decrypting proxy listens on. Route your sideloaded Dev App through it — stock apps can't be intercepted.",
   mitmProxyPortAria: 'MITM proxy port',
   packetLimit: 'Per-Device Packet Limit',
   packetLimitDesc:
@@ -387,9 +387,9 @@ export const settings = {
   caRowDescRemote: "This location's certificate authority, used by its proxy to decrypt HTTPS.",
   caViewCert: 'View Certificate',
   caSectionDesc:
-    'The Network Inspector signs decrypted HTTPS with a local certificate authority. Trust or import it on the device so your dev channel accepts the proxy. The private key never leaves this machine.',
+    'The Network Inspector signs decrypted HTTPS with a local certificate authority. Trust or import it on the device so your Dev App accepts the proxy. The private key never leaves this machine.',
   caSectionDescRemote:
-    'The Network Inspector signs decrypted HTTPS with this location’s certificate authority. Trust or import it on the device so your dev channel accepts the proxy. The private key never leaves that server.',
+    'The Network Inspector signs decrypted HTTPS with this location’s certificate authority. Trust or import it on the device so your Dev App accepts the proxy. The private key never leaves that server.',
   caSubject: 'Subject',
   caFingerprint: 'SHA-256 Fingerprint',
   caValidity: 'Validity',

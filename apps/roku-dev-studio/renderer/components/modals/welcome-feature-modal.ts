@@ -8,7 +8,7 @@
  * the tile, then the overlay is removed. `prefers-reduced-motion` skips the flip.
  */
 
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { S } from '@shared/strings/index.js';
 
 interface FeatureDetail {
@@ -153,7 +153,7 @@ function openFeatureModal(tile: HTMLElement): void {
   const remove = () => {
     if (removed) return;
     removed = true;
-    document.removeEventListener('keydown', onKeydown);
+    detachEsc();
     overlay.remove();
   };
 
@@ -191,10 +191,7 @@ function openFeatureModal(tile: HTMLElement): void {
 
   overlay.querySelector('.welcome-detail-close')?.addEventListener('click', requestClose);
   attachBackdropClickToClose(overlay, requestClose);
-  const onKeydown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') requestClose();
-  };
-  document.addEventListener('keydown', onKeydown);
+  const detachEsc = attachEscToClose(requestClose);
 
   // Play the open animation: start mapped onto the tile (flipped edge-on), then
   // unflip + grow to the final layout. `fill: 'none'` lets the surface rest at

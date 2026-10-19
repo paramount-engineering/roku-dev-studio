@@ -1,5 +1,6 @@
 import { errMessage } from '@shared/platform/err-util.js';
 import { rendererWarn, rendererError } from '../utils/logger.js';
+import { attachEscToClose } from '../utils/modal-backdrop-click.js';
 import { type StructuredConsolePayload } from '../console-log/structured-log-detect.js';
 import { createConsoleDeferredHeavyDrain } from '../console-log/console-deferred-heavy-drain.js';
 import { mountConsoleLogSurface } from '../console-log/mount-console-log-surface.js';
@@ -622,6 +623,7 @@ export function setupTelnet(
       menu.style.minWidth = `${Math.max(Math.round(anchorWidth), 240)}px`;
     }
 
+    let detachEsc: (() => void) | null = null;
     function setOpen(open: boolean): void {
       if (open) {
         closeOpenTelnetSplitMenu?.();
@@ -629,10 +631,14 @@ export function setupTelnet(
         positionMenu();
         menu.hidden = false;
         menuBtn.setAttribute('aria-expanded', 'true');
+        detachEsc?.();
+        detachEsc = attachEscToClose(closeMenu);
       } else {
         if (closeOpenTelnetSplitMenu === closeMenu) {
           closeOpenTelnetSplitMenu = null;
         }
+        detachEsc?.();
+        detachEsc = null;
         menu.hidden = true;
         menuBtn.setAttribute('aria-expanded', 'false');
         restoreMenu();
@@ -656,18 +662,11 @@ export function setupTelnet(
       closeMenu();
     };
 
-    const onDocumentKeydown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !menu.hidden) {
-        closeMenu();
-      }
-    };
-
     const onReposition = () => {
       if (!menu.hidden) positionMenu();
     };
 
     document.addEventListener('click', onDocumentClick);
-    document.addEventListener('keydown', onDocumentKeydown);
     window.addEventListener('resize', onReposition);
     window.addEventListener('scroll', onReposition, true);
     registerCleanup(() => {
@@ -676,7 +675,6 @@ export function setupTelnet(
         closeOpenTelnetSplitMenu = null;
       }
       document.removeEventListener('click', onDocumentClick);
-      document.removeEventListener('keydown', onDocumentKeydown);
       window.removeEventListener('resize', onReposition);
       window.removeEventListener('scroll', onReposition, true);
     });

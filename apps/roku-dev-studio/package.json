@@ -24,6 +24,7 @@
     "verify:telnet-single-flight": "tsx scripts/verify-telnet-single-flight.ts",
     "verify:held-pool": "tsx scripts/verify-held-pool.ts",
     "verify:debugger-enabled": "tsx scripts/verify-debugger-enabled.ts",
+    "verify:escape-layers": "tsx scripts/verify-escape-layers.ts",
     "verify:mcp-tools": "tsx scripts/verify-mcp-tools-catalog.ts",
     "verify:rce-account-prune": "tsx scripts/verify-rce-account-prune.ts",
     "verify:artifact-names": "tsx scripts/verify-artifact-names.ts",

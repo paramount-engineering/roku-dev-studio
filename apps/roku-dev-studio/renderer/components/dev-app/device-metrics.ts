@@ -11,6 +11,7 @@ import {
 } from '../../modules/utils/app-user-settings.js';
 import { onAppSettingsChanged } from '../../modules/utils/app-settings-change-bus.js';
 import { showToast } from '../../modules/utils/ui.js';
+import { attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import {
   DEVICE_METRICS_SAMPLE_INTERVAL_MS,
   DEVICE_METRICS_CHART_HISTORY_MS,
@@ -987,7 +988,7 @@ export function setupRemoteTabMetrics(
       }
     ): void => {
       const row = document.createElement('div');
-      row.className = 'remote-cpu-process-row';
+      row.className = 'remote-cpu-process-row motion-keep';
       if (opts?.flicker) row.classList.add('remote-cpu-process-row--uptime-flicker');
 
       const lab = document.createElement('span');
@@ -2097,20 +2098,20 @@ export function setupRemoteTabMetrics(
       if (t instanceof Node && (menu.contains(t) || opener.contains(t))) return;
       closeExportMenu();
     };
-    const onKeydown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+    document.addEventListener('mousedown', onOutsideMousedown, { capture: true });
+    // Shared Escape stack: closes only this menu and keeps the key from the keyboard remote
+    // (which maps Escape → Home) and from anything underneath.
+    const detachEsc = attachEscToClose(() => {
       closeExportMenu();
       opener.focus();
-    };
-    document.addEventListener('mousedown', onOutsideMousedown, { capture: true });
-    document.addEventListener('keydown', onKeydown);
+    });
 
     activeExportMenu = {
       el: menu,
       opener,
       cleanup: () => {
         document.removeEventListener('mousedown', onOutsideMousedown, { capture: true });
-        document.removeEventListener('keydown', onKeydown);
+        detachEsc();
       }
     };
 

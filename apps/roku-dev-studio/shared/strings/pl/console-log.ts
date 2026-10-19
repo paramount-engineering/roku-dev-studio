@@ -45,7 +45,7 @@ export const consoleLog = {
   parameterSet: (n: number): string => `Zestaw parametrów ${n}`,
 
   // ── Inline URL span (console-url-detect.ts) ───────────────────────────────────────────
-  urlSpanTitle: 'Kliknij, aby wyświetlić podgląd w oknie modalnym · ⌘ lub Ctrl+kliknięcie, aby otworzyć w przeglądarce',
+  urlSpanTitle: 'Kliknij, aby wyświetlić podgląd. ⌘+kliknięcie lub Ctrl+kliknięcie, aby otworzyć w przeglądarce.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
   modeSelectAria: 'Tryb znajdowania lub filtrowania',
@@ -105,7 +105,7 @@ export const consoleLog = {
   copyCrashAria: 'Kopiuj awarię i ślad stosu',
   backtraceHead: 'Ślad stosu',
   noBacktrace:
-    'Kanał zakończył działanie z powodu awarii BrightScript; w tym wyniku konsoli nie przechwycono śladu stosu.',
+    'Aplikacja zakończyła działanie z powodu awarii BrightScript; w tym wyniku konsoli nie przechwycono śladu stosu.',
   crashKindLabel: 'Awaria',
   // Crash severity badge (rendered uppercase via CSS; kept lowercase to mirror the data-driven
   // severity tokens on the non-crash issue badges).
@@ -113,7 +113,7 @@ export const consoleLog = {
   // Crash card annotations: "exited" badge and inline "runtime error <code>" (both lowercase; the
   // badge is uppercased by CSS, the code annotation reads inline).
   exitedLabel: 'zakończono',
-  exitedTitle: 'Proces kanału zakończył działanie',
+  exitedTitle: 'Proces aplikacji zakończył działanie',
   runtimeErrorLabel: 'błąd wykonania',
   crashCount: (n: number): string => {
     const mod10 = n % 10;
@@ -299,7 +299,7 @@ export const consoleLog = {
       title: 'Nie znaleziono klasy komponentu / węzła',
       meaning: 'CreateObject / createChild użyło nieistniejącej klasy lub typu węzła.',
       cause: 'Błędnie zapisany ciąg typu lub o niewłaściwej wielkości liter albo komponent niezadeklarowany/niezarejestrowany w pakiecie.',
-      fix: 'Popraw ciąg typu (rozróżnia wielkość liter); upewnij się, że plik XML komponentu jest dołączony do kanału.',
+      fix: 'Popraw ciąg typu (rozróżnia wielkość liter); upewnij się, że plik XML komponentu jest dołączony do aplikacji.',
     },
     'sg-field-type-mismatch': {
       title: 'Niezgodność typu pola SceneGraph',
@@ -491,7 +491,7 @@ export const consoleLog = {
       title: 'Nie można kontynuować',
       meaning: 'Debugger nie może wznowić — wątek zakończył się na błędzie krytycznym.',
       cause: 'Nieodwracalny błąd wykonania lub wątek zakończył działanie.',
-      fix: 'Uruchom ponownie kanał i popraw wiersz powodujący awarię (zobacz ślad stosu powyżej).',
+      fix: 'Uruchom ponownie aplikację i popraw wiersz powodujący awarię (zobacz ślad stosu powyżej).',
     },
     'console-in-use': {
       title: 'Połączenie konsoli jest już używane',
@@ -500,8 +500,8 @@ export const consoleLog = {
       fix: 'Zamknij inne sesje telnet/VS Code z urządzeniem.',
     },
     'app-crash-exit': {
-      title: 'Kanał zakończył działanie z powodu awarii BrightScript',
-      meaning: 'Proces kanału zakończył działanie, ponieważ wątek BrightScript uległ awarii (nieprzechwycony błąd wykonania).',
+      title: 'Aplikacja zakończyła działanie z powodu awarii BrightScript',
+      meaning: 'Proces aplikacji zakończył działanie, ponieważ wątek BrightScript uległ awarii (nieprzechwycony błąd wykonania).',
       cause: 'Nieprzechwycony błąd wykonania w wątku bez procedury obsługi.',
       fix: 'Zobacz awarię + ślad stosu w Monitorze konsoli; zabezpiecz wadliwe wywołanie za pomocą try/catch lub popraw wadliwy wiersz.',
     },

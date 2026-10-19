@@ -18,9 +18,9 @@ export const deeplink = {
 
   // Deep-link error formatting (deeplink-panel.ts)
   devAppNotSideloaded:
-    'Dev App nu este încărcat pe acest dispozitiv. Deschide fila Dev App, încarcă-ți canalul, apoi încearcă din nou.',
+    'Dev App nu este încărcată pe acest dispozitiv. Deschide fila Dev App, încarcă-ți aplicația, apoi încearcă din nou.',
   channelNotFound: (appId: string): string =>
-    `Canalul „${appId}” nu a fost găsit pe acest dispozitiv. Încarcă sau instalează mai întâi aplicația ori alege un App ID valid din lista de aplicații.`,
+    `Aplicația „${appId}” nu a fost găsită pe acest dispozitiv. Încarcă sau instalează mai întâi aplicația ori alege un App ID valid din lista de aplicații.`,
   ecpAccessDenied: 'Accesul ECP a fost refuzat pe acest dispozitiv.',
   deepLinkFailed: 'Deep-Link eșuat.',
   deepLinkFailedDetail: (detail: string): string => `Deep-Link eșuat: ${detail}`,

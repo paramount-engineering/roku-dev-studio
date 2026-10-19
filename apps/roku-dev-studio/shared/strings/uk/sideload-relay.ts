@@ -15,15 +15,10 @@ export const sideloadRelay = {
 
   // Targeted Devices summary row
   targetSummaryEmpty: 'Ще не вибрано жодного пристрою. Натисніть «Налаштувати пристрої», щоб вибрати, які Roku отримуватимуть кожну збірку.',
-  targetSummaryChecking: (n: number): string => {
-    const word =
-      n % 10 === 1 && n % 100 !== 11 ? 'пристрій' :
-      n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'пристрої' :
-      'пристроїв';
-    return `${n} ${word} вибрано · перевірка доступності…`;
-  },
+  targetSummaryChecking: (n: number): string =>
+    `Вибрано ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'пристрій' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'пристрої' : 'пристроїв'}, перевірка доступності…`,
   targetSummaryReachable: (reachable: number): string => `${reachable} увімкнено та доступно`,
-  targetSummaryOfflineSuffix: (offline: number): string => ` · ${offline} офлайн (пропущено до відновлення доступності)`,
+  targetSummaryOfflineSuffix: (offline: number): string => `, ${offline} офлайн (пропущено, доки не стануть доступними)`,
 
   // Toggle rows + password field
   enableTitle: 'Увімкнути Sideload Relay',
@@ -75,16 +70,11 @@ export const sideloadRelay = {
   // Modal summary
   modalSummary: (enabledReachable: number, reachableTotal: number): string =>
     `${enabledReachable} увімкнено та доступно з ${reachableTotal} онлайн`,
-  modalSummaryOfflineSuffix: (offline: number): string => ` · ${offline} офлайн збережено`,
+  modalSummaryOfflineSuffix: (offline: number): string => `, ${offline} офлайн збережено`,
 
   // Scan status
-  scanFound: (local: number, remote: number, total: number): string => {
-    const word =
-      total % 10 === 1 && total % 100 !== 11 ? 'пристрій' :
-      total % 10 >= 2 && total % 10 <= 4 && !(total % 100 >= 12 && total % 100 <= 14) ? 'пристрої' :
-      'пристроїв';
-    return `Знайдено ${local} локальних${remote ? ` · ${remote} віддалених` : ''} dev-${word}.`;
-  },
+  scanFound: (local: number, remote: number, total: number): string =>
+    `Знайдено ${total} dev-${total % 10 === 1 && total % 100 !== 11 ? 'пристрій' : total % 10 >= 2 && total % 10 <= 4 && (total % 100 < 12 || total % 100 > 14) ? 'пристрої' : 'пристроїв'} (${local} локально${remote ? `, ${remote} віддалено` : ''}).`,
   scanFailed: 'Сканування не вдалося.',
 
   // Save status

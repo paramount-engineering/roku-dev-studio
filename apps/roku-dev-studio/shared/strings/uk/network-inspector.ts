@@ -118,7 +118,7 @@ export const networkInspector = {
   secTiming: 'Час виконання',
   secSize: 'Розмір',
   viewUrlTitle: 'Переглянути URL і параметри запиту',
-  tagsMitmDecrypted: 'MITM · Розшифровано',
+  tagsMitmDecrypted: 'MITM, розшифровано',
   protocolHttpsDecrypted: 'HTTPS (розшифровано через проксі MITM Roku Dev Studio)',
   protocolHttpsEncrypted: 'HTTPS (зашифровано)',
   notesProxied: 'Запит через проксі — вихідний TLS завершено в Roku Dev Studio',
@@ -128,7 +128,7 @@ export const networkInspector = {
   dnsQueryValue: (host: string): string => `Запит ${host}`,
   dnsBody: (isQuery: boolean, host: string): string => `DNS ${isQuery ? 'запит' : 'відповідь'}: ${host}`,
   httpsRequestFallback: (host: string, port: string): string =>
-    `CONNECT ${host}${port} (HTTPS — зашифровано)\n\nЗахоплення через точку доступу бачить лише рукостискання TLS (SNI + IP), а не тіла JSON.\n\nУвімкніть MITM у Налаштуваннях і спрямуйте канал через Roku Dev Studio, щоб перевіряти тіла.`,
+    `CONNECT ${host}${port} (HTTPS — зашифровано)\n\nЗахоплення через точку доступу бачить лише рукостискання TLS (SNI + IP), а не тіла JSON.\n\nУвімкніть MITM у Налаштуваннях і спрямуйте застосунок через Roku Dev Studio, щоб перевіряти тіла.`,
 
   // ── Embedded JSON/XML fragment highlight (network-embedded-structured.ts) ────────────
   embeddedViewTitle: (label: string): string => `Натисніть, щоб переглянути відформатований ${label} (відкриється у модальному вікні)`,
@@ -139,7 +139,7 @@ export const networkInspector = {
   captureAccessGranted: 'Доступ до захоплення надано.',
   setupCancelled: 'Налаштування скасовано.',
   setupFailed: 'Не вдалося виконати налаштування.',
-  setupFailedRetry: 'Не вдалося виконати налаштування — спробуйте ще раз.',
+  setupFailedRetry: 'Налаштування не завершилося. Запустіть його ще раз.',
 
   // ── Filter-syntax help modal (network-filter-help.ts) ────────────────────────────────
   filterHelpHeading: 'Фільтрування сеансів',
@@ -266,17 +266,7 @@ export const networkInspector = {
           : 'запитів';
     return `${n} ${word}`;
   },
-  hitCount: (n: number): string => {
-    const mod10 = n % 10;
-    const mod100 = n % 100;
-    const word =
-      mod10 === 1 && mod100 !== 11
-        ? 'збіг'
-        : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
-          ? 'збіги'
-          : 'збігів';
-    return ` · ${n} ${word}`;
-  },
+  hitCount: (n: number): string => `, ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'збіг' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'збіги' : 'збігів'}`,
   setColorAria: (c: string): string => `Установити колір ${c}`,
   customColorTitle: 'Власний колір…',
   customColorAria: 'Власний колір',
@@ -322,7 +312,7 @@ export const networkInspector = {
   gatewayAddrFallback: 'gateway:8888',
   anotherApp: 'інша програма',
   mitmActiveLine: (addr: string): string =>
-    `Проксі MITM активний за адресою <strong>${addr}</strong> — спрямуйте запити свого каналу Dev через нього, щоб захопити їх.`,
+    `Проксі MITM активний за адресою <strong>${addr}</strong> — спрямуйте запити свого Dev App через нього, щоб захопити їх.`,
   mitmPortConflictLine: (port: number, who: string): string =>
     `Проксі MITM не може використовувати порт ${port} — його використовує ${who}. Натисніть <strong>Порт проксі недоступний</strong> вище, щоб закрити його або змінити порт.`,
   mitmFailedLine: (err: string): string => `Не вдалося запустити проксі MITM: ${err}.`,
@@ -332,14 +322,14 @@ export const networkInspector = {
   hotspotBlockedMitmLine: (addr: string): string =>
     `Захоплення через точку доступу заблоковано, але проксі MITM за адресою <strong>${addr}</strong> усе одно може записувати проксі-запити. Використовуйте <code>host:port</code> лише в BrightScript (наприклад, <code>192.168.2.1:8888</code>), а не IP пристрою й не <code>http://</code>.`,
   mitmActiveNoCaptureLine: (addr: string): string =>
-    `Проксі MITM активний за адресою <code class="ni-hint-code">${addr}</code>. Спрямуйте свій канал dev через нього, щоб захоплювати мережеві запити.`,
+    `Проксі MITM активний за адресою <code class="ni-hint-code">${addr}</code>. Спрямуйте свій Dev App через нього, щоб захоплювати мережеві запити.`,
   mitmDecryptingHint: (addr: string): string =>
-    ` Проксі MITM розшифровує HTTPS каналу dev, спрямований через Roku Dev Studio за адресою <code class="ni-hint-code">${addr}</code>.`,
+    ` Проксі MITM розшифровує HTTPS Dev App, спрямований через Roku Dev Studio за адресою <code class="ni-hint-code">${addr}</code>.`,
   hotspotEncryptedHint:
-    ' Тіла HTTPS зашифровані в режимі захоплення через точку доступу — увімкніть MITM у <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Налаштуваннях</button> для каналів Dev.',
+    ' Тіла HTTPS зашифровані в режимі захоплення через точку доступу — увімкніть MITM у <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Налаштуваннях</button> для Dev App.',
   capturingOnHotspot: 'Захоплення через точку доступу. Переглядайте або відтворюйте вміст на Roku.',
   connectWifiHint: (addr: string): string =>
-    `Підключіть Roku до тієї самої мережі Wi‑Fi (або точки доступу вашого комп’ютера), потім увімкніть <strong>проксі MITM</strong> у <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Налаштування → Інспектор мережі</button>, щоб захоплювати HTTPS каналу dev — він слухатиме за адресою <code class="ni-hint-code">${addr}</code>.`,
+    `Підключіть Roku до тієї самої мережі Wi‑Fi (або точки доступу вашого комп’ютера), потім увімкніть <strong>проксі MITM</strong> у <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Налаштування → Network Inspector</button>, щоб захоплювати HTTPS Dev App — він слухатиме за адресою <code class="ni-hint-code">${addr}</code>.`,
   sessionListAria: 'Список мережевих сеансів. Використовуйте клавіші зі стрілками для навігації.',
   // Layout toggle.
   layoutToggleTitle: (stacked: boolean): string =>

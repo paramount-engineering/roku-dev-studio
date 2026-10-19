@@ -15,7 +15,7 @@ import {
 } from '@shared/network-inspector/setup-guide.js';
 import { initSideloadRelaySection } from './sideload-relay-section.js';
 import { openMcpToolsModal } from './mcp-tools-modal.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, hasOpenEscapeLayer } from '../../modules/utils/modal-backdrop-click.js';
 import { animateHeight } from '../../modules/utils/dom.js';
 import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
@@ -1833,6 +1833,8 @@ if (headerClose) {
 }
 document.addEventListener('keydown', function (e: KeyboardEvent) {
   if (e.key !== 'Escape') return;
+  // A modal on the shared Escape stack (MCP Tools, Sideload Relay setup) owns this key press.
+  if (hasOpenEscapeLayer()) return;
   if (isNiSetupOpen()) {
     closeNiSetup();
     return;

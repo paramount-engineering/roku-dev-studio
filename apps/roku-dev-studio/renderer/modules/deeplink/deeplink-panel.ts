@@ -3,6 +3,7 @@
  */
 import { showStatusMessage } from '../utils/ui.js';
 import { rendererError } from '../utils/logger.js';
+import { attachEscToClose } from '../utils/modal-backdrop-click.js';
 import { makeAppIdDropTarget } from '../utils/app-id-drag-drop.js';
 import { populateMediaTypeSelect, wireDeepLinkMediaTypeManageBtn } from './deeplink-media-types.js';
 import {
@@ -153,31 +154,41 @@ async function launchDeepLink(
   return false;
 }
 
+/** One Escape-stack entry for the launch menus (one is open at a time); released on any close path. */
+let launchMenuEsc: (() => void) | null = null;
+
+function hideLaunchDropdown(dropdown: HTMLElement): void {
+  dropdown.hidden = true;
+  const caret = dropdown
+    .closest('.deeplink-launch-split')
+    ?.querySelector('.deeplink-launch-caret') as HTMLButtonElement | null;
+  caret?.setAttribute('aria-expanded', 'false');
+}
+
+function releaseLaunchMenuEscIfNoneOpen(): void {
+  if (document.querySelector('.deeplink-launch-dropdown:not([hidden])')) return;
+  launchMenuEsc?.();
+  launchMenuEsc = null;
+}
+
+function closeAllLaunchDropdowns(): void {
+  document.querySelectorAll<HTMLElement>('.deeplink-launch-dropdown:not([hidden])').forEach(hideLaunchDropdown);
+  releaseLaunchMenuEscIfNoneOpen();
+}
+
 function ensureLaunchMenuDismissBound(): void {
   if (document.body.dataset.deeplinkLaunchMenuDismissBound === '1') return;
   document.body.dataset.deeplinkLaunchMenuDismissBound = '1';
 
+  // Outside click closes; Escape goes through the shared Escape stack (see toggleDropdown).
   document.addEventListener('click', (e) => {
     document.querySelectorAll<HTMLElement>('.deeplink-launch-dropdown:not([hidden])').forEach((dropdown) => {
       const menu = dropdown.closest('.deeplink-launch-split');
       if (!menu) return;
       if (e.target instanceof Node && menu.contains(e.target)) return;
-      dropdown.hidden = true;
-      const caret = menu.querySelector('.deeplink-launch-caret') as HTMLButtonElement | null;
-      caret?.setAttribute('aria-expanded', 'false');
+      hideLaunchDropdown(dropdown);
     });
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      document.querySelectorAll<HTMLElement>('.deeplink-launch-dropdown:not([hidden])').forEach((dropdown) => {
-        dropdown.hidden = true;
-        const caret = dropdown
-          .closest('.deeplink-launch-split')
-          ?.querySelector('.deeplink-launch-caret') as HTMLButtonElement | null;
-        caret?.setAttribute('aria-expanded', 'false');
-      });
-    }
+    releaseLaunchMenuEscIfNoneOpen();
   });
 }
 
@@ -192,14 +203,19 @@ function wireLaunchSplitMenu(panel: HTMLElement, api: DeeplinkApi, statusDiv: HT
   ensureLaunchMenuDismissBound();
 
   const closeDropdown = (): void => {
-    dropdown.hidden = true;
-    caretBtn.setAttribute('aria-expanded', 'false');
+    hideLaunchDropdown(dropdown);
+    releaseLaunchMenuEscIfNoneOpen();
   };
 
   const toggleDropdown = (): void => {
-    const willOpen = dropdown.hidden;
-    dropdown.hidden = !willOpen;
-    caretBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (!dropdown.hidden) {
+      closeDropdown();
+      return;
+    }
+    closeAllLaunchDropdowns();
+    dropdown.hidden = false;
+    caretBtn.setAttribute('aria-expanded', 'true');
+    launchMenuEsc = attachEscToClose(closeAllLaunchDropdowns);
   };
 
   launchBtn.addEventListener('click', async () => {

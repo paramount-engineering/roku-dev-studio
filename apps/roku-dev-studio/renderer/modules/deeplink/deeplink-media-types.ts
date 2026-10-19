@@ -3,7 +3,7 @@
  */
 import { animateHeight, escapeHtml, setErrorLine } from '../utils/dom.js';
 import { rendererError } from '../utils/logger.js';
-import { attachBackdropClickToClose } from '../utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../utils/modal-backdrop-click.js';
 import {
   closeModalWithOriginMotion,
   openModalOverlayActiveFromOpener
@@ -141,8 +141,14 @@ async function removeCustomMediaTypeAtIndex(index: number): Promise<void> {
   renderCustomEntriesList();
 }
 
+/** Escape-stack entry for the confirm; it sits ON TOP of the Media Types manager, so it must be
+ *  the layer Escape peels first (both used to listen on document and closed together). */
+let detachDeleteEsc: (() => void) | null = null;
+
 function closeDeleteMediaTypeModal(modal: HTMLElement): void {
   if (!modal.classList.contains('active')) return;
+  detachDeleteEsc?.();
+  detachDeleteEsc = null;
   closeModalWithOriginMotion(modal, () => {
     modal.classList.remove('active');
     modal.setAttribute('aria-hidden', 'true');
@@ -164,15 +170,11 @@ function setupDeleteMediaTypeModalOnce(): void {
   closeBtn?.addEventListener('click', () => closeDeleteMediaTypeModal(modal));
   attachBackdropClickToClose(modal, () => closeDeleteMediaTypeModal(modal));
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('active')) {
-      closeDeleteMediaTypeModal(modal);
-    }
-  });
-
   confirmBtn?.addEventListener('click', () => {
     const resolve = pendingDeleteMediaTypeResolve;
     pendingDeleteMediaTypeResolve = null;
+    detachDeleteEsc?.();
+    detachDeleteEsc = null;
     closeModalWithOriginMotion(modal, () => {
       modal.classList.remove('active');
       modal.setAttribute('aria-hidden', 'true');
@@ -207,6 +209,8 @@ function promptDeleteMediaTypeWithPresets(
 
   return new Promise((resolve) => {
     pendingDeleteMediaTypeResolve = resolve;
+    detachDeleteEsc?.();
+    detachDeleteEsc = attachEscToClose(() => closeDeleteMediaTypeModal(modal));
     openModalOverlayActiveFromOpener(modal, opener ?? null, () => {
       modal.classList.add('active');
       modal.setAttribute('aria-hidden', 'false');

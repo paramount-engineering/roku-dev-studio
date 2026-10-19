@@ -14,7 +14,7 @@
  * to a small build-time manifest generated from tools.ts instead of copying by hand.
  */
 import { escapeHtml } from '../../modules/utils/dom.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { S } from '@shared/strings/index.js';
 
@@ -166,13 +166,12 @@ export function openMcpToolsModal(opener?: HTMLElement | null): void {
   const close = (): void => {
     closeModalWithOriginMotion(overlay, () => {
       overlay.remove();
-      document.removeEventListener('keydown', onKey);
+      detachEsc();
     });
   };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
-  };
-  document.addEventListener('keydown', onKey);
+  // On the shared Escape stack, so Escape closes only this layer and never reaches the
+  // Settings-level handler that closes the whole window.
+  const detachEsc = attachEscToClose(close);
   attachBackdropClickToClose(overlay, close);
   overlay.querySelector('.mcp-tools-close')?.addEventListener('click', close);
   // Deep link to the gating toggle: close, switch to Action Scripts, flash the row

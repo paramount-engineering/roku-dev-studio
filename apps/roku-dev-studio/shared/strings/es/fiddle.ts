@@ -31,7 +31,7 @@ export const fiddle = {
   runComplete: 'Ejecución completada.',
   editorReset: 'Editor restablecido al Snippet predeterminado.',
   uninstalling: 'Desinstalando...',
-  channelRemoved: 'Canal de BrightScript Fiddle eliminado.',
+  channelRemoved: 'App de BrightScript Fiddle eliminada.',
   stopFailed: 'Error al detener.',
   ready: 'Listo.',
 
@@ -53,13 +53,13 @@ export const fiddle = {
   runBtn: 'Ejecutar',
   runBtnTitle: 'Ejecutar (⌘/Ctrl+Enter)',
   stopBtn: 'Detener',
-  stopBtnTitle: 'Desinstalar el canal de Fiddle',
+  stopBtnTitle: 'Desinstalar la App de Fiddle',
   codeLabel: 'Código',
   resetSnippetTitle: 'Restablecer al Snippet predeterminado',
   resetSnippetAria: 'Restablecer el editor al Snippet predeterminado',
   terminalLabel: 'Terminal',
   clearTerminal: 'Limpiar terminal',
-  statusRowCaption: 'Ejecutar reemplaza el canal actualmente cargado con sideload en el dispositivo seleccionado.',
+  statusRowCaption: 'Ejecutar reemplaza la App actualmente cargada con sideload en el dispositivo seleccionado.',
 
   // Developer-password modal
   passwordModalTitle: 'Se requiere la contraseña de desarrollador',
@@ -79,7 +79,7 @@ export const fiddle = {
    * newline join as the source so the editor value is byte-for-byte identical.
    */
   defaultSnippet: [
-    "' `userFiddle` es el punto de entrada que Fiddle ejecuta después de que el canal está en pantalla.",
+    "' `userFiddle` es el punto de entrada que Fiddle ejecuta después de que la App está en pantalla.",
     "' Coloque su snippet aquí — también puede definir subs/funciones auxiliares abajo y llamarlos desde userFiddle. NO defina un sub llamado `init` — ese identificador está reservado por la escena de Fiddle.",
     'Sub userFiddle()',
     '    print "Hello from Roku Dev Studio Fiddle"',
@@ -101,7 +101,7 @@ export const fiddle = {
   errSideloadFailed: 'El sideload falló',
   errDeviceNotFound: 'Dispositivo no encontrado.',
   errNotFiddleChannel:
-    'El canal dev actualmente instalado no es un canal de Fiddle — se dejó intacto para no eliminar su propia app.',
+    "La Dev App actualmente instalada no es una App de Fiddle — se dejó intacta para no eliminar su propia app.",
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
   errRemoteUnknown: 'Error desconocido del Relay Server remoto.',

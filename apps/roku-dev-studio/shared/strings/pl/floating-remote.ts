@@ -12,7 +12,7 @@ export const floatingRemote = {
   hide: 'Ukryj pływający pilot',
 
   // Compact Dev App footer
-  sideloadTitle: 'Wgraj kanał deweloperski',
+  sideloadTitle: 'Wgraj Dev App',
   sideloadDevApp: 'Wgraj Dev App',
   devAppFallbackName: 'Dev App',
   launchDevApp: 'Uruchom Dev App',

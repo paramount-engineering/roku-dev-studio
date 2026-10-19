@@ -6,7 +6,7 @@
 export const modals = {
   // Release Notes modal
   releaseNotes: 'Notas de la versión',
-  versionedReleaseNotes: (title: string): string => `${title} · Notas de la versión`,
+  versionedReleaseNotes: (title: string): string => `${title} — Notas de la versión`,
   openReleasePage: 'Abrir página de la versión',
   loadingReleaseNotes: 'Cargando notas de la versión…',
   noReleaseNotes: 'No se proporcionaron notas para esta versión.',
@@ -71,7 +71,7 @@ export const modals = {
     },
     appsDeepLinking: {
       blurb:
-        'Explore cada canal instalado en el Roku conectado, inicie cualquiera de ellos al instante y pruebe Deep-Links con parámetros personalizados de contenido y tipo de medio.',
+        'Explore cada App instalada en el Roku conectado, inicie cualquiera de ellas al instante y pruebe Deep-Links con parámetros personalizados de contenido y tipo de medio.',
       points: [
         'Cuadrícula de apps instaladas (más entradas de TV en Roku TVs)',
         'Inicie desde la cuadrícula o por ID de app',
@@ -81,21 +81,21 @@ export const modals = {
     },
     devApp: {
       blurb:
-        'Realice sideload, controle e inspeccione su canal de desarrollo de principio a fin, desde la subida de un zip hasta capturas de pantalla en vivo de lo que está en pantalla.',
+        'Realice sideload, controle e inspeccione su App de desarrollo de principio a fin, desde la subida de un zip hasta capturas de pantalla en vivo de lo que está en pantalla.',
       points: [
-        'Realice sideload de un canal de desarrollo .zip con su contraseña de desarrollador',
-        'Inicie o elimine la app cargada por sideload',
+        'Realice sideload de una App de desarrollo .zip con su contraseña de desarrollador',
+        'Inicie o elimine la app cargada con sideload',
         'Capture pantallas a demanda o de forma automática',
         'Copie, descargue o borre las imágenes capturadas',
       ],
     },
     appConnector: {
       blurb:
-        'Llame funciones de BrightScript en su canal cargado por sideload de forma remota y vea sus valores de retorno; ejercite rutas de código sin tocar el control remoto.',
+        'Llame funciones de BrightScript en su App cargada con sideload de forma remota y vea sus valores de retorno; ejercite rutas de código sin tocar el control remoto.',
       points: [
         'Invoque funciones exportadas por nombre con argumentos',
         'Inspeccione los valores devueltos en línea',
-        'Se ejecuta contra el canal de desarrollo en vivo',
+        'Se ejecuta contra la App de desarrollo en vivo',
       ],
     },
     fiddle: {
@@ -160,9 +160,9 @@ export const modals = {
     },
     networkInspector: {
       blurb:
-        'Capture e inspeccione el tráfico HTTP/HTTPS de la Dev App a través de un proxy MITM integrado, como la pestaña de red de un navegador para su canal.',
+        "Capture e inspeccione el tráfico HTTP/HTTPS de la Dev App a través de un proxy MITM integrado, como la pestaña de red de un navegador para su App.",
       points: [
-        'Vea cada solicitud y respuesta que hace el canal',
+        'Vea cada solicitud y respuesta que hace la App',
         'Inspeccione encabezados, cuerpos y tiempos',
         'Descifre HTTPS mediante el proxy MITM',
         'Agrupe por host o vea las sesiones a través del proxy',
@@ -259,14 +259,14 @@ export const modals = {
     title: 'Guardar Deep-Link',
     hint: 'Asigne un nombre a este Deep-Link para poder elegirlo de la lista guardada en cualquier dispositivo.',
     nameLabel: 'Nombre',
-    namePlaceholder: 'p. ej., Netflix · Episodio 12',
+    namePlaceholder: 'p. ej., Netflix, Episodio 12',
   },
 
   devMode: {
     title: 'Activar el Modo de desarrollador en Roku',
     whatIsHeading: '¿Qué es el Modo de desarrollador?',
     whatIsBody:
-      'El Modo de desarrollador le permite hacer sideload y probar sus propios canales de Roku directamente en su dispositivo. Su activación es gratuita y le da acceso a potentes herramientas de desarrollo.',
+      "Developer Mode le permite hacer sideload y probar sus propias Apps de Roku directamente en su dispositivo. Su activación es gratuita y le da acceso a potentes herramientas de desarrollo.",
     stepsHeading: 'Pasos para activar el Modo de desarrollador',
     pressSequenceHtml:
       'En su control remoto de Roku, presione: <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Up</span> <span class="help-kbd">Up</span> <span class="help-kbd">Right</span> <span class="help-kbd">Left</span> <span class="help-kbd">Right</span> <span class="help-kbd">Left</span> <span class="help-kbd">Right</span>',
@@ -279,8 +279,8 @@ export const modals = {
     afterIntro: 'Una vez que el Modo de desarrollador esté activado:',
     afterBadgeHtml:
       'Su dispositivo mostrará una insignia <span class="dev-badge enabled" style="font-size: 11px;"><span class="icon icon-xs"><svg><use href="#icon-wrench"/></svg></span> Dev</span> en la lista de dispositivos',
-    afterSideloadHtml: 'Puede hacer sideload de paquetes de canal .zip mediante la pestaña <strong>Dev App</strong>',
-    afterAppConnectorHtml: 'Use el <strong>App Connector</strong> para comunicarse con el código de su canal',
+    afterSideloadHtml: 'Puede hacer sideload de paquetes de App .zip mediante la pestaña <strong>Dev App</strong>',
+    afterAppConnectorHtml: 'Use el <strong>App Connector</strong> para comunicarse con el código de su App',
     afterQueryHtml: 'Acceda a consultas ECP adicionales en la pestaña <strong>Consulta</strong>',
     moreHeading: 'Más información',
     moreBody: 'Para documentación detallada, visite la documentación oficial para desarrolladores de Roku:',
@@ -407,11 +407,11 @@ export const modals = {
             función:
           `,
     supportedParamsBodyHtml: `
-              <strong>Boolean</strong> · <strong>Integer</strong> · <strong>LongInteger</strong> ·
-              <strong>Float</strong> ·
-              <strong>Double</strong> · <strong>String</strong> · <strong>roAssociativeArray</strong> ·
-              <strong>roArray</strong> · <strong>roList</strong>
-            `,
+                <strong>Boolean</strong>, <strong>Integer</strong>, <strong>LongInteger</strong>,
+                <strong>Float</strong>,
+                <strong>Double</strong>, <strong>String</strong>, <strong>roAssociativeArray</strong>,
+                <strong>roArray</strong>, <strong>roList</strong>
+              `,
     supportedParamsTitle: '📝 Tipos de parámetro admitidos',
     executeFunctionHeading: 'Implementación de ExecuteFunction',
     executeFunctionBody:
@@ -491,12 +491,12 @@ export const modals = {
 
     devAppHeading: 'Dev App',
     devAppListHtml: `
-            <li><strong>Autenticación</strong> - Ingrese y valide su contraseña de desarrollador de Roku. Active "Recordar" para conservarla entre sesiones</li>
-            <li><strong>Sideload</strong> - Instale paquetes de canal .zip o .pkg</li>
-            <li><strong>Remoto</strong> - Vea la página del instalador web del dispositivo para opciones de desarrollo adicionales</li>
-            <li><strong>Captura de pantalla</strong> - Capture pantallas de su Dev App en ejecución</li>
-            <li><strong>Eliminar</strong> - Elimine el canal cargado por sideload</li>
-          `,
+              <li><strong>Autenticación</strong> - Ingrese y valide su contraseña de desarrollador de Roku. Active "Recordar" para conservarla entre sesiones</li>
+              <li><strong>Sideload</strong> - Instale paquetes de App .zip o .pkg</li>
+              <li><strong>Remoto</strong> - Vea la página del instalador web del dispositivo para opciones de desarrollo adicionales</li>
+              <li><strong>Captura de pantalla</strong> - Capture pantallas de su Dev App en ejecución</li>
+              <li><strong>Eliminar</strong> - Elimine la App cargada con sideload</li>
+            `,
     devAppIntro: 'Para dispositivos con el Modo de desarrollador activado:',
     devAppNote: 'Necesitará su contraseña de desarrollador de Roku (establecida durante la configuración del Modo de desarrollador).',
 
@@ -520,7 +520,7 @@ export const modals = {
             <li><strong>Actualizar nodo</strong> - Después de ejecutar <em>Get Node by ID</em>, el panel de respuesta ofrece una ventana modal de actualización de nodo donde puede usar <code>selectNode</code>, <code>setField</code> o <code>removeField</code> en el nodo coincidente</li>
             <li><strong>Integradas de RALE</strong> - El menú desplegable de funciones también lista comandos integrados de RALE: <em>Get Node by ID</em>, <em>Get Node by SubType</em> y un editor de registro (<em>Get All Sections</em>, <em>Add/Update Section</em>, <em>Remove Section</em>, <em>Set / Edit / Remove Section Key</em>, <em>Clear All Sections</em>)</li>
           `,
-    appConnectorFooterHtml: `Su app de Roku debe tener TrackerTask integrado. Haga clic en <strong>Guía de integración</strong> en la pestaña de App Connector para obtener los fragmentos de BrightScript y los tipos de parámetro admitidos. Use <strong>Guardar TrackerTask.xml</strong> desde la misma ventana modal para colocar una copia lista para distribuir en su canal.`,
+    appConnectorFooterHtml: `Su app de Roku debe tener TrackerTask integrado. Haga clic en <strong>Guía de integración</strong> en la pestaña de App Connector para obtener los fragmentos de BrightScript y los tipos de parámetro admitidos. Use <strong>Guardar TrackerTask.xml</strong> desde la misma ventana modal para colocar una copia lista para distribuir en su App.`,
     appConnectorIntro:
       'Conéctese a apps de Roku que implementan el componente TrackerTask para comunicación bidireccional:',
 
@@ -559,19 +559,19 @@ export const modals = {
     devicePerformanceHeading: 'Rendimiento del dispositivo (sección del control remoto)',
     devicePerformanceIntroHtml: `Active <strong>Mostrar rendimiento del dispositivo</strong> en la sección del control remoto para expandir una vista cuádruple con gráficos en vivo:`,
     devicePerformanceListHtml: `
-            <li>Gráficos de <strong>uso de CPU</strong>, <strong>uso de memoria</strong> (Sistema y Gráficos) y <strong>objetos de BrightScript</strong> (vista de conteo o de memoria donde esté disponible)</li>
-            <li>Los gráficos reflejan la app en ejecución — para lecturas representativas, el dispositivo debe tener el <strong>Modo de desarrollador</strong> activado y su <strong>canal de desarrollo cargado por sideload</strong> en primer plano</li>
-            <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Configuración → Rendimiento del dispositivo</button> ajusta el intervalo de muestreo del gráfico y la ventana de historial; active <strong>Recordar 'Mostrar rendimiento del dispositivo'</strong> para restaurar la disposición cuádruple por dispositivo entre sesiones</li>
-            <li>Dentro de Action Scripts, los pasos de <strong>Rendimiento del dispositivo</strong> capturan tarjetas de gráficos en los resultados de la ejecución (y la exportación a PDF)</li>
-          `,
+              <li>Gráficos de <strong>uso de CPU</strong>, <strong>uso de memoria</strong> (Sistema y Gráficos) y <strong>objetos de BrightScript</strong> (vista de conteo o de memoria donde esté disponible)</li>
+              <li>Los gráficos reflejan la app en ejecución — para lecturas representativas, el dispositivo debe tener <strong>Developer Mode</strong> activado y su <strong>Dev App cargada con sideload</strong> en primer plano</li>
+              <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Configuración → Rendimiento del dispositivo</button> ajusta el intervalo de muestreo del gráfico y la ventana de historial; active <strong>Recordar 'Mostrar rendimiento del dispositivo'</strong> para restaurar la disposición cuádruple por dispositivo entre sesiones</li>
+              <li>Dentro de Action Scripts, los pasos de <strong>Rendimiento del dispositivo</strong> capturan tarjetas de gráficos en los resultados de la ejecución (y la exportación a PDF)</li>
+            `,
 
     networkInspectorHeading: 'Inspector de red',
-    networkInspectorIntroHtml: `Inspeccione el tráfico HTTP(S) que genera su canal de desarrollo. Roku Dev Studio ejecuta un <strong>proxy MITM</strong> local que descifra el HTTPS del canal de desarrollo enrutado a través de él, para que pueda ver los encabezados y cuerpos completos de solicitud/respuesta.`,
+    networkInspectorIntroHtml: `Inspeccione el tráfico HTTP(S) que genera su Dev App. Roku Dev Studio ejecuta un <strong>proxy MITM</strong> local que descifra el HTTPS de la Dev App enrutado a través de él, para que pueda ver los encabezados y cuerpos completos de solicitud/respuesta.`,
     networkInspectorGettingStartedHtml: `<strong>Primeros pasos</strong>`,
     networkInspectorGettingStartedListHtml: `
-            <li>Habilite el <strong>proxy MITM</strong> en <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Configuración → Inspector de red</button>, luego haga que su canal de desarrollo enrute sus solicitudes a través de la dirección del proxy que se muestra — use <code>host:port</code> (p. ej. <code>192.168.1.50:8888</code>). Cómo aplica el canal ese proxy depende del código de red de su app.</li>
-            <li>La <strong>captura de hotspot</strong> opcional registra metadatos de SNI/DNS de todo el tráfico del dispositivo; necesita acceso de captura de paquetes del sistema operativo (BPF en macOS, Npcap en Windows). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Configuración → Inspector de red</button> explica la configuración por plataforma.</li>
-          `,
+              <li>Habilite el <strong>proxy MITM</strong> en <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Configuración → Network Inspector</button>, luego haga que su Dev App enrute sus solicitudes a través de la dirección del proxy que se muestra — use <code>host:port</code> (p. ej. <code>192.168.1.50:8888</code>). Cómo aplica la App ese proxy depende del código de red de su App.</li>
+              <li>La <strong>captura de hotspot</strong> opcional registra metadatos de SNI/DNS de todo el tráfico del dispositivo; necesita acceso de captura de paquetes del sistema operativo (BPF en macOS, Npcap en Windows). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Configuración → Network Inspector</button> explica la configuración por plataforma.</li>
+            `,
     networkInspectorToolbarHtml: `<strong>Barra de herramientas</strong> (parte superior derecha del panel): <strong>Iniciar/Detener captura</strong>, <strong>Disposición de paneles</strong> (apilados o lado a lado solicitud/respuesta) y <strong>Configurar reglas de tráfico</strong>.`,
     networkInspectorToolbarListHtml: `
             <li><strong>Lista de sesiones</strong> - Filtre con <code>host:</code>, <code>method:</code>, <code>status:</code>, <code>type:</code>, <code>kind:</code>, <code>path:</code> (separe los términos con comas para OR); agrupe por host; alterne <em>Proxied</em> para ocultar los metadatos solo de hotspot. Los atajos para saltar al error y desplazarse al más reciente aparecen cuando corresponde.</li>
@@ -604,10 +604,10 @@ export const modals = {
     fiddleHeading: 'BrightScript Fiddle',
     fiddleIntroHtml: `Ábralo mediante <strong>Archivo → Abrir Fiddle</strong> (<span class="help-kbd">Ctrl</span>/<span class="help-kbd">Cmd</span>+<span class="help-kbd">Shift</span>+<span class="help-kbd">B</span>) o el botón <em>Abrir Fiddle</em> en la pestaña Consulta.`,
     fiddleListHtml: `
-            <li><strong>Editor</strong> - Editor Monaco con resaltado de BrightScript y linting de <em>BrighterScript</em> en vivo; el botón Ejecutar se deshabilita mientras hay errores presentes</li>
-            <li><strong>Ejecutar</strong> - Envuelve su fragmento en un canal SceneGraph mínimo, lo carga por sideload en el dispositivo seleccionado y transmite la consola de depuración de BrightScript (8085) al terminal de la ventana de Fiddle</li>
-            <li><strong>Detener / cerrar ventana</strong> - Elimina el canal de Fiddle del dispositivo automáticamente</li>
-          `,
+              <li><strong>Editor</strong> - Editor Monaco con resaltado de BrightScript y linting de <em>BrighterScript</em> en vivo; el botón Ejecutar se deshabilita mientras hay errores presentes</li>
+              <li><strong>Ejecutar</strong> - Envuelve su fragmento en una App SceneGraph mínima, la carga con sideload en el dispositivo seleccionado y transmite la consola de depuración de BrightScript (8085) al terminal de la ventana de Fiddle</li>
+              <li><strong>Detener / cerrar ventana</strong> - Elimina la App de Fiddle del dispositivo automáticamente</li>
+            `,
     fiddleNote:
       'Requiere un dispositivo con el Modo de desarrollador activado y una contraseña de desarrollador conocida (use la pestaña Dev App una vez para recordarla, o se le solicitará en Fiddle).',
 

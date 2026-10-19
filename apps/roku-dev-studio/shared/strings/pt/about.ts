@@ -31,7 +31,7 @@ export const about = {
   logoAlt: 'Roku Dev Studio',
 
   // Main-process dialog.showErrorBox when the About window fails to load
-  loadFailedMessage: 'Falha ao carregar a caixa de diálogo Sobre. Tente novamente.',
+  loadFailedMessage: 'A janela Sobre não pôde ser carregada. Feche-a e abra novamente.',
 
   // Static about.html shell — app name header, version field labels, credit line.
   // (The version *values* beside these labels are filled by JS; only the labels are localized.)

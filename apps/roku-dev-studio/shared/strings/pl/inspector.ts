@@ -29,7 +29,7 @@ export const inspector = {
   statusCheckFailed: 'Sprawdzenie stanu nie powiodło się',
   devAppNotRunning:
     'Dev App nie jest uruchomiona na urządzeniu Roku. Najpierw uruchom wgraną Dev App.',
-  launchDevAppHint: 'Przejdź do karty Dev App i kliknij „Uruchom”, aby uruchomić swój wgrany kanał.',
+  launchDevAppHint: 'Przejdź do karty Dev App i kliknij „Uruchom”, aby uruchomić swoją wgraną aplikację.',
   devAppNotActive: 'Dev App nieaktywna',
   wakingUpTrackerTask: (port: number): string => `Wybudzanie TrackerTask na porcie ${port}...`,
   failedToConnect: 'Nie udało się połączyć',

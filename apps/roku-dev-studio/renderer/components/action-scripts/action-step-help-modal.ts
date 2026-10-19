@@ -17,7 +17,7 @@ import {
   playModalOpenMotion,
   closeModalWithOriginMotion
 } from '../../modules/utils/modal-origin-motion.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { registerRetranslate } from '../../modules/ui/retranslate-registry.js';
 
 // A single active registration: the OPEN step-help modal re-renders itself in the current
@@ -384,14 +384,11 @@ export function openActionStepHelpModal(
   const close = () => {
     if (unregisterHelpRetranslate) { unregisterHelpRetranslate(); unregisterHelpRetranslate = null; }
     closeModalWithOriginMotion(overlay, () => {
-      document.removeEventListener('keydown', onKeyDown);
+      detachEsc();
       overlay.remove();
     });
   };
 
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === 'Escape') close();
-  }
 
   setSafeHTML(
     overlay,
@@ -418,7 +415,7 @@ export function openActionStepHelpModal(
   overlay.classList.add('active');
   overlay.classList.add('modal-motion-enabled');
   playModalOpenMotion(overlay);
-  document.addEventListener('keydown', onKeyDown);
+  const detachEsc = attachEscToClose(close);
 
   const closeBtn = overlay.querySelector('.action-scripts-step-help-close');
   if (closeBtn instanceof HTMLElement) {

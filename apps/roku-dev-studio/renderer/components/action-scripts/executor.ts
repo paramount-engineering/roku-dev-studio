@@ -3,6 +3,7 @@
  */
 
 import { parseAndValidateScript } from './validator.js';
+import { scrollBehavior } from '../../modules/utils/dom.js';
 import { withFlattenedFieldList } from '../inspector/node-lookup.js';
 import { stripFieldlistMetaForDisplay } from '../inspector/inspector-node-update-helpers.js';
 import { scriptHasSaveActions, scriptNeedsPassword, scriptNeedsRaleConnection } from './action-registry.js';
@@ -315,7 +316,7 @@ export function setupExecutor(panel, api, context) {
     const row = executorStepsList.querySelector(`[data-step-index="${index}"]`);
     if (row) {
       scrollProgrammatic = true;
-      row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      row.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
       requestAnimationFrame(() => { scrollProgrammatic = false; });
     }
   }
@@ -327,7 +328,7 @@ export function setupExecutor(panel, api, context) {
     if (!row) return;
     userScrolledSteps = false;
     scrollProgrammatic = true;
-    row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    row.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
     requestAnimationFrame(() => { scrollProgrammatic = false; });
   }
 
@@ -390,7 +391,7 @@ export function setupExecutor(panel, api, context) {
       waitSpinnerEl = document.createElement('div');
       waitSpinnerEl.className = 'executor-wait-spinner-wrap';
       waitSpinnerEl.setAttribute('aria-live', 'polite');
-      setSafeHTML(waitSpinnerEl, `<span class="executor-wait-spinner" aria-hidden="true"></span><span class="executor-wait-spinner-label">${S.actionScripts.waiting}</span>`);
+      setSafeHTML(waitSpinnerEl, `<span class="executor-wait-spinner motion-keep" aria-hidden="true"></span><span class="executor-wait-spinner-label">${S.actionScripts.waiting}</span>`);
       currentResultCardBody.appendChild(waitSpinnerEl);
       if (executorResults) executorResults.scrollTop = executorResults.scrollHeight;
     } else {
@@ -1013,7 +1014,7 @@ export function setupExecutor(panel, api, context) {
           if (isPasswordError) {
             showPasswordPrompt();
             if (executorPasswordPrompt) {
-              executorPasswordPrompt.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              executorPasswordPrompt.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
             }
           }
           setStepState(i, failed ? 'error' : skipped ? 'skipped' : 'done');

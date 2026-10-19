@@ -44,7 +44,7 @@ export const consoleLog = {
   parameterSet: (n: number): string => `Parameter Set ${n}`,
 
   // ── Inline URL span (console-url-detect.ts) ───────────────────────────────────────────
-  urlSpanTitle: 'Click to preview in a Modal · ⌘ or Ctrl+Click to open in Browser',
+  urlSpanTitle: 'Click to preview. ⌘-click or Ctrl-click to open in the browser.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
   modeSelectAria: 'Find or filter mode',
@@ -95,7 +95,7 @@ export const consoleLog = {
   copyCrashAria: 'Copy Crash and Backtrace',
   backtraceHead: 'Backtrace',
   noBacktrace:
-    'The channel exited from a BrightScript crash; no backtrace was captured in this console output.',
+    'The App exited from a BrightScript crash; no backtrace was captured in this console output.',
   crashKindLabel: 'Crash',
   // Crash severity badge (rendered uppercase via CSS; kept lowercase to mirror the data-driven
   // severity tokens on the non-crash issue badges).
@@ -103,7 +103,7 @@ export const consoleLog = {
   // Crash card annotations: "exited" badge and inline "runtime error <code>" (both lowercase; the
   // badge is uppercased by CSS, the code annotation reads inline).
   exitedLabel: 'exited',
-  exitedTitle: 'The channel process exited',
+  exitedTitle: 'The App process exited',
   runtimeErrorLabel: 'runtime error',
   crashCount: (n: number): string => `${n.toLocaleString()} crash${n === 1 ? '' : 'es'}`,
   issuesAcrossLines: (issues: number, lines: number): string =>
@@ -255,7 +255,7 @@ export const consoleLog = {
       title: 'Component / node class not found',
       meaning: 'CreateObject / createChild used a class or node type that does not exist.',
       cause: 'A misspelled or wrong-case type string, or a component not declared/registered in the package.',
-      fix: 'Fix the type string (case-sensitive); ensure the component XML is included in the channel.',
+      fix: 'Fix the type string (case-sensitive); ensure the component XML is included in the App.',
     },
     'sg-field-type-mismatch': {
       title: 'SceneGraph field type mismatch',
@@ -447,7 +447,7 @@ export const consoleLog = {
       title: "Can't continue",
       meaning: 'The debugger cannot resume — the thread died at a fatal error.',
       cause: 'An unrecoverable runtime error, or the thread exited.',
-      fix: 'Restart the channel and fix the crashing line (see the backtrace above).',
+      fix: 'Restart the App and fix the crashing line (see the backtrace above).',
     },
     'console-in-use': {
       title: 'Console connection already in use',
@@ -456,8 +456,8 @@ export const consoleLog = {
       fix: 'Close other telnet/VS Code sessions to the device.',
     },
     'app-crash-exit': {
-      title: 'Channel exited on a BrightScript crash',
-      meaning: 'The channel process terminated because a BrightScript thread crashed (an uncaught runtime error).',
+      title: 'App exited on a BrightScript crash',
+      meaning: 'The App process terminated because a BrightScript thread crashed (an uncaught runtime error).',
       cause: 'An uncaught runtime error on a thread with no handler.',
       fix: 'See the crash + backtrace in Console Monitor; guard the faulting call with try/catch or fix the faulting line.',
     },

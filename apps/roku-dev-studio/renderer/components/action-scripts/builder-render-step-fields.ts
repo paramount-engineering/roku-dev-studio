@@ -271,7 +271,7 @@ export function createRenderStepFields(ctx) {
             param && typeof param === 'object' && param.name != null ? param.name : `param${index + 1}`;
           const pType =
             param && typeof param === 'object' && param.type != null ? param.type : 'Dynamic';
-          const jsonHint = `{"name":"${escapeAttr(pName)}","type":"${escapeAttr(pType)}"}`;
+          const hint = S.actionScripts.paramTooltip(index + 1, params.length, String(pName), String(pType));
           const label = `${pName} (${pType})`;
           const placeholder = placeholderFor(pType);
           const isComplex = isComplexType(pType);
@@ -281,7 +281,7 @@ export function createRenderStepFields(ctx) {
             : `class="builder-field-param action-scripts-select" type="${['boolean', 'bool'].includes(String(pType).toLowerCase()) ? 'text' : ['integer', 'int', 'longinteger', 'float', 'double'].includes(String(pType).toLowerCase()) ? 'number' : 'text'}" data-param-index="${index}" data-param-type="${escapeAttr(pType)}" placeholder="${escapeAttr(placeholder)}"`;
           html += `
             <div class="builder-field-group builder-param-row">
-              <label title="${escapeAttr(jsonHint)}">${escapeHtml(label)}</label>
+              <label title="${escapeAttr(hint)}">${escapeHtml(label)}</label>
               <${tag} ${inputAttrs}></${tag}>
             </div>`;
         });

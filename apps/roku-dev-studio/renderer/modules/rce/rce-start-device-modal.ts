@@ -169,7 +169,7 @@ export function openRceStartDeviceModal(
             <select class="rce-start-modal-snapshot-select" aria-label="${S.app.rceSnapshotAria}" disabled>
               <option value="">${S.app.rceSnapshotSelectPlaceholder}</option>
             </select>
-            <span class="rce-start-modal-snapshot-spinner" hidden aria-hidden="true"></span>
+            <span class="rce-start-modal-snapshot-spinner motion-keep" hidden aria-hidden="true"></span>
           </div>
           <p class="rce-start-modal-snapshot-error" hidden></p>
           <div class="rce-start-modal-snapshot-details" hidden></div>

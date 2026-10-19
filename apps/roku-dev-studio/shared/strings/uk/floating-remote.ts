@@ -12,7 +12,7 @@ export const floatingRemote = {
   hide: 'Приховати плаваючий пульт',
 
   // Compact Dev App footer
-  sideloadTitle: 'Завантажити канал розробника',
+  sideloadTitle: 'Завантажити Dev App через sideload',
   sideloadDevApp: 'Завантажити Dev App',
   devAppFallbackName: 'Dev App',
   launchDevApp: 'Запустити Dev App',

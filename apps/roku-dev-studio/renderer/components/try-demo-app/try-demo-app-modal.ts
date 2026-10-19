@@ -8,7 +8,7 @@
  * `rescan` is synchronous rather than an async IPC round-trip.
  */
 import { escapeHtml, setErrorLine, setSafeHTML } from '../../modules/utils/index.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import {
   prepareModalOpenOrigin,
   playModalOpenMotion,
@@ -73,12 +73,9 @@ export function openTryDemoAppModal(opts: {
 
   const settle = (): void => {
     closeModalWithOriginMotion(overlay, () => {
-      document.removeEventListener('keydown', onKey);
+      detachEsc();
       overlay.remove();
     });
-  };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') settle();
   };
 
   const dialog = overlay.querySelector('.try-demo-app-modal');
@@ -162,7 +159,7 @@ export function openTryDemoAppModal(opts: {
     window.roku.openSettings('general', 'tryDemoAppSettingsRow');
   });
   attachBackdropClickToClose(overlay, settle);
-  document.addEventListener('keydown', onKey);
+  const detachEsc = attachEscToClose(settle);
 
   prepareModalOpenOrigin(overlay, opts.opener ?? null);
   document.body.appendChild(overlay);

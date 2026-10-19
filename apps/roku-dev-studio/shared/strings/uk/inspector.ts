@@ -29,7 +29,7 @@ export const inspector = {
   statusCheckFailed: 'Не вдалося перевірити стан',
   devAppNotRunning:
     'Dev App не запущено на пристрої Roku. Спершу запустіть завантажений через sideload Dev App.',
-  launchDevAppHint: 'Перейдіть на вкладку Dev App і натисніть «Запустити», щоб запустити свій завантажений через sideload канал.',
+  launchDevAppHint: 'Перейдіть на вкладку Dev App і натисніть «Запустити», щоб запустити свій завантажений через sideload застосунок.',
   devAppNotActive: 'Dev App не активний',
   wakingUpTrackerTask: (port: number): string => `Активація TrackerTask на порту ${port}...`,
   failedToConnect: 'Не вдалося підключитися',

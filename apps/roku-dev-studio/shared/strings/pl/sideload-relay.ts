@@ -15,15 +15,10 @@ export const sideloadRelay = {
 
   // Targeted Devices summary row
   targetSummaryEmpty: 'Nie wybrano jeszcze żadnych urządzeń. Kliknij „Konfiguruj urządzenia”, aby wybrać, które urządzenia Roku otrzymują każdą kompilację.',
-  targetSummaryChecking: (n: number): string => {
-    const word =
-      n === 1 ? 'urządzenie' :
-      n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'urządzenia' :
-      'urządzeń';
-    return `Wybrano ${n} ${word} · sprawdzanie dostępności…`;
-  },
+  targetSummaryChecking: (n: number): string =>
+    `Wybrano ${n} ${n === 1 ? 'urządzenie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'urządzenia' : 'urządzeń'}, sprawdzanie dostępności…`,
   targetSummaryReachable: (reachable: number): string => `${reachable} włączonych i dostępnych`,
-  targetSummaryOfflineSuffix: (offline: number): string => ` · ${offline} offline (pominięto do czasu dostępności)`,
+  targetSummaryOfflineSuffix: (offline: number): string => `, ${offline} offline (pominięto do czasu dostępności)`,
 
   // Toggle rows + password field
   enableTitle: 'Włącz Sideload Relay',
@@ -75,16 +70,11 @@ export const sideloadRelay = {
   // Modal summary
   modalSummary: (enabledReachable: number, reachableTotal: number): string =>
     `${enabledReachable} włączonych i dostępnych z ${reachableTotal} online`,
-  modalSummaryOfflineSuffix: (offline: number): string => ` · zachowano ${offline} offline`,
+  modalSummaryOfflineSuffix: (offline: number): string => `, zachowano ${offline} offline`,
 
   // Scan status
-  scanFound: (local: number, remote: number, total: number): string => {
-    const word =
-      total === 1 ? 'urządzenie' :
-      total % 10 >= 2 && total % 10 <= 4 && !(total % 100 >= 12 && total % 100 <= 14) ? 'urządzenia' :
-      'urządzeń';
-    return `Znaleziono ${local} lokalnych${remote ? ` · ${remote} zdalnych` : ''} ${word} dev.`;
-  },
+  scanFound: (local: number, remote: number, total: number): string =>
+    `Znaleziono ${total} ${total === 1 ? 'urządzenie' : total % 10 >= 2 && total % 10 <= 4 && (total % 100 < 12 || total % 100 > 14) ? 'urządzenia' : 'urządzeń'} dev: ${local} lokalnie${remote ? `, ${remote} zdalnie` : ''}.`,
   scanFailed: 'Skanowanie nie powiodło się.',
 
   // Save status

@@ -7,6 +7,7 @@
   <!-- Generated at build time from index.html's inline <style> so the console surface (.telnet-output,
        .telnet-log-line, .telnet-find-bar, .rds-tip, theme vars) matches the main window exactly.
        See scripts/build/transpile-renderer.ts. -->
+  <link rel="stylesheet" href="design-tokens.css" />
   <link rel="stylesheet" href="./dist/port-terminal.css" />
   <style>
     html, body { height: 100%; margin: 0; }
@@ -224,14 +225,14 @@
                     </div>
                     <div class="telnet-debug-toolbar-right">
                       <span class="telnet-debug-statustext" data-debug-statustext></span>
-                      <span class="telnet-debug-statusdot" data-debug-status role="img" aria-label="Debugger status"></span>
+                      <span class="telnet-debug-statusdot motion-keep" data-debug-status role="img" aria-label="Debugger status"></span>
                       <button type="button" class="telnet-debug-why" data-debug-why hidden title="Debugger Attach Failed" data-i18n-title="debugger.attachErrorTitle" data-i18n="debugger.attachWhy">Why?</button>
                       <button type="button" class="telnet-debug-btn telnet-debug-btn--relaunch" data-debug-cmd="restart" data-debug-relaunch hidden title="Re-sideload the last debug build with the debugger enabled — a fresh run waits on 8081 and attaches" data-i18n-title="debugger.relaunchTitle" data-i18n="debugger.relaunch">Relaunch</button>
                       <button type="button" class="telnet-debug-btn telnet-debug-btn--primary telnet-debug-btn--attach" data-debug-cmd="attach" data-i18n="debugger.attach">Attach</button>
                     </div>
                   </div>
                   <div class="telnet-debug-section" data-debug-section="callstack" style="flex: 0 1 150px;">
-                    <div class="telnet-debug-section-header telnet-debug-section-header--row telnet-debug-section-header--drag" data-debug-section-header="callstack" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                    <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-debug-section-header="callstack" title="Drag to resize" data-i18n-title="debugger.dragToResize">
                       <span class="telnet-debug-section-title">
                         <button type="button" class="telnet-debug-section-chevron" data-debug-collapse="callstack" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
                         <span data-i18n="debugger.callStackTitle">Threads &amp; Call Stack</span>
@@ -240,7 +241,7 @@
                     <div class="telnet-debug-section-body" data-debug-body="callstack"></div>
                   </div>
                   <div class="telnet-debug-section" data-debug-section="breakpoints" style="flex: 0 1 130px;">
-                    <div class="telnet-debug-section-header telnet-debug-section-header--row telnet-debug-section-header--drag" data-debug-section-header="breakpoints" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                    <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-debug-section-header="breakpoints" title="Drag to resize" data-i18n-title="debugger.dragToResize">
                       <span class="telnet-debug-section-title">
                         <button type="button" class="telnet-debug-section-chevron" data-debug-collapse="breakpoints" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
                         <span data-i18n="debugger.breakpointsTitle">Breakpoints</span>
@@ -257,7 +258,7 @@
                     <div class="telnet-debug-section-body" data-debug-body="breakpoints"></div>
                   </div>
                   <div class="telnet-debug-section" data-debug-section="watch" style="flex: 0 1 110px;">
-                    <div class="telnet-debug-section-header telnet-debug-section-header--row telnet-debug-section-header--drag" data-debug-section-header="watch" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                    <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-debug-section-header="watch" title="Drag to resize" data-i18n-title="debugger.dragToResize">
                       <span class="telnet-debug-section-title">
                         <button type="button" class="telnet-debug-section-chevron" data-debug-collapse="watch" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
                         <span data-i18n="debugger.watchTitle">Watch</span>
@@ -273,7 +274,7 @@
                     <div class="telnet-debug-section-body" data-debug-body="watch"></div>
                   </div>
                   <div class="telnet-debug-section" data-debug-section="variables" style="flex: 1 1 0;">
-                    <div class="telnet-debug-section-header telnet-debug-section-header--row" data-debug-section-header="variables">
+                    <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row" data-debug-section-header="variables">
                       <span class="telnet-debug-section-title">
                         <button type="button" class="telnet-debug-section-chevron" data-debug-collapse="variables" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
                         <span data-i18n="debugger.variablesTitle">Variables</span>

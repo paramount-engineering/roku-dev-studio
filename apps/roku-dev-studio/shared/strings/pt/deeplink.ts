@@ -20,9 +20,9 @@ export const deeplink = {
 
   // Deep-link error formatting (deeplink-panel.ts)
   devAppNotSideloaded:
-    'O Dev App não foi carregado via sideload neste dispositivo. Abra a aba Dev App, faça o sideload do seu canal e tente novamente.',
+    'O Dev App não foi carregado via sideload neste dispositivo. Abra a aba Dev App, faça o sideload do seu app e tente novamente.',
   channelNotFound: (appId: string): string =>
-    `O canal "${appId}" não foi encontrado neste dispositivo. Faça o sideload ou instale o app primeiro, ou escolha um App ID válido em Listar apps.`,
+    `O app "${appId}" não foi encontrado neste dispositivo. Faça o sideload ou instale o app primeiro, ou escolha um App ID válido em Listar apps.`,
   ecpAccessDenied: 'O acesso ECP foi negado neste dispositivo.',
   deepLinkFailed: 'Falha no Deep-Link.',
   deepLinkFailedDetail: (detail: string): string => `Falha no Deep-Link: ${detail}`,

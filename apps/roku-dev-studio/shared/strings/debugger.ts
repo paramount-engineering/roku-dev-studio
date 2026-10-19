@@ -50,7 +50,7 @@ export const debuggerStrings = {
   panelToggle: 'Toggle Debug Panel',
 
   // Panes
-  dragToResize: 'Drag to resize · double-click to reset',
+  dragToResize: 'Drag to resize. Double-click to reset.',
   callStackTitle: 'Threads & Call Stack',
   variablesTitle: 'Variables',
   breakpointsTitle: 'Breakpoints',

@@ -15,17 +15,11 @@ export const sideloadRelay = {
 
   // Targeted Devices summary row
   targetSummaryEmpty: 'Niciun dispozitiv vizat încă. Apasă „Configurează dispozitive” pentru a alege ce dispozitive Roku primesc fiecare build.',
-  targetSummaryChecking: (n: number): string => {
-    const word =
-      n === 1 ? 'dispozitiv vizat' :
-      n % 100 === 0 || n % 100 >= 20 ? 'de dispozitive vizate' :
-      'dispozitive vizate';
-    return `${n} ${word} · se verifică accesibilitatea…`;
-  },
+  targetSummaryChecking: (n: number): string =>
+    `${n} ${n === 1 ? 'dispozitiv vizat' : (n > 19 && (n % 100 === 0 || n % 100 >= 20)) ? 'de dispozitive vizate' : 'dispozitive vizate'}, se verifică accesibilitatea…`,
   targetSummaryReachable: (reachable: number): string =>
     `${reachable} ${reachable === 1 ? 'activat și accesibil' : 'activate și accesibile'}`,
-  targetSummaryOfflineSuffix: (offline: number): string =>
-    ` · ${offline} offline (${offline === 1 ? 'ignorat până devine accesibil' : 'ignorate până devin accesibile'})`,
+  targetSummaryOfflineSuffix: (offline: number): string => `, ${offline} offline (${offline === 1 ? 'ignorat până devine accesibil' : 'ignorate până devin accesibile'})`,
 
   // Toggle rows + password field
   enableTitle: 'Activează Sideload Relay',
@@ -77,15 +71,11 @@ export const sideloadRelay = {
   // Modal summary
   modalSummary: (enabledReachable: number, reachableTotal: number): string =>
     `${enabledReachable} ${enabledReachable === 1 ? 'activat și accesibil' : 'activate și accesibile'} din ${reachableTotal} online`,
-  modalSummaryOfflineSuffix: (offline: number): string =>
-    ` · ${offline} offline ${offline === 1 ? 'păstrat' : 'păstrate'}`,
+  modalSummaryOfflineSuffix: (offline: number): string => `, ${offline} offline ${offline === 1 ? 'păstrat' : 'păstrate'}`,
 
   // Scan status
-  scanFound: (local: number, remote: number, total: number): string => {
-    const word = total === 1 ? 'dispozitiv dev' : 'dispozitive dev';
-    const verb = total === 1 ? 'S-a găsit' : 'S-au găsit';
-    return `${verb} ${local} local${remote ? ` · ${remote} remote` : ''} ${word}.`;
-  },
+  scanFound: (local: number, remote: number, total: number): string =>
+    `${total === 1 ? 'S-a găsit' : 'S-au găsit'} ${local} ${local === 1 ? 'dispozitiv dev local' : 'dispozitive dev locale'}${remote ? `, ${remote} la distanță` : ''}.`,
   scanFailed: 'Scanare eșuată.',
 
   // Save status

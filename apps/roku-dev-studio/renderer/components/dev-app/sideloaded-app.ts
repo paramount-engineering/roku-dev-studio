@@ -54,7 +54,7 @@ export function setupSideloadedApp(
     sideloadedAppCard.style.display = 'block';
     setSafeHTML(sideloadedAppDetails, `
       <div style="display: flex; align-items: center; gap: 12px;">
-        <div class="sideloaded-app-icon-wrapper loading" style="width:80px;height:45px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;">
+        <div class="sideloaded-app-icon-wrapper loading motion-keep" style="width:80px;height:45px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;">
           <img class="sideloaded-app-icon" style="width:100%;height:100%;object-fit:cover;display:none;">
           <span class="sideloaded-icon-placeholder">${icon('tv', 'icon-lg', 'icon-muted')}</span>
         </div>

@@ -1,0 +1,126 @@
+/*
+ * Roku Dev Studio design tokens — the single source of truth for color, type, radius, elevation,
+ * keyboard focus and reduced motion in EVERY window (index.html, settings, fiddle, log viewer,
+ * static analysis, about, and the three windows whose CSS is extracted from index.html at build
+ * time). Each window links this file first; nothing else may declare these variables.
+ *
+ * Palette: our own violet family (not a framework default), kept saturated — the first pass with
+ * desaturated status colours and a neutral identifier colour read as washed out. One accent for
+ * selection and primary actions; status colours are vivid but used only for status; identifiers
+ * (serials, IPs, tool names) use a saturated cyan that is a data colour, not a second UI accent.
+ * Text tokens clear WCAG AA (4.5:1) on every surface; accent-as-text uses --accent-soft where the
+ * accent itself would fall under 4.5:1 on a raised surface.
+ *
+ * Legacy names (--accent-purple, --accent-cyan, …) are kept as the public names so the ~1900
+ * existing var() references keep working; new code may use either.
+ */
+:root {
+  /* Surfaces */
+  --bg-deep: #08080c;
+  --bg-primary: #0e0e14;
+  --bg-secondary: #16161f;
+  --bg-tertiary: #1e1e2a;
+  --bg-elevated: #262635;
+  --bg-hover: #2a2a38;
+  --bg-card: rgba(22, 22, 31, 0.9);
+  /* Fields are light on purpose (Builder / Settings inputs): one token pair instead of #fff / #1a1a1a literals. */
+  --field-bg: #ffffff;
+  --field-text: #1a1a1a;
+  --field-placeholder: #888888;
+
+  /* Accent (one) */
+  --accent: #8a5cf5;
+  --accent-hover: #7a4be6;
+  --accent-soft: #b89cff;
+  --accent-purple: var(--accent);
+  --accent-purple-hover: var(--accent-hover);
+  --accent-purple-soft: var(--accent-soft);
+  --accent-purple-dim: color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-purple-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+
+  /* Data / identifiers (cool neutral, not a second accent) */
+  --accent-cyan: #2fcde8;
+  --accent-cyan-dim: color-mix(in srgb, var(--accent-cyan) 15%, transparent);
+
+  /* Semantic (quieter than the accent) */
+  --accent-green: #17b47c;
+  --accent-green-soft: #5fe3b2;
+  --accent-green-dim: color-mix(in srgb, var(--accent-green) 15%, transparent);
+  --accent-red: #f0504f;
+  --accent-red-soft: #ff8d8d;
+  --accent-red-dim: color-mix(in srgb, var(--accent-red) 15%, transparent);
+  --accent-amber: #f5a623;
+  --accent-amber-soft: #ffcf66;
+  --accent-amber-dim: color-mix(in srgb, var(--accent-amber) 15%, transparent);
+
+  /* Text */
+  --text-primary: #f2f4fa;
+  --text-secondary: #9fa8bd;
+  --text-muted: #8690a6;
+
+  /* Names that used to exist only as var(--x, #hex) fallbacks before the tokens file. Defined here so
+     the properties that reference them stay valid (the Floating Remote shell is var(--surface)). */
+  --surface: var(--bg-secondary);
+  --accent-blue: #4a8cf5;
+  --accent-yellow: var(--accent-amber);
+  --warning: var(--accent-amber);
+  --danger: var(--accent-red);
+
+  /* Borders */
+  --border: color-mix(in srgb, var(--accent) 14%, transparent);
+  --border-hover: color-mix(in srgb, var(--accent) 26%, transparent);
+  --border-strong: color-mix(in srgb, var(--accent) 40%, transparent);
+
+  /* Type: one UI family, one mono family; a 12px floor for UI text, 11px only for mono data. */
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --fs-mono: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+
+  /* Radius by element size: controls / cards / windows & modals; pills stay round. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* Elevation: flat (none) / raised / floating / overlay. */
+  --shadow-raised: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-floating: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --shadow-overlay: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+  /* Focus ring */
+  --focus-ring: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--accent);
+}
+
+/* Keyboard focus: one visible ring everywhere. Mouse clicks don't show it (:focus-visible). The
+   :is() keeps enough specificity to beat per-component `outline: none` resets. */
+:is(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="tab"], [role="switch"], [contenteditable="true"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+/* Text fields already have a border: ring hugs it. */
+:is(input, textarea, select):focus-visible {
+  outline-offset: 0;
+  border-radius: inherit;
+}
+
+/* Reduced motion: entrance, open/close and movement effects become instant. Status and ambient
+   animation (scan spinners, live-status dots, loading shimmers, Dev City) stays on: give the
+   element — or any ancestor — the `motion-keep` class and this rule skips it and its subtree.
+   Anything new is frozen by default until it opts in. */
+@media (prefers-reduced-motion: reduce) {
+  :where(:not(.motion-keep, .motion-keep *)),
+  :where(:not(.motion-keep, .motion-keep *))::before,
+  :where(:not(.motion-keep, .motion-keep *))::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

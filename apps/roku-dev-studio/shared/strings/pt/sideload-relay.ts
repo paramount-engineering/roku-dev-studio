@@ -15,11 +15,11 @@ export const sideloadRelay = {
   // Targeted Devices summary row
   targetSummaryEmpty: 'Nenhum dispositivo selecionado ainda. Clique em “Configurar dispositivos” para escolher quais Rokus recebem cada build.',
   targetSummaryChecking: (n: number): string =>
-    `${n} dispositivo${n === 1 ? '' : 's'} selecionado${n === 1 ? '' : 's'} · verificando acessibilidade…`,
+    `${n} dispositivo${n === 1 ? '' : 's'} selecionado${n === 1 ? '' : 's'}, verificando acessibilidade…`,
   targetSummaryReachable: (reachable: number): string =>
     `${reachable} ativado${reachable === 1 ? '' : 's'} e acessíve${reachable === 1 ? 'l' : 'is'}`,
   targetSummaryOfflineSuffix: (offline: number): string =>
-    ` · ${offline} offline (ignorado${offline === 1 ? '' : 's'} até ficar${offline === 1 ? '' : 'em'} acessíve${offline === 1 ? 'l' : 'is'})`,
+    `, ${offline} offline (ignorado${offline === 1 ? '' : 's'} até ficar${offline === 1 ? '' : 'em'} acessíve${offline === 1 ? 'l' : 'is'})`,
 
   // Toggle rows + password field
   enableTitle: 'Ativar o Sideload Relay',
@@ -71,11 +71,11 @@ export const sideloadRelay = {
   // Modal summary
   modalSummary: (enabledReachable: number, reachableTotal: number): string =>
     `${enabledReachable} ativado${enabledReachable === 1 ? '' : 's'} e acessíve${enabledReachable === 1 ? 'l' : 'is'} de ${reachableTotal} online`,
-  modalSummaryOfflineSuffix: (offline: number): string => ` · ${offline} offline mantido${offline === 1 ? '' : 's'}`,
+  modalSummaryOfflineSuffix: (offline: number): string => `, ${offline} offline mantido${offline === 1 ? '' : 's'}`,
 
   // Scan status
   scanFound: (local: number, remote: number, total: number): string =>
-    `Encontrado${total === 1 ? '' : 's'} ${local} local${remote ? ` · ${remote} remoto` : ''} dispositivo${total === 1 ? '' : 's'} de desenvolvedor.`,
+    `Encontrado${total === 1 ? '' : 's'} ${total} dispositivo${total === 1 ? '' : 's'} de desenvolvedor: ${local} ${local === 1 ? 'local' : 'locais'}${remote > 0 ? `, ${remote} remoto${remote === 1 ? '' : 's'}` : ''}.`,
   scanFailed: 'Falha na busca.',
 
   // Save status

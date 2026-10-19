@@ -159,6 +159,7 @@ export function createMultiFindBar(opts: MultiFindOptions): MultiFindHandle | nu
     regexBtn.classList.toggle('is-on', regexMode);
     regexBtn.setAttribute('aria-pressed', String(regexMode));
     const suggest = !regexMode && looksLikeRegex(inputEl.value);
+    regexBtn.classList.add('motion-keep'); // suggestion pulse is a status cue: stays on under Reduce Motion
     regexBtn.classList.toggle('is-suggested', suggest);
     regexBtn.title = suggest ? S.ui.regexSuggest : S.ui.useRegex;
   };

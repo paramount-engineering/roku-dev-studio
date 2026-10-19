@@ -14,7 +14,7 @@ export const staticAnalysis = {
   // Window shell
   windowTitle: 'Static Channel Analysis',
   heading: 'Static Channel Analysis',
-  subtitle: "Run Roku's Static Channel Analysis tool on your Channel.",
+  subtitle: "Run Roku's Static Channel Analysis tool on your App.",
 
   // Tool status badge (header)
   toolStatusChecking: 'Checking for updates…',
@@ -29,7 +29,7 @@ export const staticAnalysis = {
   // inline `sca-cmd` code-style span can't survive a single-text-node replacement.
   toolInfoModalBodyHtml:
     'Static analysis runs Roku\'s own <code class="sca-inline-code">sca-cmd</code> command-line tool against your ' +
-    'packaged channel to catch certification-style issues — deprecated APIs, manifest problems, ad-framework ' +
+    'packaged App to catch certification-style issues — deprecated APIs, manifest problems, ad-framework ' +
     "integration, and more — before you submit to the Channel Store. Roku Dev Studio doesn't ship this tool; " +
     "it's downloaded from Roku the first time you open this window, and re-checked for updates every time you " +
     'open it again.',
@@ -50,12 +50,12 @@ export const staticAnalysis = {
   javaInfoDetectedLabel: 'Detected',
 
   // Channel file picker
-  channelFileHeading: 'Channel File',
-  chooseFileBtn: 'Choose Channel File…',
+  channelFileHeading: 'App File',
+  chooseFileBtn: 'Choose App File…',
   clearFileTitle: 'Clear Selected File',
   dropzoneLabel: 'Or drag a .zip file here',
-  chooseFileDialogTitle: 'Choose a Channel .zip',
-  filterChannelZip: 'Channel zip',
+  chooseFileDialogTitle: 'Choose an App .zip',
+  filterChannelZip: 'App zip',
 
   // Options
   optionsHeading: 'Options',
@@ -71,23 +71,23 @@ export const staticAnalysis = {
   categoryDeprecatedApis: 'Deprecated APIs',
   categoryDeprecatedApisDesc: 'BrightScript APIs that Roku has deprecated.',
   categoryManifest: 'Manifest',
-  categoryManifestDesc: "Problems with your channel's manifest file.",
+  categoryManifestDesc: "Problems with your App's manifest file.",
   categoryRaf: 'RAF',
   categoryRafDesc: 'Roku Advertising Framework integration checks.',
   categoryPackage: 'Package',
-  categoryPackageDesc: "How your channel's package (zip) is structured.",
+  categoryPackageDesc: "How your App's package (zip) is structured.",
   categoryChannelStore: 'Channel Store',
   categoryChannelStoreDesc: 'Requirements for listing on the Channel Store.',
   categoryAuthentication: 'Authentication',
-  categoryAuthenticationDesc: "Checks for your channel's sign-in and account linking flows.",
+  categoryAuthenticationDesc: "Checks for your App's sign-in and account linking flows.",
   categoryBilling: 'Billing',
-  categoryBillingDesc: "Checks for your channel's in-app purchase and billing flows.",
+  categoryBillingDesc: "Checks for your App's in-app purchase and billing flows.",
   categoryDeepLinking: 'Deep Linking',
-  categoryDeepLinkingDesc: "Checks for your channel's deep linking implementation.",
+  categoryDeepLinkingDesc: "Checks for your App's deep linking implementation.",
   categoryAnalytics: 'Analytics',
   categoryAnalyticsDesc: 'Checks for analytics and telemetry integration.',
   categoryPerformance: 'Performance',
-  categoryPerformanceDesc: 'Checks for performance-related issues in your channel.',
+  categoryPerformanceDesc: 'Checks for performance-related issues in your App.',
   categoryMonitoring: 'Monitoring',
   categoryMonitoringDesc: 'Checks for monitoring and health-check integration.',
 
@@ -138,7 +138,7 @@ export const staticAnalysis = {
     'java-check-failed': 'Java Check Failed',
     'java-incompatible': 'Incompatible Java Version',
     'invalid-input-path': 'File Not Found',
-    'invalid-input-package': 'Invalid Channel Package',
+    'invalid-input-package': 'Invalid App Package',
     'spawn-failed': "Couldn't Start the Analysis Tool",
     'sca-tool-crashed': 'Analysis Tool Crashed',
     timeout: 'Analysis Timed Out',

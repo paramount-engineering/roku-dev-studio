@@ -40,7 +40,7 @@ export const telnet = {
   lineConnectionError: (msg: string): string => `--- Eroare de conexiune: ${msg} ---`,
   lineDisconnected: '--- Deconectat ---',
   lineDebuggerOutputRouted:
-    '--- Un depanator s-a atașat mai devreme în această rulare a canalului, așa că Roku trimite ieșirea print a canalului către acel depanator în loc de această consolă 8085. Relansează canalul (Relaunch în bara laterală de depanare, sau reîncarcă-l) dacă ai probleme. ---',
+    '--- Un depanator s-a atașat mai devreme în această rulare a aplicației, așa că Roku trimite ieșirea print a aplicației către acel depanator în loc de această consolă 8085. Relansează aplicația (Relaunch în bara laterală de depanare, sau reîncarc-o prin sideload) dacă ai probleme. ---',
   lineError: (err: string): string => `--- Eroare: ${err} ---`,
   lineConnectionClosed: (aliveStr: string | null, bytes: number): string => {
     let s = '--- Conexiune închisă';
@@ -51,7 +51,7 @@ export const telnet = {
     return s;
   },
   hintNoLogData:
-    '--- Sugestie: Roku a închis rapid socketul fără date de jurnal. Verifică să nu fie conectat alt client telnet la acest dispozitiv pe portul 8085 (BrightScript IDE, o altă fereastră Dev Studio, o sesiune de terminal `telnet`, …) și ca un canal încărcat să ruleze momentan. ---',
+    '--- Sugestie: Roku a închis rapid socketul fără date de jurnal. Verifică să nu fie conectat alt client telnet la acest dispozitiv pe portul 8085 (BrightScript IDE, o altă fereastră Dev Studio, o sesiune de terminal `telnet`, …) și ca o aplicație încărcată (sideload) să ruleze momentan. ---',
   hintAbnormalClose:
     '--- Sugestie: închiderea socketului a fost anormală (TCP RST sau similar). Roku poate să fi repornit sau alt client a preluat legătura pe 8085. ---',
 

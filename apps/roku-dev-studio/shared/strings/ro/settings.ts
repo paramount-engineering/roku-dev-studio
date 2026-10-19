@@ -9,7 +9,7 @@
 export const settings = {
   // Bootstrap / fatal
   apiUnavailable: 'API-ul de setări este indisponibil.',
-  loadFailedMessage: 'Deschiderea Setărilor a eșuat. Încercați din nou.',
+  loadFailedMessage: 'Setările nu s-au putut încărca. Închideți această fereastră și deschideți Setările din nou.',
 
   // General section
   noFolderSet: 'Niciun folder setat',
@@ -74,14 +74,14 @@ export const settings = {
     get_selected_device: 'Returnează fila de dispozitiv focalizată curent în Dev Studio.',
     keypress: 'Trimite o tastă de la distanță ECP (Sus / Jos / Selectează / Acasă / Redă / …).',
     input_text: 'Introduce text literal în câmpul de introducere focalizat curent.',
-    launch_app: 'Lansează un canal pe ecranul său principal.',
-    deep_link: 'Lansează un canal direct pe un conținut specific printr-un link direct ECP.',
+    launch_app: 'Lansează o aplicație pe ecranul său principal.',
+    deep_link: 'Lansează o aplicație direct pe un conținut specific printr-un deep link ECP.',
     ecp_query: 'Execută un GET ECP doar-citire pentru informații despre dispozitiv, aplicații instalate, aplicația activă, starea playerului și altele.',
     ecp_post: 'Trimite un POST către un endpoint ECP arbitrar (cu efecte secundare).',
     screenshot: 'Capturează ecranul curent al dispozitivului, returnat direct ca imagine.',
-    get_app_icon: 'Obține pictograma unui canal.',
+    get_app_icon: "Obține pictograma unei aplicații.",
     device_performance_metrics: 'Date de serii temporale CPU / Memorie / Obiecte BrightScript pentru intervalul solicitat, cu o legendă de decodare.',
-    sideload: 'Încarcă și instalează un pachet .zip al canalului, înlocuind Dev App-ul curent.',
+    sideload: 'Încarcă și instalează un pachet .zip de aplicație, înlocuind orice Dev App curentă.',
     delete_sideload: 'Elimină Dev App-ul instalat momentan prin sideload.',
     telnet_connect: 'Deschide consola de depanare BrightScript (portul 8085).',
     telnet_disconnect: 'Închide consola de depanare BrightScript.',
@@ -89,16 +89,16 @@ export const settings = {
     console_monitor_findings: 'Analizează bufferul consolei pentru probleme și erori BrightScript recunoscute.',
     app_connector_connect: 'Deschide o sesiune RALE / App Connector pentru Dev App-ul în execuție.',
     app_connector_disconnect: 'Închide sesiunea RALE / App Connector.',
-    app_function: 'Invocă o funcție expusă de canal prin App Connector.',
-    list_app_connector_functions: 'Listează funcțiile RALE disponibile ale canalului în execuție și parametrii acestora.',
+    app_function: 'Invocă o funcție expusă de aplicație prin App Connector.',
+    list_app_connector_functions: "Listează funcțiile RALE disponibile ale aplicației în execuție și parametrii acestora.",
     rale_command: 'Execută orice comandă RALE predefinită, inclusiv operații distructive asupra registrului.',
     rale_get_node_by_id: 'Obținere doar-citire a unui nod SceneGraph după id.',
-    debugger_attach: 'Deschide o sesiune de depanare BrightScript (canalul trebuie lansat cu depanare activată).',
+    debugger_attach: 'Deschide o sesiune de depanare BrightScript (aplicația trebuie lansată cu depanare activată).',
     debugger_status: 'Returnează starea sesiunii fără blocare.',
     debugger_set_breakpoints: 'Adaugă puncte de întrerupere — se înregistrează imediat dacă execuția e oprită.',
     debugger_list_breakpoints: 'Listează punctele de întrerupere urmărite și starea lor (verificat / în așteptare).',
     debugger_remove_breakpoints: 'Elimină punctele de întrerupere după fișier și linie.',
-    debugger_pause: 'Solicită oprirea unui canal în execuție.',
+    debugger_pause: 'Solicită oprirea unei aplicații în execuție.',
     debugger_continue: 'Reia execuția dintr-o stare oprită.',
     debugger_step: 'Execută pas cu pas thread-ul oprit (over / in / out).',
     debugger_wait_for_stop: 'Blochează până la următoarea oprire, returnând o captură completă a stării.',
@@ -128,7 +128,7 @@ export const settings = {
   niPlatformLinux: 'interfață hotspot pe Linux',
   niStatusEnabled: (platformHint: string): string =>
     `Stare: activat — se așteaptă interfața hotspot (${platformHint}).`,
-  niMitmSuffix: (port: number): string => ` · proxy MITM pe portul ${port}`,
+  niMitmSuffix: (port: number): string => `, proxy MITM pe portul ${port}`,
 
   // Network Inspector — capture setup (BPF)
   captureAccessEnabled: 'Acces la captură activat',
@@ -147,7 +147,7 @@ export const settings = {
   niSetupGuide: {
     titlePrefix: `Configurare captură hotspot`,
     darwin: {
-      intro: `<strong>Opțional — doar pentru captura prin hotspot.</strong> Decriptarea canalului dumneavoastră de dezvoltare încărcat local funcționează pe orice rețea fără această configurare. Acești pași adaugă captura DNS/TLS SNI prin hotspot din <em>tot</em> traficul unui Roku, folosind hotspotul Internet Sharing al Mac-ului dumneavoastră (<code class="mcp-inline-code">bridge100</code>). Doar dispozitive locale.`,
+      intro: `<strong>Opțional — doar pentru captura prin hotspot.</strong> Decriptarea traficului Dev App dumneavoastră încărcate local funcționează pe orice rețea fără această configurare. Acești pași adaugă captura DNS/TLS SNI prin hotspot din <em>tot</em> traficul unui Roku, folosind hotspotul Internet Sharing al Mac-ului dumneavoastră (<code class="mcp-inline-code">bridge100</code>). Doar dispozitive locale.`,
       enableSharing: `<strong>Activați Internet Sharing</strong> — RDS captează pe <code class="mcp-inline-code">bridge100</code> imediat ce este activat:`,
       sharingSteps: [
         `Deschideți <strong>System Settings → General → Sharing</strong>`,
@@ -158,7 +158,7 @@ export const settings = {
       captureBody: `macOS creează <code class="mcp-inline-code">/dev/bpf*</code> accesibil doar pentru root. Rulați configurarea unică de mai jos pentru a restabili accesul după fiecare repornire (necesită parola de administrator, la fel ca ChmodBPF din Wireshark). Sau instalați <a href="https://www.wireshark.org/download.html" target="_blank" rel="noopener noreferrer" class="mcp-link">Wireshark</a> și rulați programul său de instalare ChmodBPF.`
     },
     win32: {
-      intro: `<strong>Opțional — doar pentru captura prin hotspot.</strong> Decriptarea canalului dumneavoastră de dezvoltare încărcat local funcționează pe orice rețea fără această configurare (proxy-ul MITM gestionează atât aceeași rețea Wi-Fi, cât și hotspotul). Acești pași adaugă captura DNS/TLS SNI prin hotspot din <em>tot</em> traficul unui Roku, atunci când acesta este conectat prin hotspotul acestui PC. Doar dispozitive locale.`,
+      intro: `<strong>Opțional — doar pentru captura prin hotspot.</strong> Decriptarea traficului Dev App dumneavoastră încărcate local funcționează pe orice rețea fără această configurare (proxy-ul MITM gestionează atât aceeași rețea Wi-Fi, cât și hotspotul). Acești pași adaugă captura DNS/TLS SNI prin hotspot din <em>tot</em> traficul unui Roku, atunci când acesta este conectat prin hotspotul acestui PC. Doar dispozitive locale.`,
       enableHotspot: `<strong>Activați singur un hotspot (opțional)</strong> — RDS nu comută rețeaua din Windows; o controlați dumneavoastră:`,
       hotspotSteps: [
         `Deschideți <strong>Setări → Rețea &amp; internet → Hotspot mobil</strong>`,
@@ -166,7 +166,7 @@ export const settings = {
         `Conectați dispozitivul Roku la acel hotspot — RDS detectează automat adaptorul virtual`
       ],
       npcapHead: `Acces la captura prin hotspot (Npcap)`,
-      npcapBody: `Captura prin hotspot (DNS/TLS SNI din tot traficul Roku-ului) necesită driverul <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">Npcap</a>. Acest lucru este opțional — chiar dacă îl omiteți, proxy-ul MITM tot înregistrează canalul dumneavoastră de dezvoltare încărcat local.`,
+      npcapBody: `Captura prin hotspot (DNS/TLS SNI din tot traficul Roku-ului) necesită driverul <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">Npcap</a>. Acest lucru este opțional — chiar dacă îl omiteți, proxy-ul MITM tot înregistrează traficul Dev App dumneavoastră încărcate local.`,
       npcapSteps: [
         `Descărcați și rulați programul de instalare de la <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">npcap.com</a>`,
         `În timpul instalării, activați <strong>“Install Npcap in WinPcap API-compatible Mode”</strong>`,
@@ -175,7 +175,7 @@ export const settings = {
       npcapNote: `Aveți deja Npcap, dar captura tot nu pornește? Reinstalați Roku Dev Studio pentru ca modulul său nativ de captură să corespundă acestei versiuni.`
     },
     linux: {
-      intro: `<strong>Opțional — doar pentru captura prin hotspot.</strong> Decriptarea canalului dumneavoastră de dezvoltare încărcat local funcționează pe orice rețea fără această configurare. Acești pași adaugă captura DNS/TLS SNI prin hotspot din <em>tot</em> traficul unui Roku, partajând conexiunea acestui computer. Doar dispozitive locale.`,
+      intro: `<strong>Opțional — doar pentru captura prin hotspot.</strong> Decriptarea traficului Dev App dumneavoastră încărcate local funcționează pe orice rețea fără această configurare. Acești pași adaugă captura DNS/TLS SNI prin hotspot din <em>tot</em> traficul unui Roku, partajând conexiunea acestui computer. Doar dispozitive locale.`,
       shareConnection: `<strong>Partajați conexiunea</strong> astfel încât Roku-ul să fie direcționat prin acest computer:`,
       shareSteps: [
         `Folosiți NetworkManager → <strong>“Partajat cu alte computere”</strong> pentru o conexiune Wi-Fi/Ethernet (gateway <code class="mcp-inline-code">10.42.0.1</code>) sau rulați un hotspot hostapd`,
@@ -214,7 +214,7 @@ export const settings = {
     SCREENSHOT_DEBOUNCE_DELAY: { title: 'Debounce captură de ecran (ms)', hint: 'Întârziere după apăsarea unei taste înainte de captura automată de ecran.' },
     SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Captură de ecran după lansare (ms)', hint: 'Așteptare după lansarea Dev App înainte de captura de ecran.' },
     TELNET_TIMEOUT: { title: 'Expirare conectare Telnet (ms)', hint: 'Consolă de depanare / Telnet de sistem.' },
-    CONNECTION_CHECK_INTERVAL: { title: 'Verificare activitate dispozitiv (ms)', hint: 'Cât de des sunt interogate dispozitivele conectate: informații despre dispozitiv, starea ECP și dacă canalul Dev App este în prim-plan.' },
+    CONNECTION_CHECK_INTERVAL: { title: 'Verificare activitate dispozitiv (ms)', hint: 'Cât de des sunt interogate dispozitivele conectate: informații despre dispozitiv, starea ECP și dacă Dev App este în prim-plan.' },
     DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Rată de eșantionare (ms)', hint: 'Cadența interogării Chanperf + numărul de obiecte. Mai mic = date mai proaspete, mai mult trafic ECP; necesită Mod dezvoltator și Control by Mobile Apps.' },
     DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Durată istoric grafic (minute)', hint: 'Cât de departe în trecut afișează graficele CPU și System Memory' },
     TOAST_DISPLAY_DURATION: { title: 'Durată toast (s)', hint: 'Vizibilitate toast de succes/eroare.' },
@@ -345,10 +345,10 @@ export const settings = {
   niPlaceAria: 'Locația Inspector de rețea',
   enableNetworkInspector: 'Activează Inspector de rețea',
   enableNetworkInspectorDesc:
-    'Inspectează traficul de rețea al unui dispozitiv. Decriptează traficul HTTPS al canalului dumneavoastră de dezvoltare prin proxy-ul local (orice rețea); un hotspot captează și DNS/SNI. Stocat doar local.',
+    "Inspectează traficul de rețea al unui dispozitiv. Decriptează traficul HTTPS al Dev App dumneavoastră prin proxy-ul local (orice rețea); un hotspot captează și DNS/SNI. Stocat doar local.",
   mitmProxyPort: 'Port proxy MITM',
   mitmProxyPortDesc:
-    'Portul pe care ascultă proxy-ul local de decriptare. Direcționați prin el canalul de dezvoltare încărcat local — canalele standard nu pot fi interceptate.',
+    "Portul pe care ascultă proxy-ul local de decriptare. Direcționați prin el Dev App dumneavoastră încărcată local — aplicațiile standard nu pot fi interceptate.",
   mitmProxyPortAria: 'Port proxy MITM',
   packetLimit: 'Limită de pachete per dispozitiv',
   packetLimitDesc:
@@ -374,9 +374,9 @@ export const settings = {
   caRowDescRemote: 'Autoritatea de certificare a acestei locații, folosită de proxy-ul ei pentru a decripta traficul HTTPS.',
   caViewCert: 'Vezi certificatul',
   caSectionDesc:
-    'Inspector de rețea semnează traficul HTTPS decriptat cu o autoritate de certificare locală. Acordați-i încredere sau importați-o pe dispozitiv, astfel încât canalul dvs. de dezvoltare să accepte proxy-ul. Cheia privată nu părăsește niciodată acest computer.',
+    'Network Inspector semnează traficul HTTPS decriptat cu o autoritate de certificare locală. Acordați-i încredere sau importați-o pe dispozitiv, astfel încât Dev App dvs. să accepte proxy-ul. Cheia privată nu părăsește niciodată acest computer.',
   caSectionDescRemote:
-    'Inspector de rețea semnează traficul HTTPS decriptat cu autoritatea de certificare a acestei locații. Acordați-i încredere sau importați-o pe dispozitiv, astfel încât canalul dvs. de dezvoltare să accepte proxy-ul. Cheia privată nu părăsește niciodată acel server.',
+    'Network Inspector semnează traficul HTTPS decriptat cu autoritatea de certificare a acestei locații. Acordați-i încredere sau importați-o pe dispozitiv, astfel încât Dev App dvs. să accepte proxy-ul. Cheia privată nu părăsește niciodată acel server.',
   caSubject: 'Subiect',
   caFingerprint: 'Amprentă SHA-256',
   caValidity: 'Valabilitate',

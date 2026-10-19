@@ -73,6 +73,16 @@ const heightTweens = new WeakMap<HTMLElement, () => void>();
  * element and animates from its current (mid-tween) height. Uses explicit px heights, so it needs
  * no `interpolate-size` support.
  */
+/** OS "Reduce motion" preference (live; no in-app setting). */
+export function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** `scrollIntoView` behavior that honors Reduce Motion — an explicit `'smooth'` ignores the CSS override. */
+export function scrollBehavior(): ScrollBehavior {
+  return prefersReducedMotion() ? 'auto' : 'smooth';
+}
+
 export function animateHeight(
   el: Element | null | undefined,
   mutate: () => void,
@@ -92,9 +102,7 @@ export function animateHeight(
 
   mutate();
 
-  const reduceMotion =
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduceMotion || startH === 0 || !el.isConnected) return;
+  if (prefersReducedMotion() || startH === 0 || !el.isConnected) return;
 
   const endH = el.getBoundingClientRect().height;
   if (Math.abs(endH - startH) < 0.5) return;

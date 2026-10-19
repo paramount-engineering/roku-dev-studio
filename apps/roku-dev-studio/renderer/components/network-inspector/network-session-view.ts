@@ -23,7 +23,7 @@ function sessionMetaHtml(s: NetworkSession, includeNote = true): string {
 
 export function statusPillHtml(s: NetworkSession): string {
   const cls = statusClass(s);
-  const spinner = cls === 'ni-status-pending' ? '<span class="ni-status-spin" aria-hidden="true"></span>' : '';
+  const spinner = cls === 'ni-status-pending' ? '<span class="ni-status-spin motion-keep" aria-hidden="true"></span>' : '';
   return `<span class="ni-status-pill ${cls}">${spinner}${escapeHtml(s.status)}</span>`;
 }
 

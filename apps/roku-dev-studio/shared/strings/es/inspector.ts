@@ -28,7 +28,7 @@ export const inspector = {
   statusCheckFailed: 'Error en la comprobación de estado',
   devAppNotRunning:
     'La Dev App no se está ejecutando en el dispositivo Roku. Primero inicie la Dev App cargada con sideload.',
-  launchDevAppHint: 'Vaya a la pestaña Dev App y haga clic en "Iniciar" para arrancar su canal cargado con sideload.',
+  launchDevAppHint: 'Vaya a la pestaña Dev App y haga clic en "Iniciar" para arrancar su App cargada con sideload.',
   devAppNotActive: 'Dev App no activa',
   wakingUpTrackerTask: (port: number): string => `Activando TrackerTask en el puerto ${port}...`,
   failedToConnect: 'No se pudo conectar',

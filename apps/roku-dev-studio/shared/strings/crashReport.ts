@@ -3,7 +3,7 @@
  * Shown when an uncaught error/rejection fires in any window or the main process.
  */
 export const crashReport = {
-  title: 'An Error Occurred',
+  title: 'Roku Dev Studio Hit an Error',
   description: 'Description',
   errorSection: 'Stack Trace',
   environmentSection: 'Environment',

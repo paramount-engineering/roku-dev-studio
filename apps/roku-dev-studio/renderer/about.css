@@ -66,10 +66,10 @@ body {
   100% { scale: 1; }
 }
 @keyframes about-logo-glow {
-  0%   { filter: drop-shadow(0 0 0 rgba(139, 92, 246, 0));      animation-timing-function: ease-in-out; }
-  35%  { filter: drop-shadow(0 0 22px rgba(139, 92, 246, 0.55)); animation-timing-function: linear; }
-  48%  { filter: drop-shadow(0 0 22px rgba(139, 92, 246, 0.55)); animation-timing-function: ease-out; }
-  100% { filter: drop-shadow(0 0 0 rgba(139, 92, 246, 0)); }
+  0%   { filter: drop-shadow(0 0 0 color-mix(in srgb, var(--accent) 0%, transparent));      animation-timing-function: ease-in-out; }
+  35%  { filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 55%, transparent)); animation-timing-function: linear; }
+  48%  { filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 55%, transparent)); animation-timing-function: ease-out; }
+  100% { filter: drop-shadow(0 0 0 color-mix(in srgb, var(--accent) 0%, transparent)); }
 }
 @keyframes about-text-reveal {
   from { transform: translateX(var(--intro-text-shift, 0px)); opacity: 0; filter: blur(8px); }
@@ -104,7 +104,7 @@ body {
 .build-time::before { content: '·'; margin: 0 7px; color: #5c5c5c; }
 .info-section {
   background: #252525;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 12px;
   margin-bottom: 10px;
   flex-shrink: 0;
@@ -123,11 +123,9 @@ body {
   border-radius: 8px 8px 0 0;
 }
 .info-title {
-  color: #c4b5fd;
-  font-size: 11px;
+  color: var(--accent-purple-soft);
+  font-size: var(--fs-sm);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
 }
 .info-toolbar .icon-btn {
   position: absolute;
@@ -146,7 +144,7 @@ body {
   background: transparent;
   color: #a0a0a0;
   border: 1px solid #444;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 .icon-btn:hover { color: #ffffff; background: #333; border-color: #555; }
 .icon-btn .ico-check { display: none; }
@@ -175,7 +173,7 @@ body {
 .copyright {
   text-align: center;
   color: #808080;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   margin-top: 10px;
   padding: 10px 0 14px;
   border-top: 1px solid #333;
@@ -197,7 +195,7 @@ body {
   transition: color 0.2s;
 }
 .copyright a:hover {
-  color: #8b5cf6;
+  color: var(--accent-purple);
   text-decoration: underline;
 }
 .copyright .sep {
@@ -216,7 +214,7 @@ body {
 button {
   padding: 6px 16px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   cursor: pointer;
   font-weight: 500;

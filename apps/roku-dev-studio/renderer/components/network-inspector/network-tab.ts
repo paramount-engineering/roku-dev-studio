@@ -1,4 +1,5 @@
 import type { ParsedNetworkEvent } from '@shared/network-inspector/types';
+import { attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { escapeHtml } from '../../modules/utils/dom.js';
 import {
   renderSidebarSequence,
@@ -1426,28 +1427,50 @@ export function setupNetworkTab(
     }
   }
 
+  let detachCopyEsc: (() => void) | null = null;
   function closeCopyDropdown(): void {
     if (copyDropdownEl && !copyDropdownEl.hidden) copyDropdownEl.hidden = true;
     copyCaretEl?.setAttribute('aria-expanded', 'false');
+    detachCopyEsc?.();
+    detachCopyEsc = null;
   }
 
   function toggleCopyDropdown(): void {
     if (!copyDropdownEl || !copyCaretEl || copyCaretEl.hidden) return;
-    const willOpen = copyDropdownEl.hidden;
-    copyDropdownEl.hidden = !willOpen;
-    copyCaretEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (!copyDropdownEl.hidden) {
+      closeCopyDropdown();
+      return;
+    }
+    copyDropdownEl.hidden = false;
+    copyCaretEl.setAttribute('aria-expanded', 'true');
+    // Shared Escape stack: closes only this menu and returns focus to its opener.
+    detachCopyEsc = attachEscToClose(() => {
+      closeCopyDropdown();
+      if (copyCaretEl instanceof HTMLElement) copyCaretEl.focus();
+    });
   }
 
+  let detachReplayEsc: (() => void) | null = null;
   function closeReplayDropdown(): void {
     if (replayDropdownEl && !replayDropdownEl.hidden) replayDropdownEl.hidden = true;
     replayCaretEl?.setAttribute('aria-expanded', 'false');
+    detachReplayEsc?.();
+    detachReplayEsc = null;
   }
 
   function toggleReplayDropdown(): void {
     if (!replayDropdownEl || !replayCaretEl || replayCaretEl.hidden) return;
-    const willOpen = replayDropdownEl.hidden;
-    replayDropdownEl.hidden = !willOpen;
-    replayCaretEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (!replayDropdownEl.hidden) {
+      closeReplayDropdown();
+      return;
+    }
+    replayDropdownEl.hidden = false;
+    replayCaretEl.setAttribute('aria-expanded', 'true');
+    // Shared Escape stack: closes only this menu and returns focus to its opener.
+    detachReplayEsc = attachEscToClose(() => {
+      closeReplayDropdown();
+      if (replayCaretEl instanceof HTMLElement) replayCaretEl.focus();
+    });
   }
 
   /** One-click Replay: re-issue the selected request from the host (active traffic rules bypassed),
@@ -1505,16 +1528,27 @@ export function setupNetworkTab(
     })();
   }
 
+  let detachDownloadEsc: (() => void) | null = null;
   function closeDownloadDropdown(): void {
     if (downloadDropdownEl && !downloadDropdownEl.hidden) downloadDropdownEl.hidden = true;
     downloadToggleEl?.setAttribute('aria-expanded', 'false');
+    detachDownloadEsc?.();
+    detachDownloadEsc = null;
   }
 
   function toggleDownloadDropdown(): void {
     if (!downloadDropdownEl || !downloadToggleEl) return;
-    const willOpen = downloadDropdownEl.hidden;
-    downloadDropdownEl.hidden = !willOpen;
-    downloadToggleEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (!downloadDropdownEl.hidden) {
+      closeDownloadDropdown();
+      return;
+    }
+    downloadDropdownEl.hidden = false;
+    downloadToggleEl.setAttribute('aria-expanded', 'true');
+    // Shared Escape stack: closes only this menu and returns focus to its opener.
+    detachDownloadEsc = attachEscToClose(() => {
+      closeDownloadDropdown();
+      if (downloadToggleEl instanceof HTMLElement) downloadToggleEl.focus();
+    });
   }
 
   /** Raw pcap export only has data when the packet-capture engine is running and has captured
@@ -2310,28 +2344,20 @@ export function setupNetworkTab(
     listenerAc.signal.addEventListener('abort', attachFoldToggle(detailPane));
   }
 
-  // Dismiss the copy + replay dropdowns on an outside click or Escape so they behave like normal menus.
+  // Dismiss the copy + replay dropdowns on an outside click so they behave like normal menus
+  // (Escape goes through the shared Escape stack in toggle*Dropdown). A dropdown left open when
+  // the tab tears down must leave the stack too, or it would swallow Escape app-wide.
+  listenerAc.signal.addEventListener('abort', () => {
+    closeCopyDropdown();
+    closeReplayDropdown();
+    closeDownloadDropdown();
+  });
   document.addEventListener(
     'click',
     (e) => {
       const t = e.target as Node | null;
       if (copyMenuEl && !copyDropdownEl?.hidden && !(t && copyMenuEl.contains(t))) closeCopyDropdown();
       if (replayMenuEl && !replayDropdownEl?.hidden && !(t && replayMenuEl.contains(t))) closeReplayDropdown();
-    },
-    { signal: listenerAc.signal }
-  );
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key !== 'Escape') return;
-      if (copyDropdownEl && !copyDropdownEl.hidden) {
-        closeCopyDropdown();
-        if (copyCaretEl instanceof HTMLElement) copyCaretEl.focus();
-      }
-      if (replayDropdownEl && !replayDropdownEl.hidden) {
-        closeReplayDropdown();
-        if (replayCaretEl instanceof HTMLElement) replayCaretEl.focus();
-      }
     },
     { signal: listenerAc.signal }
   );
@@ -2401,7 +2427,7 @@ export function setupNetworkTab(
     else if (kind === 'har' || kind === 'bundle') void exportSessions(kind);
   }, listenerOpts);
 
-  // Dismiss the download dropdown on an outside click or Escape, like a normal menu.
+  // Dismiss the download dropdown on an outside click, like a normal menu (Escape: shared stack).
   document.addEventListener(
     'click',
     (e) => {
@@ -2409,16 +2435,6 @@ export function setupNetworkTab(
       const t = e.target as Node | null;
       if (t && downloadMenuEl.contains(t)) return;
       closeDownloadDropdown();
-    },
-    { signal: listenerAc.signal }
-  );
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key === 'Escape' && downloadDropdownEl && !downloadDropdownEl.hidden) {
-        closeDownloadDropdown();
-        if (downloadToggleEl instanceof HTMLElement) downloadToggleEl.focus();
-      }
     },
     { signal: listenerAc.signal }
   );

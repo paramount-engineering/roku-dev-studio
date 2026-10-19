@@ -206,6 +206,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
   const syncRegexSuggest = (): void => {
     if (!regexBtnEl) return;
     const suggest = !findOptions.regex && looksLikeRegex(findInputEl.value);
+    regexBtnEl.classList.add('motion-keep'); // suggestion pulse is a status cue: stays on under Reduce Motion
     regexBtnEl.classList.toggle('is-suggested', suggest);
     regexBtnEl.title = suggest ? S.consoleLog.regexSuggestTitle : S.consoleLog.optRegexTitle(true);
   };

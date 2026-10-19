@@ -6,7 +6,7 @@
 export const modals = {
   // Release Notes modal
   releaseNotes: 'Uwagi do wydania',
-  versionedReleaseNotes: (title: string): string => `${title} · Uwagi do wydania`,
+  versionedReleaseNotes: (title: string): string => `Uwagi do wydania ${title}`,
   openReleasePage: 'Otwórz stronę wydania',
   loadingReleaseNotes: 'Ładowanie uwag do wydania…',
   noReleaseNotes: 'Brak uwag do tego wydania.',
@@ -71,7 +71,7 @@ export const modals = {
     },
     appsDeepLinking: {
       blurb:
-        'Przeglądaj każdy kanał zainstalowany na podłączonym Roku, uruchamiaj dowolny z nich natychmiast i testuj Deep-Links z niestandardowymi parametrami treści i typu mediów.',
+        'Przeglądaj każdą aplikację zainstalowaną na podłączonym Roku, uruchamiaj dowolną z nich natychmiast i testuj Deep-Links z niestandardowymi parametrami treści i typu mediów.',
       points: [
         'Siatka zainstalowanych aplikacji (plus wejścia TV w telewizorach Roku TV)',
         'Uruchamianie z siatki lub według ID aplikacji',
@@ -81,9 +81,9 @@ export const modals = {
     },
     devApp: {
       blurb:
-        'Wgrywaj (sideload), steruj i inspekcjonuj swój kanał deweloperski od początku do końca — od przesłania pliku zip po zrzuty ekranu na żywo z tego, co jest na ekranie.',
+        'Wgrywaj (sideload), steruj i inspekcjonuj swoją aplikację deweloperską od początku do końca — od przesłania pliku zip po zrzuty ekranu na żywo z tego, co jest na ekranie.',
       points: [
-        'Wgraj (sideload) kanał deweloperski .zip za pomocą hasła programisty',
+        'Wgraj (sideload) aplikację deweloperską .zip za pomocą hasła programisty',
         'Uruchom lub usuń wgraną aplikację',
         'Rób zrzuty ekranu na żądanie lub automatycznie',
         'Kopiuj, pobieraj lub usuwaj przechwycone obrazy',
@@ -91,11 +91,11 @@ export const modals = {
     },
     appConnector: {
       blurb:
-        'Wywołuj zdalnie funkcje BrightScript w swoim wgranym kanale i sprawdzaj ich wartości zwracane — testuj ścieżki kodu bez dotykania pilota.',
+        'Wywołuj zdalnie funkcje BrightScript w swojej wgranej aplikacji i sprawdzaj ich wartości zwracane — testuj ścieżki kodu bez dotykania pilota.',
       points: [
         'Wywołuj eksportowane funkcje po nazwie z argumentami',
         'Sprawdzaj zwracane wartości bezpośrednio na miejscu',
-        'Działa na aktywnym kanale deweloperskim',
+        'Działa na aktywnej aplikacji deweloperskiej',
       ],
     },
     fiddle: {
@@ -160,9 +160,9 @@ export const modals = {
     },
     networkInspector: {
       blurb:
-        'Przechwytuj i analizuj ruch HTTP/HTTPS aplikacji Dev App za pomocą wbudowanego proxy MITM — niczym karta sieciowa przeglądarki dla Twojego kanału.',
+        "Przechwytuj i analizuj ruch HTTP/HTTPS aplikacji Dev App za pomocą wbudowanego proxy MITM — niczym karta sieciowa przeglądarki dla Twojej aplikacji.",
       points: [
-        'Zobacz każde żądanie i odpowiedź wysyłane przez kanał',
+        'Zobacz każde żądanie i odpowiedź wysyłane przez aplikację',
         'Analizuj nagłówki, treści i czasy',
         'Odszyfruj HTTPS przez proxy MITM',
         'Grupuj według hosta lub przeglądaj sesje przez proxy',
@@ -259,14 +259,14 @@ export const modals = {
     title: 'Zapisz Deep-Link',
     hint: 'Nadaj temu Deep-Link nazwę, aby móc wybrać go z zapisanej listy na dowolnym urządzeniu.',
     nameLabel: 'Nazwa',
-    namePlaceholder: 'np. Netflix · Odcinek 12',
+    namePlaceholder: 'np. Netflix, odcinek 12',
   },
 
   devMode: {
     title: 'Włącz Tryb programisty na Roku',
     whatIsHeading: 'Czym jest Tryb programisty?',
     whatIsBody:
-      'Tryb programisty pozwala wgrywać (sideload) i testować własne kanały Roku bezpośrednio na urządzeniu. Jego włączenie jest bezpłatne i daje dostęp do zaawansowanych narzędzi programistycznych.',
+      "Tryb Developer Mode pozwala wgrywać (sideload) i testować własne aplikacje Roku bezpośrednio na urządzeniu. Jego włączenie jest bezpłatne i daje dostęp do zaawansowanych narzędzi programistycznych.",
     stepsHeading: 'Kroki włączania Trybu programisty',
     pressSequenceHtml:
       'Na pilocie Roku naciśnij: <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Up</span> <span class="help-kbd">Up</span> <span class="help-kbd">Right</span> <span class="help-kbd">Left</span> <span class="help-kbd">Right</span> <span class="help-kbd">Left</span> <span class="help-kbd">Right</span>',
@@ -279,8 +279,8 @@ export const modals = {
     afterIntro: 'Gdy Tryb programisty jest włączony:',
     afterBadgeHtml:
       'Twoje urządzenie pokaże plakietkę <span class="dev-badge enabled" style="font-size: 11px;"><span class="icon icon-xs"><svg><use href="#icon-wrench"/></svg></span> Dev</span> na liście urządzeń',
-    afterSideloadHtml: 'Możesz wgrywać (sideload) pakiety kanałów .zip za pomocą karty <strong>Dev App</strong>',
-    afterAppConnectorHtml: 'Użyj <strong>App Connector</strong>, aby komunikować się z kodem swojego kanału',
+    afterSideloadHtml: 'Możesz wgrywać (sideload) pakiety aplikacji .zip za pomocą karty <strong>Dev App</strong>',
+    afterAppConnectorHtml: 'Użyj <strong>App Connector</strong>, aby komunikować się z kodem swojej aplikacji',
     afterQueryHtml: 'Uzyskaj dostęp do dodatkowych zapytań ECP na karcie <strong>Zapytania</strong>',
     moreHeading: 'Więcej informacji',
     moreBody: 'Szczegółową dokumentację znajdziesz w oficjalnej dokumentacji dla programistów Roku:',
@@ -407,10 +407,10 @@ export const modals = {
             funkcję:
           `,
     supportedParamsBodyHtml: `
-              <strong>Boolean</strong> · <strong>Integer</strong> · <strong>LongInteger</strong> ·
-              <strong>Float</strong> ·
-              <strong>Double</strong> · <strong>String</strong> · <strong>roAssociativeArray</strong> ·
-              <strong>roArray</strong> · <strong>roList</strong>
+              <strong>Boolean</strong>, <strong>Integer</strong>, <strong>LongInteger</strong>,
+              <strong>Float</strong>,
+              <strong>Double</strong>, <strong>String</strong>, <strong>roAssociativeArray</strong>,
+              <strong>roArray</strong>, <strong>roList</strong>
             `,
     supportedParamsTitle: '📝 Obsługiwane typy parametrów',
     executeFunctionHeading: 'Implementacja ExecuteFunction',
@@ -492,10 +492,10 @@ export const modals = {
     devAppHeading: 'Dev App',
     devAppListHtml: `
             <li><strong>Uwierzytelnianie</strong> - Wprowadź i zweryfikuj hasło programisty Roku. Włącz „Zapamiętaj”, aby zachować je między sesjami</li>
-            <li><strong>Wgrywanie (sideload)</strong> - Zainstaluj pakiety kanału .zip lub .pkg</li>
+            <li><strong>Wgrywanie (sideload)</strong> - Zainstaluj pakiety aplikacji .zip lub .pkg</li>
             <li><strong>Remote</strong> - Wyświetl stronę instalatora internetowego urządzenia z dodatkowymi opcjami deweloperskimi</li>
             <li><strong>Zrzut ekranu</strong> - Rób zrzuty ekranu z działającej aplikacji Dev App</li>
-            <li><strong>Usuń</strong> - Usuń wgrany kanał</li>
+            <li><strong>Usuń</strong> - Usuń wgraną aplikację</li>
           `,
     devAppIntro: 'Dla urządzeń z włączonym Trybem programisty:',
     devAppNote: 'Potrzebne będzie hasło programisty Roku (ustawione podczas konfiguracji Trybu programisty).',
@@ -520,7 +520,7 @@ export const modals = {
             <li><strong>Aktualizuj węzeł</strong> - Po uruchomieniu <em>Get Node by ID</em> panel odpowiedzi oferuje okno modalne aktualizacji węzła, w którym możesz wykonać <code>selectNode</code>, <code>setField</code> lub <code>removeField</code> na dopasowanym węźle</li>
             <li><strong>Wbudowane polecenia RALE</strong> - Lista rozwijana funkcji zawiera także wbudowane polecenia RALE: <em>Get Node by ID</em>, <em>Get Node by SubType</em> oraz edytor rejestru (<em>Get All Sections</em>, <em>Add/Update Section</em>, <em>Remove Section</em>, <em>Set / Edit / Remove Section Key</em>, <em>Clear All Sections</em>)</li>
           `,
-    appConnectorFooterHtml: `Twoja aplikacja Roku musi mieć zintegrowany TrackerTask. Kliknij <strong>Przewodnik integracji</strong> na karcie App Connector, aby uzyskać fragmenty kodu BrightScript i obsługiwane typy parametrów. Użyj <strong>Zapisz TrackerTask.xml</strong> z tego samego okna modalnego, aby dodać gotową do wdrożenia kopię do swojego kanału.`,
+    appConnectorFooterHtml: `Twoja aplikacja Roku musi mieć zintegrowany TrackerTask. Kliknij <strong>Przewodnik integracji</strong> na karcie App Connector, aby uzyskać fragmenty kodu BrightScript i obsługiwane typy parametrów. Użyj <strong>Zapisz TrackerTask.xml</strong> z tego samego okna modalnego, aby dodać gotową do wdrożenia kopię do swojej aplikacji.`,
     appConnectorIntro:
       'Łącz się z aplikacjami Roku, które implementują komponent TrackerTask do komunikacji dwukierunkowej:',
 
@@ -560,17 +560,17 @@ export const modals = {
     devicePerformanceIntroHtml: `Przełącz <strong>Pokaż wydajność urządzenia</strong> w sekcji pilota, aby rozwinąć poczwórny układ z wykresami na żywo:`,
     devicePerformanceListHtml: `
             <li>Wykresy <strong>użycia CPU</strong>, <strong>użycia pamięci</strong> (System i Grafika) i <strong>obiektów BrightScript</strong> (widok liczby lub pamięci, gdy dostępny)</li>
-            <li>Wykresy odzwierciedlają działającą aplikację — aby uzyskać reprezentatywne odczyty, urządzenie powinno mieć włączony <strong>Tryb programisty</strong>, a Twój <strong>wgrany kanał deweloperski</strong> na pierwszym planie</li>
+            <li>Wykresy odzwierciedlają działającą aplikację — aby uzyskać reprezentatywne odczyty, urządzenie powinno mieć włączony <strong>Developer Mode</strong>, a Twoja <strong>wgrana aplikacja deweloperska</strong> powinna być na pierwszym planie</li>
             <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Ustawienia → Wydajność urządzenia</button> dostraja interwał próbkowania wykresu i okno historii; włącz <strong>Zapamiętaj „Pokaż wydajność urządzenia”</strong>, aby przywracać układ poczwórny dla każdego urządzenia między sesjami</li>
-            <li>Wewnątrz Skryptów akcji kroki <strong>Wydajność urządzenia</strong> przechwytują karty wykresów do wyników uruchomienia (i eksportu PDF)</li>
+            <li>Wewnątrz Action Scripts kroki <strong>Wydajność urządzenia</strong> przechwytują karty wykresów do wyników uruchomienia (i eksportu PDF)</li>
           `,
 
     networkInspectorHeading: 'Inspektor sieci',
-    networkInspectorIntroHtml: `Analizuj ruch HTTP(S) generowany przez Twój kanał deweloperski. Roku Dev Studio uruchamia lokalny <strong>proxy MITM</strong>, który odszyfrowuje ruch HTTPS kanału deweloperskiego kierowany przez niego, dzięki czemu widzisz pełne nagłówki i treści żądań/odpowiedzi.`,
+    networkInspectorIntroHtml: `Analizuj ruch HTTP(S) generowany przez Twoją Dev App. Roku Dev Studio uruchamia lokalny <strong>proxy MITM</strong>, który odszyfrowuje kierowany przez niego ruch HTTPS Dev App, dzięki czemu widzisz pełne nagłówki i treści żądań/odpowiedzi.`,
     networkInspectorGettingStartedHtml: `<strong>Pierwsze kroki</strong>`,
     networkInspectorGettingStartedListHtml: `
-            <li>Włącz <strong>proxy MITM</strong> w <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Ustawienia → Inspektor sieci</button>, a następnie skieruj żądania swojego kanału deweloperskiego przez pokazany adres proxy — użyj <code>host:port</code> (np. <code>192.168.1.50:8888</code>). Sposób zastosowania tego proxy przez kanał zależy od kodu sieciowego Twojej aplikacji.</li>
-            <li>Opcjonalne <strong>Przechwytywanie hotspotu</strong> rejestruje metadane SNI/DNS dla całego ruchu urządzenia; wymaga dostępu do przechwytywania pakietów systemu operacyjnego (macOS BPF, Windows Npcap). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Ustawienia → Inspektor sieci</button> przeprowadza przez konfigurację dla poszczególnych platform.</li>
+            <li>Włącz <strong>proxy MITM</strong> w <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Ustawienia → Network Inspector</button>, a następnie skieruj żądania swojej Dev App przez pokazany adres proxy — użyj <code>host:port</code> (np. <code>192.168.1.50:8888</code>). Sposób zastosowania tego proxy przez aplikację zależy od kodu sieciowego Twojej aplikacji.</li>
+            <li>Opcjonalne <strong>Przechwytywanie hotspotu</strong> rejestruje metadane SNI/DNS dla całego ruchu urządzenia; wymaga dostępu do przechwytywania pakietów systemu operacyjnego (macOS BPF, Windows Npcap). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Ustawienia → Network Inspector</button> przeprowadza przez konfigurację dla poszczególnych platform.</li>
           `,
     networkInspectorToolbarHtml: `<strong>Pasek narzędzi</strong> (w prawym górnym rogu panelu): <strong>Rozpocznij/Zatrzymaj przechwytywanie</strong>, <strong>Układ paneli</strong> (stos lub obok siebie żądanie/odpowiedź) oraz <strong>Konfiguruj reguły ruchu</strong>.`,
     networkInspectorToolbarListHtml: `
@@ -605,8 +605,8 @@ export const modals = {
     fiddleIntroHtml: `Otwórz przez <strong>Plik → Otwórz Fiddle</strong> (<span class="help-kbd">Ctrl</span>/<span class="help-kbd">Cmd</span>+<span class="help-kbd">Shift</span>+<span class="help-kbd">B</span>) lub przyciskiem <em>Otwórz Fiddle</em> na karcie Zapytania.`,
     fiddleListHtml: `
             <li><strong>Edytor</strong> - Edytor Monaco z podświetlaniem BrightScript i lintingiem <em>BrighterScript</em> na żywo; przycisk Uruchom jest wyłączony, gdy występują błędy</li>
-            <li><strong>Uruchom</strong> - Opakowuje Twój fragment kodu w minimalny kanał SceneGraph, wgrywa go na wybrane urządzenie i przesyła konsolę debugowania BrightScript (8085) do terminala okna Fiddle</li>
-            <li><strong>Zatrzymaj / zamknięcie okna</strong> - Automatycznie usuwa kanał Fiddle z urządzenia</li>
+            <li><strong>Uruchom</strong> - Opakowuje Twój fragment kodu w minimalną aplikację SceneGraph, wgrywa ją na wybrane urządzenie i przesyła konsolę debugowania BrightScript (8085) do terminala okna Fiddle</li>
+            <li><strong>Zatrzymaj / zamknięcie okna</strong> - Automatycznie usuwa aplikację Fiddle z urządzenia</li>
           `,
     fiddleNote:
       'Wymaga urządzenia z włączonym Trybem programisty i znanym hasłem programisty (użyj raz karty Dev App, aby je zapamiętać, albo zostaniesz o nie poproszony w Fiddle).',

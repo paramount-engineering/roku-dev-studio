@@ -45,17 +45,43 @@ export function attachBackdropClickToClose(overlay: HTMLElement, close: () => vo
 }
 
 /**
- * Close-on-Escape for a modal: adds a `document` keydown listener that invokes `close`
- * when Escape is pressed. Returns a `dispose()` that removes the listener — call it in the
- * modal's teardown so document listeners don't accumulate across open/close cycles.
+ * Close-on-Escape as a LAYER STACK. Every open dismissable (modal, menu, dropdown) pushes its
+ * `close` here; one document listener closes only the most recently pushed layer and stops the
+ * event there. That is what makes stacked layers peel back one at a time (a menu inside a modal,
+ * a confirm on top of a manager, a modal on top of a window-level Escape handler) instead of all
+ * closing on one key press, and it lets global key handlers (the keyboard remote maps Escape →
+ * Home) ask `hasOpenEscapeLayer()` instead of enumerating overlay selectors.
  *
- * The `close` callback is expected to guard its own re-entrancy (e.g. check the overlay is
- * still connected) as the app's modal close paths already do.
+ * Bubble phase on purpose: an input inside the layer sees the key first and can
+ * `stopPropagation()` to keep it (the find bars clear their text on a first Escape this way).
+ * The listener is installed at module evaluation, so it precedes any listener a module body adds
+ * later — in particular the keyboard-remote handler in app.ts — and `stopImmediatePropagation`
+ * keeps those from also reacting while a layer is open.
+ *
+ * Returns a `dispose()`; call it from EVERY path that closes the layer (X button, backdrop,
+ * confirm, programmatic), otherwise the dead layer keeps swallowing Escape for the whole window.
  */
+const escapeLayers: Array<() => void> = [];
+
 export function attachEscToClose(close: () => void): () => void {
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
+  const layer = (): void => close();
+  escapeLayers.push(layer);
+  return () => {
+    const i = escapeLayers.lastIndexOf(layer);
+    if (i !== -1) escapeLayers.splice(i, 1);
   };
-  document.addEventListener('keydown', onKeyDown);
-  return () => document.removeEventListener('keydown', onKeyDown);
 }
+
+/** True while any layer pushed by `attachEscToClose` is still open. */
+export function hasOpenEscapeLayer(): boolean {
+  return escapeLayers.length > 0;
+}
+
+document.addEventListener('keydown', (e: KeyboardEvent) => {
+  if (e.key !== 'Escape') return;
+  const top = escapeLayers[escapeLayers.length - 1];
+  if (!top) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  top();
+});

@@ -9,7 +9,7 @@
 export const modals = {
   // Release Notes modal
   releaseNotes: 'Release Notes',
-  versionedReleaseNotes: (title: string): string => `${title} · Release Notes`,
+  versionedReleaseNotes: (title: string): string => `${title} Release Notes`,
   openReleasePage: 'Open Release Page',
   loadingReleaseNotes: 'Loading release notes…',
   noReleaseNotes: 'No release notes provided for this release.',
@@ -74,7 +74,7 @@ export const modals = {
     },
     appsDeepLinking: {
       blurb:
-        'Browse every channel installed on the connected Roku, launch any of them instantly, and test Deep-Links with custom content and media-type parameters.',
+        'Browse every App installed on the connected Roku, launch any of them instantly, and test Deep-Links with custom content and media-type parameters.',
       points: [
         'Grid of installed apps (plus TV inputs on Roku TVs)',
         'Launch from the grid or by app ID',
@@ -84,9 +84,9 @@ export const modals = {
     },
     devApp: {
       blurb:
-        'Sideload, control, and inspect your development channel end-to-end — from a zip upload to live screenshots of what is on screen.',
+        'Sideload, control, and inspect your development App end-to-end — from a zip upload to live screenshots of what is on screen.',
       points: [
-        'Sideload a .zip dev channel with your developer password',
+        'Sideload a .zip dev App with your developer password',
         'Launch or delete the sideloaded app',
         'Capture screenshots on demand or auto-capture',
         'Copy, download, or clear captured images',
@@ -94,11 +94,11 @@ export const modals = {
     },
     appConnector: {
       blurb:
-        'Call BrightScript functions on your sideloaded channel remotely and see their return values — exercise code paths without touching the remote.',
+        'Call BrightScript functions on your sideloaded App remotely and see their return values — exercise code paths without touching the remote.',
       points: [
         'Invoke exported functions by name with arguments',
         'Inspect the returned values inline',
-        'Runs against the live dev channel',
+        'Runs against the live dev App',
       ],
     },
     fiddle: {
@@ -163,9 +163,9 @@ export const modals = {
     },
     networkInspector: {
       blurb:
-        "Capture and inspect the Dev App's HTTP/HTTPS traffic through a built-in MITM proxy — like a browser's network tab for your channel.",
+        "Capture and inspect the Dev App's HTTP/HTTPS traffic through a built-in MITM proxy — like a browser's network tab for your App.",
       points: [
-        'See every request and response the channel makes',
+        'See every request and response the App makes',
         'Inspect headers, bodies, and timing',
         'Decrypt HTTPS via the MITM proxy',
         'Group by host or view proxied sessions',
@@ -262,14 +262,14 @@ export const modals = {
     title: 'Save Deep-Link',
     hint: 'Give this Deep-Link a name so you can pick it from the saved list on any device.',
     nameLabel: 'Name',
-    namePlaceholder: 'e.g., Netflix · Episode 12',
+    namePlaceholder: 'e.g., Netflix, Episode 12',
   },
 
   devMode: {
     title: 'Enable Developer Mode on Roku',
     whatIsHeading: 'What is Developer Mode?',
     whatIsBody:
-      "Developer Mode allows you to sideload and test your own Roku channels directly on your device. It's free to enable and gives you access to powerful development tools.",
+      "Developer Mode allows you to sideload and test your own Roku Apps directly on your device. It's free to enable and gives you access to powerful development tools.",
     stepsHeading: 'Steps to enable Developer Mode',
     pressSequenceHtml:
       'On your Roku remote, press: <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Up</span> <span class="help-kbd">Up</span> <span class="help-kbd">Right</span> <span class="help-kbd">Left</span> <span class="help-kbd">Right</span> <span class="help-kbd">Left</span> <span class="help-kbd">Right</span>',
@@ -282,8 +282,8 @@ export const modals = {
     afterIntro: 'Once Developer Mode is enabled:',
     afterBadgeHtml:
       'Your device will show a <span class="dev-badge enabled" style="font-size: 11px;"><span class="icon icon-xs"><svg><use href="#icon-wrench"/></svg></span> Dev</span> badge in the device list',
-    afterSideloadHtml: 'You can sideload .zip channel packages via the <strong>Dev App</strong> tab',
-    afterAppConnectorHtml: 'Use the <strong>App Connector</strong> to communicate with your channel code',
+    afterSideloadHtml: 'You can sideload .zip App packages via the <strong>Dev App</strong> tab',
+    afterAppConnectorHtml: 'Use the <strong>App Connector</strong> to communicate with your App code',
     afterQueryHtml: 'Access additional ECP queries in the <strong>Query</strong> tab',
     moreHeading: 'More information',
     moreBody: 'For detailed documentation, visit the official Roku Developer documentation:',
@@ -410,10 +410,10 @@ export const modals = {
             function:
           `,
     supportedParamsBodyHtml: `
-              <strong>Boolean</strong> · <strong>Integer</strong> · <strong>LongInteger</strong> ·
-              <strong>Float</strong> ·
-              <strong>Double</strong> · <strong>String</strong> · <strong>roAssociativeArray</strong> ·
-              <strong>roArray</strong> · <strong>roList</strong>
+              <strong>Boolean</strong>, <strong>Integer</strong>, <strong>LongInteger</strong>,
+              <strong>Float</strong>,
+              <strong>Double</strong>, <strong>String</strong>, <strong>roAssociativeArray</strong>,
+              <strong>roArray</strong>, <strong>roList</strong>
             `,
     supportedParamsTitle: '📝 Supported Parameter Types',
     executeFunctionHeading: 'ExecuteFunction Implementation',
@@ -495,10 +495,10 @@ export const modals = {
     devAppHeading: 'Dev App',
     devAppListHtml: `
             <li><strong>Auth</strong> - Enter and validate your Roku Developer password. Enable "Remember" to persist it across sessions</li>
-            <li><strong>Sideload</strong> - Install .zip or .pkg channel packages</li>
+            <li><strong>Sideload</strong> - Install .zip or .pkg App packages</li>
             <li><strong>Remote</strong> - View the device's web installer page for additional dev options</li>
             <li><strong>Screenshot</strong> - Capture screenshots from your running Dev App</li>
-            <li><strong>Delete</strong> - Remove the sideloaded channel</li>
+            <li><strong>Delete</strong> - Remove the Side-loaded App</li>
           `,
     devAppIntro: 'For Developer Mode enabled devices:',
     devAppNote: "You'll need your Roku Developer password (set during Developer Mode setup).",
@@ -523,7 +523,7 @@ export const modals = {
             <li><strong>Update Node</strong> - After running <em>Get Node by ID</em>, the response panel offers a node-update modal where you can <code>selectNode</code>, <code>setField</code>, or <code>removeField</code> on the matched node</li>
             <li><strong>RALE built-ins</strong> - The function dropdown also lists built-in RALE commands: <em>Get Node by ID</em>, <em>Get Node by SubType</em>, and a registry editor (<em>Get All Sections</em>, <em>Add/Update Section</em>, <em>Remove Section</em>, <em>Set / Edit / Remove Section Key</em>, <em>Clear All Sections</em>)</li>
           `,
-    appConnectorFooterHtml: `Your Roku app must have TrackerTask integrated. Click <strong>Integration Guide</strong> in the App Connector tab for the BrightScript snippets and supported parameter types. Use <strong>Save TrackerTask.xml</strong> from the same modal to drop a ready-to-ship copy into your channel.`,
+    appConnectorFooterHtml: `Your Roku app must have TrackerTask integrated. Click <strong>Integration Guide</strong> in the App Connector tab for the BrightScript snippets and supported parameter types. Use <strong>Save TrackerTask.xml</strong> from the same modal to drop a ready-to-ship copy into your App.`,
     appConnectorIntro:
       'Connect to Roku apps that implement the TrackerTask component for two-way communication:',
 
@@ -563,16 +563,16 @@ export const modals = {
     devicePerformanceIntroHtml: `Toggle <strong>Show Device Performance</strong> on the Remote Section to expand a quad with live charts:`,
     devicePerformanceListHtml: `
             <li><strong>CPU usage</strong>, <strong>memory usage</strong> (System and Graphics), and <strong>BrightScript object</strong> charts (count or memory view where available)</li>
-            <li>Charts reflect the running app — for representative readings, the device should have <strong>Developer Mode</strong> on and your <strong>sideloaded Dev channel</strong> in the foreground</li>
+            <li>Charts reflect the running app — for representative readings, the device should have <strong>Developer Mode</strong> on and your <strong>sideloaded Dev app</strong> in the foreground</li>
             <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Settings → Device Performance</button> tunes chart sample interval and history window; turn on <strong>Remember 'Show Device Performance'</strong> to restore the quad layout per device between sessions</li>
             <li>Inside Action Scripts, <strong>Device Performance</strong> steps capture chart cards into run results (and PDF export)</li>
           `,
 
     networkInspectorHeading: 'Network Inspector',
-    networkInspectorIntroHtml: `Inspect the HTTP(S) traffic your Dev channel makes. Roku Dev Studio runs a local <strong>MITM proxy</strong> that decrypts dev-channel HTTPS routed through it, so you can see full request/response headers and bodies.`,
+    networkInspectorIntroHtml: `Inspect the HTTP(S) traffic your Dev App makes. Roku Dev Studio runs a local <strong>MITM proxy</strong> that decrypts Dev App HTTPS routed through it, so you can see full request/response headers and bodies.`,
     networkInspectorGettingStartedHtml: `<strong>Getting started</strong>`,
     networkInspectorGettingStartedListHtml: `
-            <li>Enable the <strong>MITM proxy</strong> in <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Settings → Network Inspector</button>, then have your dev channel route its requests through the proxy address shown — use <code>host:port</code> (e.g. <code>192.168.1.50:8888</code>). How the channel applies that proxy is up to your app's networking code.</li>
+            <li>Enable the <strong>MITM proxy</strong> in <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Settings → Network Inspector</button>, then have your Dev App route its requests through the proxy address shown — use <code>host:port</code> (e.g. <code>192.168.1.50:8888</code>). How the App applies that proxy is up to your App's networking code.</li>
             <li>Optional <strong>Hotspot Capture</strong> records SNI/DNS metadata for all of the device's traffic; it needs OS packet-capture access (macOS BPF, Windows Npcap). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Settings → Network Inspector</button> walks through the per-platform setup.</li>
           `,
     networkInspectorToolbarHtml: `<strong>Toolbar</strong> (top-right of the panel): <strong>Start/Stop Capture</strong>, <strong>Panes Layout</strong> (stack vs. side-by-side request/response), and <strong>Configure Traffic Rules</strong>.`,
@@ -608,8 +608,8 @@ export const modals = {
     fiddleIntroHtml: `Open via <strong>File → Open Fiddle</strong> (<span class="help-kbd">Ctrl</span>/<span class="help-kbd">Cmd</span>+<span class="help-kbd">Shift</span>+<span class="help-kbd">B</span>) or the <em>Open Fiddle</em> button on the Query tab.`,
     fiddleListHtml: `
             <li><strong>Editor</strong> - Monaco editor with BrightScript highlighting and live <em>BrighterScript</em> linting; the Run button is disabled while errors are present</li>
-            <li><strong>Run</strong> - Wraps your snippet into a minimal SceneGraph channel, sideloads it on the selected device, and streams the BrightScript debug console (8085) into the Fiddle window's terminal</li>
-            <li><strong>Stop / window close</strong> - Removes the Fiddle channel from the device automatically</li>
+            <li><strong>Run</strong> - Wraps your snippet into a minimal SceneGraph App, sideloads it on the selected device, and streams the BrightScript debug console (8085) into the Fiddle window's terminal</li>
+            <li><strong>Stop / window close</strong> - Removes the Fiddle App from the device automatically</li>
           `,
     fiddleNote:
       "Requires a Developer Mode-enabled device with a known Dev Password (use the Dev App tab once to remember it, or you'll be prompted in Fiddle).",

@@ -16,7 +16,7 @@
  */
 
 import { escapeHtml } from '../utils/dom.js';
-import { attachBackdropClickToClose } from '../utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../utils/modal-origin-motion.js';
 import { S } from '@shared/strings/index.js';
 import type {
@@ -683,14 +683,11 @@ export function openConsoleAnalyticsModal(
     closed = true;
     closeModalWithOriginMotion(overlay, () => {
       overlay.remove();
-      document.removeEventListener('keydown', onKey);
+      detachEsc();
       onClose?.();
     });
   };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
-  };
-  document.addEventListener('keydown', onKey);
+  const detachEsc = attachEscToClose(close);
   attachBackdropClickToClose(overlay, close);
   overlay.querySelector('.telnet-an-close')?.addEventListener('click', close);
 

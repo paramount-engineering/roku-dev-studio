@@ -56,7 +56,8 @@ import {
   closeModalWithOriginMotion,
   openModalOverlayActiveFromOpener
 } from './modules/utils/modal-origin-motion.js';
-import { attachBackdropClickToClose, attachEscToClose } from './modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose, hasOpenEscapeLayer } from './modules/utils/modal-backdrop-click.js';
+import { scrollBehavior } from './modules/utils/dom.js';
 import { installCrashCapture } from './modules/errors/install.js';
 import { wireHelpSettingsLinks } from './modules/utils/help-settings-link.js';
 import { resolveRokuKeyFromEvent } from './modules/utils/keyboard-remote-keymap.js';
@@ -1848,7 +1849,7 @@ function createRemoteLocationSection(location) {
         <span class="location-name">${escapeHtml(location.name)}</span>
         ${location.forgetOnQuit ? `<span class="location-ephemeral" title="${escapeHtml(S.app.locationForgetOnQuitTip)}">${icon('eye-off', 'icon-sm', 'icon-muted')}</span>` : ''}
         <button class="location-action-btn icon-btn info-location" title="${infoBtnTitle}" style="${infoBtnVisible ? '' : 'display:none'}">${icon('info', 'icon-sm')}</button>
-        <button class="location-action-btn icon-btn primary refresh-location${isScanning ? ' scanning' : ''}" title="${isScanning ? S.common.scanning : S.common.refresh}">${icon('refresh', 'icon-sm')}</button>
+        <button class="location-action-btn icon-btn primary refresh-location motion-keep${isScanning ? ' scanning' : ''}" title="${isScanning ? S.common.scanning : S.common.refresh}">${icon('refresh', 'icon-sm')}</button>
         <button class="location-action-btn icon-btn danger delete-location" title="${S.common.remove}">${icon('trash', 'icon-sm')}</button>
         <span class="location-toggle">${icon('chevron-down', 'icon-sm')}</span>
       </div>
@@ -1860,7 +1861,7 @@ function createRemoteLocationSection(location) {
     <div class="location-body">
       <div class="location-devices">
         ${location.devices.size === 0 ? 
-          `<div class="location-empty${isScanning || location.status === 'connecting' || location.status === 'unknown' ? ' scanning' : ''}">
+          `<div class="location-empty motion-keep${isScanning || location.status === 'connecting' || location.status === 'unknown' ? ' scanning' : ''}">
             <div class="empty-icon">${icon(isScanning || location.status === 'connecting' || location.status === 'unknown' ? 'loader' : 'radar', 'icon-xl')}</div>
             <p>${isScanning ? S.app.scanningForDevices :
                  (location.status === 'connecting' || location.status === 'unknown') ? S.app.connectingToRelayServer :
@@ -2044,7 +2045,7 @@ function createRceDeviceCard(device: RceDeviceSummary, accountName: string, loca
         <div class="device-card-thumb"></div>
         <div class="device-card-title-col">
           <div class="device-name">
-            ${isConnected ? '<span class="status-dot"></span>' : ''}
+            ${isConnected ? '<span class="status-dot motion-keep"></span>' : ''}
             ${escapeHtml(device.name)}
           </div>
         </div>
@@ -2426,7 +2427,7 @@ function showRceUserInfo(location, opener?: HTMLElement | null): void {
       </div>
       <div class="rce-info-tab-panel" data-tab-panel="user" hidden>
         <div class="rce-info-loading">
-          <span class="rce-info-spinner" aria-hidden="true"></span>
+          <span class="rce-info-spinner motion-keep" aria-hidden="true"></span>
           ${S.app.rceUserInfoLoading}
         </div>
       </div>
@@ -2638,7 +2639,7 @@ function createRemoteDeviceCard(device, locationId) {
         <div class="device-card-thumb"></div>
         <div class="device-card-title-col">
           <div class="device-name">
-            ${isConnected ? `<span class="status-dot${isOffline ? ' offline' : ''}"></span>` : ''}
+            ${isConnected ? `<span class="status-dot motion-keep${isOffline ? ' offline' : ''}"></span>` : ''}
             ${escapeHtml(device.deviceName || device.modelName || S.app.unknownRoku)}
           </div>
         </div>
@@ -3902,7 +3903,7 @@ function createDeviceCard(device) {
         <div class="device-card-thumb"></div>
         <div class="device-card-title-col">
           <div class="device-name">
-            ${isConnected ? `<span class="status-dot${isOffline ? ' offline' : ''}"></span>` : ''}
+            ${isConnected ? `<span class="status-dot motion-keep${isOffline ? ' offline' : ''}"></span>` : ''}
             ${escapeHtml(device.deviceName || device.modelName || S.app.unknownRoku)}
           </div>
         </div>
@@ -4273,7 +4274,7 @@ function showTabHoverTooltip(tab: HTMLElement) {
   if (ip) {
     html +=
       `<div class="tab-hover-tooltip-row">` +
-      `<span class="status-dot" aria-hidden="true"></span>` +
+      `<span class="status-dot motion-keep" aria-hidden="true"></span>` +
       `<span class="tab-hover-tooltip-ip device-ip">${escapeHtml(ip)}</span></div>`;
   }
   if (modelStr) {
@@ -5383,7 +5384,7 @@ function openDeviceHardwareImageModal(
 
   if (ip) {
     const ipRow = document.createElement('div');
-    ipRow.className = 'device-hardware-image-modal-ip-row';
+    ipRow.className = 'device-hardware-image-modal-ip-row motion-keep';
     const dot = document.createElement('span');
     dot.className = 'status-dot';
     if (isOffline) {
@@ -5488,7 +5489,7 @@ function openDeviceHardwareImageModal(
     infoTitle.textContent = S.app.deviceInfoPanelTitle;
     const infoRefreshBtn = document.createElement('button');
     infoRefreshBtn.type = 'button';
-    infoRefreshBtn.className = 'device-hardware-image-modal-info-panel-refresh';
+    infoRefreshBtn.className = 'device-hardware-image-modal-info-panel-refresh motion-keep';
     infoRefreshBtn.title = S.app.refreshDeviceInfo;
     infoRefreshBtn.setAttribute('aria-label', S.app.refreshDeviceInfo);
     setSafeHTML(infoRefreshBtn, icon('refresh', 'icon-xs'));
@@ -5521,7 +5522,7 @@ function openDeviceHardwareImageModal(
       setSafeHTML(
         infoBody,
         `<div class="device-hardware-image-modal-info-panel-loading">
-          <span class="rce-info-spinner" aria-hidden="true"></span>
+          <span class="rce-info-spinner motion-keep" aria-hidden="true"></span>
           <span>${escapeHtml(S.common.loading)}</span>
         </div>`
       );
@@ -6787,7 +6788,7 @@ function setupApps(panel, device, api) {
     setSafeHTML(btn, `
       <div class="app-icon-wrapper">
         <img class="app-icon" alt="${escapeHtml(appName)}" draggable="false" style="display: none;">
-        <div class="app-icon-placeholder">${icon('tv', 'icon-lg', 'icon-muted icon-loading')}</div>
+        <div class="app-icon-placeholder motion-keep">${icon('tv', 'icon-lg', 'icon-muted icon-loading')}</div>
       </div>
       <div class="app-name-wrapper">
         <span class="app-name">${escapeHtml(appName)}</span>
@@ -7195,16 +7196,15 @@ function stopConnectionMonitoring() {
 
 /** True when any blocking overlay is open so global remote keys must not fire. */
 function shouldSuppressGlobalRemoteShortcuts(): boolean {
+  // Any open Escape layer (menu, dropdown, modal registered via attachEscToClose) owns the
+  // keyboard; the selector checks below cover layers not yet migrated onto that stack.
+  if (hasOpenEscapeLayer()) return true;
   if (document.querySelector('.modal-overlay.active')) return true;
   if (document.querySelector('.add-location-modal.active')) return true;
   // Server info lightbox uses flex without `.active`; treat connected overlay as open.
   if (document.querySelector('.server-info-overlay')) return true;
   // File-drop overlay uses `hidden` (no `.active`); a live drag shouldn't also send Home.
   if (document.querySelector('#mainWindowFileDropOverlay:not([hidden])')) return true;
-  // Title-bar hamburger (app) menu open — its own Escape handler closes it, so
-  // don't also map Escape → Home (or any keymap key) to the device. This guard
-  // runs in the global handler that fires *before* the menu's own listener.
-  if (document.querySelector('#titlebarHamburgerBtn[aria-expanded="true"]')) return true;
   return false;
 }
 
@@ -7816,11 +7816,16 @@ function setupTitlebarHamburgerMenu(shell: NonNullable<Window['rdsShell']>): voi
     menu.querySelectorAll<HTMLButtonElement>('[data-menu-action^="toggle-"]')
   );
 
+  let detachMenuEsc: (() => void) | null = null;
   const setMenuOpen = (open: boolean) => {
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     menu.classList.toggle('titlebar-hamburger-menu--open', open);
+    detachMenuEsc?.();
+    detachMenuEsc = null;
     if (open) {
       menu.removeAttribute('hidden');
+      // Shared Escape stack: closes only the menu and keeps the key from the keyboard remote.
+      detachMenuEsc = attachEscToClose(closeMenu);
     } else {
       menu.setAttribute('hidden', '');
     }
@@ -7975,16 +7980,6 @@ function setupTitlebarHamburgerMenu(shell: NonNullable<Window['rdsShell']>): voi
     closeMenu();
   });
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    // Only act (and swallow the key) when the menu is actually open. Otherwise
-    // a global keyboard-remote handler maps Escape → Home and would fire a Home
-    // keypress to the device while the menu closes.
-    if (btn.getAttribute('aria-expanded') !== 'true') return;
-    event.preventDefault();
-    event.stopPropagation();
-    closeMenu();
-  });
 }
 
 let primarySidebarTitlebarToggleWired = false;
@@ -8854,11 +8849,16 @@ async function init() {
       const TRIGGER_OFFSET_PX = 24;
       const updateActiveFromScroll = () => {
         const containerTop = helpContent.getBoundingClientRect().top + TRIGGER_OFFSET_PX;
+        // A short final section (Tips) can never reach the trigger line because the
+        // container stops scrolling first — once we're at the bottom, the lowest
+        // section is the one being read, so drop the trigger-line constraint.
+        const atBottom = helpContent.scrollHeight > helpContent.clientHeight &&
+          helpContent.scrollTop + helpContent.clientHeight >= helpContent.scrollHeight - 1;
         let bestId: string | null = null;
         let bestTop = -Infinity;
         for (const section of sections) {
           const top = section.getBoundingClientRect().top;
-          if (top <= containerTop && top > bestTop) {
+          if ((atBottom || top <= containerTop) && top > bestTop) {
             bestTop = top;
             bestId = section.id;
           }
@@ -8956,7 +8956,7 @@ async function init() {
         if (!section) return;
         suppressScrollUpdates = true;
         setActive(sectionId);
-        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        section.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
         scheduleFlashAfterScroll(section);
       });
 
@@ -9364,7 +9364,7 @@ function markTabDebugStop(tab: HTMLElement, loc: string): void {
   let dot = tab.querySelector<HTMLElement>('.tab-attn-dot');
   if (!dot) {
     dot = document.createElement('span');
-    dot.className = 'tab-attn-dot';
+    dot.className = 'tab-attn-dot motion-keep';
     dot.setAttribute('aria-hidden', 'true');
     tab.insertBefore(dot, tab.firstChild);
   }

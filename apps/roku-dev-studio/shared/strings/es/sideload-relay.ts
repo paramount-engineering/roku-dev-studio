@@ -15,9 +15,9 @@ export const sideloadRelay = {
   // Targeted Devices summary row
   targetSummaryEmpty: 'Aún no hay dispositivos seleccionados. Haga clic en “Configurar dispositivos” para elegir qué Rokus reciben cada compilación.',
   targetSummaryChecking: (n: number): string =>
-    `${n} dispositivo${n === 1 ? '' : 's'} seleccionado${n === 1 ? '' : 's'} · verificando accesibilidad…`,
+    `${n} dispositivo${n === 1 ? '' : 's'} seleccionado${n === 1 ? '' : 's'}, comprobando accesibilidad…`,
   targetSummaryReachable: (reachable: number): string => `${reachable} habilitado${reachable === 1 ? '' : 's'} y accesible${reachable === 1 ? '' : 's'}`,
-  targetSummaryOfflineSuffix: (offline: number): string => ` · ${offline} sin conexión (omitido${offline === 1 ? '' : 's'} hasta que sean accesibles)`,
+  targetSummaryOfflineSuffix: (offline: number): string => `, ${offline} sin conexión (${offline === 1 ? 'omitido hasta que sea accesible' : 'omitidos hasta que sean accesibles'})`,
 
   // Toggle rows + password field
   enableTitle: 'Habilitar Sideload Relay',
@@ -69,11 +69,11 @@ export const sideloadRelay = {
   // Modal summary
   modalSummary: (enabledReachable: number, reachableTotal: number): string =>
     `${enabledReachable} habilitado${enabledReachable === 1 ? '' : 's'} y accesible${enabledReachable === 1 ? '' : 's'} de ${reachableTotal} en línea`,
-  modalSummaryOfflineSuffix: (offline: number): string => ` · ${offline} sin conexión conservado${offline === 1 ? '' : 's'}`,
+  modalSummaryOfflineSuffix: (offline: number): string => `, ${offline} sin conexión conservado${offline === 1 ? '' : 's'}`,
 
   // Scan status
   scanFound: (local: number, remote: number, total: number): string =>
-    `${total === 1 ? 'Se encontró' : 'Se encontraron'} ${local} dispositivo${total === 1 ? '' : 's'} de dev local${local === 1 ? '' : 'es'}${remote ? ` · ${remote} remoto${remote === 1 ? '' : 's'}` : ''}.`,
+    `Se ${total === 1 ? 'encontró' : 'encontraron'} ${local} dispositivo${local === 1 ? '' : 's'} de desarrollo local${local === 1 ? '' : 'es'}${remote ? `, ${remote} remoto${remote === 1 ? '' : 's'}` : ''}.`,
   scanFailed: 'El escaneo falló.',
 
   // Save status

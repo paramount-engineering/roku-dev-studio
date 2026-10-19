@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="design-tokens.css" />
   <link rel="stylesheet" href="static-analysis.css" />
 </head>
 <body class="sca-page">
@@ -79,7 +80,7 @@
       </button>
     </div>
     <div class="sca-header-status">
-      <div class="sca-status-pill" id="scaToolStatus" data-state="checking">
+      <div class="sca-status-pill motion-keep" id="scaToolStatus" data-state="checking">
         <span class="sca-status-dot"></span>
         <span class="sca-status-text" data-i18n="staticAnalysis.toolStatusChecking">Checking for updates…</span>
         <button type="button" id="scaToolRetryBtn" class="sca-status-retry-btn" title="Retry" data-i18n-title="staticAnalysis.retryBtn" hidden>
@@ -88,7 +89,7 @@
         <span class="sca-status-sep"></span>
         <button type="button" id="scaToolInfoBtn" class="sca-status-info-btn" title="About the Analysis Tool" data-i18n-title="staticAnalysis.toolInfoBtnTitle" aria-label="About the Analysis Tool" data-i18n-aria-label="staticAnalysis.toolInfoBtnTitle">i</button>
       </div>
-      <div class="sca-status-pill" id="scaJavaStatus" data-state="checking">
+      <div class="sca-status-pill motion-keep" id="scaJavaStatus" data-state="checking">
         <span class="sca-status-dot"></span>
         <span class="sca-status-text" data-i18n="staticAnalysis.javaChecking">Checking Java…</span>
         <span class="sca-status-sep"></span>
