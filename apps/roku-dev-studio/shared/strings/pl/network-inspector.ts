@@ -119,7 +119,7 @@ export const networkInspector = {
   secTiming: 'Pomiary czasu',
   secSize: 'Rozmiar',
   viewUrlTitle: 'Wyświetl URL i parametry zapytania',
-  tagsMitmDecrypted: 'MITM · Odszyfrowane',
+  tagsMitmDecrypted: 'MITM, odszyfrowane',
   protocolHttpsDecrypted: 'HTTPS (odszyfrowane przez serwer proxy MITM Roku Dev Studio)',
   protocolHttpsEncrypted: 'HTTPS (zaszyfrowane)',
   notesProxied: 'Żądanie przez proxy — nadrzędne TLS zakończone w Roku Dev Studio',
@@ -129,7 +129,7 @@ export const networkInspector = {
   dnsQueryValue: (host: string): string => `Zapytanie ${host}`,
   dnsBody: (isQuery: boolean, host: string): string => `DNS ${isQuery ? 'zapytanie' : 'odpowiedź'}: ${host}`,
   httpsRequestFallback: (host: string, port: string): string =>
-    `CONNECT ${host}${port} (HTTPS — zaszyfrowane)\n\nPrzechwytywanie hotspotu widzi tylko uzgadnianie TLS (SNI + IP), a nie treści JSON.\n\nWłącz MITM w Ustawieniach i skieruj kanał przez Roku Dev Studio, aby przeglądać treści.`,
+    `CONNECT ${host}${port} (HTTPS — zaszyfrowane)\n\nPrzechwytywanie hotspotu widzi tylko uzgadnianie TLS (SNI + IP), a nie treści JSON.\n\nWłącz MITM w Ustawieniach i skieruj aplikację przez Roku Dev Studio, aby przeglądać treści.`,
 
   // ── Embedded JSON/XML fragment highlight (network-embedded-structured.ts) ────────────
   embeddedViewTitle: (label: string): string => `Kliknij, aby wyświetlić sformatowany ${label} (otwiera się w oknie modalnym)`,
@@ -140,7 +140,7 @@ export const networkInspector = {
   captureAccessGranted: 'Przyznano dostęp do przechwytywania.',
   setupCancelled: 'Konfiguracja została anulowana.',
   setupFailed: 'Konfiguracja nie powiodła się.',
-  setupFailedRetry: 'Konfiguracja nie powiodła się — spróbuj ponownie.',
+  setupFailedRetry: 'Konfiguracja nie została ukończona. Uruchom ją ponownie.',
 
   // ── Filter-syntax help modal (network-filter-help.ts) ────────────────────────────────
   filterHelpHeading: 'Filtrowanie sesji',
@@ -266,17 +266,7 @@ export const networkInspector = {
           : 'żądań';
     return `${n} ${word}`;
   },
-  hitCount: (n: number): string => {
-    const mod10 = n % 10;
-    const mod100 = n % 100;
-    const word =
-      n === 1
-        ? 'trafienie'
-        : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
-          ? 'trafienia'
-          : 'trafień';
-    return ` · ${n} ${word}`;
-  },
+  hitCount: (n: number): string => `, ${n} ${n === 1 ? 'trafienie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'trafienia' : 'trafień'}`,
   setColorAria: (c: string): string => `Ustaw kolor ${c}`,
   customColorTitle: 'Własny kolor…',
   customColorAria: 'Własny kolor',
@@ -322,7 +312,7 @@ export const networkInspector = {
   gatewayAddrFallback: 'gateway:8888',
   anotherApp: 'inna aplikacja',
   mitmActiveLine: (addr: string): string =>
-    `Serwer proxy MITM jest aktywny pod adresem <strong>${addr}</strong> — kieruj przez niego żądania swojego kanału Dev, aby je przechwytywać.`,
+    `Serwer proxy MITM jest aktywny pod adresem <strong>${addr}</strong> — kieruj przez niego żądania swojej Dev App, aby je przechwytywać.`,
   mitmPortConflictLine: (port: number, who: string): string =>
     `Serwer proxy MITM nie może użyć portu ${port} — używa go ${who}. Kliknij <strong>Port proxy niedostępny</strong> powyżej, aby go zamknąć lub zmienić port.`,
   mitmFailedLine: (err: string): string => `Nie udało się uruchomić serwera proxy MITM: ${err}.`,
@@ -332,14 +322,14 @@ export const networkInspector = {
   hotspotBlockedMitmLine: (addr: string): string =>
     `Przechwytywanie hotspotu jest zablokowane, ale serwer proxy MITM pod adresem <strong>${addr}</strong> nadal może rejestrować żądania przez proxy. Używaj <code>host:port</code> tylko w BrightScript (np. <code>192.168.2.1:8888</code>), a nie IP urządzenia i nie <code>http://</code>.`,
   mitmActiveNoCaptureLine: (addr: string): string =>
-    `Serwer proxy MITM jest aktywny pod adresem <code class="ni-hint-code">${addr}</code>. Skieruj przez niego swój kanał dev, aby przechwytywać żądania sieciowe.`,
+    `Serwer proxy MITM jest aktywny pod adresem <code class="ni-hint-code">${addr}</code>. Skieruj przez niego swoją Dev App, aby przechwytywać żądania sieciowe.`,
   mitmDecryptingHint: (addr: string): string =>
-    ` Serwer proxy MITM odszyfrowuje HTTPS kanału dev kierowany przez Roku Dev Studio pod adresem <code class="ni-hint-code">${addr}</code>.`,
+    ` Serwer proxy MITM odszyfrowuje ruch HTTPS Dev App kierowany przez Roku Dev Studio pod adresem <code class="ni-hint-code">${addr}</code>.`,
   hotspotEncryptedHint:
-    ' Treści HTTPS są zaszyfrowane w trybie przechwytywania hotspotu — włącz MITM w <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Ustawieniach</button> dla kanałów Dev.',
+    ' Treści HTTPS są zaszyfrowane w trybie przechwytywania hotspotu — włącz MITM w <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Ustawieniach</button> dla aplikacji Dev App.',
   capturingOnHotspot: 'Przechwytywanie na hotspocie. Przeglądaj lub odtwarzaj zawartość na Roku.',
   connectWifiHint: (addr: string): string =>
-    `Podłącz Roku do tej samej sieci Wi‑Fi (lub hotspotu swojego komputera), a następnie włącz <strong>serwer proxy MITM</strong> w <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Ustawienia → Inspektor sieci</button>, aby przechwytywać HTTPS kanału dev — będzie słuchać na <code class="ni-hint-code">${addr}</code>.`,
+    `Podłącz Roku do tej samej sieci Wi‑Fi (lub hotspotu swojego komputera), a następnie włącz <strong>serwer proxy MITM</strong> w <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Ustawienia → Network Inspector</button>, aby przechwytywać ruch HTTPS Dev App — będzie nasłuchiwać na <code class="ni-hint-code">${addr}</code>.`,
   sessionListAria: 'Lista sesji sieciowych. Użyj klawiszy strzałek do nawigacji.',
   // Layout toggle.
   layoutToggleTitle: (stacked: boolean): string =>

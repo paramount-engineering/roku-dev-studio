@@ -627,6 +627,16 @@ contextBridge.exposeInMainWorld('roku', {
     ipcRenderer.on(IPC.DeviceConnectionSuspect, handler);
     return () => ipcRenderer.removeListener(IPC.DeviceConnectionSuspect, handler);
   },
+  onDeviceConnectionAlive: (callback: (data: { ip: string }) => void) => {
+    const handler = (_event: IpcRendererEvent, data: { ip: string }) => callback(data);
+    ipcRenderer.on(IPC.DeviceConnectionAlive, handler);
+    return () => ipcRenderer.removeListener(IPC.DeviceConnectionAlive, handler);
+  },
+  onSystemResumed: (callback: (data: { networkChanged: boolean }) => void) => {
+    const handler = (_event: IpcRendererEvent, data: { networkChanged: boolean }) => callback(data);
+    ipcRenderer.on(IPC.SystemResumed, handler);
+    return () => ipcRenderer.removeListener(IPC.SystemResumed, handler);
+  },
 
   // ============================================
   // BrightScript Debugger (debug protocol, port 8081) — local + remote session control, push events
@@ -991,6 +1001,13 @@ contextBridge.exposeInMainWorld('actionScriptIf', {
   ) =>
     actionScriptIfEval.evaluateIfConditionOnce(
       condition,
+      variables,
+      api,
+      typeof raleCommand === 'function' ? raleCommand : null
+    ),
+  evaluateIfStepOnce: (step: unknown, variables: unknown, api: unknown, raleCommand: unknown) =>
+    actionScriptIfEval.evaluateIfStepOnce(
+      step,
       variables,
       api,
       typeof raleCommand === 'function' ? raleCommand : null

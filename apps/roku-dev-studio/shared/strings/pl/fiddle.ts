@@ -47,7 +47,7 @@ export const fiddle = {
   runComplete: 'Uruchomienie zakończone.',
   editorReset: 'Edytor zresetowany do domyślnego Snippet.',
   uninstalling: 'Odinstalowywanie...',
-  channelRemoved: 'Kanał BrightScript Fiddle usunięty.',
+  channelRemoved: 'Aplikacja BrightScript Fiddle usunięta.',
   stopFailed: 'Zatrzymanie nie powiodło się.',
   ready: 'Gotowe.',
 
@@ -69,13 +69,13 @@ export const fiddle = {
   runBtn: 'Uruchom',
   runBtnTitle: 'Uruchom (⌘/Ctrl+Enter)',
   stopBtn: 'Zatrzymaj',
-  stopBtnTitle: 'Odinstaluj kanał Fiddle',
+  stopBtnTitle: 'Odinstaluj aplikację Fiddle',
   codeLabel: 'Kod',
   resetSnippetTitle: 'Resetuj do domyślnego Snippet',
   resetSnippetAria: 'Resetuj edytor do domyślnego Snippet',
   terminalLabel: 'Terminal',
   clearTerminal: 'Wyczyść terminal',
-  statusRowCaption: 'Uruchomienie zastępuje aktualnie wgrany kanał na wybranym urządzeniu.',
+  statusRowCaption: 'Uruchomienie zastępuje aktualnie wgraną aplikację na wybranym urządzeniu.',
 
   // Developer-password modal
   passwordModalTitle: 'Wymagane hasło programisty',
@@ -95,7 +95,7 @@ export const fiddle = {
    * newline join as the source so the editor value is byte-for-byte identical.
    */
   defaultSnippet: [
-    "' `userFiddle` to punkt wejścia, który Fiddle uruchamia po pojawieniu się kanału na ekranie.",
+    "' `userFiddle` to punkt wejścia, który Fiddle uruchamia po pojawieniu się aplikacji na ekranie.",
     "' Umieść tutaj swój fragment — możesz też zdefiniować poniżej pomocnicze sub/funkcje i wywołać je z userFiddle. NIE definiuj sub o nazwie `init` — ten identyfikator jest zarezerwowany przez scenę Fiddle.",
     'Sub userFiddle()',
     '    print "Hello from Roku Dev Studio Fiddle"',
@@ -113,14 +113,14 @@ export const fiddle = {
   errNoPasswordProvided: 'Nie podano hasła programisty.',
   errNoPasswordAvailable: 'Brak dostępnego hasła programisty dla tego urządzenia.',
   errPackageFailed: (detail: string): string => `Nie udało się spakować fragmentu: ${detail}`,
-  errRemoteMissingServerUrl: 'Zdalne urządzenie nie ma adresu URL serwera przekazującego — nie można przesyłać strumieniowo dzienników telnet.',
+  errRemoteMissingServerUrl: 'Zdalne urządzenie nie ma adresu URL Relay Server — nie można przesyłać strumieniowo dzienników telnet.',
   errSideloadFailed: 'Wgrywanie nie powiodło się',
   errDeviceNotFound: 'Nie znaleziono urządzenia.',
   errNotFiddleChannel:
-    'Aktualnie zainstalowany kanał deweloperski nie jest kanałem Fiddle — pozostawiono go nietkniętym, aby nie usunąć Twojej własnej aplikacji.',
+    "Aktualnie zainstalowana Dev App nie jest aplikacją Fiddle — pozostawiono ją nietkniętą, aby nie usunąć Twojej własnej aplikacji.",
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
-  errRemoteUnknown: 'Nieznany błąd zdalnego serwera przekazującego.',
+  errRemoteUnknown: 'Nieznany błąd zdalnego Relay Server.',
   errRemoteNetworkBlip:
     'Chwilowy problem sieciowy między serwerem przekazującym a Roku (przerwany potok). ' +
     'Zwykle ustępuje po ponowieniu — jeśli się powtarza, sprawdź, czy host przekazujący ' +

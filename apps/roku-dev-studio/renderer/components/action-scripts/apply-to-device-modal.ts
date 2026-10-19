@@ -5,7 +5,7 @@
  * UI-only + transient (built on open, removed on close); the caller owns device resolution.
  */
 import { escapeHtml, setSafeHTML } from '../../modules/utils/index.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { S } from '@shared/strings/index.js';
 
@@ -43,12 +43,9 @@ export function openApplyToDeviceModal(opts: {
 
   const settle = (): void => {
     closeModalWithOriginMotion(overlay, () => {
-      document.removeEventListener('keydown', onKey);
+      detachEsc();
       overlay.remove();
     });
-  };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') settle();
   };
 
   function render(devices: ApplyDeviceOption[]): void {
@@ -95,7 +92,7 @@ export function openApplyToDeviceModal(opts: {
 
   overlay.querySelector('.apply-to-device-close')?.addEventListener('click', settle);
   attachBackdropClickToClose(overlay, settle);
-  document.addEventListener('keydown', onKey);
+  const detachEsc = attachEscToClose(settle);
 
   document.body.appendChild(overlay);
   // Opened from a different BrowserWindow's request — no local button to grow from here, so this

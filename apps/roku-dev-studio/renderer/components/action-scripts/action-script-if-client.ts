@@ -33,6 +33,17 @@ export function evaluateIfConditionOnce(condition, variables, api, raleCommand) 
 }
 
 /**
+ * Evaluate a whole `if` step: single `condition`, or `conditions[]` combined by `match` (all | any).
+ * @param {object} step
+ * @param {Record<string, unknown>} variables
+ * @param {object} api - { query }
+ * @param {((command: string, args?: unknown) => Promise<{ success?: boolean; data?: unknown; error?: string }>) | null | undefined} raleCommand
+ */
+export function evaluateIfStepOnce(step, variables, api, raleCommand) {
+  return getApi().evaluateIfStepOnce(step, variables, api, raleCommand ?? null);
+}
+
+/**
  * @param {object} cond
  * @param {string[]} mediaPlayerStateValues
  */

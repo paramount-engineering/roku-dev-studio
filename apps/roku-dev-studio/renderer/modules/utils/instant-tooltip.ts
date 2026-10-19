@@ -15,6 +15,8 @@
  */
 
 let tipEl: HTMLDivElement | null = null;
+/** The element whose tip is currently showing (so a text change can refresh it in place). */
+let currentTarget: HTMLElement | null = null;
 
 function getTip(): HTMLDivElement {
   if (tipEl && tipEl.isConnected) return tipEl;
@@ -72,11 +74,30 @@ function showTip(target: HTMLElement, pointer?: Pointer): void {
     return;
   }
   tip.textContent = text;
+  currentTarget = target;
   positionAndShowTip(target, tip, pointer);
 }
 
 function hideTip(): void {
   if (tipEl) tipEl.classList.remove('rds-tip--visible');
+  currentTarget = null;
+}
+
+/**
+ * Code that updates a tooltip after first hover does so by assigning `el.title = …` (e.g. the
+ * Builder's Match Case toggle on change). By then the native title was already moved to
+ * `data-tip`, so a fresh `title` would resurrect the OS tooltip beside a stale popover. Adopt the
+ * new title the moment it lands, and redraw the popover if it is showing for that element.
+ */
+function adoptTitleChange(el: HTMLElement): void {
+  const text = el.getAttribute('title');
+  if (text == null) return;
+  el.setAttribute('data-tip', text);
+  el.removeAttribute('title');
+  if (el === currentTarget && tipEl && tipEl.classList.contains('rds-tip--visible') && !el.hasAttribute('data-tip-html')) {
+    tipEl.textContent = text;
+    positionAndShowTip(el, tipEl);
+  }
 }
 
 const TIP_SELECTOR = '[title],[data-tip],[data-tip-html]';
@@ -99,9 +120,19 @@ export function attachInstantTooltips(root: HTMLElement): () => void {
   };
   root.addEventListener('mouseover', onOver);
   root.addEventListener('mouseout', onOut);
+  // Only elements that already use the popover (have `data-tip`) or are being shown right now are
+  // adopted here; a first-ever `title` is still picked up lazily on hover as before.
+  const titleObserver = new MutationObserver((records) => {
+    for (const rec of records) {
+      const el = rec.target as HTMLElement;
+      if (el.hasAttribute('data-tip') || el === currentTarget) adoptTitleChange(el);
+    }
+  });
+  titleObserver.observe(root, { attributes: true, attributeFilter: ['title'], subtree: true });
   return () => {
     root.removeEventListener('mouseover', onOver);
     root.removeEventListener('mouseout', onOut);
+    titleObserver.disconnect();
     hideTip();
   };
 }

@@ -51,7 +51,7 @@ export const devApp = {
   // ── Sideloaded app card (sideloaded-app.ts) ───────────────────────────────
   versionLabel: 'Wersja:',
   unknown: 'Nieznane',
-  noChannelSideloaded: 'Obecnie nie wgrano żadnego kanału',
+  noChannelSideloaded: 'Obecnie nie wgrano żadnej aplikacji',
   launching: 'Uruchamianie',
   launch: 'Uruchom',
 
@@ -61,7 +61,7 @@ export const devApp = {
   installing: 'Instalowanie...',
   install: 'Zainstaluj',
   unknownError: 'Nieznany błąd',
-  deleteSideloadedChannelConfirm: 'Usunąć wgrany kanał?',
+  deleteSideloadedChannelConfirm: 'Usunąć wgraną aplikację?',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Wprowadź hasło programisty',
@@ -135,7 +135,7 @@ export const devApp = {
   processLabel: 'Proces',
   waitingForProcStat: 'Oczekiwanie na próbkę proc-stat…',
   stateFieldLabel: 'Stan',
-  channelUptime: 'Czas działania kanału',
+  channelUptime: 'Czas działania aplikacji',
   sinceFirstObserved: 'Od pierwszej obserwacji',
   userCpuTime: 'Czas CPU użytkownika',
   kernelCpuTime: 'Czas CPU jądra',
@@ -146,7 +146,7 @@ export const devApp = {
   minorFaults: 'Drobne błędy',
   majorFaults: 'Poważne błędy',
   stableFor: (duration: string): string => `Stabilne od ${duration}`,
-  childCpuTimeSecondary: (user: string, kernel: string): string => `Użytkownik ${user} · Jądro ${kernel}`,
+  childCpuTimeSecondary: (user: string, kernel: string): string => `Użytkownik ${user}, jądro ${kernel}`,
 
   // ── Device metrics: chart hover series labels ─────────────────────────────
   hoverTotal: 'Łącznie',
@@ -186,18 +186,18 @@ export const devApp = {
   objectsEmptyBackground:
     'Brak podziału obiektów BrightScript, gdy Dev App działa w tle. Uruchom Dev App na urządzeniu lub przełącz się na nią — metryki i liczby obiektów aktualizują się tylko wtedy, gdy jest na pierwszym planie.',
   objectsEmptyNoForeground:
-    'Brak jeszcze podziału obiektów BrightScript. Gdy połączenie zgłosi kanał na pierwszym planie, uruchom Dev App, jeśli potrzebujesz liczby obiektów wgranej Dev App.',
+    'Brak jeszcze podziału obiektów BrightScript. Gdy połączenie zgłosi aplikację na pierwszym planie, uruchom Dev App, jeśli potrzebujesz liczby obiektów wgranej Dev App.',
   objectsEmptyNoCounts:
-    'Brak jeszcze podziału obiektów BrightScript. Upewnij się, że opcja Control by Mobile Apps (Network Access) jest włączona, a kanał na pierwszym planie udostępnia liczby obiektów.',
+    'Brak jeszcze podziału obiektów BrightScript. Upewnij się, że opcja Control by Mobile Apps (Network Access) jest włączona, a aplikacja na pierwszym planie udostępnia liczby obiektów.',
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
   launchingProgress: 'Uruchamianie…',
   launchFailed: 'Uruchomienie nie powiodło się',
-  pausedSideloadFull: 'Wydajność urządzenia wstrzymana — wgraj Dev App, aby wznowić',
+  pausedSideloadFull: 'Wydajność urządzenia jest wstrzymana, dopóki Dev App nie zostanie wgrana.',
   pausedSideloadShort: 'Wgraj, aby wznowić',
-  pausedLaunchFull: 'Wydajność urządzenia wstrzymana — uruchom Dev App, aby wznowić',
+  pausedLaunchFull: 'Wydajność urządzenia jest wstrzymana, dopóki Dev App nie zostanie uruchomiona.',
   pausedLaunchShort: 'Uruchom, aby wznowić',
-  pausedUnknownFull: 'Wydajność urządzenia wstrzymana — przełącz Dev App na pierwszy plan, aby wznowić.',
+  pausedUnknownFull: 'Wydajność urządzenia jest wstrzymana, dopóki Dev App nie będzie na pierwszym planie.',
   pausedUnknownShort: 'Wydajność urządzenia wstrzymana',
   bringDevAppToForegroundTitle:
     'Przełącz Dev App na pierwszy plan na urządzeniu, aby włączyć wydajność urządzenia.',
@@ -205,11 +205,11 @@ export const devApp = {
     'Opcja „Pokaż wydajność urządzenia” została włączona, aby Action Script mógł przechwycić wykresy.',
 
   // ── Native dialogs + IPC results (main: dev-app-handlers.ts) ──────────────
-  selectRokuChannelPackageTitle: 'Wybierz pakiet kanału Roku',
-  rokuChannelPackageFilter: 'Pakiet kanału Roku',
+  selectRokuChannelPackageTitle: 'Wybierz pakiet aplikacji Roku',
+  rokuChannelPackageFilter: 'Pakiet aplikacji Roku',
   saveScreenshotDialogTitle: 'Zapisz zrzut ekranu',
   imagesFilter: 'Obrazy',
   screenshotCapturedToast: 'Zrzut ekranu przechwycony!',
-  sideloadWrongTypeError: 'Wybierz pakiet kanału Roku .zip lub .pkg',
+  sideloadWrongTypeError: 'Wybierz pakiet aplikacji Roku .zip lub .pkg',
   failedToSaveScreenshot: (detail: string): string => `Nie udało się zapisać zrzutu ekranu: ${detail}`,
 };

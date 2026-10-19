@@ -7,7 +7,7 @@
  */
 import { S } from '@shared/strings/index.js';
 import { escapeHtml } from '../../modules/utils/dom.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { MAX_STRUCTURED_BYTES } from '../../modules/ui/structured-body.js';
 import { getLargeBodyKb } from './network-detail.js';
@@ -35,13 +35,10 @@ export function openLargeBodyInfoModal(kb: number, opener?: HTMLElement | null):
   const close = (): void => {
     closeModalWithOriginMotion(overlay, () => {
       overlay.remove();
-      document.removeEventListener('keydown', onKey);
+      detachEsc();
     });
   };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
-  };
-  document.addEventListener('keydown', onKey);
+  const detachEsc = attachEscToClose(close);
   attachBackdropClickToClose(overlay, close);
   overlay.querySelector('.ni-large-body-close')?.addEventListener('click', close);
 }

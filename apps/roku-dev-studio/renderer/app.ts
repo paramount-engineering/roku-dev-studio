@@ -21,6 +21,7 @@ import {
   loadPersistedAppSettings,
   KEYBOARD_REMOTE_SHORTCUTS_ENABLED,
   AUTO_CONNECT_LAST_DEVICE_ENABLED,
+  AUTO_SCAN_TRIGGERS,
   REMEMBER_SIDEBAR_TOGGLE,
   NETWORK_INSPECTOR_ENABLED,
   TRY_DEMO_APP_ENABLED,
@@ -28,6 +29,7 @@ import {
 } from './modules/index.js';
 import { attachInstantTooltips } from './modules/utils/instant-tooltip.js';
 import { bindPanelDevice } from './modules/utils/device-debugger-flag.js';
+import { shouldAutoScan, groupAutoScanReasons, type AutoScanReason } from '@shared/auto-scan-policy.js';
 import {
   openTryDemoAppModal,
   type TryDemoAppDeviceOption
@@ -54,7 +56,8 @@ import {
   closeModalWithOriginMotion,
   openModalOverlayActiveFromOpener
 } from './modules/utils/modal-origin-motion.js';
-import { attachBackdropClickToClose, attachEscToClose } from './modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose, hasOpenEscapeLayer } from './modules/utils/modal-backdrop-click.js';
+import { scrollBehavior } from './modules/utils/dom.js';
 import { installCrashCapture } from './modules/errors/install.js';
 import { wireHelpSettingsLinks } from './modules/utils/help-settings-link.js';
 import { resolveRokuKeyFromEvent } from './modules/utils/keyboard-remote-keymap.js';
@@ -1616,7 +1619,7 @@ async function refreshRemoteLocation(locationId) {
     
     if (!healthResult.success) {
       location.status = 'offline';
-      location.devices.clear();
+      clearLocationDevicesExceptConnected(location, locationId);
       location.capabilities = null;
       state.scanningLocations.delete(locationId); // Delete BEFORE render
       renderRemoteLocations();
@@ -1847,7 +1850,7 @@ function createRemoteLocationSection(location) {
         <span class="location-name">${escapeHtml(location.name)}</span>
         ${location.forgetOnQuit ? `<span class="location-ephemeral" title="${escapeHtml(S.app.locationForgetOnQuitTip)}">${icon('eye-off', 'icon-sm', 'icon-muted')}</span>` : ''}
         <button class="location-action-btn icon-btn info-location" title="${infoBtnTitle}" style="${infoBtnVisible ? '' : 'display:none'}">${icon('info', 'icon-sm')}</button>
-        <button class="location-action-btn icon-btn primary refresh-location${isScanning ? ' scanning' : ''}" title="${isScanning ? S.common.scanning : S.common.refresh}">${icon('refresh', 'icon-sm')}</button>
+        <button class="location-action-btn icon-btn primary refresh-location motion-keep${isScanning ? ' scanning' : ''}" title="${isScanning ? S.common.scanning : S.common.refresh}">${icon('refresh', 'icon-sm')}</button>
         <button class="location-action-btn icon-btn danger delete-location" title="${S.common.remove}">${icon('trash', 'icon-sm')}</button>
         <span class="location-toggle">${icon('chevron-down', 'icon-sm')}</span>
       </div>
@@ -1859,7 +1862,7 @@ function createRemoteLocationSection(location) {
     <div class="location-body">
       <div class="location-devices">
         ${location.devices.size === 0 ? 
-          `<div class="location-empty${isScanning || location.status === 'connecting' || location.status === 'unknown' ? ' scanning' : ''}">
+          `<div class="location-empty motion-keep${isScanning || location.status === 'connecting' || location.status === 'unknown' ? ' scanning' : ''}">
             <div class="empty-icon">${icon(isScanning || location.status === 'connecting' || location.status === 'unknown' ? 'loader' : 'radar', 'icon-xl')}</div>
             <p>${isScanning ? S.app.scanningForDevices :
                  (location.status === 'connecting' || location.status === 'unknown') ? S.app.connectingToRelayServer :
@@ -2043,7 +2046,7 @@ function createRceDeviceCard(device: RceDeviceSummary, accountName: string, loca
         <div class="device-card-thumb"></div>
         <div class="device-card-title-col">
           <div class="device-name">
-            ${isConnected ? '<span class="status-dot"></span>' : ''}
+            ${isConnected ? '<span class="status-dot motion-keep"></span>' : ''}
             ${escapeHtml(device.name)}
           </div>
         </div>
@@ -2425,7 +2428,7 @@ function showRceUserInfo(location, opener?: HTMLElement | null): void {
       </div>
       <div class="rce-info-tab-panel" data-tab-panel="user" hidden>
         <div class="rce-info-loading">
-          <span class="rce-info-spinner" aria-hidden="true"></span>
+          <span class="rce-info-spinner motion-keep" aria-hidden="true"></span>
           ${S.app.rceUserInfoLoading}
         </div>
       </div>
@@ -2614,6 +2617,7 @@ function createRemoteDeviceCard(device, locationId) {
   const isConnected = state.connectedDevices.has(deviceKey);
   const connection = state.connectedDevices.get(deviceKey);
   const isActive = connection && state.activeTabId === connection.tabId;
+  const isOffline = isConnected && connection?.isReachable === false; // same derivation as createDeviceCard
   const isDeveloperEnabled = device.developerEnabled === true;
   const isTv = device.isTv === true;
   
@@ -2622,7 +2626,7 @@ function createRemoteDeviceCard(device, locationId) {
   const isMinimized = storedMinimized !== null ? storedMinimized : !isDeveloperEnabled;
   
   const card = document.createElement('div');
-  card.className = `device-card${isConnected ? ' connected' : ''}${isActive ? ' active' : ''}${!isDeveloperEnabled ? ' not-dev-enabled' : ''}${isMinimized ? ' minimized' : ''}`;
+  card.className = `device-card${isConnected ? ' connected' : ''}${isOffline ? ' disconnected' : ''}${isActive ? ' active' : ''}${!isDeveloperEnabled ? ' not-dev-enabled' : ''}${isMinimized ? ' minimized' : ''}`;
   card.dataset.deviceKey = deviceKey;
   card.dataset.ip = device.ip;
   card.dataset.locationId = locationId;
@@ -2636,7 +2640,7 @@ function createRemoteDeviceCard(device, locationId) {
         <div class="device-card-thumb"></div>
         <div class="device-card-title-col">
           <div class="device-name">
-            ${isConnected ? '<span class="status-dot"></span>' : ''}
+            ${isConnected ? `<span class="status-dot motion-keep${isOffline ? ' offline' : ''}"></span>` : ''}
             ${escapeHtml(device.deviceName || device.modelName || S.app.unknownRoku)}
           </div>
         </div>
@@ -2678,9 +2682,9 @@ function createRemoteDeviceCard(device, locationId) {
       ` : ''}
     </div>
     <div class="device-actions">
-      <button class="connect-btn${isConnected ? ' connected' : ''}">
-        ${isConnected ? S.common.disconnect : S.common.connect}
-      </button>
+      ${isOffline
+        ? `<button class="connect-btn connected offline" disabled>${S.app.offlineStatus}</button>`
+        : `<button class="connect-btn${isConnected ? ' connected' : ''}">${isConnected ? S.common.disconnect : S.common.connect}</button>`}
     </div>
   `);
 
@@ -3282,18 +3286,37 @@ async function tryAutoConnectRememberedMatchesAfterUserScan() {
   announceAutoConnected(connectRememberedListMatches(list));
 }
 
-/** SSDP + optional subnet fallback; clears non-connected locals first; always removes onDeviceFound listener. */
-async function executeLocalDiscoveryScan(): Promise<void> {
-  state.devices.forEach((device, deviceId) => {
-    if (!state.connectedDevices.has(device.ip)) {
-      state.devices.delete(deviceId);
-    }
-  });
+type LocalScanMode = 'user' | 'auto';
+
+/**
+ * SSDP + optional subnet fallback; always removes the onDeviceFound listener.
+ *  - `user` (Scan buttons, startup, MCP): clears non-connected cards first, sweeps the subnet when
+ *    SSDP finds nothing (or the Network Inspector is on), remembered auto-connect runs.
+ *  - `auto` (reachability flips, wake, background return, network change): merges — nothing is
+ *    cleared up front, a non-connected card is retired only after AUTO_SCAN_RETIRE_MISSES consecutive
+ *    misses, the sweep runs only when the sidebar had no cards at all, nothing auto-connects.
+ * Design: .discussion-docs/sidebar-device-lifecycle-and-auto-scan.md §C.
+ */
+async function executeLocalDiscoveryScan(mode: LocalScanMode = 'user'): Promise<void> {
+  const auto = mode === 'auto';
+  const hadNoCards = state.devices.size === 0;
+  if (!auto) {
+    state.devices.forEach((device, deviceId) => {
+      if (!state.connectedDevices.has(device.ip)) {
+        state.devices.delete(deviceId);
+      }
+    });
+  }
+  const seen = new Set<string>();
+  const noteFound = (device) => {
+    seen.add(getDeviceId(device));
+    addDiscoveredDevice(device);
+  };
 
   const cleanup = window.roku.onDeviceFound((device) => {
     devLog('onDeviceFound callback:', device.ip);
-    addDiscoveredDevice(device);
-    autoConnectRememberedAsDiscovered();
+    noteFound(device);
+    if (!auto) autoConnectRememberedAsDiscovered();
   });
 
   try {
@@ -3302,34 +3325,53 @@ async function executeLocalDiscoveryScan(): Promise<void> {
     devLog('Discovery result:', result.success, 'devices:', result.devices?.length);
 
     if (result.success && result.devices.length > 0) {
-      result.devices.forEach(device => addDiscoveredDevice(device));
+      result.devices.forEach(noteFound);
     }
   } catch (error) {
     rendererError('Discovery error:', error);
   }
 
-  const shouldSubnetScan = state.devices.size === 0 || NETWORK_INSPECTOR_ENABLED;
+  const shouldSubnetScan = auto ? hadNoCards : state.devices.size === 0 || NETWORK_INSPECTOR_ENABLED;
   if (shouldSubnetScan) {
     // Keep the button label as a single "Scanning..." for the whole operation; the SSDP →
     // subnet-sweep phase distinction is dev-only noise, so it lives in devLog (dev/debug mode),
     // not the UI.
     devLog(
-      state.devices.size === 0
-        ? 'Scan phase: SSDP found no devices, running subnet sweep...'
-        : 'Scan phase: Network Inspector enabled — subnet sweep includes hotspot subnet when active...'
+      auto
+        ? 'Scan phase: automatic scan with an empty sidebar, running subnet sweep...'
+        : state.devices.size === 0
+          ? 'Scan phase: SSDP found no devices, running subnet sweep...'
+          : 'Scan phase: Network Inspector enabled — subnet sweep includes hotspot subnet when active...'
     );
     try {
       const subnetResult = await window.roku.scanSubnet();
       devLog('Subnet scan result:', subnetResult.success, 'devices:', subnetResult.devices?.length);
 
       if (subnetResult.success && subnetResult.devices.length > 0) {
-        subnetResult.devices.forEach(device => addDiscoveredDevice(device));
+        subnetResult.devices.forEach(noteFound);
       }
     } catch (error) {
       rendererError('Subnet scan error:', error);
     }
   }
   cleanup();
+
+  if (auto) retireCardsMissedByAutoScan(seen);
+}
+
+/** Consecutive automatic scans without a sighting before a non-connected card is retired — the same
+ *  hysteresis as the Network Inspector's hotspot sweep. Connected cards are never retired. */
+const AUTO_SCAN_RETIRE_MISSES = 2;
+
+function retireCardsMissedByAutoScan(seen: Set<string>): void {
+  state.devices.forEach((device, deviceId) => {
+    if (state.connectedDevices.has(device.ip) || seen.has(deviceId)) {
+      device.autoScanMisses = 0;
+      return;
+    }
+    device.autoScanMisses = (device.autoScanMisses ?? 0) + 1;
+    if (device.autoScanMisses >= AUTO_SCAN_RETIRE_MISSES) state.devices.delete(deviceId);
+  });
 }
 
 // Startup / IPC path: local discovery only (remote refresh is scheduled separately).
@@ -3394,6 +3436,189 @@ async function runFullUserScan() {
   }
 
   await tryAutoConnectRememberedMatchesAfterUserScan();
+}
+
+// ============================================
+// Automatic scans — reachability flips, wake, background return, network change. One start toast
+// per scan naming the trigger, a completion toast only when a card was added or retired. Triggers
+// arriving while any scan runs (user or auto) queue up and collapse into one follow-up scan.
+// Design: .discussion-docs/sidebar-device-lifecycle-and-auto-scan.md §C/§D/§G.
+// ============================================
+
+let pendingAutoScanReasons: AutoScanReason[] = [];
+let autoScanDrainTimer: number | null = null;
+
+function requestAutoScan(reason: AutoScanReason): void {
+  pendingAutoScanReasons.push(reason);
+  drainPendingAutoScan();
+}
+
+function drainPendingAutoScan(): void {
+  if (autoScanDrainTimer !== null) return;
+  if (state.isScanning) {
+    // A scan (user or auto) is in flight — look again once it has settled; reasons keep accumulating.
+    autoScanDrainTimer = window.setTimeout(() => {
+      autoScanDrainTimer = null;
+      drainPendingAutoScan();
+    }, 1000);
+    return;
+  }
+  const reasons = pendingAutoScanReasons;
+  pendingAutoScanReasons = [];
+  if (reasons.length > 0) void runAutomaticLocalScan(reasons);
+}
+
+async function runAutomaticLocalScan(reasons: AutoScanReason[]): Promise<void> {
+  if (state.isScanning) return;
+  state.isScanning = true;
+  updateScanButton(true);
+  const before = new Set(state.devices.keys());
+  if (AUTO_SCAN_TRIGGERS.toastOnRun) showAutoScanStartToast(reasons);
+  try {
+    await executeLocalDiscoveryScan('auto');
+  } catch (error) {
+    rendererError('Automatic scan error:', error);
+  }
+  state.isScanning = false;
+  try {
+    updateScanButton(false);
+    renderDeviceList();
+  } catch (err) {
+    rendererError('Error after automatic scan:', err);
+  }
+  if (AUTO_SCAN_TRIGGERS.toastOnRun) {
+    let found = 0;
+    for (const key of state.devices.keys()) if (!before.has(key)) found += 1;
+    let removed = 0;
+    for (const key of before) if (!state.devices.has(key)) removed += 1;
+    if (found && removed) showToast(S.app.autoScanFoundAndRetired(found, removed), 'info');
+    else if (found) showToast(S.app.autoScanFound(found), 'info');
+    else if (removed) showToast(S.app.autoScanRetired(removed), 'info');
+  }
+  drainPendingAutoScan();
+}
+
+function formatHiddenDuration(minutes: number): string {
+  if (minutes < 60) return S.app.autoScanDurationMin(minutes);
+  return S.app.autoScanDurationHrMin(Math.floor(minutes / 60), minutes % 60);
+}
+
+function autoScanReasonMessage(reason: AutoScanReason): string {
+  switch (reason.kind) {
+    case 'reachabilityFlip':
+      return reason.nowReachable ? S.app.autoScanReasonOnline(reason.label) : S.app.autoScanReasonOffline(reason.label);
+    case 'systemResume':
+      return S.app.autoScanReasonResume;
+    case 'returnFromBackground':
+      return S.app.autoScanReasonBackground(formatHiddenDuration(reason.hiddenMinutes));
+    case 'networkChange':
+      return S.app.autoScanReasonNetwork;
+  }
+}
+
+function showAutoScanStartToast(reasons: AutoScanReason[]): void {
+  if (reasons.length === 1) {
+    const reason = reasons[0];
+    if (reason.kind === 'reachabilityFlip') {
+      // About one device: carry its header row and jump to its tab on click.
+      const conn = state.connectedDevices.get(reason.deviceKey);
+      const panel = conn ? document.getElementById(conn.tabId) : null;
+      showToast(autoScanReasonMessage(reason), 'info', conn ? () => activateTab(conn.tabId) : undefined, panel);
+      return;
+    }
+    showToast(autoScanReasonMessage(reason), 'info');
+    return;
+  }
+  // A burst collapsed into one scan: one clause per kind of event, each with its count.
+  const clauses = groupAutoScanReasons(reasons).map((g) => {
+    switch (g.kind) {
+      case 'offline':
+        return S.app.autoScanBurstOffline(g.count);
+      case 'online':
+        return S.app.autoScanBurstOnline(g.count);
+      case 'systemResume':
+        return S.app.autoScanBurstResume;
+      case 'returnFromBackground':
+        return S.app.autoScanBurstBackground;
+      case 'networkChange':
+        return S.app.autoScanBurstNetwork;
+    }
+  });
+  const joined = clauses.join(', ');
+  showToast(S.app.autoScanBurst(joined.charAt(0).toUpperCase() + joined.slice(1)), 'info');
+}
+
+/**
+ * A connected device just flipped reachable ⇄ unreachable (`updateDeviceOfflineState`). Local →
+ * automatic scan of the Local section; remote → that location's refresh. A remote device answering
+ * while its location still reads offline is the "location came back" signal (there is no separate
+ * location health poll), so that case consults the remote-location switch instead.
+ */
+function onConnectedDeviceReachabilityFlipped(
+  connection: { device?: { deviceName?: string; modelName?: string } },
+  deviceKey: string,
+  ip: string,
+  locationId: string | null,
+  isRemote: boolean,
+  isOffline: boolean
+): void {
+  const label = connection.device?.deviceName || connection.device?.modelName || ip;
+  if (isRemote && locationId) {
+    const location = state.remoteLocations.get(locationId);
+    if (!location) return;
+    const locationCameBack = location.status === 'offline' && !isOffline;
+    if (!shouldAutoScan(AUTO_SCAN_TRIGGERS, locationCameBack ? 'onRemoteLocationOnline' : 'onReachabilityFlip')) return;
+    if (AUTO_SCAN_TRIGGERS.toastOnRun) {
+      showToast(
+        locationCameBack
+          ? S.app.autoScanReasonRemoteOnline(location.name)
+          : isOffline
+            ? S.app.autoScanReasonRemoteDeviceOffline(label, location.name)
+            : S.app.autoScanReasonRemoteDeviceOnline(label, location.name),
+        'info'
+      );
+    }
+    void refreshRemoteLocation(locationId);
+    return;
+  }
+  if (!isRemote && shouldAutoScan(AUTO_SCAN_TRIGGERS, 'onReachabilityFlip')) {
+    requestAutoScan({ kind: 'reachabilityFlip', deviceKey, label, nowReachable: !isOffline });
+  }
+}
+
+/** The location server is unreachable: drop its discovered devices but keep any with an open tab, so
+ *  they render greyed (via `connection.isReachable`) instead of vanishing while still in use. */
+function clearLocationDevicesExceptConnected(location: { devices: Map<string, any> }, locationId: string): void {
+  location.devices.forEach((d, id) => {
+    if (!(d?.ip && state.connectedDevices.has(`${locationId}:${d.ip}`))) location.devices.delete(id);
+  });
+}
+
+/** Triggers only main or the DOM can observe; each consults the Automatic Scans settings at fire time. */
+function wireAutoScanTriggers(): void {
+  // System wake (main's powerMonitor); `networkChanged` = host IPv4 addresses differ from before sleep.
+  window.roku.onSystemResumed?.(({ networkChanged }: { networkChanged: boolean }) => {
+    if (networkChanged && shouldAutoScan(AUTO_SCAN_TRIGGERS, 'onNetworkChange')) requestAutoScan({ kind: 'networkChange' });
+    else if (shouldAutoScan(AUTO_SCAN_TRIGGERS, 'onSystemResume')) requestAutoScan({ kind: 'systemResume' });
+  });
+  // Connectivity regained (Wi-Fi re-associated, cable plugged in).
+  window.addEventListener('online', () => {
+    if (shouldAutoScan(AUTO_SCAN_TRIGGERS, 'onNetworkChange')) requestAutoScan({ kind: 'networkChange' });
+  });
+  // A long stay in the background: time *hidden*, never focus/blur — alt-tab must not scan.
+  let hiddenSinceMs: number | null = null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenSinceMs = Date.now();
+      return;
+    }
+    if (hiddenSinceMs === null) return;
+    const hiddenMinutes = Math.floor((Date.now() - hiddenSinceMs) / 60_000);
+    hiddenSinceMs = null;
+    if (shouldAutoScan(AUTO_SCAN_TRIGGERS, 'returnFromBackground') && hiddenMinutes >= AUTO_SCAN_TRIGGERS.backgroundAfterMinutes) {
+      requestAutoScan({ kind: 'returnFromBackground', hiddenMinutes });
+    }
+  });
 }
 
 /**
@@ -3657,13 +3882,17 @@ function createDeviceCard(device) {
   // Check if this device is the currently active tab
   const connection = state.connectedDevices.get(device.ip);
   const isActive = connection && state.activeTabId === connection.tabId;
+  // Tab open but the probe can't reach it: greyed card, red dot, disabled "Offline" in place of the
+  // action — nothing to reconnect to; the probe / alive hint bring it back. Derived here, never
+  // painted into the DOM elsewhere, so every re-render keeps it right.
+  const isOffline = isConnected && connection?.isReachable === false;
   
   // Determine minimized state: stored preference, or default (non-dev = minimized)
   const storedMinimized = isDeviceMinimized(device.ip);
   const isMinimized = storedMinimized !== null ? storedMinimized : !isDeveloperEnabled;
   
   const card = document.createElement('div');
-  card.className = `device-card${isConnected ? ' connected' : ''}${isActive ? ' active' : ''}${!isDeveloperEnabled ? ' not-dev-enabled' : ''}${isMinimized ? ' minimized' : ''}`;
+  card.className = `device-card${isConnected ? ' connected' : ''}${isOffline ? ' disconnected' : ''}${isActive ? ' active' : ''}${!isDeveloperEnabled ? ' not-dev-enabled' : ''}${isMinimized ? ' minimized' : ''}`;
   card.dataset.ip = device.ip;
   
   const softwareBuild = device.softwareBuild ? ` (${device.softwareBuild})` : '';
@@ -3675,7 +3904,7 @@ function createDeviceCard(device) {
         <div class="device-card-thumb"></div>
         <div class="device-card-title-col">
           <div class="device-name">
-            ${isConnected ? '<span class="status-dot"></span>' : ''}
+            ${isConnected ? `<span class="status-dot motion-keep${isOffline ? ' offline' : ''}"></span>` : ''}
             ${escapeHtml(device.deviceName || device.modelName || S.app.unknownRoku)}
           </div>
         </div>
@@ -3717,9 +3946,9 @@ function createDeviceCard(device) {
       ` : ''}
     </div>
     <div class="device-actions">
-      <button class="connect-btn${isConnected ? ' connected' : ''}">
-        ${isConnected ? S.common.disconnect : S.common.connect}
-      </button>
+      ${isOffline
+        ? `<button class="connect-btn connected offline" disabled>${S.app.offlineStatus}</button>`
+        : `<button class="connect-btn${isConnected ? ' connected' : ''}">${isConnected ? S.common.disconnect : S.common.connect}</button>`}
     </div>
   `);
 
@@ -3926,6 +4155,21 @@ function disconnectDevice(deviceKey) {
   // Remove from state
   state.connectedDevices.delete(deviceKey);
 
+  // Tab closed while the device was unreachable: its greyed card has nothing left to stand for.
+  // Closed while reachable, it stays as an ordinary discovered card.
+  if (connection.isReachable === false && closedIp) {
+    if (isRemote && locationId) {
+      const location = state.remoteLocations.get(locationId);
+      location?.devices.forEach((d, id) => {
+        if (d?.ip === closedIp) location.devices.delete(id);
+      });
+    } else if (!isRemote) {
+      state.devices.forEach((d, id) => {
+        if (d.ip === closedIp) state.devices.delete(id);
+      });
+    }
+  }
+
   pushDeviceListToMcpBridge();
   
   // If this was the active tab, activate another or show welcome
@@ -4031,7 +4275,7 @@ function showTabHoverTooltip(tab: HTMLElement) {
   if (ip) {
     html +=
       `<div class="tab-hover-tooltip-row">` +
-      `<span class="status-dot" aria-hidden="true"></span>` +
+      `<span class="status-dot motion-keep" aria-hidden="true"></span>` +
       `<span class="tab-hover-tooltip-ip device-ip">${escapeHtml(ip)}</span></div>`;
   }
   if (modelStr) {
@@ -4376,64 +4620,20 @@ function updateDeviceOfflineState(deviceKey, isOffline, isRemote = false) {
   const ip = parts.length > 1 ? parts[1] : parts[0];
   const locationId = parts.length > 1 ? parts[0] : null;
   
-  // Update local device card (if it's a local device)
-  if (!isRemote) {
-    const deviceCard = document.querySelector(`.device-card[data-ip="${ip}"]`);
-    if (deviceCard) {
-      const connectBtn = deviceCard.querySelector('.connect-btn');
-      const statusDot = deviceCard.querySelector('.status-dot');
-      
-      if (isOffline) {
-        deviceCard.classList.add('disconnected');
-        if (statusDot instanceof HTMLElement) {
-          statusDot.style.background = 'var(--accent-red)';
-          statusDot.style.animation = 'none';
-        }
-        if (connectBtn instanceof HTMLElement) {
-          connectBtn.textContent = S.app.reconnect;
-          connectBtn.classList.remove('connected');
-          connectBtn.classList.add('reconnect');
-        }
-      } else {
-        deviceCard.classList.remove('disconnected');
-        if (statusDot instanceof HTMLElement) {
-          statusDot.style.background = 'var(--accent-green)';
-          statusDot.style.animation = 'pulse 2s ease-in-out infinite';
-        }
-        if (connectBtn instanceof HTMLElement) {
-          connectBtn.textContent = S.common.disconnect;
-          connectBtn.classList.add('connected');
-          connectBtn.classList.remove('reconnect');
-        }
-      }
-    }
-  }
-  
-  // Update remote device mini card (if it's a remote device)
-  if (isRemote && locationId) {
-    const remoteDeviceCard = document.querySelector(`.remote-device-mini[data-device-key="${deviceKey}"]`);
-    if (remoteDeviceCard) {
-      const statusDot = remoteDeviceCard.querySelector('.status-dot');
-      if (isOffline) {
-        remoteDeviceCard.classList.add('disconnected');
-        remoteDeviceCard.classList.remove('connected');
-        if (statusDot instanceof HTMLElement) {
-          statusDot.style.background = 'var(--accent-red)';
-        }
-      } else {
-        remoteDeviceCard.classList.remove('disconnected');
-        remoteDeviceCard.classList.add('connected');
-        if (statusDot instanceof HTMLElement) {
-          statusDot.style.background = 'var(--accent-green)';
-        }
-      }
-    }
-  }
-  
-  // Update the device panel overlay
+  // The sidebar card derives its connected / connected-offline look from `connection.isReachable`
+  // at render time (createDeviceCard / createRemoteDeviceCard); nothing is painted by hand here, so
+  // any later re-render keeps the right state. Re-render only when the value actually changes.
   const connection = state.connectedDevices.get(deviceKey);
   if (connection) {
+    const wasReachable = connection.isReachable;
     connection.isReachable = !isOffline;
+    const reachabilityChanged = wasReachable !== connection.isReachable;
+    // A real flip — not the first probe after connecting, where the previous value is still unset.
+    const reachabilityFlipped = typeof wasReachable === 'boolean' && reachabilityChanged;
+    if (reachabilityChanged) {
+      if (isRemote) renderRemoteLocations();
+      else renderDeviceList();
+    }
     const panel = document.getElementById(connection.tabId);
     if (panel) {
       const panelDot = panel.querySelector('.panel-device-ip-row .status-dot');
@@ -4498,6 +4698,8 @@ function updateDeviceOfflineState(deviceKey, isOffline, isRemote = false) {
 
       applyConnectionGating(panel, isOffline);
     }
+
+    if (reachabilityFlipped) onConnectedDeviceReachabilityFlipped(connection, deviceKey, ip, locationId, isRemote, isOffline);
 
     // Refresh the MCP-facing snapshot now, not just on connect/disconnect/activate-tab — an
     // MCP agent's `isReachable` read would otherwise lag until the next tab event.
@@ -5183,7 +5385,7 @@ function openDeviceHardwareImageModal(
 
   if (ip) {
     const ipRow = document.createElement('div');
-    ipRow.className = 'device-hardware-image-modal-ip-row';
+    ipRow.className = 'device-hardware-image-modal-ip-row motion-keep';
     const dot = document.createElement('span');
     dot.className = 'status-dot';
     if (isOffline) {
@@ -5288,7 +5490,7 @@ function openDeviceHardwareImageModal(
     infoTitle.textContent = S.app.deviceInfoPanelTitle;
     const infoRefreshBtn = document.createElement('button');
     infoRefreshBtn.type = 'button';
-    infoRefreshBtn.className = 'device-hardware-image-modal-info-panel-refresh';
+    infoRefreshBtn.className = 'device-hardware-image-modal-info-panel-refresh motion-keep';
     infoRefreshBtn.title = S.app.refreshDeviceInfo;
     infoRefreshBtn.setAttribute('aria-label', S.app.refreshDeviceInfo);
     setSafeHTML(infoRefreshBtn, icon('refresh', 'icon-xs'));
@@ -5321,7 +5523,7 @@ function openDeviceHardwareImageModal(
       setSafeHTML(
         infoBody,
         `<div class="device-hardware-image-modal-info-panel-loading">
-          <span class="rce-info-spinner" aria-hidden="true"></span>
+          <span class="rce-info-spinner motion-keep" aria-hidden="true"></span>
           <span>${escapeHtml(S.common.loading)}</span>
         </div>`
       );
@@ -6587,7 +6789,7 @@ function setupApps(panel, device, api) {
     setSafeHTML(btn, `
       <div class="app-icon-wrapper">
         <img class="app-icon" alt="${escapeHtml(appName)}" draggable="false" style="display: none;">
-        <div class="app-icon-placeholder">${icon('tv', 'icon-lg', 'icon-muted icon-loading')}</div>
+        <div class="app-icon-placeholder motion-keep">${icon('tv', 'icon-lg', 'icon-muted icon-loading')}</div>
       </div>
       <div class="app-name-wrapper">
         <span class="app-name">${escapeHtml(appName)}</span>
@@ -6938,14 +7140,21 @@ async function checkConnectedRceDevice(
  * from local ECP/Telnet handlers, which don't know about relay-routed connections.
  */
 function wireDeviceConnectionSuspectListener(): void {
-  window.roku.onDeviceConnectionSuspect(({ ip }: { ip: string }) => {
+  const recheckLocal = (ip: string, onlyIfOffline: boolean): void => {
     for (const [deviceKey, connection] of state.connectedDevices) {
       if (connection.isRemote) continue;
       const deviceIp = deviceKey.includes(':') ? deviceKey.split(':')[1] : deviceKey;
       if (deviceIp !== ip) continue;
+      if (onlyIfOffline && connection.isReachable !== false) continue;
       void checkDeviceConnection(ip, null, null);
     }
-  });
+  };
+  window.roku.onDeviceConnectionSuspect(({ ip }: { ip: string }) => recheckLocal(ip, false));
+  // The success-side twin: a live request just got an answer from a device this panel still
+  // shows as offline (power-cycled with its tab open while the scheduled probe sits in its
+  // widened backoff, up to CONNECTION_CHECK_BACKOFF_MAX_MS). Re-probe now so the banner clears
+  // on the first thing that works instead of minutes later. Ignored while already online.
+  window.roku.onDeviceConnectionAlive(({ ip }: { ip: string }) => recheckLocal(ip, true));
 }
 
 /**
@@ -6988,16 +7197,15 @@ function stopConnectionMonitoring() {
 
 /** True when any blocking overlay is open so global remote keys must not fire. */
 function shouldSuppressGlobalRemoteShortcuts(): boolean {
+  // Any open Escape layer (menu, dropdown, modal registered via attachEscToClose) owns the
+  // keyboard; the selector checks below cover layers not yet migrated onto that stack.
+  if (hasOpenEscapeLayer()) return true;
   if (document.querySelector('.modal-overlay.active')) return true;
   if (document.querySelector('.add-location-modal.active')) return true;
   // Server info lightbox uses flex without `.active`; treat connected overlay as open.
   if (document.querySelector('.server-info-overlay')) return true;
   // File-drop overlay uses `hidden` (no `.active`); a live drag shouldn't also send Home.
   if (document.querySelector('#mainWindowFileDropOverlay:not([hidden])')) return true;
-  // Title-bar hamburger (app) menu open — its own Escape handler closes it, so
-  // don't also map Escape → Home (or any keymap key) to the device. This guard
-  // runs in the global handler that fires *before* the menu's own listener.
-  if (document.querySelector('#titlebarHamburgerBtn[aria-expanded="true"]')) return true;
   return false;
 }
 
@@ -7609,11 +7817,16 @@ function setupTitlebarHamburgerMenu(shell: NonNullable<Window['rdsShell']>): voi
     menu.querySelectorAll<HTMLButtonElement>('[data-menu-action^="toggle-"]')
   );
 
+  let detachMenuEsc: (() => void) | null = null;
   const setMenuOpen = (open: boolean) => {
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     menu.classList.toggle('titlebar-hamburger-menu--open', open);
+    detachMenuEsc?.();
+    detachMenuEsc = null;
     if (open) {
       menu.removeAttribute('hidden');
+      // Shared Escape stack: closes only the menu and keeps the key from the keyboard remote.
+      detachMenuEsc = attachEscToClose(closeMenu);
     } else {
       menu.setAttribute('hidden', '');
     }
@@ -7768,16 +7981,6 @@ function setupTitlebarHamburgerMenu(shell: NonNullable<Window['rdsShell']>): voi
     closeMenu();
   });
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    // Only act (and swallow the key) when the menu is actually open. Otherwise
-    // a global keyboard-remote handler maps Escape → Home and would fire a Home
-    // keypress to the device while the menu closes.
-    if (btn.getAttribute('aria-expanded') !== 'true') return;
-    event.preventDefault();
-    event.stopPropagation();
-    closeMenu();
-  });
 }
 
 let primarySidebarTitlebarToggleWired = false;
@@ -8244,6 +8447,7 @@ async function init() {
   // Start periodic connection monitoring
   startConnectionMonitoring();
   wireDeviceConnectionSuspectListener();
+  wireAutoScanTriggers();
   wireDevCityAnimationPause();
   
   // BrightScript Fiddle: build a snapshot of currently discovered+connected devices and
@@ -8646,11 +8850,16 @@ async function init() {
       const TRIGGER_OFFSET_PX = 24;
       const updateActiveFromScroll = () => {
         const containerTop = helpContent.getBoundingClientRect().top + TRIGGER_OFFSET_PX;
+        // A short final section (Tips) can never reach the trigger line because the
+        // container stops scrolling first — once we're at the bottom, the lowest
+        // section is the one being read, so drop the trigger-line constraint.
+        const atBottom = helpContent.scrollHeight > helpContent.clientHeight &&
+          helpContent.scrollTop + helpContent.clientHeight >= helpContent.scrollHeight - 1;
         let bestId: string | null = null;
         let bestTop = -Infinity;
         for (const section of sections) {
           const top = section.getBoundingClientRect().top;
-          if (top <= containerTop && top > bestTop) {
+          if ((atBottom || top <= containerTop) && top > bestTop) {
             bestTop = top;
             bestId = section.id;
           }
@@ -8748,7 +8957,7 @@ async function init() {
         if (!section) return;
         suppressScrollUpdates = true;
         setActive(sectionId);
-        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        section.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
         scheduleFlashAfterScroll(section);
       });
 
@@ -9156,7 +9365,7 @@ function markTabDebugStop(tab: HTMLElement, loc: string): void {
   let dot = tab.querySelector<HTMLElement>('.tab-attn-dot');
   if (!dot) {
     dot = document.createElement('span');
-    dot.className = 'tab-attn-dot';
+    dot.className = 'tab-attn-dot motion-keep';
     dot.setAttribute('aria-hidden', 'true');
     tab.insertBefore(dot, tab.firstChild);
   }

@@ -17,7 +17,7 @@ import { initSideloadRelaySection } from './sideload-relay-section.js';
 import { openMcpToolsModal } from './mcp-tools-modal.js';
 import { openToolRequestsModal } from './tool-requests-modal.js';
 import type { ToolRequestsSettingsApi } from '@shared/tool-requests-types.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, hasOpenEscapeLayer } from '../../modules/utils/modal-backdrop-click.js';
 import { animateHeight } from '../../modules/utils/dom.js';
 import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
@@ -25,6 +25,7 @@ import { S, applyI18n, availableLocales, getLocale, matchLocale, localeLabel, se
 import { applyLocalePreference } from '../../modules/utils/locale-live.js';
 import { setLocaleFromPreference } from '../../modules/utils/locale-pref.js';
 import { installCrashCapture } from '../../modules/errors/install.js';
+import { AUTO_SCAN_TRIGGER_DEFAULTS, sanitizeAutoScanTriggers, type AutoScanTriggers } from '@shared/auto-scan-policy.js';
 
 const api = (window as any).settingsApi;
 if (!api) {
@@ -303,6 +304,47 @@ function setToggle(id: string, enabled: boolean) {
   }
 }
 
+// Timing & Network ▸ Automatic Scans — one grouped setting (shared/auto-scan-policy.ts).
+var AUTO_SCAN_TOGGLE_IDS: Record<string, keyof AutoScanTriggers> = {
+  optAutoScanEnabled: 'enabled',
+  optAutoScanOnReachabilityFlip: 'onReachabilityFlip',
+  optAutoScanOnSystemResume: 'onSystemResume',
+  optAutoScanOnNetworkChange: 'onNetworkChange',
+  optAutoScanOnRemoteLocationOnline: 'onRemoteLocationOnline',
+  optAutoScanToast: 'toastOnRun'
+};
+
+function readAutoScanTriggers(): AutoScanTriggers {
+  var out: Record<string, unknown> = {};
+  Object.keys(AUTO_SCAN_TOGGLE_IDS).forEach(function (id) {
+    out[AUTO_SCAN_TOGGLE_IDS[id]] = boolFromToggle(id);
+  });
+  var sel = el('selAutoScanBackground');
+  out.backgroundAfterMinutes = sel ? Number(sel.value) : AUTO_SCAN_TRIGGER_DEFAULTS.backgroundAfterMinutes;
+  return sanitizeAutoScanTriggers(out);
+}
+
+function applyAutoScanTriggers(raw: unknown) {
+  var t = sanitizeAutoScanTriggers(raw);
+  Object.keys(AUTO_SCAN_TOGGLE_IDS).forEach(function (id) {
+    setToggle(id, t[AUTO_SCAN_TOGGLE_IDS[id]] === true);
+  });
+  var sel = el('selAutoScanBackground');
+  if (sel) sel.value = String(t.backgroundAfterMinutes);
+  syncAutoScanDependents();
+}
+
+/** Master switch off: children dim and stop reacting, values are kept. */
+function syncAutoScanDependents() {
+  var on = boolFromToggle('optAutoScanEnabled');
+  var children = el('autoScanChildren');
+  if (children) children.classList.toggle('is-disabled', !on);
+  Object.keys(AUTO_SCAN_TOGGLE_IDS).forEach(function (id) {
+    if (id !== 'optAutoScanEnabled' && el(id)) el(id).disabled = !on;
+  });
+  if (el('selAutoScanBackground')) el('selAutoScanBackground').disabled = !on;
+}
+
 function wireToggleAria(id: string) {
   var inp = el(id);
   if (!inp) return;
@@ -311,7 +353,27 @@ function wireToggleAria(id: string) {
   });
 }
 
+/**
+ * Action Scripts → "Let AI Agents Run Action Scripts" only makes sense once an agent can reach the
+ * app, so it is enabled only while at least one MCP client is enabled (live window state — the
+ * MCP Server section's toggles, before or after Save). With none enabled it is forced Off.
+ */
+function syncAgentRunGate() {
+  var on = MCP_CLIENT_IDS.some(function (id) { return !!mcpClientsState[id]; });
+  var inp = el('optAgentRunScripts') as HTMLInputElement | null;
+  if (inp) {
+    inp.disabled = !on;
+    if (!on && inp.checked) {
+      inp.checked = false;
+      syncSwitchAria('optAgentRunScripts');
+    }
+  }
+  var row = el('agentRunScriptsRow');
+  if (row) row.classList.toggle('is-disabled', !on);
+}
+
 function renderMcpClients() {
+  syncAgentRunGate();
   var container = el('mcpClientsList');
   if (!container) return;
   container.innerHTML = '';
@@ -396,6 +458,7 @@ function renderMcpClients() {
     input.addEventListener('change', function () {
       mcpClientsState[id] = !!input.checked;
       input.setAttribute('aria-checked', input.checked ? 'true' : 'false');
+      syncAgentRunGate();
     });
     var ui = document.createElement('span');
     ui.className = 'settings-toggle-ui';
@@ -1120,12 +1183,14 @@ function buildPayload() {
     debugLoggingEnabled: boolFromToggle('optDebugLog'),
     timingOverrides: readTimingOverrides(),
     actionScriptDefaultSaveFolder: folderPath,
+    actionScriptsAgentRunEnabled: boolFromToggle('optAgentRunScripts'),
     devicePerformanceRememberQuadPerDevice: boolFromToggle('optDevicePerfRememberQuad'),
     keyboardRemoteShortcutsEnabled: boolFromToggle('optKeyboardRemote'),
     tryDemoAppEnabled: boolFromToggle('optTryDemoApp'),
     crashReportingEnabled: boolFromToggle('optCrashReporting'),
     autoConnectLastDeviceEnabled: boolFromToggle('optAutoConnectLast'),
     rememberSidebarToggle: boolFromToggle('optRememberSidebarToggle'),
+    autoScanTriggers: readAutoScanTriggers(),
     rememberPasswordsInKeychain: boolFromToggle('optRememberPasswordsInKeychain'),
     networkInspectorEnabled: (currentNiPlace() === 'local')
       ? boolFromToggle('optNetworkInspector')
@@ -1399,10 +1464,12 @@ api.getState().then(function (state: any) {
   setToggle('optDebugLog', !!state.debugLoggingEnabled);
   setToggle('optKeyboardRemote', state.keyboardRemoteShortcutsEnabled === true);
   setToggle('optTryDemoApp', state.tryDemoAppEnabled !== false);
+  setToggle('optAgentRunScripts', state.actionScriptsAgentRunEnabled === true);
   syncTryDemoAppOpenBtnVisibility();
   setToggle('optCrashReporting', state.crashReportingEnabled !== false);
   setToggle('optAutoConnectLast', state.autoConnectLastDeviceEnabled === true);
   setToggle('optRememberSidebarToggle', state.rememberSidebarToggle === true);
+  applyAutoScanTriggers(state.autoScanTriggers);
   setToggle('optRememberPasswordsInKeychain', state.rememberPasswordsInKeychain === true);
   setLanguageSelect(langPref);
   keychainSnap = state.secretStoreStatus || null;
@@ -1473,6 +1540,7 @@ var btnResetActionScripts = el('btnResetActionScripts');
 if (btnResetActionScripts) {
   btnResetActionScripts.addEventListener('click', function () {
     setFolderDisplay('');
+    setToggle('optAgentRunScripts', false);
   });
 }
 var btnViewMcpTools = el('btnViewMcpTools');
@@ -1535,6 +1603,7 @@ if (btnResetMcpServer) {
 }
 el('btnResetTiming').addEventListener('click', function () {
   applyDefaultsForKeys(TIMING_KEYS);
+  applyAutoScanTriggers(AUTO_SCAN_TRIGGER_DEFAULTS);
   validateTimingPanel('Timing');
 });
 var btnResetDevicePerf = el('btnResetDevicePerf');
@@ -1597,6 +1666,13 @@ if (optPrivacy) {
   });
 }
 wireToggleAria('optKeyboardRemote');
+wireToggleAria('optAgentRunScripts');
+var agentRunScriptsMcpLink = el('agentRunScriptsMcpLink');
+if (agentRunScriptsMcpLink) {
+  agentRunScriptsMcpLink.addEventListener('click', function () {
+    selectSection('mcp-server');
+  });
+}
 // "Open Demo App" button next to the toggle: only useful once the titlebar button itself is
 // hidden (toggle off), since it's otherwise redundant with that always-visible button.
 var optTryDemoApp = el('optTryDemoApp') as HTMLInputElement | null;
@@ -1623,6 +1699,8 @@ if (tryDemoAppOpenBtn) {
 wireToggleAria('optAutoConnectLast');
 wireToggleAria('optRememberSidebarToggle');
 wireToggleAria('optRememberPasswordsInKeychain');
+Object.keys(AUTO_SCAN_TOGGLE_IDS).forEach(wireToggleAria);
+if (el('optAutoScanEnabled')) el('optAutoScanEnabled').addEventListener('change', syncAutoScanDependents);
 var optKeychain = el('optRememberPasswordsInKeychain') as HTMLInputElement | null;
 if (optKeychain) {
   optKeychain.addEventListener('change', function () {
@@ -1820,9 +1898,8 @@ if (headerClose) {
 }
 document.addEventListener('keydown', function (e: KeyboardEvent) {
   if (e.key !== 'Escape') return;
-  // Self-contained modals (Tool Requests, View MCP Tools) handle Escape themselves — don't ALSO
-  // close the whole Settings window underneath them.
-  if (document.querySelector('.tool-requests-overlay, .mcp-tools-overlay')) return;
+  // A modal on the shared Escape stack (MCP Tools, Sideload Relay setup) owns this key press.
+  if (hasOpenEscapeLayer()) return;
   if (isNiSetupOpen()) {
     closeNiSetup();
     return;

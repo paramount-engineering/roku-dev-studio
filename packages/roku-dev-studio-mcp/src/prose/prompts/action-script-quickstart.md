@@ -16,7 +16,7 @@ Otherwise, call the matching direct op (`keypress`, `launch_app`, `ecp_query`, `
 3. Call `list_devices` / `get_selected_device` if you need to pick a device; otherwise omit `device` to use the focused tab.
 4. For any `appFunction` step, call `list_app_connector_functions` so `functionName` and `functionParams` exactly match the sideloaded channel.
 5. Call `validate_script({ script })` and fix every `errors[]` entry until `ok: true`.
-6. Call `send_script_to_builder({ script })`. The human reviews in Builder and runs it.
+6. Call `send_script_to_builder({ script })`. The human reviews in Builder and runs it. Only if `probe_bridge` returned `actionScriptAgentRun: true` **and** the user asked you to execute the script, call `run_action_script({ script })` instead and poll `get_action_script_run({ runId })` until `status` is no longer `running`; on a 403 fall back to `send_script_to_builder`.
 
 ## Hard rules
 - Never embed `devPassword` in the script JSON.

@@ -3,6 +3,7 @@
  */
 
 import { parseAndValidateScript } from './validator.js';
+import { scrollBehavior } from '../../modules/utils/dom.js';
 import { withFlattenedFieldList } from '../inspector/node-lookup.js';
 import { stripFieldlistMetaForDisplay } from '../inspector/inspector-node-update-helpers.js';
 import { scriptHasSaveActions, scriptNeedsPassword, scriptNeedsRaleConnection } from './action-registry.js';
@@ -315,7 +316,7 @@ export function setupExecutor(panel, api, context) {
     const row = executorStepsList.querySelector(`[data-step-index="${index}"]`);
     if (row) {
       scrollProgrammatic = true;
-      row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      row.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
       requestAnimationFrame(() => { scrollProgrammatic = false; });
     }
   }
@@ -327,7 +328,7 @@ export function setupExecutor(panel, api, context) {
     if (!row) return;
     userScrolledSteps = false;
     scrollProgrammatic = true;
-    row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    row.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
     requestAnimationFrame(() => { scrollProgrammatic = false; });
   }
 
@@ -390,7 +391,7 @@ export function setupExecutor(panel, api, context) {
       waitSpinnerEl = document.createElement('div');
       waitSpinnerEl.className = 'executor-wait-spinner-wrap';
       waitSpinnerEl.setAttribute('aria-live', 'polite');
-      setSafeHTML(waitSpinnerEl, `<span class="executor-wait-spinner" aria-hidden="true"></span><span class="executor-wait-spinner-label">${S.actionScripts.waiting}</span>`);
+      setSafeHTML(waitSpinnerEl, `<span class="executor-wait-spinner motion-keep" aria-hidden="true"></span><span class="executor-wait-spinner-label">${S.actionScripts.waiting}</span>`);
       currentResultCardBody.appendChild(waitSpinnerEl);
       if (executorResults) executorResults.scrollTop = executorResults.scrollHeight;
     } else {
@@ -543,8 +544,13 @@ export function setupExecutor(panel, api, context) {
     return '';
   }
 
-  // Validate
-  executorValidateBtn.addEventListener('click', async () => {
+  /**
+   * Validate the textarea's JSON (App Connector function check, structural validator, sideload file
+   * check) and stage it as `lastValidScript`. Shared by the Validate button and the MCP
+   * `run_action_script` path, which passes `interactive = false` so no native folder picker opens.
+   * @returns true when the script is staged and runnable.
+   */
+  async function validateFromTextarea(interactive = true): Promise<boolean> {
     const raw = executorTextarea.value.trim();
     if (executorValidationMessage) {
       executorValidationMessage.style.display = 'block';
@@ -554,7 +560,7 @@ export function setupExecutor(panel, api, context) {
       if (executorValidationMessage) {
         setSafeHTML(executorValidationMessage, `<span class="validation-error">${S.actionScripts.errPasteOrUpload}</span>`);
       }
-      return;
+      return false;
     }
 
     // Step 1: If script needs RALE (appFunction, raleCommand, rale-node-field wait), run App Connector validation (block on failure).
@@ -581,7 +587,7 @@ export function setupExecutor(panel, api, context) {
         clearResultsRunInfo();
         updateRunButtonState();
         updateExecutorClearActionsBtn();
-        return;
+        return false;
       }
       raleFunctions = raleRes.raleFunctions ?? [];
     } else {
@@ -603,7 +609,7 @@ export function setupExecutor(panel, api, context) {
       clearResultsRunInfo();
       updateRunButtonState();
       updateExecutorClearActionsBtn();
-      return;
+      return false;
     }
 
     const validation = result.validation;
@@ -668,7 +674,7 @@ export function setupExecutor(panel, api, context) {
       clearResultsRunInfo();
       updateRunButtonState();
       updateExecutorClearActionsBtn();
-      return;
+      return false;
     }
 
     if (result.script && result.script.steps && window.roku && window.roku.actionScriptCheckFileExists) {
@@ -700,7 +706,7 @@ export function setupExecutor(panel, api, context) {
         clearResultsRunInfo();
         updateRunButtonState();
         updateExecutorClearActionsBtn();
-        return;
+        return false;
       }
     }
 
@@ -738,13 +744,17 @@ export function setupExecutor(panel, api, context) {
       const defaultFolder = getActionScriptDefaultSaveFolder();
       if (defaultFolder) {
         setSaveFolder(defaultFolder);
-      } else if (window.roku && window.roku.actionScriptShowSaveFolder) {
+      } else if (interactive && window.roku && window.roku.actionScriptShowSaveFolder) {
         const folderResult = await window.roku.actionScriptShowSaveFolder();
         if (folderResult.success && folderResult.folderPath) {
           setSaveFolder(folderResult.folderPath);
         }
       }
     }
+      return true;
+  }
+  executorValidateBtn.addEventListener('click', () => {
+    void validateFromTextarea();
   });
 
   if (panel) {
@@ -845,7 +855,7 @@ export function setupExecutor(panel, api, context) {
   }
 
   // Run / Pause / Resume
-  executorRunBtn.addEventListener('click', async () => {
+  executorRunBtn.addEventListener('click', () => {
     // If running: toggle pause
     if (isRunning) {
       isPaused = !isPaused;
@@ -853,7 +863,47 @@ export function setupExecutor(panel, api, context) {
       return;
     }
     if (!lastValidScript || runRequiresFreshValidation) return;
+    void startRun(makeRunId());
+  });
 
+  function makeRunId(): string {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+  }
+
+  /**
+   * Every run (Run button or MCP `run_action_script`) is recorded here so an agent can poll
+   * `get_action_script_run` for step status and results. Only the last few are kept.
+   */
+  type AgentStepRecord = { index: number; step: string; status: 'executing' | 'done' | 'error' | 'skipped'; detail?: string };
+  type AgentRunRecord = {
+    runId: string;
+    status: 'running' | 'completed' | 'stopped' | 'failed';
+    startedAt: string;
+    finishedAt?: string;
+    stepCount: number;
+    steps: AgentStepRecord[];
+    error?: string;
+  };
+  const AGENT_RUN_HISTORY = 5;
+  const AGENT_STEP_DETAIL_MAX = 2000;
+  const runRecords = new Map<string, AgentRunRecord>();
+  let currentRun: AgentRunRecord | null = null;
+  const recordStep = (i: number, patch: Partial<AgentStepRecord>) => {
+    const rec = currentRun?.steps.slice().reverse().find((st) => st.index === i);
+    if (rec) Object.assign(rec, patch);
+  };
+  const finishRun = (status: AgentRunRecord['status'], error?: string) => {
+    if (!currentRun || currentRun.status !== 'running') return;
+    currentRun.status = status;
+    currentRun.finishedAt = new Date().toISOString();
+    if (error) currentRun.error = error;
+  };
+
+  /** Run `lastValidScript` (already validated); shared by the Run button and `run_action_script`. */
+  async function startRun(runId: string): Promise<void> {
+    if (!lastValidScript) return;
     isRunning = true;
     isPaused = false;
     isStopped = false;
@@ -902,9 +952,9 @@ export function setupExecutor(panel, api, context) {
       : null;
 
     const connectConsole = executorConnectConsoleCheckbox && executorConnectConsoleCheckbox.checked;
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const runId = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+    currentRun = { runId, status: 'running', startedAt: new Date().toISOString(), stepCount, steps: [] };
+    runRecords.set(runId, currentRun);
+    while (runRecords.size > AGENT_RUN_HISTORY) runRecords.delete(runRecords.keys().next().value as string);
     if (runInfoEl) {
       runInfoEl.textContent = S.actionScripts.runStarted(runId, stepCount);
     }
@@ -947,6 +997,7 @@ export function setupExecutor(panel, api, context) {
         }
       }, {
         onStepStart: (i, step, desc) => {
+          currentRun?.steps.push({ index: i, step: String(desc), status: 'executing' });
           setStepState(i, 'executing');
           scrollStepIntoView(i);
           const rowDepth = runStepFlat[i] && typeof runStepFlat[i].depth === 'number' ? runStepFlat[i].depth : 0;
@@ -963,11 +1014,15 @@ export function setupExecutor(panel, api, context) {
           if (isPasswordError) {
             showPasswordPrompt();
             if (executorPasswordPrompt) {
-              executorPasswordPrompt.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              executorPasswordPrompt.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
             }
           }
           setStepState(i, failed ? 'error' : skipped ? 'skipped' : 'done');
           const output = formatStepResult(step, result);
+          recordStep(i, {
+            status: failed ? 'error' : skipped ? 'skipped' : 'done',
+            detail: String(failed ? result.error || '' : output || '').slice(0, AGENT_STEP_DETAIL_MAX) || undefined
+          });
           const stepObj = step && typeof step === 'object' ? (step as { type?: string }) : null;
           const screenshotUrl =
             stepObj?.type === 'screenshot' && result && result.success && result.url ? result.url : undefined;
@@ -993,6 +1048,7 @@ export function setupExecutor(panel, api, context) {
         },
         onError: (i, err) => {
           const message = errMsg(err);
+          recordStep(i, { status: 'error', detail: message.slice(0, AGENT_STEP_DETAIL_MAX) });
           setStepState(i, 'error');
           if (currentResultCardBody) {
             appendToResultCard(S.actionScripts.errorLine(message), true);
@@ -1001,6 +1057,7 @@ export function setupExecutor(panel, api, context) {
         },
         onComplete: (flags) => {
           const wasStopped = flags && flags.stopped;
+          finishRun(wasStopped ? 'stopped' : 'completed');
           if (executorResults) {
             const p = document.createElement('p');
             p.style.marginTop = '12px';
@@ -1014,7 +1071,11 @@ export function setupExecutor(panel, api, context) {
         onLog: (msg) => appendToResultCard(msg, false),
         onWaiting: (show) => setWaitSpinner(show)
       });
+    } catch (e) {
+      finishRun('failed', errMsg(e));
+      rendererError('[executor] run failed', e);
     } finally {
+      finishRun('completed');
       // Only release the App Connector connection if the run itself opened it.
       // If the user already had a manual connection when Run started, leave it
       // alone so they can keep inspecting the app afterwards.
@@ -1024,7 +1085,7 @@ export function setupExecutor(panel, api, context) {
       resetRunState();
       fadeOutAndResetSteps();
     }
-  });
+  }
 
   // Stop button
   if (executorStopBtn) {
@@ -1264,4 +1325,43 @@ export function setupExecutor(panel, api, context) {
       showExecutorStepsEmptyState();
     }
   });
+
+  // MCP surface (renderer tools `run_action_script` / `get_action_script_run`, registered in index.ts).
+  // Main gates `run_action_script` on Settings → Action Scripts → "Let AI Agents Run Action Scripts",
+  // so this only ever runs after the user opted in. Error strings are agent-facing, not UI copy.
+  return {
+    /** Load + validate the script in this Executor and start it; resolves as soon as the run begins. */
+    async runScriptForAgent(script: unknown): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
+      if (isRunning) {
+        return { ok: false, error: 'An Action Script is already running on this device tab. Poll get_action_script_run for it or wait for it to finish.' };
+      }
+      executorTextarea.value = JSON.stringify(script, null, 2);
+      executorTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+      const valid = await validateFromTextarea(false);
+      if (!valid || !lastValidScript) {
+        const why = executorValidationMessage?.textContent?.trim() || 'unknown validation error';
+        return { ok: false, error: `Roku Dev Studio rejected the script: ${why}` };
+      }
+      if (scriptHasSaveActions(lastValidScript) && !chosenSaveFolder) {
+        return { ok: false, error: 'The script saves files but no save folder is set. Ask the user to choose a default folder in Settings → Action Scripts.' };
+      }
+      if (scriptNeedsPassword(lastValidScript) && !getPassword()) {
+        return { ok: false, error: 'The script needs the Developer Password and none is stored for this device. Ask the user to enter it on the device tab.' };
+      }
+      const runId = makeRunId();
+      void startRun(runId);
+      return { ok: true, data: { started: true, runId, stepCount: flatStepCount(lastValidScript) } };
+    },
+    /** Status + per-step results of a recorded run. */
+    getRun(runId: string): { ok: true; data: unknown } | { ok: false; error: string } {
+      const rec = runRecords.get(runId);
+      if (!rec) {
+        const known = [...runRecords.keys()];
+        return { ok: false, error: `Unknown runId "${runId}" on this device tab.${known.length ? ` Known: ${known.join(', ')}.` : ''}` };
+      }
+      const summary = { done: 0, error: 0, skipped: 0 };
+      for (const st of rec.steps) if (st.status !== 'executing') summary[st.status] += 1;
+      return { ok: true, data: { ...rec, summary } };
+    }
+  };
 }

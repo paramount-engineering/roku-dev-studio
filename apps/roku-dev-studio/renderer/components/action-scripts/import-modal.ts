@@ -5,7 +5,7 @@
  */
 
 import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
-import { animateHeight } from '../../modules/utils/dom.js';
+import { animateHeight, scrollBehavior } from '../../modules/utils/dom.js';
 import { scriptHasSaveActions, scriptNeedsPassword, scriptNeedsRaleConnection } from './action-registry.js';
 import { parseAndValidateScript } from './validator.js';
 import { ensureRaleFunctionsWhenScriptNeedsRale } from './script-rale-validation.js';
@@ -206,7 +206,7 @@ export function setupImportModal(container, device, api, context) {
   function showPasswordSectionAfterAuthFailure(showRequiredMsg = false) {
     if (importDevPasswordSection) {
       setDevPasswordVisible(true, showRequiredMsg);
-      importDevPasswordSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      importDevPasswordSection.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
     }
   }
 

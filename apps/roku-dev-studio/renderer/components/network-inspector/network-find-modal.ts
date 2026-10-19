@@ -589,6 +589,7 @@ export function createNetworkFindModal(cb: FindModalCallbacks): FindModalHandle 
       const hint = row.querySelector<HTMLElement>('[data-rx-hint]');
       const rxBtn = row.querySelector<HTMLElement>('[data-term-opt="regex"]');
       if (hint) hint.hidden = !suggest;
+      rxBtn?.classList.add('motion-keep'); // suggestion pulse is a status cue: stays on under Reduce Motion
       rxBtn?.classList.toggle('is-suggested', suggest);
     };
 

@@ -40,10 +40,12 @@ export const actionScripts = {
   selectAFunction: 'Виберіть функцію',
   labelCommand: 'Команда',
   labelParameters: 'Параметри',
+  paramTooltip: (index: number, total: number, name: string, type: string): string =>
+    `Параметр ${index} з ${total}: ${name}, тип ${type}.`,
   labelLabelOptional: 'Мітка (необов’язково)',
   placeholderScreenshotLabel: 'напр. Після входу',
-  labelWaitBeforeMs: 'Очікування перед (мс)',
-  labelWaitAfterMs: 'Очікування після (мс)',
+  labelWaitBefore: 'Очікування перед',
+  labelWaitAfter: 'Очікування після',
   placeholderWaitAfterDefault: '1500 (за замовчуванням)',
   titleWaitAfter:
     'Час очікування після запуску захоплення перед першим завантаженням. Збільште, якщо зображення обрізане або UI повільний (напр. HUD).',
@@ -53,12 +55,13 @@ export const actionScripts = {
   waitModeFixedDelay: 'Фіксована затримка (мс)',
   waitModeUntilCondition: 'До виконання умови',
   labelWaitType: 'Тип очікування',
-  labelDelayMs: 'Затримка (мс)',
+  labelDelay: 'Затримка',
   labelSource: 'Джерело',
   labelState: 'Стан',
   optionSelectState: '-- Виберіть стан --',
-  labelTimeoutMs: 'Тайм-аут (мс)',
-  labelPollIntervalMs: 'Інтервал опитування (мс)',
+  labelTimeout: 'Тайм-аут',
+  labelPollInterval: 'Інтервал опитування',
+  unitMs: 'мс',
   labelPathJsonArray: 'Шлях (масив JSON)',
   labelNodeId: 'ID вузла',
   labelFieldName: 'Назва поля',
@@ -67,7 +70,6 @@ export const actionScripts = {
   placeholderCompareString: 'Рядок для порівняння',
   placeholderCompareValue: 'Значення для порівняння',
   caseInsensitive: 'Без урахування регістру',
-  labelConditionSource: 'Джерело умови',
   labelAttribute: 'Атрибут',
   placeholderActiveAppValue: 'напр. dev, 837, YouTube',
   labelVariablePath: 'Шлях змінної',
@@ -88,7 +90,7 @@ export const actionScripts = {
   sourceVariables: 'Змінні',
 
   // Value-with-operator label (Builder compare cells)
-  valueWithOperator: (op: string): string => `Значення (${op})`,
+  labelValue: 'Значення',
 
   // ── Shared actions list view (Builder + Executor) ──
   branchThen: 'Тоді',
@@ -96,7 +98,7 @@ export const actionScripts = {
   dragToReorder: 'Перетягніть, щоб змінити порядок',
   columnType: 'Тип',
   columnDetails: 'Деталі',
-  addStep: 'Додати крок',
+  addStep: 'Додати дію',
   pasteStepBtn: 'Вставити крок',
   pasteActionTooltip: 'Вставити скопійовану дію сюди',
   ariaThenBranchPrefix: 'Гілка «Тоді». ',
@@ -166,7 +168,7 @@ export const actionScripts = {
 
   // ── Shared RALE preflight errors (Executor + Import) ──
   errDevAppRequired:
-    'Щоб установити підключення App Connector, потрібно запустити Roku Developer Application. Відкрийте Developer Application на своєму пристрої Roku (або запустіть свій сайдлоуд-канал із вкладки Dev App), потім спробуйте знову.',
+    'Щоб установити підключення App Connector, потрібно запустити Roku Developer Application. Відкрийте Developer Application на своєму пристрої Roku (або запустіть свій завантажений через sideload застосунок із вкладки Dev App), потім спробуйте знову.',
   errRaleConnection:
     'Інструменту не вдалося встановити підключення App Connector. Переконайтеся, що ваш Dev App запущено з увімкненим Режимом розробника і що на вкладці App Connector вказано правильний порт, потім спробуйте знову. Скрипт не можна виконати, доки не буде доступне підключення.',
 
@@ -174,7 +176,7 @@ export const actionScripts = {
   errScreenshotPassword:
     'Для знімка екрана потрібен Пароль розробника. Вкажіть його у скрипті (devPassword) або введіть під час перевірки.',
   errScreenshotDevApp:
-    'Для знімка екрана Developer App має бути активним. Спочатку запустіть свій сайдлоуд-канал із вкладки Dev App.',
+    'Для знімка екрана Developer App має бути активним. Спочатку запустіть свій завантажений через sideload застосунок із вкладки Dev App.',
   errDevicePerformanceInRds:
     'Продуктивність пристрою доступна лише під час виконання Action Scripts у Roku Dev Studio.',
 
@@ -196,7 +198,7 @@ export const actionScripts = {
   validating: 'Перевірка…',
   errPasteOrUpload: 'Вставте або завантажте скрипт (JSON).',
   errMissingAppFunctions: (list: string): string =>
-    `Наведені нижче функції застосунку недоступні: ${list}. Переконайтеся, що ваш канал надає ці функції (або видаліть ці кроки зі скрипту), потім спробуйте знову.`,
+    `Наведені нижче функції застосунку недоступні в запущеному застосунку: ${list}. Переконайтеся, що ваш застосунок надає ці функції (або видаліть ці кроки зі скрипту), потім спробуйте знову.`,
   expectedSuffix: (values: string): string => `\n   очікувалося: ${values}`,
   errFileNotFound: (path: string): string => `Файл не знайдено: ${path}`,
   statusValid: '✓ Дійсний',
@@ -257,7 +259,7 @@ export const actionScripts = {
   helpSubCustomEndpoint: 'Власний endpoint',
   helpSubSelectPost: 'Виберіть POST',
   helpSubFixedDelay: 'Фіксована затримка',
-  helpUntilCondition: (srcLabel: string): string => `До виконання умови · ${srcLabel}`,
+  helpUntilCondition: (srcLabel: string): string => `Умова очікування: ${srcLabel}`,
   helpSubSelectCommand: 'Виберіть команду',
   helpSubSelectKey: 'Виберіть клавішу',
   helpSubSelectCommandShort: 'Вибрати команду',
@@ -274,7 +276,7 @@ export const actionScripts = {
   `,
   helpBodyQueryTelnetPlugins: `
     <p>
-      Виконує telnet-команду розробника <strong>plugins</strong> (список запакованих каналів / зведення плагінів). Це ті
+      Виконує telnet-команду розробника <strong>Plugins</strong> (список запакованих застосунків / зведення плагінів). Це ті
       самі дані, що й при виборі пресету Plugins у старіших процесах, подані як пресет запиту.
     </p>
     <p>Потребує доступу розробника до пристрою (як і інші запити dev-plugin).</p>
@@ -324,7 +326,7 @@ export const actionScripts = {
   helpBodyIfActiveApp: `
     <p>
       Порівнює один атрибут із <code>/query/active-app</code> (app id, тип, версія, назва) за допомогою заданих вами оператора та
-      значення. Корисно для розгалуження, коли на передньому плані певний канал.
+      значення. Корисно для розгалуження, коли на передньому плані певний застосунок.
     </p>
   `,
   helpBodyIfRale: `
@@ -345,7 +347,7 @@ export const actionScripts = {
   `,
   helpBodyAppFunctionNone: `
     <p>
-      Підключіть <strong>App Connector</strong>, щоб експортовані функції вашого каналу з’явилися у списку, потім виберіть
+      Підключіть <strong>App Connector</strong>, щоб експортовані функції вашого застосунку з’явилися у списку, потім виберіть
       функцію, щоб побачити її параметри.
     </p>
   `,
@@ -390,23 +392,23 @@ export const actionScripts = {
   `,
   helpFallbackLaunch: `
     <p>
-      Запускає канал за <strong>app ID</strong>. Необов’язкові <strong>параметри</strong> можуть передавати Deep-Link або аргументи
-      запуску залежно від каналу.
+      Запускає застосунок за <strong>app ID</strong>. Необов’язкові <strong>параметри</strong> можуть передавати Deep-Link або аргументи
+      запуску залежно від застосунку.
     </p>
   `,
   helpFallbackSideload: `
     <p>
-      Завантажує пакет зі <strong>шляху до файлу</strong> та встановлює його як сайдлоуд-канал розробника. За потреби вкажіть
+      Завантажує пакет зі <strong>шляху до файлу</strong> та встановлює його як завантажений через sideload застосунок розробника. За потреби вкажіть
       пароль розробника на кроці або через <code>devPassword</code> скрипту.
     </p>
   `,
   helpFallbackDeleteSideload: `
-    <p>Видаляє сайдлоуд-канал розробника. Необов’язковий пароль відповідає налаштуванням безпеки dev вашого пристрою.</p>
+    <p>Видаляє завантажений через sideload застосунок розробника. Необов’язковий пароль відповідає налаштуванням безпеки розробника вашого пристрою.</p>
   `,
   helpFallbackAppFunction: `
     <p>
       Викликає <strong>функцію BrightScript</strong> через App Connector. Підзаголовок показує <strong>вибрану
-      функцію</strong>. Параметри відповідають експортованій сигнатурі каналу; використовуйте <strong>Задати змінну</strong>, щоб зберегти
+      функцію</strong>. Параметри відповідають експортованій сигнатурі застосунку; використовуйте <strong>Задати змінну</strong>, щоб зберегти
       значення, що повертається, для наступних кроків.
     </p>
   `,
@@ -426,7 +428,7 @@ export const actionScripts = {
     <p>
       <strong>Об’єкти BrightScript</strong>, <strong>Використання CPU</strong>, <strong>Використання пам’яті</strong>
       (захоплює і Систему, і Графіку), або <strong>Усе разом</strong> (один об’єднаний результат: CPU, потім пам’ять, потім
-      об’єкти). CPU та пам’ять надходять із того самого опитування продуктивності каналу.
+      об’єкти). CPU та пам’ять надходять із того самого опитування продуктивності застосунку.
     </p>
     <h4>Необов’язкова мітка</h4>
     <p>Показується в заголовку результатів, подібно до кроку знімка екрана.</p>
@@ -519,29 +521,53 @@ export const actionScripts = {
   descDevicePerformanceLabel: (label: string, chart: string): string =>
     `Продуктивність пристрою (${label}) — ${chart}`,
   descWait: 'Очікування',
-  descWaitWithDetails: (details: string): string => `Очікування · ${details}`,
+  descWaitWithDetails: (details: string): string => `Очікування: ${details}`,
   descIf: 'If (…)',
-  descIfWithDetails: (details: string): string => `If · ${details}`,
+  descIfWithDetails: (details: string): string => `If: ${details}`,
+  ifMatchLabel: 'Якщо',
+  ifMatchAll: 'усі істинні',
+  ifMatchAny: 'будь-яка істинна',
+  addCondition: 'Додати умову',
+  removeCondition: 'Вилучити умову',
+  moveConditionUp: 'Перемістити умову вгору',
+  moveConditionDown: 'Перемістити умову вниз',
+  helpSubIfConditions: (n: number): string => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'умова' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'умови' : 'умов'}`,
+  helpBodyIfMultiAll: `
+    <p>
+      Виконує гілку <strong>then</strong> лише тоді, коли виконуються <strong>усі</strong> умови нижче, інакше
+      <strong>else</strong>. Умови перевіряються по черзі, і перевірка зупиняється на першій невиконаній, тому
+      наступні нічого не коштують, щойно відповідь відома.
+    </p>`,
+  helpBodyIfMultiAny: `
+    <p>
+      Виконує гілку <strong>then</strong>, коли виконується <strong>щонайменше одна</strong> з умов нижче, інакше
+      <strong>else</strong>. Умови перевіряються по черзі, і перевірка зупиняється на першій виконаній.
+    </p>`,
+  ifConditionN: (n: number): string => `Умова ${n}`,
+  ifDetailAllOf: (n: number): string => `усі з ${n}`,
+  ifDetailAnyOf: (n: number): string => `будь-яка з ${n}`,
+  caseSensitiveTip: 'Урахування регістру ввімкнено: регістр літер має збігатися.',
+  caseInsensitiveTip: 'Урахування регістру вимкнено: регістр літер ігнорується.',
 
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Фіксована затримка ${delayMs} мс`,
   waitDetailTiming: (maxSec: number, pollMs: number): string =>
-    ` · макс ${maxSec}с · опитування ${pollMs}мс`,
-  waitDetailMediaPlayerState: (state: string): string => `Медіаплеєр · доки стан "${state}"`,
-  waitDetailMediaPlayerCheck: (check: string): string => `Медіаплеєр · доки ${check}`,
-  waitDetailRale: (line: string): string => `Поле вузла RALE · ${line}`,
-  waitDetailRaleIncomplete: 'Поле вузла RALE · (неповне)',
-  waitDetailGenericSource: (src: string): string => `Очікування · джерело ${src}`,
+    ` (макс. ${maxSec} s, опитування ${pollMs} ms)`,
+  waitDetailMediaPlayerState: (state: string): string => `Медіаплеєр до стану «${state}»`,
+  waitDetailMediaPlayerCheck: (check: string): string => `Медіаплеєр, доки ${check}`,
+  waitDetailRale: (line: string): string => `Поле вузла RALE: ${line}`,
+  waitDetailRaleIncomplete: 'Поле вузла RALE: неповне',
+  waitDetailGenericSource: (src: string): string => `Очікування джерела ${src}`,
 
   // ── Executor: if-step Details column (formatIfStepListDetails) ──
-  ifDetailMediaPlayerState: (state: string): string => `Медіаплеєр · стан "${state}"`,
-  ifDetailMediaPlayerCheck: (check: string): string => `Медіаплеєр · ${check}`,
-  ifDetailRale: (line: string): string => `Поле вузла RALE · ${line}`,
-  ifDetailRaleEmpty: 'Поле вузла RALE · …',
-  ifDetailVariable: (path: string): string => `Змінна · $${path}`,
-  ifDetailVariableEmpty: 'Змінна · …',
-  ifDetailActiveApp: (attr: string): string => `Активний застосунок · ${attr}`,
-  ifDetailActiveAppEmpty: 'Активний застосунок · …',
+  ifDetailMediaPlayerState: (state: string): string => `Стан медіаплеєра «${state}»`,
+  ifDetailMediaPlayerCheck: (check: string): string => `Медіаплеєр ${check}`,
+  ifDetailRale: (line: string): string => `Поле вузла RALE: ${line}`,
+  ifDetailRaleEmpty: 'Поле вузла RALE: не задано',
+  ifDetailVariable: (path: string): string => `Змінна $${path}`,
+  ifDetailVariableEmpty: 'Змінна: не задано',
+  ifDetailActiveApp: (attr: string): string => `Активний застосунок ${attr}`,
+  ifDetailActiveAppEmpty: 'Активний застосунок: не задано',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Очікування ${ms} мс...`,

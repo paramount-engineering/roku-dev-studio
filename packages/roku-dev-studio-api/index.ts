@@ -14,6 +14,7 @@ const { getDeviceImageUrl, fetchDeviceHardwareImage, getDeviceHardwareImage } = 
 
 const { ssdpDiscover, subnetScan } = require('./lib/discovery');
 const { resolveDeviceIp } = require('./lib/device-registry');
+const { isRelaySelfDevice, RELAY_FAKE_SERIAL, RELAY_FAKE_MODEL_NAME } = require('./lib/relay-identity');
 const { isValidIp, validateDevPassword } = require('roku-dev-studio-platform/validation');
 const { captureRokuScreenshot } = require('./lib/screenshot');
 const { verifyDeveloperDigestAuth } = require('./lib/verify-dev-digest-auth');
@@ -84,6 +85,9 @@ module.exports = {
   ssdpDiscover,
   subnetScan,
   resolveDeviceIp,
+  isRelaySelfDevice,
+  RELAY_FAKE_SERIAL,
+  RELAY_FAKE_MODEL_NAME,
   // Validation
   isValidIp,
   validateDevPassword,

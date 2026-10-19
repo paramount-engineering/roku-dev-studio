@@ -3,33 +3,8 @@
  * windows share the same visual language (Inter, purple accent, subtle border,
  * rounded cards, matching button/modal shapes). */
 
+/* Shared design tokens (colors, type, radius, elevation, focus, motion) live in design-tokens.css. */
 :root {
-  --bg-deep: #08080c;
-  --bg-primary: #0e0e14;
-  --bg-secondary: #16161f;
-  --bg-tertiary: #1e1e2a;
-  --bg-elevated: #262635;
-  --bg-hover: #2f2f48;
-  --bg-card: rgba(22, 22, 31, 0.9);
-
-  --accent-purple: #8b5cf6;
-  --accent-purple-dim: rgba(139, 92, 246, 0.15);
-  --accent-purple-glow: rgba(139, 92, 246, 0.4);
-  --accent-cyan: #22d3ee;
-  --accent-green: #10b981;
-  --accent-green-dim: rgba(16, 185, 129, 0.15);
-  --accent-red: #ef4444;
-  --accent-red-dim: rgba(239, 68, 68, 0.15);
-  --accent-amber: #f59e0b;
-  --accent-amber-dim: rgba(245, 158, 11, 0.15);
-
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-
-  --border: rgba(139, 92, 246, 0.12);
-  --border-hover: rgba(139, 92, 246, 0.25);
-
   --fiddle-header-height: 76px;
   --fiddle-status-height: 32px;
 }
@@ -45,7 +20,7 @@ body {
   height: 100%;
   background: var(--bg-deep);
   color: var(--text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-ui);
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -130,7 +105,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--accent-purple-dim);
   color: var(--accent-purple);
   border: 1px solid var(--border-hover);
@@ -146,7 +121,7 @@ body {
 
 .fiddle-subtitle {
   margin: 2px 0 0 0;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   line-height: 1.4;
 }
@@ -164,10 +139,8 @@ body {
 }
 
 .fiddle-picker-label {
-  font-size: 10px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -177,7 +150,7 @@ body {
   align-items: center;
   background: var(--bg-tertiary);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -256,7 +229,7 @@ body {
   padding: 9px 16px;
   height: 36px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font-family: inherit;
@@ -279,7 +252,7 @@ body {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 .btn-primary:hover:not(:disabled) {
-  background: #7c3aed;
+  background: var(--accent-purple-hover);
 }
 .btn-primary:disabled {
   background: var(--bg-elevated);
@@ -335,7 +308,7 @@ body {
   height: var(--fiddle-status-height);
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
 }
 
@@ -376,11 +349,9 @@ body {
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 10px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   background: var(--accent-amber-dim);
   color: var(--accent-amber);
   cursor: pointer;
@@ -388,7 +359,7 @@ body {
 }
 
 .fiddle-diag-status:hover {
-  background: rgba(245, 158, 11, 0.22);
+  background: color-mix(in srgb, var(--accent-amber) 22%, transparent);
 }
 
 .fiddle-diag-status.clean {
@@ -405,7 +376,7 @@ body {
   margin-left: auto;
   color: var(--text-muted);
   font-style: italic;
-  font-size: 11px;
+  font-size: var(--fs-sm);
 }
 
 /* ============================================================
@@ -444,7 +415,7 @@ body {
   padding: 10px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-secondary);
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
   min-height: 38px;
 }
@@ -454,15 +425,13 @@ body {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--fs-sm);
   color: var(--text-primary);
 }
 
 .fiddle-pane-hint {
   color: var(--text-muted);
-  font-family: 'JetBrains Mono', 'Menlo', 'SF Mono', 'Monaco', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0;
   text-transform: none;
@@ -489,7 +458,7 @@ body {
   padding: 12px 16px;
   overflow-y: auto;
   overflow-x: hidden;
-  font-family: 'JetBrains Mono', 'Menlo', 'SF Mono', 'Monaco', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -507,7 +476,7 @@ body {
 }
 .fiddle-terminal::-webkit-scrollbar-thumb {
   background: var(--bg-elevated);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   border: 2px solid var(--bg-deep);
 }
 .fiddle-terminal::-webkit-scrollbar-thumb:hover {
@@ -525,9 +494,9 @@ body {
   color: var(--accent-purple);
   opacity: 0.8;
   font-style: italic;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   padding: 4px 0 2px;
-  border-top: 1px dashed rgba(139, 92, 246, 0.2);
+  border-top: 1px dashed color-mix(in srgb, var(--accent) 20%, transparent);
   margin-top: 4px;
 }
 
@@ -545,7 +514,7 @@ body {
 .fiddle-terminal .term-line.system {
   color: var(--text-muted);
   opacity: 0.55;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-weight: 400;
 }
 
@@ -578,7 +547,7 @@ body {
 .fiddle-terminal .term-seg-system {
   color: var(--text-muted);
   opacity: 0.55;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-weight: 400;
 }
 
@@ -615,13 +584,13 @@ body {
 .modal {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   width: 90%;
   max-width: 460px;
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-overlay);
   animation: fiddle-modal-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -660,7 +629,7 @@ body {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
   color: var(--text-muted);
   cursor: pointer;
@@ -695,10 +664,10 @@ body {
   display: inline-flex;
   align-items: center;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
-  font-family: 'JetBrains Mono', 'Menlo', 'SF Mono', 'Monaco', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   width: fit-content;
   border: 1px solid var(--border);
@@ -733,10 +702,8 @@ body.privacy-mode .fiddle-modal-device-ip:hover {
 }
 
 .fiddle-field > span {
-  font-size: 10px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -745,9 +712,9 @@ body.privacy-mode .fiddle-modal-device-ip:hover {
   background: var(--bg-primary);
   color: var(--text-primary);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
-  font-family: 'JetBrains Mono', 'Menlo', 'SF Mono', 'Monaco', monospace;
+  font-family: var(--font-mono);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -764,16 +731,16 @@ body.privacy-mode .fiddle-modal-device-ip:hover {
 
 .fiddle-modal-hint-muted {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   opacity: 0.75;
 }
 
 .fiddle-modal-error {
   margin: 0;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--accent-red-dim);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-red) 30%, transparent);
   font-size: 12px;
   color: var(--accent-red);
 }
@@ -797,13 +764,13 @@ body.privacy-mode .fiddle-modal-device-ip:hover {
    index.html / settings.css — keep in sync if that one changes. */
 .rds-tip {
   position: fixed; z-index: 10050; pointer-events: none; max-width: 280px;
-  padding: 5px 9px; border-radius: 6px; font-size: 11px; line-height: 1.4;
-  background: var(--bg-elevated, #23232e); color: var(--text-primary);
+  padding: 5px 9px; border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.4;
+  background: var(--bg-elevated); color: var(--text-primary);
   border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   opacity: 0; visibility: hidden; transition: opacity 0.08s ease; white-space: normal;
 }
 .rds-tip--visible { opacity: 1; visibility: visible; }
 .rds-tip code {
-  font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
-  background: rgba(255, 255, 255, 0.1); padding: 1px 4px; border-radius: 3px;
+  font-family: var(--font-mono); font-size: var(--fs-mono);
+  background: rgba(255, 255, 255, 0.1); padding: 1px 4px; border-radius: var(--radius-xs);
 }

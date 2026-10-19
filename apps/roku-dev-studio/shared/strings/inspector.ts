@@ -29,7 +29,7 @@ export const inspector = {
   statusCheckFailed: 'Status Check Failed',
   devAppNotRunning:
     'Dev App is not running on the Roku device. Please launch the sideloaded Dev App first.',
-  launchDevAppHint: 'Go to the Dev App tab and click "Launch" to start your sideloaded channel.',
+  launchDevAppHint: 'Go to the Dev App tab and click "Launch" to start your Side-loaded App.',
   devAppNotActive: 'Dev App Not Active',
   wakingUpTrackerTask: (port: number): string => `Waking up TrackerTask on port ${port}...`,
   failedToConnect: 'Failed to connect',

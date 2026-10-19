@@ -46,7 +46,7 @@ export const consoleLog = {
   parameterSet: (n: number): string => `Conjunto de parâmetros ${n}`,
 
   // ── Inline URL span (console-url-detect.ts) ───────────────────────────────────────────
-  urlSpanTitle: 'Clique para visualizar em um modal · ⌘ ou Ctrl+Clique para abrir no navegador',
+  urlSpanTitle: 'Clique para visualizar. ⌘+clique ou Ctrl+clique para abrir no navegador.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
   modeSelectAria: 'Modo de busca ou filtro',
@@ -97,7 +97,7 @@ export const consoleLog = {
   copyCrashAria: 'Copiar travamento e backtrace',
   backtraceHead: 'Backtrace',
   noBacktrace:
-    'O canal foi encerrado por um travamento do BrightScript; nenhum backtrace foi capturado nesta saída do console.',
+    'O app foi encerrado por um travamento do BrightScript; nenhum backtrace foi capturado nesta saída do console.',
   crashKindLabel: 'Travamento',
   // Crash severity badge (rendered uppercase via CSS; kept lowercase to mirror the data-driven
   // severity tokens on the non-crash issue badges).
@@ -105,7 +105,7 @@ export const consoleLog = {
   // Crash card annotations: "exited" badge and inline "runtime error <code>" (both lowercase; the
   // badge is uppercased by CSS, the code annotation reads inline).
   exitedLabel: 'encerrado',
-  exitedTitle: 'O processo do canal foi encerrado',
+  exitedTitle: 'O processo do app foi encerrado',
   runtimeErrorLabel: 'erro de execução',
   crashCount: (n: number): string => `${n.toLocaleString()} travamento${n === 1 ? '' : 's'}`,
   issuesAcrossLines: (issues: number, lines: number): string =>
@@ -252,7 +252,7 @@ export const consoleLog = {
       title: 'Classe de componente / node não encontrada',
       meaning: 'CreateObject / createChild usou uma classe ou tipo de node que não existe.',
       cause: 'Uma string de tipo escrita incorretamente ou com maiúsculas/minúsculas erradas, ou um componente não declarado/registrado no pacote.',
-      fix: 'Corrija a string de tipo (diferencia maiúsculas de minúsculas); certifique-se de que o XML do componente esteja incluído no canal.',
+      fix: 'Corrija a string de tipo (diferencia maiúsculas de minúsculas); certifique-se de que o XML do componente esteja incluído no app.',
     },
     'sg-field-type-mismatch': {
       title: 'Incompatibilidade de tipo de campo do SceneGraph',
@@ -444,7 +444,7 @@ export const consoleLog = {
       title: 'Não é possível continuar',
       meaning: 'O depurador não pode retomar — a thread morreu em um erro fatal.',
       cause: 'Um erro de execução irrecuperável, ou a thread foi encerrada.',
-      fix: 'Reinicie o canal e corrija a linha que trava (veja o backtrace acima).',
+      fix: 'Reinicie o app e corrija a linha que trava (veja o backtrace acima).',
     },
     'console-in-use': {
       title: 'Conexão do console já em uso',
@@ -453,8 +453,8 @@ export const consoleLog = {
       fix: 'Feche outras sessões telnet/VS Code com o dispositivo.',
     },
     'app-crash-exit': {
-      title: 'O canal foi encerrado por um travamento do BrightScript',
-      meaning: 'O processo do canal terminou porque uma thread do BrightScript travou (um erro de execução não capturado).',
+      title: 'O app foi encerrado por um travamento do BrightScript',
+      meaning: 'O processo do app terminou porque uma thread do BrightScript travou (um erro de execução não capturado).',
       cause: 'Um erro de execução não capturado em uma thread sem manipulador.',
       fix: 'Veja o travamento + backtrace no Console Monitor; proteja a chamada com falha usando try/catch ou corrija a linha com falha.',
     },

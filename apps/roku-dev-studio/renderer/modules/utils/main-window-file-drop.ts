@@ -34,7 +34,7 @@ function buildOverlay(): HTMLElement {
   el.hidden = true;
   setSafeHTML(
     el,
-    '<div class="file-drop-overlay-inner">' +
+    '<div class="file-drop-overlay-inner motion-keep">' +
       '<span class="file-drop-overlay-icon"></span>' +
       '<p class="file-drop-overlay-text"></p>' +
       '</div>'

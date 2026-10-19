@@ -14,7 +14,7 @@ The server exposes **two surfaces** so the agent can pick the right tool for the
 
 1. **Direct device ops** — one-shot tools that do exactly one thing and return immediately:
    `keypress`, `launch_app`, `input_text`, `deep_link`, `ecp_query`, `ecp_post`, `rale_command`, `app_function`, `screenshot`, `sideload`, `delete_sideload`, `test_connection`, `scan_devices`, `get_app_icon`, `app_connector_connect`, `app_connector_disconnect`, `telnet_connect`, `get_telnet_log`, `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`, plus bespoke helpers (`connect_device`, `rale_get_node_by_id`).
-2. **Action Scripts** — `validate_script` + `send_script_to_builder`. The script lands in the Action Scripts Builder for the human to review and run; nothing executes automatically.
+2. **Action Scripts** — `validate_script` + `send_script_to_builder`. The script lands in the Action Scripts Builder for the human to review and run; nothing executes automatically. Only when the user turns on Settings → Action Scripts → "Let AI Agents Run Action Scripts" do `run_action_script` + `get_action_script_run` let an agent run a validated script in the Executor and read back its results.
 
 The picker rule (lives in the server's `instructions`, in the `roku-dev-studio://quick-start.md` resource, and in the `roku-action-script-quickstart` prompt): **single deterministic action → direct op**; **multi-step / conditional / polling / saved-or-reviewed flow → Action Script**.
 
@@ -125,6 +125,8 @@ esbuild's `text` loader inlines every `.md` import at build time — the dist is
 | `list_app_connector_functions` | live | RALE `getExternalControlFunctions` for the focused channel. |
 | `rale_get_node_by_id` | live | Read-only SceneGraph lookup (wraps `rale_command`'s `getNodeById`). |
 | `send_script_to_builder` | live | Pushes a validated Action Script into the Builder UI for human review. |
+| `run_action_script` | live | Runs a validated Action Script in the Executor on the target tab. Main answers **403** unless Settings → Action Scripts → "Let AI Agents Run Action Scripts" is On (`probe_bridge` → `actionScriptAgentRun`). Returns a `runId` as soon as the run starts. |
+| `get_action_script_run` | live | Status + per-step results for a `runId` (`running` / `completed` / `stopped` / `failed`). |
 
 ### Network Inspector (hand-written)
 
@@ -227,12 +229,12 @@ Per-launch token. Removed on shutdown. `userData` matches Electron's `app.getPat
 
 | Path | Verb | Used by | Notes |
 | --- | --- | --- | --- |
-| `/health` | GET | smoke tests | `{ ok, pid }` |
+| `/health` | GET | smoke tests, `probe_bridge` | `{ ok, pid, actionScriptAgentRun }` |
 | `/selected-device` | GET | `get_selected_device` | Last snapshot pushed by the renderer. |
 | `/devices` | GET | `list_devices` | Connected + known + selected serial. |
 | `/app-connector/functions` | GET | `list_app_connector_functions` | Borrows a renderer fetch (`McpBridgeFunctionsRequest`); returns `{ status, functions, fetchedAt }`. |
 | `/op/<id>` | POST | every main-direct op tool | Generic dispatcher: looks up the op via `roku-dev-studio-api.findOp`, resolves `device` → `ip`, fills password from renderer if needed, runs `runOpForHttp`. |
-| `/tool` | POST | every `runIn: 'renderer'` op (`rale_command`, `app_connector_connect` / `app_connector_disconnect`, `app_function`, `get_telnet_log`, `telnet_connect` / `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`) | Round-trips to the active renderer via `McpBridgeToolRequest/Result`. |
+| `/tool` | POST | every `runIn: 'renderer'` op (`rale_command`, `app_connector_connect` / `app_connector_disconnect`, `app_function`, `get_telnet_log`, `telnet_connect` / `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`) plus `run_action_script` / `get_action_script_run` | Round-trips to the active renderer via `McpBridgeToolRequest/Result`. `run_action_script` is refused with 403 unless the user's "Let AI Agents Run Action Scripts" setting is On. |
 | `/connect-device` | POST | `connect_device` | Round-trips to the renderer to open / focus a tab. Idempotent. |
 | `/builder/drop-script` | POST | `send_script_to_builder` | Round-trips to the renderer; Builder opens with the script staged. |
 | `/network-inspector/status` | GET | `network_inspector_status` | Capture / MITM state, `ready`, `prerequisites[]`. |
@@ -342,7 +344,7 @@ Cursor caches the tool / resource / prompt list at `~/.cursor/projects/<project>
 1. **Cursor → Settings → MCP** → toggle `user-roku-dev-studio` off, then on. Cursor respawns the child process and re-runs discovery.
 2. *Or* `rm -rf ~/.cursor/projects/<project>/mcps/user-roku-dev-studio` and restart Cursor.
 
-After refresh you should see 54 tools (33 bespoke + 21 op-backed), 5 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
+After refresh you should see 56 tools (35 bespoke + 21 op-backed), 5 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
 
 ## Design background
 

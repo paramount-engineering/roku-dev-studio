@@ -121,6 +121,7 @@ export function scriptNeedsRaleConnection(script) {
     if (s.type === 'appFunction' || s.type === 'raleCommand') need = true;
     if (s.type === 'wait' && s.condition && s.condition.source === 'rale-node-field') need = true;
     if (s.type === 'if' && s.condition && s.condition.source === 'rale-node-field') need = true;
+    if (s.type === 'if' && Array.isArray(s.conditions) && s.conditions.some((c) => c && c.source === 'rale-node-field')) need = true;
   });
   return need;
 }

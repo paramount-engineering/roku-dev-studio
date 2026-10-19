@@ -9,7 +9,7 @@
  * the same conflict is a no-op while it's already showing.
  */
 import { animateHeight, escapeHtml } from '../../modules/utils/dom.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { S } from '@shared/strings/index.js';
 
 export type PortConflictInfo = {
@@ -25,7 +25,7 @@ export type PortConflictInfo = {
 let currentOverlay: HTMLElement | null = null;
 let currentKey = '';
 let dismissedKey = '';
-let onKeyHandler: ((e: KeyboardEvent) => void) | null = null;
+let detachEsc: (() => void) | null = null;
 let autoDismissTimer: ReturnType<typeof setTimeout> | null = null;
 /** What Escape / the backdrop / the × button do RIGHT NOW. In the conflict state this also remembers
  *  the dismissal (so the same conflict doesn't immediately reopen); once the modal has morphed into
@@ -79,10 +79,8 @@ function closeInternal(): void {
     currentOverlay.remove();
     currentOverlay = null;
   }
-  if (onKeyHandler) {
-    document.removeEventListener('keydown', onKeyHandler);
-    onKeyHandler = null;
-  }
+  detachEsc?.();
+  detachEsc = null;
   currentKey = '';
 }
 
@@ -162,7 +160,7 @@ export function showPortConflictModal(conflict: PortConflictInfo, opts?: { force
       </div>
       <div class="ni-port-modal-body" data-ni-port-modal-body>${bodyHtml(conflict)}</div>
       <div class="ni-port-modal-footer">
-        <button type="button" class="btn btn-secondary btn-sm ni-port-modal-refresh" data-ni-port-modal-refresh title="${S.networkInspector.recheckStatus}" aria-label="${S.networkInspector.recheckStatus}">
+        <button type="button" class="btn btn-secondary btn-sm ni-port-modal-refresh motion-keep" data-ni-port-modal-refresh title="${S.networkInspector.recheckStatus}" aria-label="${S.networkInspector.recheckStatus}">
           <span class="icon icon-sm"><svg><use href="#icon-refresh"/></svg></span>
           <span>${S.common.refresh}</span>
         </button>
@@ -179,10 +177,7 @@ export function showPortConflictModal(conflict: PortConflictInfo, opts?: { force
     dismissedKey = key;
     closeInternal();
   };
-  onKeyHandler = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') closeAction();
-  };
-  document.addEventListener('keydown', onKeyHandler);
+  detachEsc = attachEscToClose(() => closeAction());
   attachBackdropClickToClose(overlay, () => closeAction());
   overlay.querySelector('.ni-port-modal-close')?.addEventListener('click', () => closeAction());
 

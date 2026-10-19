@@ -48,7 +48,7 @@ export const devApp = {
   // ── Sideloaded app card (sideloaded-app.ts) ───────────────────────────────
   versionLabel: 'Version:',
   unknown: 'Unknown',
-  noChannelSideloaded: 'No channel currently sideloaded',
+  noChannelSideloaded: 'No App currently sideloaded',
   launching: 'Launching',
   launch: 'Launch',
 
@@ -58,7 +58,7 @@ export const devApp = {
   installing: 'Installing...',
   install: 'Install',
   unknownError: 'Unknown error',
-  deleteSideloadedChannelConfirm: 'Delete Sideloaded Channel?',
+  deleteSideloadedChannelConfirm: 'Delete Sideloaded App?',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Please enter your developer password',
@@ -132,7 +132,7 @@ export const devApp = {
   processLabel: 'Process',
   waitingForProcStat: 'Waiting for proc-stat sample…',
   stateFieldLabel: 'State',
-  channelUptime: 'Channel Uptime',
+  channelUptime: 'App Uptime',
   sinceFirstObserved: 'Since first observed',
   userCpuTime: 'User CPU Time',
   kernelCpuTime: 'Kernel CPU Time',
@@ -143,7 +143,7 @@ export const devApp = {
   minorFaults: 'Minor Faults',
   majorFaults: 'Major Faults',
   stableFor: (duration: string): string => `Stable for ${duration}`,
-  childCpuTimeSecondary: (user: string, kernel: string): string => `User ${user} · Kernel ${kernel}`,
+  childCpuTimeSecondary: (user: string, kernel: string): string => `User ${user}, kernel ${kernel}`,
 
   // ── Device metrics: chart hover series labels ─────────────────────────────
   hoverTotal: 'Total',
@@ -183,18 +183,18 @@ export const devApp = {
   objectsEmptyBackground:
     'No BrightScript object breakdown while the Dev App is in the background. Launch or switch to the Dev App on the device — metrics and object counts update only when it is in the foreground.',
   objectsEmptyNoForeground:
-    'No BrightScript object breakdown yet. After the connection reports the foreground channel, launch the Dev App if you need sideloaded Dev App object counts.',
+    'No BrightScript object breakdown yet. After the connection reports the foreground App, launch the Dev App if you need sideloaded Dev App object counts.',
   objectsEmptyNoCounts:
-    'No BrightScript object breakdown yet. Ensure Control by Mobile Apps (Network Access) is enabled and the foreground channel exposes object counts.',
+    'No BrightScript object breakdown yet. Ensure Control by Mobile Apps (Network Access) is enabled and the foreground App exposes object counts.',
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
   launchingProgress: 'Launching…',
   launchFailed: 'Launch failed',
-  pausedSideloadFull: 'Device Performance Paused — Sideload Dev App to Resume',
+  pausedSideloadFull: 'Device Performance is paused until the Dev App is sideloaded.',
   pausedSideloadShort: 'Sideload to resume',
-  pausedLaunchFull: 'Device Performance Paused — Launch Dev App to Resume',
+  pausedLaunchFull: 'Device Performance is paused until the Dev App is launched.',
   pausedLaunchShort: 'Launch to resume',
-  pausedUnknownFull: 'Device Performance Paused — bring the Dev App to the foreground to resume.',
+  pausedUnknownFull: 'Device Performance is paused until the Dev App is in the foreground.',
   pausedUnknownShort: 'Device Performance Paused',
   bringDevAppToForegroundTitle:
     'Bring the Dev App to the foreground on the device to enable Device Performance.',
@@ -202,11 +202,11 @@ export const devApp = {
     'Show Device Performance was turned on so an Action Script could capture charts.',
 
   // ── Native dialogs + IPC results (main: dev-app-handlers.ts) ──────────────
-  selectRokuChannelPackageTitle: 'Select Roku Channel Package',
-  rokuChannelPackageFilter: 'Roku Channel Package',
+  selectRokuChannelPackageTitle: 'Select Roku App Package',
+  rokuChannelPackageFilter: 'Roku App Package',
   saveScreenshotDialogTitle: 'Save Screenshot',
   imagesFilter: 'Images',
   screenshotCapturedToast: 'Screenshot captured!',
-  sideloadWrongTypeError: 'Select a .zip or .pkg Roku channel package',
+  sideloadWrongTypeError: 'Select a .zip or .pkg Roku App package',
   failedToSaveScreenshot: (detail: string): string => `Failed to save screenshot: ${detail}`,
 } as const;

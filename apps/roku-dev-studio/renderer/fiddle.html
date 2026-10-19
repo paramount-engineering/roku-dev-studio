@@ -19,6 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="design-tokens.css" />
   <link rel="stylesheet" href="fiddle.css" />
   <link rel="stylesheet" data-name="vs/editor/editor.main" href="./dist/vendor/monaco/vs/editor/editor.main.css" />
 </head>
@@ -86,7 +87,7 @@
           <button
             type="button"
             id="fiddleRefreshBtn"
-            class="fiddle-picker-refresh"
+            class="fiddle-picker-refresh motion-keep"
             title="Scan for Devices"
             aria-label="Scan for Devices"
             data-i18n-title="fiddle.scanForDevices"
@@ -111,7 +112,7 @@
   </header>
 
   <div class="fiddle-status-row">
-    <span id="fiddleStatus" class="fiddle-status" data-i18n="fiddle.ready">Ready.</span>
+    <span id="fiddleStatus" class="fiddle-status motion-keep" data-i18n="fiddle.ready">Ready.</span>
     <span id="fiddleDiagStatus" class="fiddle-diag-status clean"></span>
     <span class="fiddle-caption" data-i18n="fiddle.statusRowCaption">Run replaces the currently sideloaded channel on the selected device.</span>
   </div>

@@ -44,7 +44,7 @@ export const consoleLog = {
   parameterSet: (n: number): string => `Conjunto de parámetros ${n}`,
 
   // ── Inline URL span (console-url-detect.ts) ───────────────────────────────────────────
-  urlSpanTitle: 'Haga clic para previsualizar en un cuadro modal · ⌘ o Ctrl+clic para abrir en el navegador',
+  urlSpanTitle: 'Haga clic para previsualizar. ⌘+clic o Ctrl+clic para abrir en el navegador.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
   modeSelectAria: 'Modo de búsqueda o filtro',
@@ -95,7 +95,7 @@ export const consoleLog = {
   copyCrashAria: 'Copiar fallo y rastreo',
   backtraceHead: 'Rastreo',
   noBacktrace:
-    'El canal se cerró por un fallo de BrightScript; no se capturó ningún rastreo en esta salida de consola.',
+    'La App se cerró por un fallo de BrightScript; no se capturó ningún rastreo en esta salida de consola.',
   crashKindLabel: 'Fallo',
   // Crash severity badge (rendered uppercase via CSS; kept lowercase to mirror the data-driven
   // severity tokens on the non-crash issue badges).
@@ -103,7 +103,7 @@ export const consoleLog = {
   // Crash card annotations: "exited" badge and inline "runtime error <code>" (both lowercase; the
   // badge is uppercased by CSS, the code annotation reads inline).
   exitedLabel: 'finalizado',
-  exitedTitle: 'El proceso del canal finalizó',
+  exitedTitle: 'El proceso de la App finalizó',
   runtimeErrorLabel: 'error de ejecución',
   crashCount: (n: number): string => `${n.toLocaleString()} fallo${n === 1 ? '' : 's'}`,
   issuesAcrossLines: (issues: number, lines: number): string =>
@@ -250,7 +250,7 @@ export const consoleLog = {
       title: 'Clase de componente / nodo no encontrada',
       meaning: 'CreateObject / createChild usó una clase o tipo de nodo que no existe.',
       cause: 'Una cadena de tipo mal escrita o con mayúsculas/minúsculas incorrectas, o un componente no declarado/registrado en el paquete.',
-      fix: 'Corrija la cadena de tipo (distingue mayúsculas/minúsculas); asegúrese de que el XML del componente esté incluido en el canal.',
+      fix: 'Corrija la cadena de tipo (distingue mayúsculas/minúsculas); asegúrese de que el XML del componente esté incluido en la App.',
     },
     'sg-field-type-mismatch': {
       title: 'Discrepancia de tipo de campo de SceneGraph',
@@ -442,7 +442,7 @@ export const consoleLog = {
       title: 'No se puede continuar',
       meaning: 'El depurador no puede reanudar — el hilo murió en un error fatal.',
       cause: 'Un error de ejecución irrecuperable, o el hilo finalizó.',
-      fix: 'Reinicie el canal y corrija la línea que falla (vea el rastreo arriba).',
+      fix: 'Reinicie la App y corrija la línea que falla (vea el rastreo arriba).',
     },
     'console-in-use': {
       title: 'La conexión de consola ya está en uso',
@@ -451,8 +451,8 @@ export const consoleLog = {
       fix: 'Cierre otras sesiones de telnet/VS Code hacia el dispositivo.',
     },
     'app-crash-exit': {
-      title: 'El canal se cerró por un fallo de BrightScript',
-      meaning: 'El proceso del canal terminó porque un hilo de BrightScript falló (un error de ejecución no capturado).',
+      title: 'La App se cerró por un fallo de BrightScript',
+      meaning: 'El proceso de la App terminó porque un hilo de BrightScript falló (un error de ejecución no capturado).',
       cause: 'Un error de ejecución no capturado en un hilo sin manejador.',
       fix: 'Vea el fallo + rastreo en el Monitor de consola; proteja la llamada que falla con try/catch o corrija la línea que falla.',
     },

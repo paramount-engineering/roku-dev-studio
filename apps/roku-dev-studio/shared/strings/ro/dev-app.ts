@@ -51,7 +51,7 @@ export const devApp = {
   // ── Sideloaded app card (sideloaded-app.ts) ───────────────────────────────
   versionLabel: 'Versiune:',
   unknown: 'Necunoscut',
-  noChannelSideloaded: 'Niciun canal încărcat momentan',
+  noChannelSideloaded: 'Nicio aplicație încărcată momentan',
   launching: 'Se lansează',
   launch: 'Lansează',
 
@@ -61,7 +61,7 @@ export const devApp = {
   installing: 'Se instalează...',
   install: 'Instalează',
   unknownError: 'Eroare necunoscută',
-  deleteSideloadedChannelConfirm: 'Ștergi canalul încărcat?',
+  deleteSideloadedChannelConfirm: 'Ștergi aplicația încărcată?',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Introdu parola de dezvoltator',
@@ -135,7 +135,7 @@ export const devApp = {
   processLabel: 'Proces',
   waitingForProcStat: 'Se așteaptă un eșantion proc-stat…',
   stateFieldLabel: 'Stare',
-  channelUptime: 'Timp de funcționare a canalului',
+  channelUptime: 'Timp de funcționare al aplicației',
   sinceFirstObserved: 'De la prima observare',
   userCpuTime: 'Timp CPU utilizator',
   kernelCpuTime: 'Timp CPU kernel',
@@ -146,7 +146,7 @@ export const devApp = {
   minorFaults: 'Erori minore',
   majorFaults: 'Erori majore',
   stableFor: (duration: string): string => `Stabil de ${duration}`,
-  childCpuTimeSecondary: (user: string, kernel: string): string => `Utilizator ${user} · Kernel ${kernel}`,
+  childCpuTimeSecondary: (user: string, kernel: string): string => `Utilizator ${user}, kernel ${kernel}`,
 
   // ── Device metrics: chart hover series labels ─────────────────────────────
   hoverTotal: 'Total',
@@ -186,18 +186,18 @@ export const devApp = {
   objectsEmptyBackground:
     'Nicio defalcare a obiectelor BrightScript cât timp Dev App este în fundal. Lansează sau comută la Dev App pe dispozitiv — metricile și numărul de obiecte se actualizează doar când este în prim-plan.',
   objectsEmptyNoForeground:
-    'Încă nicio defalcare a obiectelor BrightScript. După ce conexiunea raportează canalul din prim-plan, lansează Dev App dacă ai nevoie de numărul de obiecte ale Dev App încărcat.',
+    'Încă nicio defalcare a obiectelor BrightScript. După ce conexiunea raportează aplicația din prim-plan, lansează Dev App dacă ai nevoie de numărul de obiecte ale Dev App încărcate.',
   objectsEmptyNoCounts:
-    'Încă nicio defalcare a obiectelor BrightScript. Asigură-te că opțiunea Control by Mobile Apps (Network Access) este activată și că canalul din prim-plan expune numărul de obiecte.',
+    'Încă nicio defalcare a obiectelor BrightScript. Asigură-te că opțiunea Control by Mobile Apps (Network Access) este activată și că aplicația din prim-plan expune numărul de obiecte.',
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
   launchingProgress: 'Se lansează…',
   launchFailed: 'Lansare eșuată',
-  pausedSideloadFull: 'Performanța dispozitivului în pauză — încarcă Dev App pentru a relua',
+  pausedSideloadFull: 'Performanța dispozitivului este în pauză până când Dev App este încărcată.',
   pausedSideloadShort: 'Încarcă pentru a relua',
-  pausedLaunchFull: 'Performanța dispozitivului în pauză — lansează Dev App pentru a relua',
+  pausedLaunchFull: 'Performanța dispozitivului este în pauză până când Dev App este lansată.',
   pausedLaunchShort: 'Lansează pentru a relua',
-  pausedUnknownFull: 'Performanța dispozitivului în pauză — adu Dev App în prim-plan pentru a relua.',
+  pausedUnknownFull: 'Performanța dispozitivului este în pauză până când Dev App este în prim-plan.',
   pausedUnknownShort: 'Performanța dispozitivului în pauză',
   bringDevAppToForegroundTitle:
     'Adu Dev App în prim-plan pe dispozitiv pentru a activa performanța dispozitivului.',
@@ -205,11 +205,11 @@ export const devApp = {
     'Afișarea performanței dispozitivului a fost activată pentru ca un Action Script să poată captura graficele.',
 
   // ── Native dialogs + IPC results (main: dev-app-handlers.ts) ──────────────
-  selectRokuChannelPackageTitle: 'Selectează pachetul de canal Roku',
-  rokuChannelPackageFilter: 'Pachet de canal Roku',
+  selectRokuChannelPackageTitle: 'Selectează pachetul de aplicație Roku',
+  rokuChannelPackageFilter: 'Pachet de aplicație Roku',
   saveScreenshotDialogTitle: 'Salvează captura de ecran',
   imagesFilter: 'Imagini',
   screenshotCapturedToast: 'Captură de ecran realizată!',
-  sideloadWrongTypeError: 'Selectați un pachet de canal Roku .zip sau .pkg',
+  sideloadWrongTypeError: 'Selectați un pachet de aplicație Roku .zip sau .pkg',
   failedToSaveScreenshot: (detail: string): string => `Salvarea capturii de ecran a eșuat: ${detail}`,
 };

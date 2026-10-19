@@ -531,33 +531,67 @@ function validateStep(
         stepIndex
       });
     }
-    if (step.condition != null) {
-      validateCondition(step.condition, `${path}.condition`, 'if', errors, stepIndex);
+    // One `condition`, or `conditions[]` combined by `match` (all | any). Never both.
+    const validateIfCondition = (cond: unknown, condPath: string): void => {
+      validateCondition(cond, condPath, 'if', errors, stepIndex);
       // Cross-step variable cycle check: an `if` whose condition references a
       // variable root must run *after* a step that assigns that root.
-      const cond = step.condition as Record<string, unknown>;
-      if (cond.source === 'variables') {
+      if (!isObject(cond)) return;
+      const c = cond as Record<string, unknown>;
+      if (c.source === 'variables') {
         const pathStr =
-          typeof cond.variablePath === 'string'
-            ? cond.variablePath.trim()
-            : typeof cond.path === 'string'
-              ? cond.path.trim()
+          typeof c.variablePath === 'string'
+            ? c.variablePath.trim()
+            : typeof c.path === 'string'
+              ? c.path.trim()
               : '';
         const parts = pathStr ? parseVariableDotPath(pathStr) : null;
         if (parts && parts.length > 0 && !state.assignedRoots.has(parts[0])) {
           pushError(errors, {
-            path: `${path}.condition.variablePath`,
+            path: `${condPath}.variablePath`,
             code: 'variable_root_not_assigned',
             message: `if (variables): root "${parts[0]}" must be assigned on an earlier step (assignToVar)`,
             stepIndex
           });
         }
       }
+    };
+    const hasSingle = step.condition != null;
+    const hasList = step.conditions != null;
+    if (hasSingle && hasList) {
+      pushError(errors, {
+        path: `${path}.conditions`,
+        code: 'if_condition_forms_conflict',
+        message: 'if takes either `condition` or `conditions`, not both',
+        stepIndex
+      });
+    } else if (hasList) {
+      if (!Array.isArray(step.conditions) || step.conditions.length === 0) {
+        pushError(errors, {
+          path: `${path}.conditions`,
+          code: 'conditions_empty',
+          message: 'if.conditions must be a non-empty array of condition objects',
+          stepIndex
+        });
+      } else {
+        step.conditions.forEach((c: unknown, i: number) => validateIfCondition(c, `${path}.conditions[${i}]`));
+      }
+    } else if (hasSingle) {
+      validateIfCondition(step.condition, `${path}.condition`);
     } else {
       pushError(errors, {
         path: `${path}.condition`,
         code: 'missing_condition',
-        message: 'if requires a condition object',
+        message: 'if requires a `condition` object or a non-empty `conditions` array',
+        stepIndex
+      });
+    }
+    if (step.match != null && step.match !== 'all' && step.match !== 'any') {
+      pushError(errors, {
+        path: `${path}.match`,
+        code: 'invalid_if_match',
+        message: 'if.match must be "all" or "any"',
+        expected: ['all', 'any'],
         stepIndex
       });
     }

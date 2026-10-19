@@ -51,7 +51,7 @@ export const devApp = {
   // ── Sideloaded app card (sideloaded-app.ts) ───────────────────────────────
   versionLabel: 'Versión:',
   unknown: 'Desconocido',
-  noChannelSideloaded: 'Actualmente no hay ningún canal cargado con sideload',
+  noChannelSideloaded: 'Actualmente no hay ninguna App cargada con sideload',
   launching: 'Iniciando',
   launch: 'Iniciar',
 
@@ -61,7 +61,7 @@ export const devApp = {
   installing: 'Instalando...',
   install: 'Instalar',
   unknownError: 'Error desconocido',
-  deleteSideloadedChannelConfirm: '¿Eliminar el canal cargado con sideload?',
+  deleteSideloadedChannelConfirm: '¿Eliminar la App cargada con sideload?',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Ingrese su contraseña de desarrollador',
@@ -135,7 +135,7 @@ export const devApp = {
   processLabel: 'Proceso',
   waitingForProcStat: 'Esperando muestra de proc-stat…',
   stateFieldLabel: 'Estado',
-  channelUptime: 'Tiempo de actividad del canal',
+  channelUptime: 'Tiempo de actividad de la App',
   sinceFirstObserved: 'Desde la primera observación',
   userCpuTime: 'Tiempo de CPU de usuario',
   kernelCpuTime: 'Tiempo de CPU de kernel',
@@ -146,7 +146,7 @@ export const devApp = {
   minorFaults: 'Fallos menores',
   majorFaults: 'Fallos mayores',
   stableFor: (duration: string): string => `Estable durante ${duration}`,
-  childCpuTimeSecondary: (user: string, kernel: string): string => `Usuario ${user} · Kernel ${kernel}`,
+  childCpuTimeSecondary: (user: string, kernel: string): string => `Usuario ${user}, kernel ${kernel}`,
 
   // ── Device metrics: chart hover series labels ─────────────────────────────
   hoverTotal: 'Total',
@@ -186,18 +186,18 @@ export const devApp = {
   objectsEmptyBackground:
     'No hay desglose de objetos de BrightScript mientras la Dev App está en segundo plano. Inicie o cambie a la Dev App en el dispositivo — las métricas y las cantidades de objetos se actualizan solo cuando está en primer plano.',
   objectsEmptyNoForeground:
-    'Aún no hay desglose de objetos de BrightScript. Después de que la conexión informe el canal en primer plano, inicie la Dev App si necesita las cantidades de objetos de la Dev App cargada con sideload.',
+    'Aún no hay desglose de objetos de BrightScript. Después de que la conexión informe la App en primer plano, inicie la Dev App si necesita las cantidades de objetos de la Dev App cargada con sideload.',
   objectsEmptyNoCounts:
-    'Aún no hay desglose de objetos de BrightScript. Asegúrese de que el control por apps móviles (acceso a la red) esté habilitado y que el canal en primer plano exponga las cantidades de objetos.',
+    'Aún no hay desglose de objetos de BrightScript. Asegúrese de que Control por aplicaciones móviles (Acceso a la red) esté habilitado y que la App en primer plano exponga las cantidades de objetos.',
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
   launchingProgress: 'Iniciando…',
   launchFailed: 'Error al iniciar',
-  pausedSideloadFull: 'Rendimiento del dispositivo en pausa — haga sideload de la Dev App para reanudar',
+  pausedSideloadFull: 'Rendimiento del dispositivo está en pausa hasta que se haga sideload de la Dev App.',
   pausedSideloadShort: 'Haga sideload para reanudar',
-  pausedLaunchFull: 'Rendimiento del dispositivo en pausa — inicie la Dev App para reanudar',
+  pausedLaunchFull: 'Rendimiento del dispositivo está en pausa hasta que se inicie la Dev App.',
   pausedLaunchShort: 'Inicie para reanudar',
-  pausedUnknownFull: 'Rendimiento del dispositivo en pausa — traiga la Dev App al primer plano para reanudar.',
+  pausedUnknownFull: 'Rendimiento del dispositivo está en pausa hasta que la Dev App esté en primer plano.',
   pausedUnknownShort: 'Rendimiento del dispositivo en pausa',
   bringDevAppToForegroundTitle:
     'Traiga la Dev App al primer plano en el dispositivo para habilitar el rendimiento del dispositivo.',
@@ -205,11 +205,11 @@ export const devApp = {
     'Se activó “Mostrar rendimiento del dispositivo” para que un Action Script pudiera capturar gráficos.',
 
   // ── Native dialogs + IPC results (main: dev-app-handlers.ts) ──────────────
-  selectRokuChannelPackageTitle: 'Seleccionar paquete de canal de Roku',
-  rokuChannelPackageFilter: 'Paquete de canal de Roku',
+  selectRokuChannelPackageTitle: 'Seleccionar paquete de App de Roku',
+  rokuChannelPackageFilter: 'Paquete de App de Roku',
   saveScreenshotDialogTitle: 'Guardar captura de pantalla',
   imagesFilter: 'Imágenes',
   screenshotCapturedToast: '¡Captura de pantalla tomada!',
-  sideloadWrongTypeError: 'Seleccione un paquete de canal de Roku .zip o .pkg',
+  sideloadWrongTypeError: 'Seleccione un paquete de App de Roku .zip o .pkg',
   failedToSaveScreenshot: (detail: string): string => `Error al guardar la captura de pantalla: ${detail}`,
 };

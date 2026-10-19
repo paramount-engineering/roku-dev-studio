@@ -6,7 +6,7 @@
 export const modals = {
   // Release Notes modal
   releaseNotes: 'Note de lansare',
-  versionedReleaseNotes: (title: string): string => `${title} · Note de lansare`,
+  versionedReleaseNotes: (title: string): string => `Note de lansare ${title}`,
   openReleasePage: 'Deschide pagina lansării',
   loadingReleaseNotes: 'Se încarcă notele de lansare…',
   noReleaseNotes: 'Nu există note de lansare pentru această versiune.',
@@ -71,7 +71,7 @@ export const modals = {
     },
     appsDeepLinking: {
       blurb:
-        'Răsfoiți fiecare canal instalat pe dispozitivul Roku conectat, lansați oricare dintre ele instantaneu și testați Deep-Links cu parametri personalizați de conținut și tip de media.',
+        'Răsfoiți fiecare aplicație instalată pe dispozitivul Roku conectat, lansați oricare dintre ele instantaneu și testați Deep-Links cu parametri personalizați de conținut și tip de media.',
       points: [
         'Grilă cu aplicațiile instalate (plus intrările TV pe televizoarele Roku TV)',
         'Lansare din grilă sau după ID-ul aplicației',
@@ -81,9 +81,9 @@ export const modals = {
     },
     devApp: {
       blurb:
-        'Încărcați (sideload), controlați și inspectați canalul de dezvoltare de la un capăt la altul — de la încărcarea unui zip până la capturi de ecran în timp real ale conținutului afișat.',
+        'Încărcați (sideload), controlați și inspectați aplicația de dezvoltare de la un capăt la altul — de la încărcarea unui zip până la capturi de ecran în timp real ale conținutului afișat.',
       points: [
-        'Încărcați (sideload) un canal de dezvoltare .zip cu parola de dezvoltator',
+        'Încărcați (sideload) o aplicație de dezvoltare .zip cu parola de dezvoltator',
         'Lansați sau ștergeți aplicația încărcată',
         'Faceți capturi de ecran la cerere sau automat',
         'Copiați, descărcați sau ștergeți imaginile capturate',
@@ -91,11 +91,11 @@ export const modals = {
     },
     appConnector: {
       blurb:
-        'Apelați de la distanță funcții BrightScript din canalul încărcat și vedeți valorile returnate — testați căi de cod fără să atingeți telecomanda.',
+        'Apelați de la distanță funcții BrightScript din aplicația încărcată (sideload) și vedeți valorile returnate — testați căi de cod fără să atingeți telecomanda.',
       points: [
         'Invocați funcțiile exportate după nume, cu argumente',
         'Inspectați valorile returnate direct pe loc',
-        'Rulează pe canalul de dezvoltare activ',
+        'Rulează pe aplicația de dezvoltare activă',
       ],
     },
     fiddle: {
@@ -161,9 +161,9 @@ export const modals = {
     },
     networkInspector: {
       blurb:
-        'Capturați și inspectați traficul HTTP/HTTPS al Dev App printr-un proxy MITM încorporat — ca fila de rețea a unui browser, dar pentru canalul dvs.',
+        "Capturați și inspectați traficul HTTP/HTTPS al Dev App printr-un proxy MITM încorporat — ca fila de rețea a unui browser, dar pentru aplicația dvs.",
       points: [
-        'Vedeți fiecare cerere și răspuns pe care le face canalul',
+        'Vedeți fiecare cerere și răspuns pe care le face aplicația',
         'Inspectați anteturile, corpurile și temporizarea',
         'Decriptați HTTPS prin proxy-ul MITM',
         'Grupați după gazdă sau vizualizați sesiunile prin proxy',
@@ -260,14 +260,14 @@ export const modals = {
     title: 'Salvează Deep-Link',
     hint: 'Dați acestui Deep-Link un nume pentru a-l putea alege din lista salvată pe orice dispozitiv.',
     nameLabel: 'Nume',
-    namePlaceholder: 'ex.: Netflix · Episodul 12',
+    namePlaceholder: 'ex.: Netflix, Episodul 12',
   },
 
   devMode: {
     title: 'Activați Modul dezvoltator pe Roku',
     whatIsHeading: 'Ce este Modul dezvoltator?',
     whatIsBody:
-      'Modul dezvoltator vă permite să încărcați (sideload) și să testați propriile canale Roku direct pe dispozitiv. Activarea este gratuită și vă oferă acces la instrumente puternice de dezvoltare.',
+      "Developer Mode vă permite să încărcați (sideload) și să testați propriile aplicații Roku direct pe dispozitiv. Activarea este gratuită și vă oferă acces la instrumente puternice de dezvoltare.",
     stepsHeading: 'Pași pentru activarea Modului dezvoltator',
     pressSequenceHtml:
       'Pe telecomanda Roku, apăsați: <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">↑</span> <span class="help-kbd">↑</span> <span class="help-kbd">→</span> <span class="help-kbd">←</span> <span class="help-kbd">→</span> <span class="help-kbd">←</span> <span class="help-kbd">→</span>',
@@ -280,8 +280,8 @@ export const modals = {
     afterIntro: 'După ce Modul dezvoltator este activat:',
     afterBadgeHtml:
       'Dispozitivul dvs. va afișa o insignă <span class="dev-badge enabled" style="font-size: 11px;"><span class="icon icon-xs"><svg><use href="#icon-wrench"/></svg></span> Dev</span> în lista de dispozitive',
-    afterSideloadHtml: 'Puteți încărca (sideload) pachete de canal .zip prin fila <strong>Dev App</strong>',
-    afterAppConnectorHtml: 'Folosiți <strong>App Connector</strong> pentru a comunica cu codul canalului dvs.',
+    afterSideloadHtml: 'Puteți încărca (sideload) pachete de aplicație .zip prin fila <strong>Dev App</strong>',
+    afterAppConnectorHtml: 'Folosiți <strong>App Connector</strong> pentru a comunica cu codul aplicației dvs.',
     afterQueryHtml: 'Accesați interogări ECP suplimentare în fila <strong>Interogare</strong>',
     moreHeading: 'Mai multe informații',
     moreBody: 'Pentru documentație detaliată, vizitați documentația oficială Roku Developer:',
@@ -408,10 +408,10 @@ export const modals = {
             funcție:
           `,
     supportedParamsBodyHtml: `
-              <strong>Boolean</strong> · <strong>Integer</strong> · <strong>LongInteger</strong> ·
-              <strong>Float</strong> ·
-              <strong>Double</strong> · <strong>String</strong> · <strong>roAssociativeArray</strong> ·
-              <strong>roArray</strong> · <strong>roList</strong>
+              <strong>Boolean</strong>, <strong>Integer</strong>, <strong>LongInteger</strong>,
+              <strong>Float</strong>,
+              <strong>Double</strong>, <strong>String</strong>, <strong>roAssociativeArray</strong>,
+              <strong>roArray</strong>, <strong>roList</strong>
             `,
     supportedParamsTitle: '📝 Tipuri de parametri acceptate',
     executeFunctionHeading: 'Implementarea ExecuteFunction',
@@ -493,10 +493,10 @@ export const modals = {
     devAppHeading: 'Dev App',
     devAppListHtml: `
             <li><strong>Autentificare</strong> - Introduceți și validați parola de dezvoltator Roku. Activați „Reține” pentru a o păstra între sesiuni</li>
-            <li><strong>Sideload</strong> - Instalați pachete de canal .zip sau .pkg</li>
+            <li><strong>Sideload</strong> - Instalați pachete de aplicație .zip sau .pkg</li>
             <li><strong>Telecomandă</strong> - Vizualizați pagina web de instalare a dispozitivului pentru opțiuni de dezvoltare suplimentare</li>
             <li><strong>Captură de ecran</strong> - Faceți capturi de ecran din Dev App în execuție</li>
-            <li><strong>Șterge</strong> - Eliminați canalul încărcat (sideload)</li>
+            <li><strong>Șterge</strong> - Eliminați aplicația încărcată (sideload)</li>
           `,
     devAppIntro: 'Pentru dispozitivele cu Modul dezvoltator activat:',
     devAppNote: 'Veți avea nevoie de parola de dezvoltator Roku (setată în timpul configurării Modului dezvoltator).',
@@ -521,7 +521,7 @@ export const modals = {
             <li><strong>Actualizează nodul</strong> - După rularea <em>Get Node by ID</em>, panoul de răspuns oferă o fereastră modală de actualizare a nodului în care puteți efectua <code>selectNode</code>, <code>setField</code> sau <code>removeField</code> pe nodul găsit</li>
             <li><strong>Funcții RALE încorporate</strong> - Meniul derulant de funcții listează și comenzi RALE încorporate: <em>Get Node by ID</em>, <em>Get Node by SubType</em> și un editor de registru (<em>Get All Sections</em>, <em>Add/Update Section</em>, <em>Remove Section</em>, <em>Set / Edit / Remove Section Key</em>, <em>Clear All Sections</em>)</li>
           `,
-    appConnectorFooterHtml: `Aplicația dvs. Roku trebuie să aibă TrackerTask integrat. Faceți clic pe <strong>Ghid de integrare</strong> în fila App Connector pentru fragmentele BrightScript și tipurile de parametri acceptate. Folosiți <strong>Salvează TrackerTask.xml</strong> din aceeași fereastră modală pentru a plasa o copie gata de livrare în canalul dvs.`,
+    appConnectorFooterHtml: `Aplicația dvs. Roku trebuie să aibă TrackerTask integrat. Faceți clic pe <strong>Ghid de integrare</strong> în fila App Connector pentru fragmentele BrightScript și tipurile de parametri acceptate. Folosiți <strong>Salvează TrackerTask.xml</strong> din aceeași fereastră modală pentru a plasa o copie gata de livrare în aplicația dvs.`,
     appConnectorIntro:
       'Conectați-vă la aplicații Roku care implementează componenta TrackerTask pentru comunicare bidirecțională:',
 
@@ -561,17 +561,17 @@ export const modals = {
     devicePerformanceIntroHtml: `Comutați <strong>Afișează performanța dispozitivului</strong> în secțiunea telecomenzii pentru a extinde un cadru cvadruplu cu grafice în timp real:`,
     devicePerformanceListHtml: `
             <li>Grafice pentru <strong>utilizarea CPU</strong>, <strong>utilizarea memoriei</strong> (Sistem și Grafică) și <strong>obiectele BrightScript</strong> (vizualizare după număr sau memorie, unde este disponibilă)</li>
-            <li>Graficele reflectă aplicația în execuție — pentru citiri reprezentative, dispozitivul ar trebui să aibă <strong>Modul dezvoltator</strong> activat și <strong>canalul de dezvoltare încărcat (sideload)</strong> în prim-plan</li>
+            <li>Graficele reflectă aplicația în execuție — pentru citiri reprezentative, dispozitivul ar trebui să aibă <strong>Developer Mode</strong> activat și <strong>Dev App încărcată (sideload)</strong> în prim-plan</li>
             <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Setări → Performanța dispozitivului</button> reglează intervalul de eșantionare al graficelor și fereastra de istoric; activați <strong>Reține „Afișează performanța dispozitivului”</strong> pentru a restaura aspectul cvadruplu pentru fiecare dispozitiv între sesiuni</li>
-            <li>În Scripturi de acțiune, pașii <strong>Device Performance</strong> capturează carduri de grafice în rezultatele rulării (și în exportul PDF)</li>
+            <li>În Action Scripts, pașii <strong>Performanță dispozitiv</strong> capturează carduri de grafice în rezultatele rulării (și în exportul PDF)</li>
           `,
 
     networkInspectorHeading: 'Inspector de rețea',
-    networkInspectorIntroHtml: `Inspectați traficul HTTP(S) generat de canalul dvs. de dezvoltare. Roku Dev Studio rulează un <strong>proxy MITM</strong> local care decriptează traficul HTTPS al canalului de dezvoltare direcționat prin el, astfel încât să puteți vedea anteturile și corpurile complete de cerere/răspuns.`,
+    networkInspectorIntroHtml: `Inspectați traficul HTTP(S) generat de Dev App. Roku Dev Studio rulează un <strong>proxy MITM</strong> local care decriptează traficul HTTPS al Dev App direcționat prin el, astfel încât să puteți vedea anteturile și corpurile complete de cerere/răspuns.`,
     networkInspectorGettingStartedHtml: `<strong>Primii pași</strong>`,
     networkInspectorGettingStartedListHtml: `
-            <li>Activați <strong>proxy-ul MITM</strong> în <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Setări → Inspector de rețea</button>, apoi faceți ca acel canal de dezvoltare să își direcționeze cererile prin adresa de proxy afișată — folosiți <code>host:port</code> (ex. <code>192.168.1.50:8888</code>). Modul în care canalul aplică acel proxy depinde de codul de rețea al aplicației dvs.</li>
-            <li><strong>Captura prin hotspot</strong> opțională înregistrează metadate SNI/DNS pentru tot traficul dispozitivului; necesită acces la captura de pachete a sistemului de operare (BPF pe macOS, Npcap pe Windows). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Setări → Inspector de rețea</button> prezintă configurarea pentru fiecare platformă.</li>
+            <li>Activați <strong>proxy-ul MITM</strong> în <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Setări → Network Inspector</button>, apoi faceți ca Dev App să își direcționeze cererile prin adresa de proxy afișată — folosiți <code>host:port</code> (ex. <code>192.168.1.50:8888</code>). Modul în care aplicația aplică acel proxy depinde de codul de rețea al aplicației dvs.</li>
+            <li><strong>Captura prin hotspot</strong> opțională înregistrează metadate SNI/DNS pentru tot traficul dispozitivului; necesită acces la captura de pachete a sistemului de operare (BPF pe macOS, Npcap pe Windows). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Setări → Network Inspector</button> prezintă configurarea pentru fiecare platformă.</li>
           `,
     networkInspectorToolbarHtml: `<strong>Bara de instrumente</strong> (în dreapta sus a panoului): <strong>Pornește/Oprește captura</strong>, <strong>Aspect panouri</strong> (stivuit față de cerere/răspuns unul lângă altul) și <strong>Configurează regulile de trafic</strong>.`,
     networkInspectorToolbarListHtml: `
@@ -606,8 +606,8 @@ export const modals = {
     fiddleIntroHtml: `Deschideți prin <strong>Fișier → Deschide Fiddle</strong> (<span class="help-kbd">Ctrl</span>/<span class="help-kbd">Cmd</span>+<span class="help-kbd">Shift</span>+<span class="help-kbd">B</span>) sau butonul <em>Deschide Fiddle</em> din fila Interogare.`,
     fiddleListHtml: `
             <li><strong>Editor</strong> - Editor Monaco cu evidențierea sintaxei BrightScript și linting <em>BrighterScript</em> în timp real; butonul Rulează este dezactivat cât timp există erori</li>
-            <li><strong>Rulează</strong> - Încapsulează fragmentul dvs. într-un canal SceneGraph minimal, îl încarcă (sideload) pe dispozitivul selectat și transmite consola de depanare BrightScript (8085) în terminalul ferestrei Fiddle</li>
-            <li><strong>Oprire / închidere fereastră</strong> - Elimină automat canalul Fiddle de pe dispozitiv</li>
+            <li><strong>Rulează</strong> - Încapsulează fragmentul dvs. într-o aplicație SceneGraph minimală, o încarcă (sideload) pe dispozitivul selectat și transmite consola de depanare BrightScript (8085) în terminalul ferestrei Fiddle</li>
+            <li><strong>Oprire / închidere fereastră</strong> - Elimină automat aplicația Fiddle de pe dispozitiv</li>
           `,
     fiddleNote:
       'Necesită un dispozitiv cu Modul dezvoltator activat și o parolă de dezvoltator cunoscută (folosiți o dată fila Dev App pentru a o reține sau vi se va cere în Fiddle).',

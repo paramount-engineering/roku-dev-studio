@@ -15,9 +15,9 @@ export const sideloadRelay = {
   // Targeted Devices summary row
   targetSummaryEmpty: 'No devices targeted yet. Click “Setup Devices” to choose which Rokus receive each build.',
   targetSummaryChecking: (n: number): string =>
-    `${n} device${n === 1 ? '' : 's'} targeted · checking reachability…`,
+    `${n} device${n === 1 ? '' : 's'} targeted, checking reachability…`,
   targetSummaryReachable: (reachable: number): string => `${reachable} enabled & reachable`,
-  targetSummaryOfflineSuffix: (offline: number): string => ` · ${offline} offline (skipped until reachable)`,
+  targetSummaryOfflineSuffix: (offline: number): string => `, ${offline} offline (skipped until reachable)`,
 
   // Toggle rows + password field
   enableTitle: 'Enable Sideload Relay',
@@ -69,11 +69,11 @@ export const sideloadRelay = {
   // Modal summary
   modalSummary: (enabledReachable: number, reachableTotal: number): string =>
     `${enabledReachable} enabled & reachable of ${reachableTotal} online`,
-  modalSummaryOfflineSuffix: (offline: number): string => ` · ${offline} offline kept`,
+  modalSummaryOfflineSuffix: (offline: number): string => `, ${offline} offline kept`,
 
   // Scan status
   scanFound: (local: number, remote: number, total: number): string =>
-    `Found ${local} local${remote ? ` · ${remote} remote` : ''} dev device${total === 1 ? '' : 's'}.`,
+    `Found ${local} local${remote ? `, ${remote} remote` : ''} dev device${total === 1 ? '' : 's'}.`,
   scanFailed: 'Scan failed.',
 
   // Save status

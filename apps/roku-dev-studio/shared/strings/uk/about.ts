@@ -31,7 +31,7 @@ export const about = {
   logoAlt: 'Roku Dev Studio',
 
   // Main-process dialog.showErrorBox when the About window fails to load
-  loadFailedMessage: 'Не вдалося завантажити вікно «Про програму». Спробуйте ще раз.',
+  loadFailedMessage: 'Не вдалося завантажити вікно «Про програму». Закрийте його та відкрийте знову.',
 
   // Static about.html shell — app name header, version field labels, credit line.
   // (The version *values* beside these labels are filled by JS; only the labels are localized.)

@@ -12,7 +12,7 @@ export const floatingRemote = {
   hide: 'Hide Floating Remote',
 
   // Compact Dev App footer
-  sideloadTitle: 'Sideload a Dev Channel',
+  sideloadTitle: 'Sideload a Dev App',
   sideloadDevApp: 'Sideload Dev App',
   devAppFallbackName: 'Dev App',
   launchDevApp: 'Launch Dev App',

@@ -22,7 +22,7 @@ import { S } from '@shared/strings/index.js';
 import { showToast } from '../utils/ui.js';
 import { setDynamicText, escapeHtml, setSafeHTML } from '../utils/dom.js';
 import { getStoredPassword } from '../utils/storage.js';
-import { attachBackdropClickToClose } from '../utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../utils/modal-origin-motion.js';
 import { deviceKey } from '@shared/platform/device-identity.js';
 import { debugEventTargetsDevice } from '@shared/ipc/debug-telnet-connection-id.js';
@@ -397,13 +397,12 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     const close = (): void => {
       closeModalWithOriginMotion(overlay, () => {
         overlay.remove();
-        document.removeEventListener('keydown', onKey);
+        detachEsc();
         closeAttachErrorModal = null;
       });
     };
-    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') close(); };
     closeAttachErrorModal = close;
-    document.addEventListener('keydown', onKey);
+    const detachEsc = attachEscToClose(close);
     attachBackdropClickToClose(overlay, close);
     overlay.querySelector('.telnet-debug-why-close')?.addEventListener('click', close);
   };

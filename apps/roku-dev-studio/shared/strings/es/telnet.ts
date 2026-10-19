@@ -34,7 +34,7 @@ export const telnet = {
   lineConnectionError: (msg: string): string => `--- Error de conexión: ${msg} ---`,
   lineDisconnected: '--- Desconectado ---',
   lineDebuggerOutputRouted:
-    '--- A debugger was attached to this channel run: Roku keeps routing its print output to that debugger (not to this console) and port 8081 stays closed. Relaunch the channel (Restart in the debug sidebar, or re-sideload) to see output here again. ---',
+    '--- Un depurador se conectó antes en esta ejecución de la App, por lo que Roku envía la salida de print de la App a ese depurador en lugar de a esta consola 8085. Reinicie la App (Relaunch en la barra lateral de depuración, o vuelva a hacer sideload) si tiene algún problema. ---',
   lineError: (err: string): string => `--- Error: ${err} ---`,
   lineConnectionClosed: (aliveStr: string | null, bytes: number): string => {
     let s = '--- Conexión cerrada';
@@ -45,7 +45,7 @@ export const telnet = {
     return s;
   },
   hintNoLogData:
-    '--- Sugerencia: Roku cerró el socket rápidamente sin datos de registro. Verifique que ningún otro cliente telnet esté conectado a este dispositivo en el puerto 8085 (BrightScript IDE, otra ventana de Dev Studio, una sesión de terminal `telnet`, …) y que actualmente se esté ejecutando un canal cargado con sideload. ---',
+    '--- Sugerencia: Roku cerró el socket rápidamente sin datos de registro. Verifique que ningún otro cliente telnet esté conectado a este dispositivo en el puerto 8085 (BrightScript IDE, otra ventana de Dev Studio, una sesión de terminal `telnet`, …) y que actualmente se esté ejecutando una App cargada con sideload. ---',
   hintAbnormalClose:
     '--- Sugerencia: el cierre del socket fue anormal (TCP RST o similar). Es posible que Roku se haya reiniciado o que otro cliente haya tomado el enlace 8085. ---',
 

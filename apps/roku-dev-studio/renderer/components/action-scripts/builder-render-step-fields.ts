@@ -17,8 +17,10 @@ import { renderParamInputs } from '../inspector/parameter-inputs.js';
 import {
   escapeHtml,
   escapeAttr,
-  syncRaleNodeFieldWaitValueRows,
-  syncIfConditionValueRows
+  syncValueBoxes,
+  renderValueBoxHtml,
+  renderUnitBoxHtml,
+  addIfConditionRow
 } from './builder-step-helpers.js';
 import { S } from '@shared/strings/index.js';
 
@@ -269,7 +271,7 @@ export function createRenderStepFields(ctx) {
             param && typeof param === 'object' && param.name != null ? param.name : `param${index + 1}`;
           const pType =
             param && typeof param === 'object' && param.type != null ? param.type : 'Dynamic';
-          const jsonHint = `{"name":"${escapeAttr(pName)}","type":"${escapeAttr(pType)}"}`;
+          const hint = S.actionScripts.paramTooltip(index + 1, params.length, String(pName), String(pType));
           const label = `${pName} (${pType})`;
           const placeholder = placeholderFor(pType);
           const isComplex = isComplexType(pType);
@@ -279,7 +281,7 @@ export function createRenderStepFields(ctx) {
             : `class="builder-field-param action-scripts-select" type="${['boolean', 'bool'].includes(String(pType).toLowerCase()) ? 'text' : ['integer', 'int', 'longinteger', 'float', 'double'].includes(String(pType).toLowerCase()) ? 'number' : 'text'}" data-param-index="${index}" data-param-type="${escapeAttr(pType)}" placeholder="${escapeAttr(placeholder)}"`;
           html += `
             <div class="builder-field-group builder-param-row">
-              <label title="${escapeAttr(jsonHint)}">${escapeHtml(label)}</label>
+              <label title="${escapeAttr(hint)}">${escapeHtml(label)}</label>
               <${tag} ${inputAttrs}></${tag}>
             </div>`;
         });
@@ -333,12 +335,12 @@ export function createRenderStepFields(ctx) {
           <input type="text" class="builder-field-label" placeholder="${S.actionScripts.placeholderScreenshotLabel}">
         </div>
         <div class="builder-field-group">
-          <label>${S.actionScripts.labelWaitBeforeMs}</label>
-          <input type="number" class="builder-field-screenshot-waitBeforeMs" value="100" placeholder="100" min="0">
+          <label>${S.actionScripts.labelWaitBefore}</label>
+          ${renderUnitBoxHtml(`<input type="number" class="builder-field-screenshot-waitBeforeMs" value="100" placeholder="100" min="0">`, S.actionScripts.unitMs)}
         </div>
         <div class="builder-field-group">
-          <label>${S.actionScripts.labelWaitAfterMs}</label>
-          <input type="number" class="builder-field-screenshot-waitAfterTriggerMs" value="" placeholder="${S.actionScripts.placeholderWaitAfterDefault}" min="0" title="${S.actionScripts.titleWaitAfter}">
+          <label>${S.actionScripts.labelWaitAfter}</label>
+          ${renderUnitBoxHtml(`<input type="number" class="builder-field-screenshot-waitAfterTriggerMs" value="" placeholder="${S.actionScripts.placeholderWaitAfterDefault}" min="0" title="${S.actionScripts.titleWaitAfter}">`, S.actionScripts.unitMs)}
         </div>
       `
       );
@@ -391,8 +393,8 @@ export function createRenderStepFields(ctx) {
           <select class="builder-field-wait-mode action-scripts-select">${waitModeOptions}</select>
         </div>
         <div class="builder-field-group builder-wait-delay-row builder-wait-grid-slot-delay">
-          <label>${S.actionScripts.labelDelayMs}</label>
-          <input type="number" class="builder-field-wait-delayMs" value="2000" placeholder="2000" min="0">
+          <label>${S.actionScripts.labelDelay}</label>
+          ${renderUnitBoxHtml(`<input type="number" class="builder-field-wait-delayMs" value="2000" placeholder="2000" min="0">`, S.actionScripts.unitMs)}
         </div>
         <div class="builder-field-group builder-wait-condition-rows builder-wait-grid-slot-source" style="display: none;">
           <label>${S.actionScripts.labelSource}</label>
@@ -411,12 +413,12 @@ export function createRenderStepFields(ctx) {
               </select>
             </div>
             <div class="builder-field-group">
-              <label>${S.actionScripts.labelTimeoutMs}</label>
-              <input type="number" class="builder-field-timeoutMs builder-wait-timeout--mp" value="300000" placeholder="300000" min="0">
+              <label>${S.actionScripts.labelTimeout}</label>
+              ${renderUnitBoxHtml(`<input type="number" class="builder-field-timeoutMs builder-wait-timeout--mp" value="300000" placeholder="300000" min="0">`, S.actionScripts.unitMs)}
             </div>
             <div class="builder-field-group">
-              <label>${S.actionScripts.labelPollIntervalMs}</label>
-              <input type="number" class="builder-field-pollIntervalMs builder-wait-poll--mp" value="2000" placeholder="2000" min="0">
+              <label>${S.actionScripts.labelPollInterval}</label>
+              ${renderUnitBoxHtml(`<input type="number" class="builder-field-pollIntervalMs builder-wait-poll--mp" value="2000" placeholder="2000" min="0">`, S.actionScripts.unitMs)}
             </div>
           </div>
         </div>
@@ -435,32 +437,19 @@ export function createRenderStepFields(ctx) {
                 <label>${S.actionScripts.labelFieldName}</label>
                 <input type="text" class="builder-field-wait-field action-scripts-select" placeholder="${S.actionScripts.placeholderFieldInFieldList}">
               </div>
-              <div class="builder-field-group">
-                <label>${S.actionScripts.labelOperator}</label>
-                <select class="builder-field-wait-operator action-scripts-select">${opOptions}</select>
-              </div>
             </div>
             <div class="builder-wait-rale-row-bottom">
               <div class="builder-field-group builder-wait-rale-value-cell">
-                <label class="builder-field-wait-value-label">${S.actionScripts.valueWithOperator('is')}</label>
-                <input type="text" class="builder-field-wait-value action-scripts-select" placeholder="${S.actionScripts.placeholderCompareString}">
-              </div>
-              <div class="builder-field-group builder-wait-rale-ci-cell">
-                <span class="builder-wait-rale-ci-label-spacer" aria-hidden="true">&nbsp;</span>
-                <div class="builder-wait-ci-row-inner">
-                  <label class="builder-wait-ci-inline">
-                    <input type="checkbox" class="builder-field-wait-caseInsensitive">
-                    <span class="builder-wait-ci-text">${S.actionScripts.caseInsensitive}</span>
-                  </label>
-                </div>
+                <label>${S.actionScripts.labelValue}</label>
+                ${renderValueBoxHtml('builder-field-wait-operator', opOptions, 'builder-field-wait-caseInsensitive', 'builder-field-wait-value', S.actionScripts.placeholderCompareString)}
               </div>
               <div class="builder-field-group">
-                <label>${S.actionScripts.labelTimeoutMs}</label>
-                <input type="number" class="builder-field-timeoutMs builder-wait-timeout--rale" value="300000" placeholder="300000" min="0">
+                <label>${S.actionScripts.labelTimeout}</label>
+                ${renderUnitBoxHtml(`<input type="number" class="builder-field-timeoutMs builder-wait-timeout--rale" value="300000" placeholder="300000" min="0">`, S.actionScripts.unitMs)}
               </div>
               <div class="builder-field-group">
-                <label>${S.actionScripts.labelPollIntervalMs}</label>
-                <input type="number" class="builder-field-pollIntervalMs builder-wait-poll--rale" value="2000" placeholder="2000" min="0">
+                <label>${S.actionScripts.labelPollInterval}</label>
+                ${renderUnitBoxHtml(`<input type="number" class="builder-field-pollIntervalMs builder-wait-poll--rale" value="2000" placeholder="2000" min="0">`, S.actionScripts.unitMs)}
               </div>
             </div>
           </div>
@@ -481,7 +470,7 @@ export function createRenderStepFields(ctx) {
         if (mpRow) mpRow.style.display = src === 'media-player' ? 'flex' : 'none';
         const ralePanel = queryWaitRalePanel();
         if (ralePanel) ralePanel.style.display = src === 'rale-node-field' ? 'flex' : 'none';
-        syncRaleNodeFieldWaitValueRows(builderStepFields);
+        syncValueBoxes(builderStepFields);
       }
       function toggleWaitMode() {
         const isDelay = waitMode && waitMode.value === 'delay';
@@ -491,16 +480,12 @@ export function createRenderStepFields(ctx) {
         });
         if (!isDelay) toggleWaitSource();
       }
-      const operatorSel = builderStepFields.querySelector('.builder-field-wait-operator');
-      if (operatorSel) {
-        operatorSel.addEventListener('change', () => syncRaleNodeFieldWaitValueRows(builderStepFields));
-      }
+      builderStepFields.querySelector('.builder-field-wait-operator')?.addEventListener('change', () => syncValueBoxes(builderStepFields));
       if (waitMode) waitMode.addEventListener('change', toggleWaitMode);
       if (waitSource) waitSource.addEventListener('change', toggleWaitSource);
       builderStepFields.classList.add('builder-wait-step-fields');
       if (builderAddSection) builderAddSection.classList.add('builder-wait-layout');
       toggleWaitMode();
-      syncRaleNodeFieldWaitValueRows(builderStepFields);
       return;
     }
     if (type === 'if') {
@@ -513,144 +498,29 @@ export function createRenderStepFields(ctx) {
       const activeAppAttrOptions = ACTIVE_APP_IF_ATTRIBUTES.map(
         (a) => `<option value="${escapeAttr(a.value)}">${escapeHtml(a.label)}</option>`
       ).join('');
+      // Header: "If [All are true | Any is true]" + Add Condition; then one block per condition.
+      // The single-condition markup lives in builder-step-helpers.ts (`renderIfConditionRowHtml`) so
+      // populate / collect operate per row — see builder-step-form.ts.
       setSafeHTML(
         builderStepFields,
         `
-        <div class="builder-field-group builder-if-grid-slot-condition">
-          <label>${S.actionScripts.labelConditionSource}</label>
-          <select class="builder-field-if-source action-scripts-select">
-            <option value="media-player">${S.actionScripts.sourceMediaPlayer}</option>
-            <option value="active-app">${S.actionScripts.sourceActiveApp}</option>
-            <option value="rale-node-field">${S.actionScripts.sourceRaleNodeField}</option>
-            <option value="variables">${S.actionScripts.sourceVariables}</option>
+        <div class="builder-field-group builder-if-match-row">
+          <label>${S.actionScripts.ifMatchLabel}</label>
+          <select class="builder-field-if-match action-scripts-select" aria-label="${escapeAttr(S.actionScripts.ifMatchLabel)}">
+            <option value="all">${S.actionScripts.ifMatchAll}</option>
+            <option value="any">${S.actionScripts.ifMatchAny}</option>
           </select>
         </div>
-        <div class="builder-field-group builder-if-grid-slot-mp-state builder-if-panel">
-          <label>${S.actionScripts.labelState}</label>
-          <select class="builder-field-if-state action-scripts-select">
-            <option value="">${S.actionScripts.optionSelectState}</option>
-            ${stateOptions}
-          </select>
-        </div>
-        <div class="builder-if-rale-panel builder-if-panel" style="display:none">
-          <div class="builder-wait-rale-inner">
-            <div class="builder-wait-rale-row-main">
-              <div class="builder-field-group builder-wait-rale-path-col">
-                <label>${S.actionScripts.labelPathJsonArray}</label>
-                <textarea class="builder-field-if-rale-path action-scripts-select" rows="2" spellcheck="false">[]</textarea>
-              </div>
-              <div class="builder-field-group">
-                <label>${S.actionScripts.labelNodeId}</label>
-                <input type="text" class="builder-field-if-rale-node-id action-scripts-select" placeholder="${S.actionScripts.labelNodeId}">
-              </div>
-              <div class="builder-field-group">
-                <label>${S.actionScripts.labelFieldName}</label>
-                <input type="text" class="builder-field-if-rale-field action-scripts-select" placeholder="${S.actionScripts.placeholderFieldInFieldList}">
-              </div>
-              <div class="builder-field-group">
-                <label>${S.actionScripts.labelOperator}</label>
-                <select class="builder-field-if-rale-operator action-scripts-select">${opOptions}</select>
-              </div>
-            </div>
-            <div class="builder-wait-rale-row-bottom builder-if-rale-row-bottom--two-cols">
-              <div class="builder-field-group builder-if-rale-value-cell builder-wait-rale-value-cell">
-                <label class="builder-field-if-rale-value-label">${S.actionScripts.valueWithOperator('is')}</label>
-                <input type="text" class="builder-field-if-rale-value action-scripts-select" placeholder="${S.actionScripts.placeholderCompareString}">
-              </div>
-              <div class="builder-field-group builder-if-rale-ci-cell builder-wait-rale-ci-cell">
-                <span class="builder-wait-rale-ci-label-spacer" aria-hidden="true">&nbsp;</span>
-                <div class="builder-wait-ci-row-inner">
-                  <label class="builder-wait-ci-inline">
-                    <input type="checkbox" class="builder-field-if-rale-caseInsensitive">
-                    <span class="builder-wait-ci-text">${S.actionScripts.caseInsensitive}</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="builder-if-active-app-panel builder-if-panel" style="display:none">
-          <div class="builder-field-group">
-            <label>${S.actionScripts.labelAttribute}</label>
-            <select class="builder-field-if-active-app-attribute action-scripts-select">
-              ${activeAppAttrOptions}
-            </select>
-          </div>
-          <div class="builder-if-compare-row builder-if-active-app-compare-row">
-            <div class="builder-field-group">
-              <label>${S.actionScripts.labelOperator}</label>
-              <select class="builder-field-if-active-app-operator action-scripts-select">${opOptions}</select>
-            </div>
-            <div class="builder-field-group builder-if-active-app-value-cell">
-              <label class="builder-field-if-active-app-value-label">${S.actionScripts.valueWithOperator('is')}</label>
-              <input type="text" class="builder-field-if-active-app-value action-scripts-select" placeholder="${S.actionScripts.placeholderActiveAppValue}">
-            </div>
-            <div class="builder-field-group builder-if-active-app-ci-cell builder-wait-rale-ci-cell">
-              <span class="builder-wait-rale-ci-label-spacer" aria-hidden="true">&nbsp;</span>
-              <div class="builder-wait-ci-row-inner">
-                <label class="builder-wait-ci-inline">
-                  <input type="checkbox" class="builder-field-if-active-app-caseInsensitive">
-                  <span class="builder-wait-ci-text">${S.actionScripts.caseInsensitive}</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="builder-if-vars-panel builder-if-panel" style="display:none">
-          <div class="builder-field-group">
-            <label>${S.actionScripts.labelVariablePath}</label>
-            <input type="text" class="builder-field-if-variablePath action-scripts-select" placeholder="${S.actionScripts.placeholderVariablePathExample}">
-          </div>
-          <div class="builder-if-compare-row builder-if-vars-compare-row">
-            <div class="builder-field-group">
-              <label>${S.actionScripts.labelOperator}</label>
-              <select class="builder-field-if-vars-operator action-scripts-select">${opOptions}</select>
-            </div>
-            <div class="builder-field-group builder-if-vars-value-cell">
-              <label class="builder-field-if-vars-value-label">${S.actionScripts.valueWithOperator('is')}</label>
-              <input type="text" class="builder-field-if-vars-value action-scripts-select" placeholder="${S.actionScripts.placeholderCompareValue}">
-            </div>
-            <div class="builder-field-group builder-if-vars-ci-cell builder-wait-rale-ci-cell">
-              <span class="builder-wait-rale-ci-label-spacer" aria-hidden="true">&nbsp;</span>
-              <div class="builder-wait-ci-row-inner">
-                <label class="builder-wait-ci-inline">
-                  <input type="checkbox" class="builder-field-if-vars-caseInsensitive">
-                  <span class="builder-wait-ci-text">${S.actionScripts.caseInsensitive}</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div class="builder-if-conditions"></div>
       `
       );
-      const ifSource = builderStepFields.querySelector('.builder-field-if-source');
-      function toggleIfPanels() {
-        const src = ifSource && ifSource.value;
-        const mp = builderStepFields.querySelector('.builder-if-grid-slot-mp-state');
-        const aa = builderStepFields.querySelector('.builder-if-active-app-panel');
-        const rale = builderStepFields.querySelector('.builder-if-rale-panel');
-        const vars = builderStepFields.querySelector('.builder-if-vars-panel');
-        if (mp) mp.style.display = src === 'media-player' ? '' : 'none';
-        /* Clear inline display when visible so CSS can use flex + gap on compare rows (block would drop gap). */
-        if (aa) aa.style.display = src === 'active-app' ? '' : 'none';
-        if (rale) rale.style.display = src === 'rale-node-field' ? '' : 'none';
-        if (vars) vars.style.display = src === 'variables' ? '' : 'none';
-        syncIfConditionValueRows(builderStepFields);
-      }
-      ifSource?.addEventListener('change', toggleIfPanels);
-      builderStepFields
-        .querySelector('.builder-field-if-rale-operator')
-        ?.addEventListener('change', () => syncIfConditionValueRows(builderStepFields));
-      builderStepFields
-        .querySelector('.builder-field-if-vars-operator')
-        ?.addEventListener('change', () => syncIfConditionValueRows(builderStepFields));
-      builderStepFields
-        .querySelector('.builder-field-if-active-app-operator')
-        ?.addEventListener('change', () => syncIfConditionValueRows(builderStepFields));
+      const rowOpts = { stateOptions, opOptions, activeAppAttrOptions };
+      const list = builderStepFields.querySelector('.builder-if-conditions');
+      if (list) addIfConditionRow(list, rowOpts);
+      // The form's populate path (editing a step with N conditions) rebuilds the rows with these options.
+      (builderStepFields as HTMLElement & { _ifRowOpts?: typeof rowOpts })._ifRowOpts = rowOpts;
       builderStepFields.classList.add('builder-if-step-fields');
       if (builderAddSection) builderAddSection.classList.add('builder-if-layout');
-      toggleIfPanels();
-      syncIfConditionValueRows(builderStepFields);
       return;
     }
     if (type === 'post') {

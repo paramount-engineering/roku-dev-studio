@@ -9,7 +9,7 @@
 export const settings = {
   // Bootstrap / fatal
   apiUnavailable: 'API de configuración no disponible.',
-  loadFailedMessage: 'No se pudo abrir Configuración. Inténtelo de nuevo.',
+  loadFailedMessage: 'No se pudo cargar Configuración. Cierre esta ventana y vuelva a abrir Configuración.',
 
   // General section
   noFolderSet: 'No se estableció una carpeta',
@@ -82,14 +82,14 @@ export const settings = {
     get_selected_device: 'Devolver la pestaña de dispositivo actualmente enfocada en Dev Studio.',
     keypress: 'Enviar una tecla remota ECP (Arriba / Abajo / Seleccionar / Inicio / Reproducir / …).',
     input_text: 'Escribir texto literal en el campo de entrada actualmente enfocado.',
-    launch_app: 'Iniciar un canal en su pantalla de inicio.',
-    deep_link: 'Iniciar un canal directamente en un contenido específico mediante un enlace profundo ECP.',
-    ecp_query: 'Ejecutar un GET ECP de solo lectura: información del dispositivo, apps instaladas, app activa, estado del reproductor, …',
+    launch_app: 'Iniciar una App en su pantalla de inicio.',
+    deep_link: 'Iniciar una App directamente en un contenido específico mediante un enlace profundo ECP.',
+    ecp_query: 'Ejecutar un GET ECP de solo lectura para información del dispositivo, apps instaladas, app activa, estado del reproductor y más.',
     ecp_post: 'Enviar un POST a un endpoint ECP arbitrario (con efectos secundarios).',
     screenshot: 'Capturar la pantalla actual del dispositivo, devuelta en línea como una imagen.',
-    get_app_icon: 'Obtener el icono de un canal.',
+    get_app_icon: "Obtener el icono de una App.",
     device_performance_metrics: 'Datos de series temporales de CPU / Memoria / Objetos BrightScript durante un período solicitado, con una leyenda de decodificación.',
-    sideload: 'Subir e instalar un paquete .zip del canal, reemplazando cualquier Dev App actual.',
+    sideload: 'Subir e instalar un paquete de App .zip, reemplazando cualquier Dev App actual.',
     delete_sideload: 'Eliminar la Dev App actualmente cargada por sideload.',
     telnet_connect: 'Abrir la consola de depuración BrightScript (puerto 8085).',
     telnet_disconnect: 'Cerrar la consola de depuración BrightScript.',
@@ -97,16 +97,16 @@ export const settings = {
     console_monitor_findings: 'Analizar el búfer de la consola para detectar problemas y fallos reconocidos de BrightScript.',
     app_connector_connect: 'Abrir una sesión RALE / App Connector contra la Dev App en ejecución.',
     app_connector_disconnect: 'Cerrar la sesión RALE / App Connector.',
-    app_function: 'Invocar una función expuesta por el canal a través del App Connector.',
-    list_app_connector_functions: 'Listar las funciones RALE disponibles del canal en ejecución y sus parámetros.',
+    app_function: 'Invocar una función expuesta por la App a través del App Connector.',
+    list_app_connector_functions: "Listar las funciones RALE disponibles de la App en ejecución y sus parámetros.",
     rale_command: 'Ejecutar cualquier comando integrado de RALE, incluidas operaciones destructivas del registro.',
     rale_get_node_by_id: 'Obtención de solo lectura de un nodo SceneGraph por su id.',
-    debugger_attach: 'Abrir una sesión de depuración de BrightScript (el canal debe haberse iniciado con depuración).',
+    debugger_attach: 'Abrir una sesión de depuración de BrightScript (la App debe haberse iniciado con depuración).',
     debugger_status: 'Devolver el estado de la sesión sin bloquear.',
     debugger_set_breakpoints: 'Agregar puntos de interrupción — se registran de inmediato si está detenido.',
     debugger_list_breakpoints: 'Listar los puntos de interrupción registrados y su estado verificado / en cola.',
     debugger_remove_breakpoints: 'Eliminar puntos de interrupción por archivo y línea.',
-    debugger_pause: 'Solicitar la detención de un canal en ejecución.',
+    debugger_pause: 'Solicitar la detención de una App en ejecución.',
     debugger_continue: 'Reanudar la ejecución desde un estado detenido.',
     debugger_step: 'Ejecutar paso a paso el hilo detenido (over / in / out).',
     debugger_wait_for_stop: 'Bloquear hasta la siguiente detención, devolviendo una instantánea completa.',
@@ -125,6 +125,8 @@ export const settings = {
     get_capability_bundle: 'Un único payload con todas las capacidades estáticas: acciones, vocabulario, ajustes predefinidos, contrato de autoría.',
     validate_script: 'Validar un Action Script de varios pasos antes de enviarlo al generador.',
     send_script_to_builder: 'Enviar un Action Script validado al Dev Studio Builder para su revisión.',
+    run_action_script: 'Ejecutar un Action Script validado en un dispositivo. Solo funciona mientras «Permitir que los agentes de IA ejecuten Action Scripts» está activado.',
+    get_action_script_run: 'Consultar el progreso y los resultados de una ejecución de Action Script iniciada por un agente.',
     list_tool_requests: 'Listar las solicitudes de herramientas ya registradas en esta instalación, con su estado, para que un agente nunca vuelva a solicitar una.',
     request_tool: 'Proponer una nueva herramienta que haría el trabajo del agente más rápido o eficiente, como una solicitud local sanitizada que usted revisa antes de decidir si registrarla como una incidencia de GitHub.',
     add_tool_request_context: 'Agregar una nota breve a una solicitud de herramienta existente tras encontrarse de nuevo con la misma carencia.',
@@ -137,7 +139,7 @@ export const settings = {
   niPlatformLinux: 'interfaz de hotspot en Linux',
   niStatusEnabled: (platformHint: string): string =>
     `Estado: habilitado — esperando la interfaz de hotspot (${platformHint}).`,
-  niMitmSuffix: (port: number): string => ` · proxy MITM en el puerto ${port}`,
+  niMitmSuffix: (port: number): string => `, proxy MITM en el puerto ${port}`,
 
   // Network Inspector — capture setup (BPF)
   captureAccessEnabled: 'Acceso de captura habilitado',
@@ -156,7 +158,7 @@ export const settings = {
   niSetupGuide: {
     titlePrefix: `Configuración de captura por hotspot`,
     darwin: {
-      intro: `<strong>Opcional — solo para la captura por hotspot.</strong> El descifrado de su canal de desarrollador cargado con sideload funciona en cualquier red sin esta configuración. Estos pasos añaden la captura por hotspot de DNS/TLS SNI de <em>todo</em> el tráfico de un Roku a través del hotspot de Compartir Internet de su Mac (<code class="mcp-inline-code">bridge100</code>). Solo dispositivos locales.`,
+      intro: `<strong>Opcional — solo para la captura por hotspot.</strong> El descifrado de su Dev App cargada con sideload funciona en cualquier red sin esta configuración. Estos pasos añaden la captura por hotspot de DNS/TLS SNI de <em>todo</em> el tráfico de un Roku a través del hotspot de Compartir Internet de su Mac (<code class="mcp-inline-code">bridge100</code>). Solo dispositivos locales.`,
       enableSharing: `<strong>Active Compartir Internet</strong> — RDS captura en <code class="mcp-inline-code">bridge100</code> en cuanto esté activado:`,
       sharingSteps: [
         `Abra <strong>Ajustes del Sistema → General → Compartir</strong>`,
@@ -167,7 +169,7 @@ export const settings = {
       captureBody: `macOS crea <code class="mcp-inline-code">/dev/bpf*</code> con acceso solo para root. Ejecute la configuración única que aparece a continuación para restaurar el acceso tras cada reinicio (se requiere la contraseña de administrador, como el ChmodBPF de Wireshark). O instale <a href="https://www.wireshark.org/download.html" target="_blank" rel="noopener noreferrer" class="mcp-link">Wireshark</a> y ejecute su instalador de ChmodBPF.`
     },
     win32: {
-      intro: `<strong>Opcional — solo para la captura por hotspot.</strong> El descifrado de su canal de desarrollador cargado con sideload funciona en cualquier red sin esta configuración (el proxy MITM gestiona tanto la misma red Wi-Fi como el hotspot). Estos pasos añaden la captura por hotspot de DNS/TLS SNI de <em>todo</em> el tráfico de un Roku cuando está conectado a través del hotspot de este PC. Solo dispositivos locales.`,
+      intro: `<strong>Opcional — solo para la captura por hotspot.</strong> El descifrado de su Dev App cargada con sideload funciona en cualquier red sin esta configuración (el proxy MITM gestiona tanto la misma red Wi-Fi como el hotspot). Estos pasos añaden la captura por hotspot de DNS/TLS SNI de <em>todo</em> el tráfico de un Roku cuando está conectado a través del hotspot de este PC. Solo dispositivos locales.`,
       enableHotspot: `<strong>Active un hotspot usted mismo (opcional)</strong> — RDS no activa ni desactiva la red de Windows; usted la controla:`,
       hotspotSteps: [
         `Abra <strong>Configuración → Red &amp; Internet → Zona con cobertura inalámbrica móvil</strong>`,
@@ -175,7 +177,7 @@ export const settings = {
         `Conecte su Roku a ese hotspot — RDS detecta automáticamente el adaptador virtual`
       ],
       npcapHead: `Acceso a la captura por hotspot (Npcap)`,
-      npcapBody: `La captura por hotspot (DNS/TLS SNI de todo el tráfico del Roku) necesita el controlador <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">Npcap</a>. Esto es opcional — omítalo y el proxy MITM seguirá registrando su canal de desarrollador cargado con sideload.`,
+      npcapBody: `La captura por hotspot (DNS/TLS SNI de todo el tráfico del Roku) necesita el controlador <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">Npcap</a>. Esto es opcional — omítalo y el proxy MITM seguirá registrando su Dev App cargada con sideload.`,
       npcapSteps: [
         `Descargue y ejecute el instalador desde <a href="https://npcap.com/" target="_blank" rel="noopener noreferrer" class="mcp-link">npcap.com</a>`,
         `Durante la instalación, active <strong>“Install Npcap in WinPcap API-compatible Mode”</strong>`,
@@ -184,7 +186,7 @@ export const settings = {
       npcapNote: `¿Ya tiene Npcap pero la captura sigue sin iniciarse? Reinstale Roku Dev Studio para que su módulo de captura nativo coincida con esta compilación.`
     },
     linux: {
-      intro: `<strong>Opcional — solo para la captura por hotspot.</strong> El descifrado de su canal de desarrollador cargado con sideload funciona en cualquier red sin esta configuración. Estos pasos añaden la captura por hotspot de DNS/TLS SNI de <em>todo</em> el tráfico de un Roku compartiendo la conexión de esta máquina. Solo dispositivos locales.`,
+      intro: `<strong>Opcional — solo para la captura por hotspot.</strong> El descifrado de su Dev App cargada con sideload funciona en cualquier red sin esta configuración. Estos pasos añaden la captura por hotspot de DNS/TLS SNI de <em>todo</em> el tráfico de un Roku compartiendo la conexión de esta máquina. Solo dispositivos locales.`,
       shareConnection: `<strong>Comparta su conexión</strong> para que el Roku enrute el tráfico a través de esta máquina:`,
       shareSteps: [
         `Use NetworkManager → <strong>“Compartida con otros equipos”</strong> en una conexión Wi-Fi/Ethernet (puerta de enlace <code class="mcp-inline-code">10.42.0.1</code>), o ejecute un hotspot con hostapd`,
@@ -221,7 +223,7 @@ export const settings = {
     SCREENSHOT_DEBOUNCE_DELAY: { title: 'Antirrebote de captura de pantalla (ms)', hint: 'Retraso tras pulsar una tecla antes de la captura automática.' },
     SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Captura de pantalla tras el inicio (ms)', hint: 'Espera tras iniciar la Dev App antes de la captura.' },
     TELNET_TIMEOUT: { title: 'Tiempo de espera de conexión Telnet (ms)', hint: 'Consola de depuración / Telnet del sistema.' },
-    CONNECTION_CHECK_INTERVAL: { title: 'Comprobación de dispositivo activo (ms)', hint: 'Con qué frecuencia se sondean los dispositivos conectados: información del dispositivo, estado ECP y si el canal de la Dev App está en primer plano.' },
+    CONNECTION_CHECK_INTERVAL: { title: 'Comprobación de dispositivo activo (ms)', hint: 'Con qué frecuencia se sondean los dispositivos conectados: información del dispositivo, estado ECP y si la Dev App está en primer plano.' },
     DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Frecuencia de muestreo (ms)', hint: 'Cadencia de sondeo de Chanperf y conteo de objetos. Menor = datos más recientes, más tráfico ECP; requiere Modo de desarrollador y Control por aplicaciones móviles.' },
     DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Tiempo de historial del gráfico (minutos)', hint: 'Cuánto tiempo atrás muestran los gráficos de CPU y System Memory' },
     TOAST_DISPLAY_DURATION: { title: 'Duración del toast (s)', hint: 'Visibilidad del toast de éxito/error.' },
@@ -285,7 +287,7 @@ export const settings = {
   useKeyboardRemoteAria: 'Control remoto de Roku - Usar el teclado ',
   tryDemoAppToggle: 'Mostrar Botón de Probar App de Demostración',
   tryDemoAppToggleDesc:
-    'Cuando está activado, aparece un botón Probar App de Demostración en la barra de título para cargar el canal de demostración Roku Dev Studio Showcase incluido en un dispositivo.',
+    'Cuando está activado, aparece un botón Probar App de Demostración en la barra de título para cargar la app de demostración Roku Dev Studio Showcase incluida en un dispositivo.',
   tryDemoAppToggleAria: 'Mostrar botón de probar app de demostración',
   tryDemoAppOpenBtn: 'Abrir App de Demostración',
   tryDemoAppOpenBtnAria: 'Abrir el selector de probar app de demostración',
@@ -297,6 +299,30 @@ export const settings = {
   autoConnect: 'Conectar automáticamente a los dispositivos',
   autoConnectDesc:
     'Cuando está activado, la aplicación se conectará automáticamente a los dispositivos que permanecían conectados al cerrar la aplicación en la sesión anterior.',
+  autoScanGroupTitle: 'Escaneos automáticos',
+  autoScanGroupDesc: 'Vuelve a escanear los dispositivos Roku cuando algo los deja desactualizados.',
+  autoScanOnReachabilityFlip: 'Cuando un dispositivo conectado se desconecta o vuelve',
+  autoScanOnReachabilityFlipDesc: 'Un reinicio suele significar que la red alrededor del dispositivo también cambió.',
+  autoScanOnSystemResume: 'Después de que el equipo despierte de la suspensión',
+  autoScanOnSystemResumeDesc: 'Los dispositivos también durmieron y las direcciones pueden haber cambiado.',
+  autoScanBackgroundAfter: 'Después de mucho tiempo en segundo plano',
+  autoScanBackgroundAfterDesc: 'Escanea cuando la app vuelve tras estar oculta al menos este tiempo. "Desactivado" nunca escanea por este motivo.',
+  autoScanBackgroundAria: 'Escanear después de mucho tiempo en segundo plano',
+  autoScanBgOff: 'Desactivado',
+  autoScanBg10: '10 min',
+  autoScanBg15: '15 min',
+  autoScanBg30: '30 min',
+  autoScanBg1h: '1 h',
+  autoScanBg2h: '2 h',
+  autoScanBg3h: '3 h',
+  autoScanBg4h: '4 h',
+  autoScanBg5h: '5 h',
+  autoScanOnNetworkChange: 'Cuando cambia la red del equipo',
+  autoScanOnNetworkChangeDesc: 'Una nueva red Wi-Fi, un cable Ethernet o compartir internet cambia toda la subred.',
+  autoScanOnRemoteLocationOnline: 'Cuando una ubicación remota vuelve a estar en línea',
+  autoScanOnRemoteLocationOnlineDesc: 'Actualiza la lista de dispositivos de esa ubicación en cuanto su servidor responda de nuevo.',
+  autoScanToastOnRun: 'Mostrar un aviso cuando se ejecute un escaneo automático',
+  autoScanToastOnRunDesc: 'Indica el disparador al iniciar el escaneo y qué cambió cuando encuentra o elimina dispositivos.',
   autoHideSidebar: 'Ocultar la barra lateral automáticamente',
   autoHideSidebarDesc:
     'Cuando está activado, la barra lateral, que muestra la lista de dispositivos, se alternará automáticamente si estaba oculta en la sesión anterior.',
@@ -309,6 +335,10 @@ export const settings = {
   actionScriptsBlurb:
     'Carpeta predeterminada para capturas de pantalla y registros cuando un script necesita guardarlos. Aún puede elegir otra carpeta en cada ejecución.',
   chooseFolder: 'Elegir carpeta…',
+  agentRunScriptsToggle: 'Permitir que los agentes de IA ejecuten Action Scripts',
+  agentRunScriptsToggleDesc: 'Permite que los agentes de IA conectados por MCP ejecuten Action Scripts en tus dispositivos. Cuando está desactivado, solo pueden enviar scripts al Builder para que los revises. Requiere un cliente MCP activado.',
+  agentRunScriptsToggleAria: 'Permitir que los agentes de IA ejecuten Action Scripts',
+  agentRunScriptsMcpLink: 'Abrir los ajustes del Servidor MCP',
 
   // Device Performance section
   devicePerfIntroHtml: `Se aplica mientras <strong>Mostrar rendimiento del dispositivo</strong> está activado, el Roku tiene el Modo de desarrollador y la Dev App está en primer plano. Cuando <strong>Recordar 'Mostrar rendimiento del dispositivo'</strong> está activado más abajo, la sección del control remoto restaura la disposición cuádruple por dispositivo.`,
@@ -322,10 +352,10 @@ export const settings = {
   niPlaceAria: 'Ubicación de Inspector de red',
   enableNetworkInspector: 'Habilitar Inspector de red',
   enableNetworkInspectorDesc:
-    'Inspeccione el tráfico de red de un dispositivo. Descifra el HTTPS de su canal de desarrollador mediante el proxy local (cualquier red); un hotspot también captura DNS/SNI. Se almacena solo localmente.',
+    "Inspeccione el tráfico de red de un dispositivo. Descifra el HTTPS de su Dev App mediante el proxy local (cualquier red); un hotspot también captura DNS/SNI. Se almacena solo localmente.",
   mitmProxyPort: 'Puerto del proxy MITM',
   mitmProxyPortDesc:
-    'Puerto en el que escucha el proxy local de descifrado. Enrute su canal de desarrollador cargado con sideload a través de él — los canales de fábrica no se pueden interceptar.',
+    "Puerto en el que escucha el proxy local de descifrado. Enrute su Dev App cargada con sideload a través de él — las apps de fábrica no se pueden interceptar.",
   mitmProxyPortAria: 'Puerto del proxy MITM',
   packetLimit: 'Límite de paquetes por dispositivo',
   packetLimitDesc:
@@ -351,9 +381,9 @@ export const settings = {
   caRowDescRemote: 'La autoridad de certificación de esta ubicación, usada por su proxy para descifrar HTTPS.',
   caViewCert: 'Ver certificado',
   caSectionDesc:
-    'Inspector de red firma el HTTPS descifrado con una autoridad de certificación local. Confíe en ella o impórtela en el dispositivo para que su canal de desarrollador acepte el proxy. La clave privada nunca sale de esta máquina.',
+    'Network Inspector firma el HTTPS descifrado con una autoridad de certificación local. Confíe en ella o impórtela en el dispositivo para que su Dev App acepte el proxy. La clave privada nunca sale de esta máquina.',
   caSectionDescRemote:
-    'Inspector de red firma el HTTPS descifrado con la autoridad de certificación de esta ubicación. Confíe en ella o impórtela en el dispositivo para que su canal de desarrollador acepte el proxy. La clave privada nunca sale de ese servidor.',
+    'Network Inspector firma el HTTPS descifrado con la autoridad de certificación de esta ubicación. Confíe en ella o impórtela en el dispositivo para que su Dev App acepte el proxy. La clave privada nunca sale de ese servidor.',
   caSubject: 'Sujeto',
   caFingerprint: 'Huella SHA-256',
   caValidity: 'Validez',

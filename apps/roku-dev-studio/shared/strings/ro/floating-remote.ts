@@ -12,7 +12,7 @@ export const floatingRemote = {
   hide: 'Ascunde telecomanda flotantă',
 
   // Compact Dev App footer
-  sideloadTitle: 'Încarcă un canal de dezvoltare',
+  sideloadTitle: 'Încarcă o Dev App',
   sideloadDevApp: 'Încarcă Dev App',
   devAppFallbackName: 'Dev App',
   launchDevApp: 'Lansează Dev App',

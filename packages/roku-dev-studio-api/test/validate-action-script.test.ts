@@ -479,6 +479,105 @@ describe('validateScript: if', () => {
     assert.equal(r.ok, true);
   });
 
+  it('accepts conditions[] with match "any"', () => {
+    const r = validateScript({
+      version: '2',
+      steps: [
+        {
+          type: 'if',
+          match: 'any',
+          conditions: [
+            { source: 'active-app', attribute: 'type', operator: 'is', value: 'home' },
+            { source: 'media-player', state: 'play' }
+          ],
+          then: [],
+          else: []
+        }
+      ]
+    });
+    assert.equal(r.ok, true);
+  });
+
+  it('validates every entry of conditions[] with its own path', () => {
+    const r = validateScript({
+      version: '2',
+      steps: [
+        {
+          type: 'if',
+          conditions: [{ source: 'media-player', state: 'play' }, { source: 'media-player' }],
+          then: [],
+          else: []
+        }
+      ]
+    });
+    assert.equal(r.ok, false);
+    const err = assertHasCode(r, 'media_player_condition_incomplete');
+    assert.match(String(err.path), /conditions\[1\]/);
+  });
+
+  it('rejects condition and conditions on the same if', () => {
+    const r = validateScript({
+      version: '2',
+      steps: [
+        {
+          type: 'if',
+          condition: { source: 'media-player', state: 'play' },
+          conditions: [{ source: 'media-player', state: 'play' }],
+          then: [],
+          else: []
+        }
+      ]
+    });
+    assert.equal(r.ok, false);
+    assertHasCode(r, 'if_condition_forms_conflict');
+  });
+
+  it('rejects an empty conditions array', () => {
+    const r = validateScript({
+      version: '2',
+      steps: [{ type: 'if', conditions: [], then: [], else: [] }]
+    });
+    assert.equal(r.ok, false);
+    assertHasCode(r, 'conditions_empty');
+  });
+
+  it('rejects an unknown match value', () => {
+    const r = validateScript({
+      version: '2',
+      steps: [
+        {
+          type: 'if',
+          match: 'some',
+          conditions: [{ source: 'media-player', state: 'play' }],
+          then: [],
+          else: []
+        }
+      ]
+    });
+    assert.equal(r.ok, false);
+    assertHasCode(r, 'invalid_if_match');
+  });
+
+  it('applies the unassigned-variable-root check to every condition', () => {
+    const r = validateScript({
+      version: '2',
+      steps: [
+        {
+          type: 'if',
+          conditions: [
+            { source: 'media-player', state: 'play' },
+            { source: 'variables', variablePath: 'foo.bar', operator: 'is', value: 1 }
+          ],
+          then: [],
+          else: []
+        }
+      ]
+    });
+    assert.equal(r.ok, false);
+    const err = assertHasCode(r, 'variable_root_not_assigned');
+    assert.match(String(err.path), /conditions\[1\]\.variablePath/);
+  });
+
   it('rejects if.then or if.else not being arrays', () => {
     const r = validateScript({
       version: '2',

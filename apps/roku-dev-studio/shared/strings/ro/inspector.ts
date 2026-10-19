@@ -30,7 +30,7 @@ export const inspector = {
   statusCheckFailed: 'Verificarea stării a eșuat',
   devAppNotRunning:
     'Dev App nu rulează pe dispozitivul Roku. Vă rugăm să lansați mai întâi Dev App încărcată local.',
-  launchDevAppHint: 'Accesați fila Dev App și faceți clic pe „Lansare” pentru a porni canalul încărcat local.',
+  launchDevAppHint: 'Accesați fila Dev App și faceți clic pe „Lansare” pentru a porni aplicația încărcată local.',
   devAppNotActive: 'Dev App inactivă',
   wakingUpTrackerTask: (port: number): string => `Se activează TrackerTask pe portul ${port}...`,
   failedToConnect: 'Conectarea a eșuat',

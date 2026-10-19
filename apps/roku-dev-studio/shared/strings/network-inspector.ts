@@ -115,7 +115,7 @@ export const networkInspector = {
   secTiming: 'Timing',
   secSize: 'Size',
   viewUrlTitle: 'View URL and Query Parameters',
-  tagsMitmDecrypted: 'MITM · Decrypted',
+  tagsMitmDecrypted: 'MITM, Decrypted',
   protocolHttpsDecrypted: 'HTTPS (decrypted via Roku Dev Studio MITM proxy)',
   protocolHttpsEncrypted: 'HTTPS (Encrypted)',
   notesProxied: 'Proxied request — upstream TLS terminated at Roku Dev Studio',
@@ -125,7 +125,7 @@ export const networkInspector = {
   dnsQueryValue: (host: string): string => `Query ${host}`,
   dnsBody: (isQuery: boolean, host: string): string => `DNS ${isQuery ? 'Query' : 'Response'}: ${host}`,
   httpsRequestFallback: (host: string, port: string): string =>
-    `CONNECT ${host}${port} (HTTPS — encrypted)\n\nHotspot capture only sees the TLS handshake (SNI + IP), not JSON bodies.\n\nEnable MITM in Settings and route the channel through Roku Dev Studio to inspect bodies.`,
+    `CONNECT ${host}${port} (HTTPS — encrypted)\n\nHotspot capture only sees the TLS handshake (SNI + IP), not JSON bodies.\n\nEnable MITM in Settings and route the App through Roku Dev Studio to inspect bodies.`,
 
   // ── Embedded JSON/XML fragment highlight (network-embedded-structured.ts) ────────────
   embeddedViewTitle: (label: string): string => `Click to view formatted ${label} (opens in a modal)`,
@@ -136,7 +136,7 @@ export const networkInspector = {
   captureAccessGranted: 'Capture access granted.',
   setupCancelled: 'Setup was cancelled.',
   setupFailed: 'Setup failed.',
-  setupFailedRetry: 'Setup failed — please try again.',
+  setupFailedRetry: 'Setup did not finish. Run it again.',
 
   // ── Filter-syntax help modal (network-filter-help.ts) ────────────────────────────────
   filterHelpHeading: 'Filtering Sessions',
@@ -253,7 +253,7 @@ export const networkInspector = {
   chipHeadersTitle: 'Request and Response Headers',
   noMatches: 'No matches',
   requestCount: (n: number): string => `${n} request${n === 1 ? '' : 's'}`,
-  hitCount: (n: number): string => ` · ${n} hit${n === 1 ? '' : 's'}`,
+  hitCount: (n: number): string => `, ${n} hit${n === 1 ? '' : 's'}`,
   setColorAria: (c: string): string => `Set color ${c}`,
   customColorTitle: 'Custom Color…',
   customColorAria: 'Custom color',
@@ -299,7 +299,7 @@ export const networkInspector = {
   gatewayAddrFallback: 'gateway:8888',
   anotherApp: 'another app',
   mitmActiveLine: (addr: string): string =>
-    `MITM proxy is active at <strong>${addr}</strong> — route your Dev channel's requests through it to capture them.`,
+    `MITM proxy is active at <strong>${addr}</strong> — route your Dev App's requests through it to capture them.`,
   mitmPortConflictLine: (port: number, who: string): string =>
     `MITM proxy can't use port ${port} — ${who} is using it. Click <strong>Proxy Port Unavailable</strong> above to close it or change the port.`,
   mitmFailedLine: (err: string): string => `MITM proxy failed to start: ${err}.`,
@@ -309,14 +309,14 @@ export const networkInspector = {
   hotspotBlockedMitmLine: (addr: string): string =>
     `Hotspot capture is blocked, but the MITM proxy at <strong>${addr}</strong> can still record proxied requests. Use <code>host:port</code> only in BrightScript (e.g. <code>192.168.2.1:8888</code>), not the device IP and not <code>http://</code>.`,
   mitmActiveNoCaptureLine: (addr: string): string =>
-    `MITM proxy is active at <code class="ni-hint-code">${addr}</code>. Route your dev channel through it to capture Network Requests.`,
+    `MITM proxy is active at <code class="ni-hint-code">${addr}</code>. Route your Dev App through it to capture Network Requests.`,
   mitmDecryptingHint: (addr: string): string =>
-    ` MITM proxy is decrypting dev-channel HTTPS routed through Roku Dev Studio at <code class="ni-hint-code">${addr}</code>.`,
+    ` MITM proxy is decrypting Dev App HTTPS routed through Roku Dev Studio at <code class="ni-hint-code">${addr}</code>.`,
   hotspotEncryptedHint:
-    ' HTTPS bodies are encrypted in hotspot capture mode — enable MITM in <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Settings</button> for Dev channels.',
+    ' HTTPS bodies are encrypted in hotspot capture mode — enable MITM in <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Settings</button> for Dev Apps.',
   capturingOnHotspot: 'Capturing on Hotspot. Browse or play content on the Roku.',
   connectWifiHint: (addr: string): string =>
-    `Connect the Roku to the same Wi‑Fi (or your machine hotspot), then enable the <strong>MITM proxy</strong> in <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Settings → Network Inspector</button> to capture dev-channel HTTPS — it will listen at <code class="ni-hint-code">${addr}</code>.`,
+    `Connect the Roku to the same Wi‑Fi (or your machine hotspot), then enable the <strong>MITM proxy</strong> in <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Settings → Network Inspector</button> to capture Dev App HTTPS — it will listen at <code class="ni-hint-code">${addr}</code>.`,
   sessionListAria: 'Network session list. Use arrow keys to navigate.',
   // Layout toggle.
   layoutToggleTitle: (stacked: boolean): string =>

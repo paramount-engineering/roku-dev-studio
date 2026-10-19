@@ -12,7 +12,7 @@ export const floatingRemote = {
   hide: 'Ocultar controle remoto flutuante',
 
   // Compact Dev App footer
-  sideloadTitle: 'Fazer sideload de um canal de desenvolvimento',
+  sideloadTitle: 'Fazer sideload de um Dev App',
   sideloadDevApp: 'Fazer sideload do Dev App',
   devAppFallbackName: 'Dev App',
   launchDevApp: 'Iniciar Dev App',

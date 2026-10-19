@@ -12,7 +12,7 @@ import {
   type NiSetupGuideStrings
 } from '@shared/network-inspector/setup-guide.js';
 import { escapeHtml } from '../../modules/utils/dom.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { S } from '@shared/strings/index.js';
 
 export type SetupCaptureResult = { success?: boolean; error?: string };
@@ -52,12 +52,9 @@ ${hasAction
 
   const close = (): void => {
     overlay.remove();
-    document.removeEventListener('keydown', onKey);
+    detachEsc();
   };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
-  };
-  document.addEventListener('keydown', onKey);
+  const detachEsc = attachEscToClose(close);
   attachBackdropClickToClose(overlay, close);
   overlay.querySelector('.ni-setup-modal-close')?.addEventListener('click', close);
 

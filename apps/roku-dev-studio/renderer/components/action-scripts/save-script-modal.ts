@@ -12,7 +12,7 @@
  * text is read from `S.*` at build time.
  */
 import { escapeHtml, setErrorLine, setSafeHTML } from '../../modules/utils/index.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { S } from '@shared/strings/index.js';
 
@@ -72,13 +72,10 @@ export function promptSaveScriptName(opts: {
 
     const settle = (value: string | null): void => {
       closeModalWithOriginMotion(overlay, () => {
-        document.removeEventListener('keydown', onKey);
+        detachEsc();
         overlay.remove();
         resolve(value);
       });
-    };
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') settle(null);
     };
 
     // Live duplicate feedback: warn + flip Save→Overwrite + highlight the matching saved row.
@@ -120,7 +117,7 @@ export function promptSaveScriptName(opts: {
     });
     overlay.querySelector('.action-scripts-save-modal-close')?.addEventListener('click', () => settle(null));
     attachBackdropClickToClose(overlay, () => settle(null));
-    document.addEventListener('keydown', onKey);
+    const detachEsc = attachEscToClose(() => settle(null));
 
     document.body.appendChild(overlay);
     openModalOverlayActiveFromOpener(overlay, opts.opener ?? null);

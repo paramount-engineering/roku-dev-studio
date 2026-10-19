@@ -46,7 +46,7 @@ export const consoleLog = {
   parameterSet: (n: number): string => `Set de parametri ${n}`,
 
   // ── Inline URL span (console-url-detect.ts) ───────────────────────────────────────────
-  urlSpanTitle: 'Faceți clic pentru previzualizare într-o fereastră modală · ⌘ sau Ctrl+clic pentru a deschide în browser',
+  urlSpanTitle: 'Faceți clic pentru previzualizare. ⌘-clic sau Ctrl-clic pentru a deschide în browser.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
   modeSelectAria: 'Mod de căutare sau filtrare',
@@ -101,7 +101,7 @@ export const consoleLog = {
   copyCrashAria: 'Copiază blocarea și urma stivei',
   backtraceHead: 'Urma stivei',
   noBacktrace:
-    'Canalul a ieșit în urma unei blocări BrightScript; nu a fost capturată nicio urmă a stivei în acest rezultat al consolei.',
+    'Aplicația a ieșit în urma unei blocări BrightScript; nu a fost capturată nicio urmă a stivei în acest rezultat al consolei.',
   crashKindLabel: 'Blocare',
   // Crash severity badge (rendered uppercase via CSS; kept lowercase to mirror the data-driven
   // severity tokens on the non-crash issue badges).
@@ -109,7 +109,7 @@ export const consoleLog = {
   // Crash card annotations: "exited" badge and inline "runtime error <code>" (both lowercase; the
   // badge is uppercased by CSS, the code annotation reads inline).
   exitedLabel: 'ieșit',
-  exitedTitle: 'Procesul canalului a ieșit',
+  exitedTitle: 'Procesul aplicației a ieșit',
   runtimeErrorLabel: 'eroare de execuție',
   crashCount: (n: number): string => {
     const mod100 = n % 100;
@@ -273,7 +273,7 @@ export const consoleLog = {
       title: 'Clasă de componentă/nod negăsită',
       meaning: 'CreateObject / createChild a folosit o clasă sau un tip de nod care nu există.',
       cause: 'Un șir de tip scris greșit sau cu majuscule/minuscule greșite, sau o componentă nedeclarată/neînregistrată în pachet.',
-      fix: 'Corectați șirul de tip (sensibil la majuscule/minuscule); asigurați-vă că XML-ul componentei este inclus în canal.',
+      fix: 'Corectați șirul de tip (sensibil la majuscule/minuscule); asigurați-vă că XML-ul componentei este inclus în aplicație.',
     },
     'sg-field-type-mismatch': {
       title: 'Nepotrivire de tip pentru câmpul SceneGraph',
@@ -465,7 +465,7 @@ export const consoleLog = {
       title: 'Nu se poate continua',
       meaning: 'Depanatorul nu poate relua — firul de execuție a murit la o eroare fatală.',
       cause: 'O eroare de execuție irecuperabilă sau firul de execuție a ieșit.',
-      fix: 'Reporniți canalul și corectați linia care blochează (vedeți urma stivei de mai sus).',
+      fix: 'Reporniți aplicația și corectați linia care blochează (vedeți urma stivei de mai sus).',
     },
     'console-in-use': {
       title: 'Conexiunea la consolă este deja în uz',
@@ -474,8 +474,8 @@ export const consoleLog = {
       fix: 'Închideți celelalte sesiuni telnet/VS Code către dispozitiv.',
     },
     'app-crash-exit': {
-      title: 'Canalul a ieșit în urma unei blocări BrightScript',
-      meaning: 'Procesul canalului s-a terminat deoarece un fir BrightScript s-a blocat (o eroare de execuție neprinsă).',
+      title: 'Aplicația a ieșit în urma unei blocări BrightScript',
+      meaning: 'Procesul aplicației s-a terminat deoarece un fir BrightScript s-a blocat (o eroare de execuție neprinsă).',
       cause: 'O eroare de execuție neprinsă pe un fir fără handler.',
       fix: 'Vedeți blocarea + urma stivei în Monitor consolă; protejați apelul defectuos cu try/catch sau corectați linia defectuoasă.',
     },

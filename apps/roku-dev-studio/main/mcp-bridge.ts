@@ -47,6 +47,7 @@ import type {
   McpBridgeSelectedDeviceSnapshot
 } from '../shared/mcp-bridge-state';
 import { mainLog, mainWarn } from './log.js';
+import { loadSettings, ACTION_SCRIPTS_AGENT_RUN_KEY } from './settings';
 import { hashParamsForAudit, recordMcpAudit, setMcpAuditLogDir } from './mcp-audit-log';
 import { rateBudgetForRequest, take as takeRateToken } from './mcp-rate-limit';
 import {
@@ -741,6 +742,18 @@ async function runRendererTool(
       resolve({ ok: false, error: e instanceof Error ? e.message : String(e) });
     }
   });
+}
+
+/**
+ * Settings → Action Scripts → "Let AI Agents Run Action Scripts". Read from disk per call (a few
+ * KB of JSON) so a Save in the Settings window applies to the very next tool call.
+ */
+function isAgentRunEnabled(): boolean {
+  try {
+    return loadSettings()[ACTION_SCRIPTS_AGENT_RUN_KEY] === true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -1978,6 +1991,21 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     const tool = typeof body.tool === 'string' ? body.tool.trim() : '';
     if (!tool) return void sendJson(res, 400, { error: 'Missing required `tool`.' });
     audit.op = `tool:${tool}`;
+    if (tool === 'run_action_script') {
+      // Like /builder/drop-script: audit the shape, not the (possibly large) script itself.
+      const steps = (body.args as { script?: { steps?: unknown[] } } | undefined)?.script?.steps;
+      audit.params = { device: body.device, scriptStepsCount: Array.isArray(steps) ? steps.length : null };
+      if (!isAgentRunEnabled()) {
+        sendJson(res, 403, {
+          error:
+            'AI agents are not allowed to run Action Scripts on this machine. Ask the user to turn on ' +
+            'Settings → Action Scripts → "Let AI Agents Run Action Scripts", or use send_script_to_builder ' +
+            'so they can review and run it themselves.',
+          code: 'agent_run_disabled'
+        });
+        return;
+      }
+    }
     const renderOp = rokuApi.findOp(tool);
     if (renderOp) audit.destructive = renderOp.destructive;
     const target = resolveTarget(typeof body.device === 'string' ? body.device : undefined);
@@ -1989,11 +2017,14 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     const result = await runRendererTool(tool, body.args, target);
     if (result.ok) {
       // Renderer-routed tools are generally destructive (rale writes, telnet
-      // send, app connector control). Toast them after success.
-      notifyAgentAction({
-        level: 'destructive',
-        summary: `AI agent ran "${tool}" on ${deviceLabel(resolveIp(target))}`
-      });
+      // send, app connector control). Toast them after success — except the
+      // run-status poll, which an agent calls every few seconds.
+      if (tool !== 'get_action_script_run') {
+        notifyAgentAction({
+          level: 'destructive',
+          summary: `AI agent ran "${tool}" on ${deviceLabel(resolveIp(target))}`
+        });
+      }
       sendJson(res, 200, result.data ?? {});
     } else {
       sendJson(res, 502, { error: result.error || 'Tool failed' });
@@ -2268,7 +2299,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
   }
 
   if (method === 'GET' && pathname === '/health') {
-    sendJson(res, 200, { ok: true, pid: process.pid });
+    sendJson(res, 200, { ok: true, pid: process.pid, actionScriptAgentRun: isAgentRunEnabled() });
     return;
   }
 

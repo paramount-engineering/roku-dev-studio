@@ -1,7 +1,8 @@
 Roku Dev Studio MCP — controls a real Roku device through the Roku Dev Studio desktop app.
 
 - Read `roku-dev-studio://quick-start.md` once (or invoke prompt `roku-action-script-quickstart`) to learn the workflow.
-- **Two surfaces:** direct device ops (`keypress`, `launch_app`, `ecp_query`, `rale_command`, `app_function`, `screenshot`, `telnet_connect` + `get_telnet_log`, …) and Action Scripts (`validate_script` → `send_script_to_builder`).
+- **Two surfaces:** direct device ops (`keypress`, `launch_app`, `ecp_query`, `rale_command`, `app_function`, `screenshot`, `telnet_connect` + `get_telnet_log`, …) and Action Scripts (`validate_script` → `send_script_to_builder`, or `run_action_script` + `get_action_script_run` when the user allows it).
+- Agents may only **run** Action Scripts themselves while the user has turned on Settings → Action Scripts → "Let AI Agents Run Action Scripts". `probe_bridge` reports it as `actionScriptAgentRun`; when `false` (the default), hand the script over with `send_script_to_builder` and, if the user wanted it run, tell them which setting enables that.
 - Call `probe_bridge` before any live tool; if `live` is false, ask the user to open Roku Dev Studio.
 - For a single channel function call, use `app_function` directly — do **not** wrap it in a one-step Action Script.
 - The set of available functions is **channel-specific**: always call `list_app_connector_functions` first to discover names and param shapes. Never assume a function exists across apps.

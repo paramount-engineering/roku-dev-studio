@@ -24,7 +24,8 @@ import { parseAndValidateScript } from './validator.js';
 import { fetchAppFunctionsForBuilder } from './fetch-app-functions.js';
 import { raleCommandSupportsAssignToVar } from './action-script-variables-client.js';
 import { showToast } from '../../modules/utils/ui.js';
-import { setSafeHTML } from '../../modules/utils/dom.js';
+import { attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { setSafeHTML, scrollBehavior } from '../../modules/utils/dom.js';
 import { renderParamInputs } from '../inspector/parameter-inputs.js';
 import { applyRaleArgsToBuilderParams } from './builder-step-helpers.js';
 import { createRenderStepFields } from './builder-render-step-fields.js';
@@ -41,25 +42,29 @@ function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-/** Bind (once, document-wide) outside-click + Escape dismissal for the Save split-button menu. */
+/** One Escape-stack entry for the Save split-button menus (one is open at a time). */
+let saveMenuEsc: (() => void) | null = null;
+
+function closeOpenSaveMenus(keepInside: Element | null): void {
+  document.querySelectorAll<HTMLElement>('.action-scripts-save-dropdown:not([hidden])').forEach((dropdown) => {
+    const split = dropdown.closest('.action-scripts-save-split');
+    if (keepInside && split && split.contains(keepInside)) return;
+    dropdown.hidden = true;
+    split?.querySelector('.action-scripts-builder-save-caret')?.setAttribute('aria-expanded', 'false');
+  });
+  if (document.querySelector('.action-scripts-save-dropdown:not([hidden])')) return;
+  saveMenuEsc?.();
+  saveMenuEsc = null;
+}
+
+/** Bind (once, document-wide) outside-click dismissal for the Save split-button menu.
+ *  Escape goes through the shared Escape stack (pushed when the caret opens the menu). */
 function ensureSaveMenuDismissBound(): void {
   if (document.body.dataset.actionScriptsSaveMenuDismissBound === '1') return;
   document.body.dataset.actionScriptsSaveMenuDismissBound = '1';
 
-  const closeOpenSaveMenus = (keepInside: Element | null): void => {
-    document.querySelectorAll<HTMLElement>('.action-scripts-save-dropdown:not([hidden])').forEach((dropdown) => {
-      const split = dropdown.closest('.action-scripts-save-split');
-      if (keepInside && split && split.contains(keepInside)) return;
-      dropdown.hidden = true;
-      split?.querySelector('.action-scripts-builder-save-caret')?.setAttribute('aria-expanded', 'false');
-    });
-  };
-
   document.addEventListener('click', (e) => {
     closeOpenSaveMenus(e.target instanceof Element ? e.target : null);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeOpenSaveMenus(null);
   });
 }
 
@@ -329,7 +334,7 @@ export function setupBuilder(panel, api, context) {
     applyAddModeChrome();
     if (builderStepTypeSelect) renderStepFields(builderStepTypeSelect.value);
     renderStepsList();
-    requestAnimationFrame(() => builderAddForm?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+    requestAnimationFrame(() => builderAddForm?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' }));
   }
 
   function dismissBuilderAddSurface() {
@@ -472,7 +477,7 @@ export function setupBuilder(panel, api, context) {
         switchToUpdateMode(idx);
         renderStepsList();
         const row = builderStepsList.querySelector(`.steps-list-builder-row[data-index="${idx}"]`);
-        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (row) row.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
       },
       onDelete(idx) {
         snapshotSteps();
@@ -595,7 +600,7 @@ export function setupBuilder(panel, api, context) {
           const row = builderStepsList?.querySelector(`.steps-list-builder-row[data-index="${updatedIndex}"]`);
           if (row) {
             row.classList.add('steps-list-row-updated');
-            row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            row.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
             setTimeout(() => row.classList.remove('steps-list-row-updated'), 2200);
           }
         });
@@ -694,17 +699,19 @@ export function setupBuilder(panel, api, context) {
   // Caret → "Save to Directory…" menu (the original native save-dialog + write-file flow).
   if (builderSaveCaretBtn && builderSaveDropdown) {
     ensureSaveMenuDismissBound();
-    const closeSaveDropdown = (): void => {
-      builderSaveDropdown.hidden = true;
-      builderSaveCaretBtn.setAttribute('aria-expanded', 'false');
-    };
+    const closeSaveDropdown = (): void => closeOpenSaveMenus(null);
     builderSaveCaretBtn.addEventListener('mousedown', (e) => e.stopPropagation());
     builderSaveCaretBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const willOpen = builderSaveDropdown.hidden;
-      builderSaveDropdown.hidden = !willOpen;
-      builderSaveCaretBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (!builderSaveDropdown.hidden) {
+        closeSaveDropdown();
+        return;
+      }
+      closeOpenSaveMenus(null);
+      builderSaveDropdown.hidden = false;
+      builderSaveCaretBtn.setAttribute('aria-expanded', 'true');
+      saveMenuEsc = attachEscToClose(() => closeOpenSaveMenus(null));
     });
     if (builderSaveToDirectoryBtn) {
       builderSaveToDirectoryBtn.addEventListener('click', async () => {
@@ -806,6 +813,10 @@ export function setupBuilder(panel, api, context) {
   const shortcutTarget = builderSection || panel;
   shortcutTarget.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && (selectedStepIndex != null || addFormVisible)) {
+      // A modal above the Builder (step help, Save, Apply to Device, …) owns Escape while it is open.
+      // The key still arrives here first because the form field behind the modal keeps focus and the
+      // event bubbles through this section before reaching the modal's document-level listener.
+      if (document.querySelector('.modal-overlay.active')) return;
       dismissBuilderAddSurface();
       return;
     }

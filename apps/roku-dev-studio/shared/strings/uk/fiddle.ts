@@ -47,7 +47,7 @@ export const fiddle = {
   runComplete: 'Виконання завершено.',
   editorReset: 'Редактор скинуто до типового Snippet.',
   uninstalling: 'Видалення...',
-  channelRemoved: 'Канал BrightScript Fiddle видалено.',
+  channelRemoved: 'Застосунок BrightScript Fiddle видалено.',
   stopFailed: 'Не вдалося зупинити.',
   ready: 'Готово.',
 
@@ -69,13 +69,13 @@ export const fiddle = {
   runBtn: 'Виконати',
   runBtnTitle: 'Виконати (⌘/Ctrl+Enter)',
   stopBtn: 'Зупинити',
-  stopBtnTitle: 'Видалити канал Fiddle',
+  stopBtnTitle: 'Видалити застосунок Fiddle',
   codeLabel: 'Код',
   resetSnippetTitle: 'Скинути до типового Snippet',
   resetSnippetAria: 'Скинути редактор до типового Snippet',
   terminalLabel: 'Термінал',
   clearTerminal: 'Очистити термінал',
-  statusRowCaption: 'Виконання замінює канал, наразі завантажений на вибраному пристрої.',
+  statusRowCaption: 'Виконання замінює застосунок, наразі завантажений через sideload на вибраному пристрої.',
 
   // Developer-password modal
   passwordModalTitle: 'Потрібен пароль розробника',
@@ -95,7 +95,7 @@ export const fiddle = {
    * newline join as the source so the editor value is byte-for-byte identical.
    */
   defaultSnippet: [
-    "' `userFiddle` — це точка входу, яку Fiddle запускає після появи каналу на екрані.",
+    "' `userFiddle` — це точка входу, яку Fiddle запускає після появи застосунку на екрані.",
     "' Розмістіть свій фрагмент тут — ви також можете визначити допоміжні sub/функції нижче та викликати їх з userFiddle. НЕ визначайте sub з іменем `init` — цей ідентифікатор зарезервовано сценою Fiddle.",
     'Sub userFiddle()',
     '    print "Hello from Roku Dev Studio Fiddle"',
@@ -113,14 +113,14 @@ export const fiddle = {
   errNoPasswordProvided: 'Пароль розробника не надано.',
   errNoPasswordAvailable: 'Для цього пристрою немає доступного пароля розробника.',
   errPackageFailed: (detail: string): string => `Не вдалося запакувати фрагмент: ${detail}`,
-  errRemoteMissingServerUrl: 'У віддаленого пристрою відсутня URL-адреса relay-сервера — неможливо транслювати журнали telnet.',
+  errRemoteMissingServerUrl: 'У віддаленого пристрою відсутня URL-адреса Relay Server — неможливо транслювати журнали telnet.',
   errSideloadFailed: 'Не вдалося завантажити',
   errDeviceNotFound: 'Пристрій не знайдено.',
   errNotFiddleChannel:
-    'Наразі встановлений dev-канал не є каналом Fiddle — його залишено без змін, щоб ваша власна програма не була видалена.',
+    "Наразі встановлений Dev App не є застосунком Fiddle — його залишено без змін, щоб не видалити ваш власний застосунок.",
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
-  errRemoteUnknown: 'Невідома помилка від віддаленого relay-сервера.',
+  errRemoteUnknown: 'Невідома помилка від віддаленого Relay Server.',
   errRemoteNetworkBlip:
     'Збій мережі між relay-сервером і Roku (розірваний канал). ' +
     'Зазвичай це вирішується після повторної спроби — якщо повторюється, перевірте, чи relay-хост ' +

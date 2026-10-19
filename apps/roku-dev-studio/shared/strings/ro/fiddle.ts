@@ -47,7 +47,7 @@ export const fiddle = {
   runComplete: 'Rulare finalizată.',
   editorReset: 'Editorul a fost resetat la Snippetul implicit.',
   uninstalling: 'Se dezinstalează...',
-  channelRemoved: 'Canalul BrightScript Fiddle a fost eliminat.',
+  channelRemoved: 'Aplicația BrightScript Fiddle a fost eliminată.',
   stopFailed: 'Oprire eșuată.',
   ready: 'Gata.',
 
@@ -69,13 +69,13 @@ export const fiddle = {
   runBtn: 'Rulează',
   runBtnTitle: 'Rulează (⌘/Ctrl+Enter)',
   stopBtn: 'Oprește',
-  stopBtnTitle: 'Dezinstalează canalul Fiddle',
+  stopBtnTitle: 'Dezinstalează aplicația Fiddle',
   codeLabel: 'Cod',
   resetSnippetTitle: 'Resetează la Snippetul implicit',
   resetSnippetAria: 'Resetează editorul la Snippetul implicit',
   terminalLabel: 'Terminal',
   clearTerminal: 'Golește terminalul',
-  statusRowCaption: 'Rularea înlocuiește canalul încărcat curent pe dispozitivul selectat.',
+  statusRowCaption: 'Rularea înlocuiește aplicația încărcată curent pe dispozitivul selectat.',
 
   // Developer-password modal
   passwordModalTitle: 'Parolă de dezvoltator necesară',
@@ -95,7 +95,7 @@ export const fiddle = {
    * newline join as the source so the editor value is byte-for-byte identical.
    */
   defaultSnippet: [
-    "' `userFiddle` este punctul de intrare pe care Fiddle îl rulează după ce canalul este pe ecran.",
+    "' `userFiddle` este punctul de intrare pe care Fiddle îl rulează după ce aplicația este pe ecran.",
     "' Pune fragmentul tău de cod aici — poți defini și subrutine/funcții ajutătoare mai jos și le poți apela din userFiddle. NU defini o subrutină numită `init` — acel identificator este rezervat de scena Fiddle.",
     'Sub userFiddle()',
     '    print "Hello from Roku Dev Studio Fiddle"',
@@ -113,14 +113,14 @@ export const fiddle = {
   errNoPasswordProvided: 'Nu a fost furnizată nicio parolă de dezvoltator.',
   errNoPasswordAvailable: 'Nu există nicio parolă de dezvoltator disponibilă pentru acest dispozitiv.',
   errPackageFailed: (detail: string): string => `Împachetarea fragmentului a eșuat: ${detail}`,
-  errRemoteMissingServerUrl: 'Dispozitivului la distanță îi lipsește URL-ul serverului releu — nu se pot transmite jurnalele telnet.',
+  errRemoteMissingServerUrl: 'Dispozitivului la distanță îi lipsește URL-ul Relay Server — nu se pot transmite jurnalele telnet.',
   errSideloadFailed: 'Încărcarea (sideload) a eșuat',
   errDeviceNotFound: 'Dispozitivul nu a fost găsit.',
   errNotFiddleChannel:
-    'Canalul de dezvoltare instalat momentan nu este un canal Fiddle — a fost lăsat neatins pentru ca propria ta aplicație să nu fie eliminată.',
+    "Dev App instalată momentan nu este o aplicație Fiddle — a fost lăsată neatinsă pentru ca propria ta aplicație să nu fie eliminată.",
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
-  errRemoteUnknown: 'Eroare necunoscută de la serverul releu la distanță.',
+  errRemoteUnknown: 'Eroare necunoscută de la Relay Server la distanță.',
   errRemoteNetworkBlip:
     'Scurtă întrerupere de rețea între serverul releu și Roku (broken pipe). ' +
     'De obicei se rezolvă la reîncercare — dacă persistă, verificați că gazda releu ' +

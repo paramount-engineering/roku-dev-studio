@@ -11,9 +11,16 @@
 
 'use strict';
 
+// Serial + model name are owned by roku-dev-studio-api (`lib/relay-identity.ts`) so the shared
+// discovery (`ssdpDiscover`/`subnetScan`), the Network Inspector's hotspot sweep and the remote
+// server all drop this identity at the source — RDS never lists itself, whichever path found it.
+const relayIdentity = require('roku-dev-studio-api/lib/relay-identity') as {
+  RELAY_FAKE_SERIAL: string;
+  RELAY_FAKE_MODEL_NAME: string;
+};
 /** Distinctive synthetic serial — 12 chars like a real Roku serial, but obviously ours. */
-export const RELAY_FAKE_SERIAL = 'RDSRELAY0001';
-export const RELAY_FAKE_MODEL_NAME = 'Roku Dev Studio Relay';
+export const RELAY_FAKE_SERIAL: string = relayIdentity.RELAY_FAKE_SERIAL;
+export const RELAY_FAKE_MODEL_NAME: string = relayIdentity.RELAY_FAKE_MODEL_NAME;
 export const RELAY_FAKE_DEVICE_NAME = 'Roku Dev Studio Relay';
 export const RELAY_FAKE_UDN = `uuid:roku:ecp:${RELAY_FAKE_SERIAL}`;
 /** Reported OS version — recent enough that roku-debug picks the debug protocol path. */
@@ -80,13 +87,4 @@ export function syntheticDeviceInfoXml(): string {
     '  <uptime>90210</uptime>',
     '</device-info>'
   ].join('\n');
-}
-
-/**
- * True when a discovered device is actually the relay's own SSDP advertisement,
- * so RDS can drop it from discovery results and never target itself.
- */
-export function isRelaySelfDevice(d: { serialNumber?: unknown; modelName?: unknown } | null | undefined): boolean {
-  if (!d) return false;
-  return d.serialNumber === RELAY_FAKE_SERIAL || d.modelName === RELAY_FAKE_MODEL_NAME;
 }

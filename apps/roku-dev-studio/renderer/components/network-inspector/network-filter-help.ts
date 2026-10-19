@@ -5,7 +5,7 @@
  * inline. The `field:value` grammar matches `filterSessions()` in network-sessions.ts.
  */
 import { escapeHtml } from '../../modules/utils/dom.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { attachSearchHistory } from '../../modules/ui/search-history.js';
 import { S } from '@shared/strings/index.js';
@@ -125,13 +125,10 @@ export function openFilterHelpModal(onPick: (term: string) => void, opener?: HTM
   const close = (): void => {
     closeModalWithOriginMotion(overlay, () => {
       overlay.remove();
-      document.removeEventListener('keydown', onKey);
+      detachEsc();
     });
   };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
-  };
-  document.addEventListener('keydown', onKey);
+  const detachEsc = attachEscToClose(close);
   attachBackdropClickToClose(overlay, close);
   overlay.querySelector('.ni-filter-help-close')?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => {

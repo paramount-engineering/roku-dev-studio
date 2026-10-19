@@ -39,10 +39,12 @@ export const actionScripts = {
   selectAFunction: 'Select a Function',
   labelCommand: 'Command',
   labelParameters: 'Parameters',
+  paramTooltip: (index: number, total: number, name: string, type: string): string =>
+    `Parameter ${index} of ${total}: ${name}, type ${type}.`,
   labelLabelOptional: 'Label (optional)',
   placeholderScreenshotLabel: 'e.g. After Login',
-  labelWaitBeforeMs: 'Wait Before (ms)',
-  labelWaitAfterMs: 'Wait After (ms)',
+  labelWaitBefore: 'Wait Before',
+  labelWaitAfter: 'Wait After',
   placeholderWaitAfterDefault: '1500 (default)',
   titleWaitAfter:
     'Time to wait after triggering capture before first download. Increase if image is truncated or UI is slow (e.g. HUD).',
@@ -52,12 +54,13 @@ export const actionScripts = {
   waitModeFixedDelay: 'Fixed Delay (ms)',
   waitModeUntilCondition: 'Until Condition',
   labelWaitType: 'Wait Type',
-  labelDelayMs: 'Delay (ms)',
+  labelDelay: 'Delay',
   labelSource: 'Source',
   labelState: 'State',
   optionSelectState: '-- Select State --',
-  labelTimeoutMs: 'Timeout (ms)',
-  labelPollIntervalMs: 'Poll Interval (ms)',
+  labelTimeout: 'Timeout',
+  labelPollInterval: 'Poll Interval',
+  unitMs: 'ms',
   labelPathJsonArray: 'Path (JSON array)',
   labelNodeId: 'Node ID',
   labelFieldName: 'Field Name',
@@ -66,7 +69,6 @@ export const actionScripts = {
   placeholderCompareString: 'Compare string',
   placeholderCompareValue: 'Compare Value',
   caseInsensitive: 'Case-insensitive',
-  labelConditionSource: 'Condition Source',
   labelAttribute: 'Attribute',
   placeholderActiveAppValue: 'e.g. dev, 837, YouTube',
   labelVariablePath: 'Variable Path',
@@ -87,7 +89,7 @@ export const actionScripts = {
   sourceVariables: 'Variables',
 
   // Value-with-operator label (Builder compare cells)
-  valueWithOperator: (op: string): string => `Value (${op})`,
+  labelValue: 'Value',
 
   // ── Shared actions list view (Builder + Executor) ──
   branchThen: 'Then',
@@ -95,7 +97,7 @@ export const actionScripts = {
   dragToReorder: 'Drag to reorder',
   columnType: 'Type',
   columnDetails: 'Details',
-  addStep: 'Add Step',
+  addStep: 'Add Action',
   pasteStepBtn: 'Paste Step',
   pasteActionTooltip: 'Paste copied action here',
   ariaThenBranchPrefix: 'Then branch. ',
@@ -165,7 +167,7 @@ export const actionScripts = {
 
   // ── Shared RALE preflight errors (Executor + Import) ──
   errDevAppRequired:
-    'The Roku Developer Application must be launched to establish an App Connector connection. Please open the Developer Application on your Roku device (or launch your sideloaded channel from the Dev App tab), then try again.',
+    'The Roku Developer Application must be launched to establish an App Connector connection. Please open the Developer Application on your Roku device (or launch your Side-loaded App from the Dev App tab), then try again.',
   errRaleConnection:
     'The tool could not establish an App Connector connection. Ensure your Dev App is running with Developer Mode on and the correct port is set in the App Connector tab, then try again. The script cannot be executed until a connection is available.',
 
@@ -173,7 +175,7 @@ export const actionScripts = {
   errScreenshotPassword:
     'Developer Password required for Screenshot. Specify it in the script (devPassword) or enter it during validation.',
   errScreenshotDevApp:
-    'Screenshot requires the Developer App to be active. Launch your sideloaded channel from the Dev App tab first.',
+    'Screenshot requires the Developer App to be active. Launch your Side-loaded App from the Dev App tab first.',
   errDevicePerformanceInRds:
     'Device Performance is only available when running Action Scripts in Roku Dev Studio.',
 
@@ -195,7 +197,7 @@ export const actionScripts = {
   validating: 'Validating…',
   errPasteOrUpload: 'Paste or upload a script (JSON).',
   errMissingAppFunctions: (list: string): string =>
-    `The following App Function(s) are not available from the app: ${list}. Ensure your channel exposes these functions (or remove these steps from the script), then try again.`,
+    `The following App Function(s) are not available from the app: ${list}. Ensure your App exposes these functions (or remove these steps from the script), then try again.`,
   expectedSuffix: (values: string): string => `\n   expected: ${values}`,
   errFileNotFound: (path: string): string => `File not found: ${path}`,
   statusValid: '✓ Valid',
@@ -247,7 +249,7 @@ export const actionScripts = {
   helpSubCustomEndpoint: 'Custom Endpoint',
   helpSubSelectPost: 'Select a POST',
   helpSubFixedDelay: 'Fixed Delay',
-  helpUntilCondition: (srcLabel: string): string => `Until condition · ${srcLabel}`,
+  helpUntilCondition: (srcLabel: string): string => `Until condition: ${srcLabel}`,
   helpSubSelectCommand: 'Select a Command',
   helpSubSelectKey: 'Select a Key',
   helpSubSelectCommandShort: 'Select Command',
@@ -264,7 +266,7 @@ export const actionScripts = {
   `,
   helpBodyQueryTelnetPlugins: `
     <p>
-      Runs the developer <strong>plugins</strong> telnet command (packed channel list / plugin summary). This is the
+      Runs the developer <strong>Plugins</strong> telnet command (packed App list / Plugin summary). This is the
       same data as choosing the Plugins preset in older flows, expressed as a query preset.
     </p>
     <p>Requires developer access to the device (same as other dev-plugin queries).</p>
@@ -314,7 +316,7 @@ export const actionScripts = {
   helpBodyIfActiveApp: `
     <p>
       Compares one attribute from <code>/query/active-app</code> (app id, type, version, name) using the operator and
-      value you set. Useful for branching when a specific channel is foregrounded.
+      value you set. Useful for branching when a specific App is foregrounded.
     </p>
   `,
   helpBodyIfRale: `
@@ -335,7 +337,7 @@ export const actionScripts = {
   `,
   helpBodyAppFunctionNone: `
     <p>
-      Connect <strong>App Connector</strong> so your channel’s exported functions appear in the list, then pick a
+      Connect <strong>App Connector</strong> so your App’s exported functions appear in the list, then pick a
       function to see its parameters.
     </p>
   `,
@@ -380,23 +382,23 @@ export const actionScripts = {
   `,
   helpFallbackLaunch: `
     <p>
-      Launches a channel by <strong>app ID</strong>. Optional <strong>params</strong> can supply a Deep-Link or launch
-      arguments depending on the channel.
+      Launches an App by <strong>app ID</strong>. Optional <strong>params</strong> can supply a Deep-Link or launch
+      arguments depending on the App.
     </p>
   `,
   helpFallbackSideload: `
     <p>
-      Uploads a package from the <strong>file path</strong> and installs it as the sideloaded developer channel. Supply a
+      Uploads a package from the <strong>file path</strong> and installs it as the sideloaded developer App. Supply a
       developer password on the step or via script <code>devPassword</code> when required.
     </p>
   `,
   helpFallbackDeleteSideload: `
-    <p>Removes the sideloaded developer channel. Optional password matches your device’s dev security settings.</p>
+    <p>Removes the sideloaded developer App. Optional password matches your device’s dev security settings.</p>
   `,
   helpFallbackAppFunction: `
     <p>
       Calls a <strong>BrightScript function</strong> over App Connector. The subtitle shows the <strong>selected
-      function</strong>. Parameters match the channel’s exported signature; use <strong>Set Var</strong> to capture a
+      function</strong>. Parameters match the App’s exported signature; use <strong>Set Var</strong> to capture a
       return value for later steps.
     </p>
   `,
@@ -416,7 +418,7 @@ export const actionScripts = {
     <p>
       <strong>BrightScript Objects</strong>, <strong>CPU Usage</strong>, <strong>Memory Usage</strong> (captures both
       System and Graphics), or <strong>Above All</strong> (one combined result: CPU, then memory, then objects). CPU and
-      memory are driven from the same channel performance poll.
+      memory are driven from the same App performance poll.
     </p>
     <h4>Optional label</h4>
     <p>Shown in the results header, similar to the screenshot step.</p>
@@ -509,29 +511,54 @@ export const actionScripts = {
   descDevicePerformanceLabel: (label: string, chart: string): string =>
     `Device Performance (${label}) — ${chart}`,
   descWait: 'Wait',
-  descWaitWithDetails: (details: string): string => `Wait · ${details}`,
+  descWaitWithDetails: (details: string): string => `Wait: ${details}`,
   descIf: 'If (…)',
-  descIfWithDetails: (details: string): string => `If · ${details}`,
+  descIfWithDetails: (details: string): string => `If: ${details}`,
+  // If step — several conditions (Builder header, condition rows, list details)
+  ifMatchLabel: 'If',
+  ifMatchAll: 'All are true',
+  ifMatchAny: 'Any is true',
+  addCondition: 'Add Condition',
+  removeCondition: 'Remove Condition',
+  moveConditionUp: 'Move Condition Up',
+  moveConditionDown: 'Move Condition Down',
+  helpSubIfConditions: (n: number): string => `${n} conditions`,
+  helpBodyIfMultiAll: `
+    <p>
+      Runs the <strong>then</strong> branch only when <strong>every</strong> condition below holds, otherwise
+      <strong>else</strong>. Conditions are checked in order and stop at the first one that fails, so later ones
+      cost nothing once the answer is known.
+    </p>`,
+  helpBodyIfMultiAny: `
+    <p>
+      Runs the <strong>then</strong> branch when <strong>at least one</strong> condition below holds, otherwise
+      <strong>else</strong>. Conditions are checked in order and stop at the first one that holds.
+    </p>`,
+  ifConditionN: (n: number): string => `Condition ${n}`,
+  ifDetailAllOf: (n: number): string => `all of ${n}`,
+  ifDetailAnyOf: (n: number): string => `any of ${n}`,
+  caseSensitiveTip: 'Match Case is On: Letter case must match.',
+  caseInsensitiveTip: 'Match Case is Off: Letter case is ignored.',
 
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Fixed Delay ${delayMs} ms`,
   waitDetailTiming: (maxSec: number, pollMs: number): string =>
-    ` · max ${maxSec}s · poll ${pollMs}ms`,
-  waitDetailMediaPlayerState: (state: string): string => `Media player · until state "${state}"`,
-  waitDetailMediaPlayerCheck: (check: string): string => `Media player · until ${check}`,
-  waitDetailRale: (line: string): string => `RALE Node Field · ${line}`,
-  waitDetailRaleIncomplete: 'RALE Node Field · (incomplete)',
-  waitDetailGenericSource: (src: string): string => `Wait · source ${src}`,
+    ` (max ${maxSec} s, poll ${pollMs} ms)`,
+  waitDetailMediaPlayerState: (state: string): string => `Media player until state "${state}"`,
+  waitDetailMediaPlayerCheck: (check: string): string => `Media player until ${check}`,
+  waitDetailRale: (line: string): string => `RALE Node Field: ${line}`,
+  waitDetailRaleIncomplete: 'RALE Node Field: incomplete',
+  waitDetailGenericSource: (src: string): string => `Wait for source ${src}`,
 
   // ── Executor: if-step Details column (formatIfStepListDetails) ──
-  ifDetailMediaPlayerState: (state: string): string => `Media player · state "${state}"`,
-  ifDetailMediaPlayerCheck: (check: string): string => `Media player · ${check}`,
-  ifDetailRale: (line: string): string => `RALE Node Field · ${line}`,
-  ifDetailRaleEmpty: 'RALE Node Field · …',
-  ifDetailVariable: (path: string): string => `Variable · $${path}`,
-  ifDetailVariableEmpty: 'Variable · …',
-  ifDetailActiveApp: (attr: string): string => `Active App · ${attr}`,
-  ifDetailActiveAppEmpty: 'Active App · …',
+  ifDetailMediaPlayerState: (state: string): string => `Media player state "${state}"`,
+  ifDetailMediaPlayerCheck: (check: string): string => `Media player ${check}`,
+  ifDetailRale: (line: string): string => `RALE Node Field: ${line}`,
+  ifDetailRaleEmpty: 'RALE Node Field: not set',
+  ifDetailVariable: (path: string): string => `Variable $${path}`,
+  ifDetailVariableEmpty: 'Variable: not set',
+  ifDetailActiveApp: (attr: string): string => `Active App ${attr}`,
+  ifDetailActiveAppEmpty: 'Active App: not set',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Waiting ${ms} ms...`,

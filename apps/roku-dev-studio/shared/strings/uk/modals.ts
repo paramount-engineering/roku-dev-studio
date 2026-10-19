@@ -6,7 +6,7 @@
 export const modals = {
   // Release Notes modal
   releaseNotes: 'Примітки до випуску',
-  versionedReleaseNotes: (title: string): string => `${title} · Примітки до випуску`,
+  versionedReleaseNotes: (title: string): string => `Примітки до випуску ${title}`,
   openReleasePage: 'Відкрити сторінку випуску',
   loadingReleaseNotes: 'Завантаження приміток до випуску…',
   noReleaseNotes: 'Для цього випуску не надано приміток.',
@@ -71,7 +71,7 @@ export const modals = {
     },
     appsDeepLinking: {
       blurb:
-        'Переглядайте кожен канал, установлений на підключеному Roku, миттєво запускайте будь-який із них і тестуйте Deep-Links з користувацькими параметрами контенту та типу медіа.',
+        'Переглядайте кожен застосунок, установлений на підключеному Roku, миттєво запускайте будь-який із них і тестуйте Deep-Links з користувацькими параметрами контенту та типу медіа.',
       points: [
         'Сітка встановлених додатків (а також входи TV на Roku TV)',
         'Запуск із сітки або за ID додатка',
@@ -81,21 +81,21 @@ export const modals = {
     },
     devApp: {
       blurb:
-        'Виконуйте sideload, керуйте та інспектуйте свій канал розробки від початку до кінця — від завантаження zip до живих знімків екрана того, що на ньому.',
+        'Виконуйте sideload, керуйте та інспектуйте свій застосунок розробки від початку до кінця — від завантаження zip до живих знімків екрана того, що на ньому.',
       points: [
-        'Виконуйте sideload dev-каналу .zip за допомогою пароля розробника',
-        'Запускайте або видаляйте завантажений через sideload додаток',
+        'Виконуйте sideload .zip застосунку розробки за допомогою пароля розробника',
+        'Запускайте або видаляйте завантажений через sideload застосунок',
         'Робіть знімки екрана за запитом або автоматично',
         'Копіюйте, завантажуйте або очищайте зроблені зображення',
       ],
     },
     appConnector: {
       blurb:
-        'Викликайте функції BrightScript на своєму завантаженому через sideload каналі віддалено та переглядайте значення, що вони повертають — перевіряйте шляхи виконання коду, не торкаючись пульта.',
+        'Викликайте функції BrightScript у своєму завантаженому через sideload застосунку віддалено та переглядайте значення, що вони повертають — перевіряйте шляхи виконання коду, не торкаючись пульта.',
       points: [
         'Викликайте експортовані функції за назвою з аргументами',
         'Інспектуйте повернуті значення на місці',
-        'Працює з активним dev-каналом',
+        'Працює з активним застосунком розробки',
       ],
     },
     fiddle: {
@@ -161,9 +161,9 @@ export const modals = {
     },
     networkInspector: {
       blurb:
-        'Захоплюйте та інспектуйте HTTP/HTTPS-трафік Dev App через вбудований проксі MITM — наче вкладка мережі браузера для вашого каналу.',
+        "Захоплюйте та інспектуйте HTTP/HTTPS-трафік Dev App через вбудований проксі MITM — наче вкладка мережі браузера для вашого застосунку.",
       points: [
-        'Переглядайте кожен запит і відповідь, які надсилає канал',
+        'Переглядайте кожен запит і відповідь, які надсилає застосунок',
         'Інспектуйте заголовки, тіла та час',
         'Розшифровуйте HTTPS через проксі MITM',
         'Групуйте за хостом або переглядайте проксовані сесії',
@@ -260,14 +260,14 @@ export const modals = {
     title: 'Зберегти Deep-Link',
     hint: 'Дайте цьому Deep-Link назву, щоб можна було вибрати його зі збереженого списку на будь-якому пристрої.',
     nameLabel: 'Назва',
-    namePlaceholder: 'напр., Netflix · епізод 12',
+    namePlaceholder: 'напр., Netflix, епізод 12',
   },
 
   devMode: {
     title: 'Увімкнути Режим розробника на Roku',
     whatIsHeading: 'Що таке Режим розробника?',
     whatIsBody:
-      'Режим розробника дозволяє виконувати sideload і тестувати власні канали Roku безпосередньо на пристрої. Його ввімкнення безкоштовне й дає доступ до потужних інструментів розробки.',
+      "Developer Mode дозволяє виконувати sideload і тестувати власні застосунки Roku безпосередньо на пристрої. Його ввімкнення безкоштовне й дає доступ до потужних інструментів розробки.",
     stepsHeading: 'Кроки для ввімкнення Режиму розробника',
     pressSequenceHtml:
       'На пульті Roku натисніть: <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Home</span> <span class="help-kbd">Up</span> <span class="help-kbd">Up</span> <span class="help-kbd">Right</span> <span class="help-kbd">Left</span> <span class="help-kbd">Right</span> <span class="help-kbd">Left</span> <span class="help-kbd">Right</span>',
@@ -280,8 +280,8 @@ export const modals = {
     afterIntro: 'Після ввімкнення Режиму розробника:',
     afterBadgeHtml:
       'Ваш пристрій показуватиме позначку <span class="dev-badge enabled" style="font-size: 11px;"><span class="icon icon-xs"><svg><use href="#icon-wrench"/></svg></span> Dev</span> у списку пристроїв',
-    afterSideloadHtml: 'Ви можете виконувати sideload пакетів каналу .zip через вкладку <strong>Dev App</strong>',
-    afterAppConnectorHtml: 'Використовуйте <strong>App Connector</strong>, щоб взаємодіяти з кодом вашого каналу',
+    afterSideloadHtml: 'Ви можете виконувати sideload пакетів застосунку .zip через вкладку <strong>Dev App</strong>',
+    afterAppConnectorHtml: 'Використовуйте <strong>App Connector</strong>, щоб взаємодіяти з кодом вашого застосунку',
     afterQueryHtml: 'Отримайте доступ до додаткових запитів ECP на вкладці <strong>Запити</strong>',
     moreHeading: 'Докладніше',
     moreBody: 'Щоб отримати докладну документацію, відвідайте офіційну документацію для розробників Roku:',
@@ -408,10 +408,10 @@ export const modals = {
             функцію:
           `,
     supportedParamsBodyHtml: `
-              <strong>Boolean</strong> · <strong>Integer</strong> · <strong>LongInteger</strong> ·
-              <strong>Float</strong> ·
-              <strong>Double</strong> · <strong>String</strong> · <strong>roAssociativeArray</strong> ·
-              <strong>roArray</strong> · <strong>roList</strong>
+              <strong>Boolean</strong>, <strong>Integer</strong>, <strong>LongInteger</strong>,
+              <strong>Float</strong>,
+              <strong>Double</strong>, <strong>String</strong>, <strong>roAssociativeArray</strong>,
+              <strong>roArray</strong>, <strong>roList</strong>
             `,
     supportedParamsTitle: '📝 Підтримувані типи параметрів',
     executeFunctionHeading: 'Реалізація ExecuteFunction',
@@ -493,10 +493,10 @@ export const modals = {
     devAppHeading: 'Dev App',
     devAppListHtml: `
             <li><strong>Автентифікація</strong> - Уведіть і перевірте свій пароль розробника Roku. Увімкніть «Запам’ятати», щоб зберегти його між сесіями</li>
-            <li><strong>Sideload</strong> - Встановлення пакетів каналу .zip або .pkg</li>
-            <li><strong>Remote</strong> - Перегляд сторінки вебінсталятора пристрою для додаткових опцій розробника</li>
+            <li><strong>Sideload</strong> - Установлення пакетів застосунку .zip або .pkg</li>
+            <li><strong>Remote</strong> - Перегляд сторінки вебінсталятора пристрою з додатковими опціями розробника</li>
             <li><strong>Знімок екрана</strong> - Робіть знімки екрана з вашого запущеного Dev App</li>
-            <li><strong>Видалити</strong> - Видалення завантаженого через sideload каналу</li>
+            <li><strong>Видалити</strong> - Видалення завантаженого через sideload застосунку</li>
           `,
     devAppIntro: 'Для пристроїв з увімкненим Режимом розробника:',
     devAppNote: 'Вам знадобиться пароль розробника Roku (встановлений під час налаштування Режиму розробника).',
@@ -521,7 +521,7 @@ export const modals = {
             <li><strong>Оновити вузол</strong> - Після виконання <em>Get Node by ID</em> панель відповіді пропонує модальне вікно оновлення вузла, де ви можете застосувати <code>selectNode</code>, <code>setField</code> чи <code>removeField</code> до знайденого вузла</li>
             <li><strong>Вбудовані команди RALE</strong> - Спадне меню функцій також містить вбудовані команди RALE: <em>Get Node by ID</em>, <em>Get Node by SubType</em> і редактор реєстру (<em>Get All Sections</em>, <em>Add/Update Section</em>, <em>Remove Section</em>, <em>Set / Edit / Remove Section Key</em>, <em>Clear All Sections</em>)</li>
           `,
-    appConnectorFooterHtml: `Ваш додаток Roku повинен мати інтегрований TrackerTask. Натисніть <strong>Посібник з інтеграції</strong> на вкладці App Connector, щоб отримати фрагменти коду BrightScript і підтримувані типи параметрів. Використовуйте <strong>Зберегти TrackerTask.xml</strong> з того самого модального вікна, щоб додати готову до постачання копію у ваш канал.`,
+    appConnectorFooterHtml: `Ваш застосунок Roku повинен мати інтегрований TrackerTask. Натисніть <strong>Посібник з інтеграції</strong> на вкладці App Connector, щоб отримати фрагменти коду BrightScript і підтримувані типи параметрів. Використовуйте <strong>Зберегти TrackerTask.xml</strong> з того самого модального вікна, щоб додати готову до постачання копію у ваш застосунок.`,
     appConnectorIntro:
       'Підключайтеся до додатків Roku, які реалізують компонент TrackerTask для двостороннього зв’язку:',
 
@@ -561,17 +561,17 @@ export const modals = {
     devicePerformanceIntroHtml: `Увімкніть <strong>Показувати продуктивність пристрою</strong> в розділі пульта, щоб розгорнути квадрант із живими графіками:`,
     devicePerformanceListHtml: `
             <li>Графіки <strong>використання CPU</strong>, <strong>використання пам’яті</strong> (Система і Графіка) та <strong>об’єктів BrightScript</strong> (перегляд кількості або пам’яті, де доступно)</li>
-            <li>Графіки відображають запущений додаток — для репрезентативних показників на пристрої має бути ввімкнено <strong>Режим розробника</strong>, а ваш <strong>завантажений через sideload dev-канал</strong> — на передньому плані</li>
+            <li>Графіки відображають запущений застосунок — для репрезентативних показників на пристрої має бути ввімкнено <strong>Developer Mode</strong>, а ваш <strong>завантажений через sideload Dev App</strong> — на передньому плані</li>
             <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Налаштування → Продуктивність пристрою</button> налаштовує інтервал дискретизації графіка та вікно історії; увімкніть <strong>Запам’ятати «Показувати продуктивність пристрою»</strong>, щоб відновлювати макет-квадрант для кожного пристрою між сесіями</li>
             <li>У Action Scripts кроки <strong>Продуктивності пристрою</strong> захоплюють картки графіків у результати запуску (та експорт PDF)</li>
           `,
 
     networkInspectorHeading: 'Інспектор мережі',
-    networkInspectorIntroHtml: `Інспектуйте трафік HTTP(S), який створює ваш dev-канал. Roku Dev Studio запускає локальний <strong>проксі MITM</strong>, який розшифровує HTTPS dev-каналу, спрямований через нього, тож ви можете бачити повні заголовки й тіла запитів/відповідей.`,
+    networkInspectorIntroHtml: `Інспектуйте трафік HTTP(S), який створює ваш Dev App. Roku Dev Studio запускає локальний <strong>проксі MITM</strong>, який розшифровує HTTPS Dev App, спрямований через нього, тож ви можете бачити повні заголовки й тіла запитів/відповідей.`,
     networkInspectorGettingStartedHtml: `<strong>Початок роботи</strong>`,
     networkInspectorGettingStartedListHtml: `
-            <li>Увімкніть <strong>проксі MITM</strong> у <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Налаштування → Інспектор мережі</button>, потім налаштуйте свій dev-канал спрямовувати запити через показану адресу проксі — використовуйте <code>host:port</code> (напр., <code>192.168.1.50:8888</code>). Те, як канал застосовує цей проксі, залежить від мережевого коду вашого додатка.</li>
-            <li>Необов’язкове <strong>захоплення через точку доступу</strong> записує метадані SNI/DNS для всього трафіку пристрою; воно потребує доступу до захоплення пакетів ОС (macOS BPF, Windows Npcap). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Налаштування → Інспектор мережі</button> проведе вас через налаштування для кожної платформи.</li>
+            <li>Увімкніть <strong>проксі MITM</strong> у <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Налаштування → Network Inspector</button>, потім налаштуйте свій Dev App так, щоб він спрямовував запити через показану адресу проксі — використовуйте <code>host:port</code> (напр., <code>192.168.1.50:8888</code>). Те, як застосунок застосовує цей проксі, залежить від мережевого коду вашого застосунку.</li>
+            <li>Необов’язкове <strong>захоплення через точку доступу</strong> записує метадані SNI/DNS для всього трафіку пристрою; воно потребує доступу ОС до захоплення пакетів (macOS BPF, Windows Npcap). <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="niSetupRow">Налаштування → Network Inspector</button> проведе вас через налаштування для кожної платформи.</li>
           `,
     networkInspectorToolbarHtml: `<strong>Панель інструментів</strong> (угорі праворуч на панелі): <strong>Почати/зупинити захоплення</strong>, <strong>Макет панелей</strong> (стос чи запит/відповідь поруч) і <strong>Налаштувати правила трафіку</strong>.`,
     networkInspectorToolbarListHtml: `
@@ -605,9 +605,9 @@ export const modals = {
     fiddleHeading: 'BrightScript Fiddle',
     fiddleIntroHtml: `Відкрийте через <strong>Файл → Відкрити Fiddle</strong> (<span class="help-kbd">Ctrl</span>/<span class="help-kbd">Cmd</span>+<span class="help-kbd">Shift</span>+<span class="help-kbd">B</span>) або кнопку <em>Відкрити Fiddle</em> на вкладці Запит.`,
     fiddleListHtml: `
-            <li><strong>Редактор</strong> - Редактор Monaco з підсвічуванням BrightScript і живим лінтингом <em>BrighterScript</em>; кнопка Run вимкнена, доки є помилки</li>
-            <li><strong>Run</strong> - Обгортає ваш фрагмент коду в мінімальний канал SceneGraph, виконує його sideload на вибраному пристрої та транслює консоль налагодження BrightScript (8085) у термінал вікна Fiddle</li>
-            <li><strong>Стоп / закриття вікна</strong> - Автоматично видаляє канал Fiddle з пристрою</li>
+            <li><strong>Редактор</strong> - Редактор Monaco з підсвічуванням BrightScript і живим лінтингом <em>BrighterScript</em>; кнопка «Виконати» вимкнена, доки є помилки</li>
+            <li><strong>Виконати</strong> - Обгортає ваш фрагмент коду в мінімальний застосунок SceneGraph, виконує його sideload на вибраному пристрої та транслює консоль налагодження BrightScript (8085) у термінал вікна Fiddle</li>
+            <li><strong>Стоп / закриття вікна</strong> - Автоматично видаляє застосунок Fiddle з пристрою</li>
           `,
     fiddleNote:
       'Потребує пристрою з увімкненим Режимом розробника й відомим паролем розробника (скористайтеся вкладкою Dev App один раз, щоб запам’ятати його, інакше вас запитають у Fiddle).',

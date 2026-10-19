@@ -45,7 +45,7 @@ export const consoleLog = {
   parameterSet: (n: number): string => `Набір параметрів ${n}`,
 
   // ── Inline URL span (console-url-detect.ts) ───────────────────────────────────────────
-  urlSpanTitle: 'Натисніть для попереднього перегляду в модальному вікні · ⌘ або Ctrl+клік, щоб відкрити у браузері',
+  urlSpanTitle: 'Натисніть для попереднього перегляду. ⌘+клік або Ctrl+клік, щоб відкрити у браузері.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
   modeSelectAria: 'Режим пошуку або фільтра',
@@ -105,7 +105,7 @@ export const consoleLog = {
   copyCrashAria: 'Копіювати збій і трасування',
   backtraceHead: 'Трасування',
   noBacktrace:
-    'Канал завершив роботу через збій BrightScript; трасування не було захоплено в цьому виводі консолі.',
+    'Застосунок завершив роботу через збій BrightScript; трасування не було захоплено в цьому виводі консолі.',
   crashKindLabel: 'Збій',
   // Crash severity badge (rendered uppercase via CSS; kept lowercase to mirror the data-driven
   // severity tokens on the non-crash issue badges).
@@ -113,7 +113,7 @@ export const consoleLog = {
   // Crash card annotations: "exited" badge and inline "runtime error <code>" (both lowercase; the
   // badge is uppercased by CSS, the code annotation reads inline).
   exitedLabel: 'завершено',
-  exitedTitle: 'Процес каналу завершив роботу',
+  exitedTitle: 'Процес застосунку завершив роботу',
   runtimeErrorLabel: 'помилка виконання',
   crashCount: (n: number): string => {
     const mod10 = n % 10;
@@ -299,7 +299,7 @@ export const consoleLog = {
       title: 'Клас компонента / вузла не знайдено',
       meaning: 'CreateObject / createChild використали клас або тип вузла, який не існує.',
       cause: 'Рядок типу з помилкою або в неправильному регістрі, або компонент не оголошено/не зареєстровано в пакеті.',
-      fix: 'Виправте рядок типу (з урахуванням регістру); переконайтеся, що XML компонента включено до каналу.',
+      fix: 'Виправте рядок типу (з урахуванням регістру); переконайтеся, що XML компонента включено до застосунку.',
     },
     'sg-field-type-mismatch': {
       title: 'Невідповідність типу поля SceneGraph',
@@ -491,7 +491,7 @@ export const consoleLog = {
       title: 'Неможливо продовжити',
       meaning: 'Налагоджувач не може продовжити — потік завершився через фатальну помилку.',
       cause: 'Невідновна помилка виконання, або потік завершився.',
-      fix: 'Перезапустіть канал та виправте рядок, що спричиняє збій (див. трасування вище).',
+      fix: 'Перезапустіть застосунок та виправте рядок, що спричиняє збій (див. трасування вище).',
     },
     'console-in-use': {
       title: 'З’єднання консолі вже використовується',
@@ -500,8 +500,8 @@ export const consoleLog = {
       fix: 'Закрийте інші сесії telnet/VS Code до пристрою.',
     },
     'app-crash-exit': {
-      title: 'Канал завершив роботу через збій BrightScript',
-      meaning: 'Процес каналу завершився, оскільки потік BrightScript зазнав збою (неперехоплена помилка виконання).',
+      title: 'Застосунок завершив роботу через збій BrightScript',
+      meaning: 'Процес застосунку завершився, оскільки потік BrightScript зазнав збою (неперехоплена помилка виконання).',
       cause: 'Неперехоплена помилка виконання в потоці без обробника.',
       fix: 'Перегляньте збій + трасування в Моніторі консолі; захистіть проблемний виклик за допомогою try/catch або виправте проблемний рядок.',
     },

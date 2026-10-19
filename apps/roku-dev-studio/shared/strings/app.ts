@@ -130,7 +130,7 @@ export const app = {
     deepLink: { label: 'Deep-Link', desc: 'Launch Content with Parameters' },
     screenshot: { label: 'Screenshot', desc: 'Capture Device Screen' },
     screenRelay: { label: 'Screen Relay', desc: 'Live Video Feed of the Device Screen' },
-    devApp: { label: 'Dev App', desc: 'Sideload Development Channels' },
+    devApp: { label: 'Dev App', desc: 'Sideload Development Apps' },
     console: { label: 'Console', desc: 'BrightScript Debug Output' },
     debugger: { label: 'Debugger', desc: 'Breakpoints, Step Execution, Variable Inspection' },
     appConnector: { label: 'App Connector', desc: 'RALE TrackerTask Integration' },
@@ -161,7 +161,6 @@ export const app = {
   labelSnapshots: 'Snapshots',
   expand: 'Expand',
   minimize: 'Minimize',
-  reconnect: 'Reconnect',
   atLocation: (value: string, location: string): string => `${value} @ ${location}`,
 
   // Device context menu
@@ -237,6 +236,30 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
   connectedMultipleAutomatically: (count: number): string =>
     `Connected to ${count} saved devices automatically.`,
 
+  // Sidebar card for a connected device the probe can't reach: a disabled status replaces the action.
+  offlineStatus: 'Offline',
+
+  // Automatic scans — start toast names the trigger; completion toast only when the list changed.
+  autoScanReasonOffline: (label: string): string => `${label} went offline. Rescanning local devices.`,
+  autoScanReasonOnline: (label: string): string => `${label} is back online. Rescanning local devices.`,
+  autoScanReasonResume: 'Computer woke from sleep. Rescanning local devices.',
+  autoScanReasonBackground: (duration: string): string => `App was in the background for ${duration}. Rescanning local devices.`,
+  autoScanReasonNetwork: 'Network changed. Rescanning local devices.',
+  autoScanReasonRemoteOnline: (location: string): string => `${location} is back online. Refreshing its devices.`,
+  autoScanReasonRemoteDeviceOffline: (label: string, location: string): string => `${label} went offline. Refreshing ${location}.`,
+  autoScanReasonRemoteDeviceOnline: (label: string, location: string): string => `${label} is back online. Refreshing ${location}.`,
+  autoScanBurst: (clauses: string): string => `${clauses}. Rescanning local devices.`,
+  autoScanBurstOffline: (n: number): string => `${n} device${n === 1 ? '' : 's'} went offline`,
+  autoScanBurstOnline: (n: number): string => `${n} device${n === 1 ? '' : 's'} came back online`,
+  autoScanBurstResume: 'computer woke from sleep',
+  autoScanBurstBackground: 'app returned from the background',
+  autoScanBurstNetwork: 'network changed',
+  autoScanFound: (n: number): string => `Found ${n} new device${n === 1 ? '' : 's'}.`,
+  autoScanRetired: (n: number): string => `Removed ${n} device${n === 1 ? '' : 's'} no longer on the network.`,
+  autoScanFoundAndRetired: (found: number, removed: number): string => `Found ${found} new device${found === 1 ? '' : 's'}, removed ${removed}.`,
+  autoScanDurationMin: (m: number): string => `${m} min`,
+  autoScanDurationHrMin: (h: number, m: number): string => `${h} hr ${m} min`,
+
   // Manual connect
   couldNotConnectToIp: (ip: string): string =>
     `Could not connect to ${ip}. Make sure the Roku device is on and accessible.`,
@@ -304,7 +327,7 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
   floatingRemoteToggleTitle: 'Toggle a Floating Remote that follows you outside Remote and Dev App tabs',
   floatingRemoteToggleAria: 'Toggle Floating Remote',
   floatingRemote: 'Floating Remote',
-  tryDemoAppTitle: 'Try the bundled Roku Dev Studio Showcase demo channel',
+  tryDemoAppTitle: 'Try the bundled Roku Dev Studio Showcase Demo App',
   tryDemoAppAria: 'Try Demo App',
   tryDemoApp: 'Try Demo App',
   appMenu: 'App Menu',
@@ -322,12 +345,12 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
 
   // Welcome panel
   welcomeSubtitle:
-    'Discover Roku devices locally or via remote relays, sideload and deep-link channels, debug live BrightScript with a streaming Telnet console, automate end-to-end test flows, and bring AI agents into your dev loop over MCP.',
+    'Discover Roku devices locally or via remote relays, sideload and deep-link Apps, debug live BrightScript with a streaming Telnet console, automate end-to-end test flows, and bring AI agents into your dev loop over MCP.',
   featureDeviceDiscovery: 'Device Discovery',
   featureDeviceDiscoveryDesc: 'Auto-discover Roku devices on your local network via SSDP.',
   featureAppsDeepLinking: 'Apps & Deep-Linking',
   featureAppsDeepLinkingDesc: 'Browse, launch apps, use Deep-Links with custom parameters.',
-  featureDevAppDesc: 'Sideload dev channels and auto-capture Dev App screenshots.',
+  featureDevAppDesc: 'Sideload dev Apps and auto-capture Dev App screenshots.',
   featureAppConnectorDesc: 'Execute BrightScript functions on a sideloaded app.',
   featureFiddle: 'Fiddle',
   featureFiddleDesc: 'Run BrightScript snippets on-device in a Monaco editor.',
@@ -356,7 +379,7 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
   perfCpu: 'CPU',
   perfMem: 'Mem',
   perfObj: 'Obj',
-  devicePerfPaused: 'Device Performance Paused — bring the Dev App to the foreground to resume.',
+  devicePerfPaused: 'Device Performance is paused until the Dev App is in the foreground.',
   devicePerfPausedShort: 'Device Performance Paused',
   launch: 'Launch',
   sideloadDevApp: 'Sideload Dev App',
@@ -368,7 +391,7 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
   howToEnable: 'How to Enable',
   devAppDevModeDesc: 'Dev App sideloading requires Developer Mode to be enabled on your Roku device.',
   queryDevModeDesc: 'Some query features may be limited. Enable Developer Mode for full access.',
-  inspectorDevModeDesc: 'App Connector requires Developer Mode and a sideloaded channel with TrackerTask.',
+  inspectorDevModeDesc: 'App Connector requires Developer Mode and a sideloaded App with TrackerTask.',
 
   // Remote Section
   keyboardShortcutsRemoteTitle: 'Keyboard Shortcuts for this Remote',
@@ -583,7 +606,7 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
   redoTitle: 'Redo (Ctrl+Shift+Z)',
   clearAllActions: 'Clear All Actions',
   helpForActionType: 'Help for This Action Type',
-  closeAddStep: 'Close Add Step',
+  closeAddStep: 'Close Add Action',
   actionType: 'Action Type',
   addAction: 'Add Action',
   dragToResize: 'Drag to resize',
@@ -669,7 +692,7 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
     'The Quick Remote and keypress features require "Control by Mobile Apps" → Network Access to be <strong>Enabled</strong> on your Roku device.',
 
   // Dev App tab — sideloaded-app default + screenshot image alt text
-  noChannelSideloaded: 'No channel sideloaded',
+  noChannelSideloaded: 'No App sideloaded',
   screenshotAlt: 'Roku Screenshot',
 
   // App Connector — Update Node modal intro (prose with <strong>/<code>) + response empty-state

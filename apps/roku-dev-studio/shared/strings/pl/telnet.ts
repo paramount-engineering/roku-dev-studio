@@ -40,7 +40,7 @@ export const telnet = {
   lineConnectionError: (msg: string): string => `--- Błąd połączenia: ${msg} ---`,
   lineDisconnected: '--- Rozłączono ---',
   lineDebuggerOutputRouted:
-    '--- A debugger was attached to this channel run: Roku keeps routing its print output to that debugger (not to this console) and port 8081 stays closed. Relaunch the channel (Restart in the debug sidebar, or re-sideload) to see output here again. ---',
+    '--- Wcześniej w tym uruchomieniu aplikacji podłączono debugger, więc Roku wysyła wyjście print aplikacji do tego debuggera zamiast do tej konsoli 8085. Uruchom aplikację ponownie (Relaunch na pasku bocznym debugowania lub wgraj ją ponownie), jeśli masz jakiekolwiek problemy. ---',
   lineError: (err: string): string => `--- Błąd: ${err} ---`,
   lineConnectionClosed: (aliveStr: string | null, bytes: number): string => {
     let s = '--- Połączenie zamknięte';
@@ -51,7 +51,7 @@ export const telnet = {
     return s;
   },
   hintNoLogData:
-    '--- Wskazówka: Roku szybko zamknął gniazdo bez danych dziennika. Sprawdź, czy żaden inny klient telnet nie jest podłączony do tego urządzenia na porcie 8085 (BrightScript IDE, inne okno Dev Studio, sesja terminala `telnet`, …) i czy obecnie działa wgrany kanał. ---',
+    '--- Wskazówka: Roku szybko zamknął gniazdo bez danych dziennika. Sprawdź, czy żaden inny klient telnet nie jest podłączony do tego urządzenia na porcie 8085 (BrightScript IDE, inne okno Dev Studio, sesja terminala `telnet`, …) i czy obecnie działa wgrana aplikacja. ---',
   hintAbnormalClose:
     '--- Wskazówka: zamknięcie gniazda było nieprawidłowe (TCP RST lub podobne). Roku mógł się zrestartować albo inny klient przejął powiązanie z portem 8085. ---',
 

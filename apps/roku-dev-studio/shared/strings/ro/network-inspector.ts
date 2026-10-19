@@ -120,7 +120,7 @@ export const networkInspector = {
   secTiming: 'Cronometrare',
   secSize: 'Dimensiune',
   viewUrlTitle: 'Vizualizează URL-ul și parametrii de interogare',
-  tagsMitmDecrypted: 'MITM · decriptat',
+  tagsMitmDecrypted: 'MITM, decriptat',
   protocolHttpsDecrypted: 'HTTPS (decriptat prin proxy-ul MITM Roku Dev Studio)',
   protocolHttpsEncrypted: 'HTTPS (criptat)',
   notesProxied: 'Cerere prin proxy — TLS-ul din amonte s-a terminat la Roku Dev Studio',
@@ -130,7 +130,7 @@ export const networkInspector = {
   dnsQueryValue: (host: string): string => `Interogare ${host}`,
   dnsBody: (isQuery: boolean, host: string): string => `DNS ${isQuery ? 'Interogare' : 'Răspuns'}: ${host}`,
   httpsRequestFallback: (host: string, port: string): string =>
-    `CONNECT ${host}${port} (HTTPS — criptat)\n\nCaptura hotspot vede doar handshake-ul TLS (SNI + IP), nu și corpurile JSON.\n\nActivați MITM în Setări și direcționați canalul prin Roku Dev Studio pentru a inspecta corpurile.`,
+    `CONNECT ${host}${port} (HTTPS — criptat)\n\nCaptura hotspot vede doar handshake-ul TLS (SNI + IP), nu și corpurile JSON.\n\nActivați MITM în Setări și direcționați aplicația prin Roku Dev Studio pentru a inspecta corpurile.`,
 
   // ── Embedded JSON/XML fragment highlight (network-embedded-structured.ts) ────────────
   embeddedViewTitle: (label: string): string => `Faceți clic pentru a vizualiza ${label} formatat (se deschide într-o fereastră modală)`,
@@ -141,7 +141,7 @@ export const networkInspector = {
   captureAccessGranted: 'Acces pentru captură acordat.',
   setupCancelled: 'Configurarea a fost anulată.',
   setupFailed: 'Configurarea a eșuat.',
-  setupFailedRetry: 'Configurarea a eșuat — încercați din nou.',
+  setupFailedRetry: 'Configurarea nu s-a finalizat. Rulați-o din nou.',
 
   // ── Filter-syntax help modal (network-filter-help.ts) ────────────────────────────────
   filterHelpHeading: 'Filtrarea sesiunilor',
@@ -261,10 +261,7 @@ export const networkInspector = {
     const de = n === 0 || n % 100 === 0 || (n % 100 >= 20 && n % 100 <= 99);
     return `${n} ${de ? 'de ' : ''}${n === 1 ? 'cerere' : 'cereri'}`;
   },
-  hitCount: (n: number): string => {
-    const de = n === 0 || n % 100 === 0 || (n % 100 >= 20 && n % 100 <= 99);
-    return ` · ${n} ${de ? 'de ' : ''}${n === 1 ? 'potrivire' : 'potriviri'}`;
-  },
+  hitCount: (n: number): string => `, ${n} ${n === 1 ? 'potrivire' : (n > 19 && (n % 100 === 0 || n % 100 >= 20)) ? 'de potriviri' : 'potriviri'}`,
   setColorAria: (c: string): string => `Setează culoarea ${c}`,
   customColorTitle: 'Culoare personalizată…',
   customColorAria: 'Culoare personalizată',
@@ -312,7 +309,7 @@ export const networkInspector = {
   gatewayAddrFallback: 'gateway:8888',
   anotherApp: 'altă aplicație',
   mitmActiveLine: (addr: string): string =>
-    `Proxy-ul MITM este activ la <strong>${addr}</strong> — direcționați prin el cererile canalului Dev pentru a le captura.`,
+    `Proxy-ul MITM este activ la <strong>${addr}</strong> — direcționați prin el cererile Dev App pentru a le captura.`,
   mitmPortConflictLine: (port: number, who: string): string =>
     `Proxy-ul MITM nu poate folosi portul ${port} — ${who} îl folosește. Faceți clic pe <strong>Port proxy indisponibil</strong> de mai sus pentru a-l închide sau a schimba portul.`,
   mitmFailedLine: (err: string): string => `Proxy-ul MITM nu a putut porni: ${err}.`,
@@ -322,14 +319,14 @@ export const networkInspector = {
   hotspotBlockedMitmLine: (addr: string): string =>
     `Captura hotspot este blocată, dar proxy-ul MITM de la <strong>${addr}</strong> poate în continuare înregistra cererile prin proxy. Folosiți <code>host:port</code> doar în BrightScript (de ex. <code>192.168.2.1:8888</code>), nu IP-ul dispozitivului și nu <code>http://</code>.`,
   mitmActiveNoCaptureLine: (addr: string): string =>
-    `Proxy-ul MITM este activ la <code class="ni-hint-code">${addr}</code>. Direcționați canalul dev prin el pentru a captura cererile de rețea.`,
+    `Proxy-ul MITM este activ la <code class="ni-hint-code">${addr}</code>. Direcționați Dev App prin el pentru a captura cererile de rețea.`,
   mitmDecryptingHint: (addr: string): string =>
-    ` Proxy-ul MITM decriptează HTTPS-ul canalului dev direcționat prin Roku Dev Studio la <code class="ni-hint-code">${addr}</code>.`,
+    ` Proxy-ul MITM decriptează HTTPS-ul Dev App direcționat prin Roku Dev Studio la <code class="ni-hint-code">${addr}</code>.`,
   hotspotEncryptedHint:
-    ' Corpurile HTTPS sunt criptate în modul de captură hotspot — activați MITM în <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Setări</button> pentru canalele Dev.',
+    ' Corpurile HTTPS sunt criptate în modul de captură hotspot — activați MITM în <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Setări</button> pentru Dev App.',
   capturingOnHotspot: 'Se capturează pe hotspot. Navigați sau redați conținut pe Roku.',
   connectWifiHint: (addr: string): string =>
-    `Conectați Roku la aceeași rețea Wi‑Fi (sau la hotspotul mașinii dvs.), apoi activați <strong>proxy-ul MITM</strong> în <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Setări → Inspector de rețea</button> pentru a captura HTTPS-ul canalului dev — va asculta la <code class="ni-hint-code">${addr}</code>.`,
+    `Conectați Roku la aceeași rețea Wi‑Fi (sau la hotspotul mașinii dvs.), apoi activați <strong>proxy-ul MITM</strong> în <button type="button" class="help-settings-link" data-settings-section="network-inspector" data-settings-highlight="networkInspectorEnableSettingsRow">Setări → Network Inspector</button> pentru a captura HTTPS-ul Dev App — va asculta la <code class="ni-hint-code">${addr}</code>.`,
   sessionListAria: 'Lista sesiunilor de rețea. Folosiți tastele săgeți pentru a naviga.',
   // Layout toggle.
   layoutToggleTitle: (stacked: boolean): string =>

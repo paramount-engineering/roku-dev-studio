@@ -3,33 +3,8 @@
  * windows) so this shares the same visual language: Inter, purple accent, subtle border,
  * rounded cards, matching button/modal shapes. */
 
-:root {
-  --bg-deep: #08080c;
-  --bg-primary: #0e0e14;
-  --bg-secondary: #16161f;
-  --bg-tertiary: #1e1e2a;
-  --bg-elevated: #262635;
-  --bg-hover: #2f2f48;
-  --bg-card: rgba(22, 22, 31, 0.9);
+/* Shared design tokens (colors, type, radius, elevation, focus, motion) live in design-tokens.css. */
 
-  --accent-purple: #8b5cf6;
-  --accent-purple-dim: rgba(139, 92, 246, 0.15);
-  --accent-cyan: #22d3ee;
-  --accent-cyan-dim: rgba(34, 211, 238, 0.15);
-  --accent-green: #10b981;
-  --accent-green-dim: rgba(16, 185, 129, 0.15);
-  --accent-red: #ef4444;
-  --accent-red-dim: rgba(239, 68, 68, 0.15);
-  --accent-amber: #f59e0b;
-  --accent-amber-dim: rgba(245, 158, 11, 0.15);
-
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-
-  --border: rgba(139, 92, 246, 0.12);
-  --border-hover: rgba(139, 92, 246, 0.25);
-}
 
 * {
   box-sizing: border-box;
@@ -41,7 +16,7 @@ html, body {
   height: 100%;
   background: var(--bg-deep);
   color: var(--text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-ui);
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -87,7 +62,7 @@ html, body {
   padding: 9px 16px;
   height: 34px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font-family: inherit;
@@ -99,7 +74,7 @@ html, body {
 }
 .btn:disabled { cursor: not-allowed; opacity: 0.5; }
 .btn-primary { background: var(--accent-purple); color: #fff; }
-.btn-primary:hover:not(:disabled) { background: #7c3aed; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-purple-hover); }
 .btn-primary:disabled { background: var(--bg-elevated); color: var(--text-muted); }
 .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border); }
 .btn-secondary:hover:not(:disabled) { background: var(--accent-purple-dim); border-color: var(--accent-purple); }
@@ -131,14 +106,14 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--accent-purple-dim);
   color: var(--accent-purple);
   border: 1px solid var(--border-hover);
   flex-shrink: 0;
 }
 .sca-brand-copy h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.sca-subtitle { margin-top: 2px; font-size: 11px; color: var(--text-muted); }
+.sca-subtitle { margin-top: 2px; font-size: var(--fs-sm); color: var(--text-muted); }
 
 /* Status badges — relocated into the header */
 .sca-header-status { display: flex; gap: 10px; flex-wrap: wrap; justify-self: end; }
@@ -230,7 +205,7 @@ html, body {
   border-radius: 50%;
   background: transparent;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   font-style: italic;
   font-family: Georgia, 'Times New Roman', serif;
@@ -257,15 +232,15 @@ html, body {
 .sca-info-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 12px; }
 .sca-info-row:first-child { border-top: none; }
 .sca-info-row dt { color: var(--text-muted); }
-.sca-info-row dd { color: var(--text-primary); font-family: 'JetBrains Mono', monospace; text-align: right; }
+.sca-info-row dd { color: var(--text-primary); font-family: var(--font-mono); text-align: right; }
 .sca-info-link { font-size: 12.5px; }
 .sca-inline-code {
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, Monaco, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   background: var(--bg-primary);
   border: 1px solid var(--border);
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   color: var(--text-primary);
 }
 
@@ -273,14 +248,12 @@ html, body {
 .sca-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
 }
 .sca-card-heading {
   font-size: 13px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
@@ -294,7 +267,7 @@ html, body {
 .sca-card-heading {
   margin: -14px -16px 14px;
   padding: 12px 16px;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, transparent 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 100%);
   border-bottom: 1px solid var(--border);
   border-radius: 12px 12px 0 0;
 }
@@ -321,7 +294,7 @@ html, body {
 .sca-dropzone {
   padding: 24px 16px;
   border: 2px dashed var(--border-hover);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   text-align: center;
   cursor: pointer;
   background: var(--bg-primary);
@@ -339,7 +312,7 @@ html, body {
 .sca-dropzone:hover .sca-dropzone-icon,
 .sca-dropzone.sca-dropzone-active .sca-dropzone-icon { color: var(--accent-purple); }
 .sca-dropzone-text { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
-.sca-dropzone-hint { font-size: 11px; color: var(--text-muted); }
+.sca-dropzone-hint { font-size: var(--fs-sm); color: var(--text-muted); }
 .sca-selected-file-info {
   display: flex;
   align-items: center;
@@ -347,13 +320,13 @@ html, body {
   gap: 10px;
   padding: 10px 12px;
   background: var(--accent-green-dim);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   align-self: stretch;
 }
 .sca-selected-file-name {
   font-size: 12px;
   color: var(--accent-green);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -365,8 +338,6 @@ html, body {
 .sca-field-label {
   font-weight: 700;
   font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--text-secondary);
   text-align: center;
 }
@@ -375,7 +346,7 @@ html, body {
 .sca-severity-panel {
   display: flex;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .sca-severity-btn {
@@ -436,7 +407,7 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 0 0 12px 12px;
   padding: 12px 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   color: #7ee787;
   white-space: pre-wrap;
@@ -472,7 +443,7 @@ html, body {
 }
 .sca-tab:hover { background: var(--bg-hover); color: var(--text-primary); }
 .sca-tab.is-active { background: var(--bg-tertiary); color: var(--accent-purple); box-shadow: inset 0 -2px 0 var(--accent-purple); }
-.sca-analyzing-label { margin-left: 4px; font-size: 11px; font-weight: 600; color: var(--accent-cyan); }
+.sca-analyzing-label { margin-left: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--accent-cyan); }
 
 .sca-tab-panel {
   flex: 1;
@@ -493,7 +464,7 @@ html, body {
 .sca-category-filter {
   height: 34px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg-tertiary);
   color: var(--text-primary);
@@ -513,7 +484,7 @@ html, body {
   gap: 4px;
   padding: 4px 10px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   font-size: 11px;
   font-weight: 600;
   font-family: inherit;
@@ -526,13 +497,13 @@ html, body {
 .sca-chip-error { background: var(--accent-red-dim); color: var(--accent-red); }
 .sca-chip-warning { background: var(--accent-amber-dim); color: var(--accent-amber); }
 .sca-chip-info { background: var(--accent-cyan-dim); color: var(--accent-cyan); }
-.sca-result-note { font-size: 11.5px; color: var(--text-muted); margin: 10px 0; }
+.sca-result-note { font-size: var(--fs-sm); color: var(--text-muted); margin: 10px 0; }
 /* `overflow-y` only — the table itself is never allowed to be wider than this wrap (see
  * table-layout: fixed + word-break below), so there's nothing to scroll horizontally. Without
  * that, a long unbroken Location path would force the table wider than its container, and the
  * "missing padding" on the right edge was actually this wrap silently clipping into that overflow
  * rather than showing a matching right-side gap. */
-.sca-results-table-wrap { overflow-y: auto; overflow-x: hidden; border: 1px solid var(--border); border-radius: 8px; }
+.sca-results-table-wrap { overflow-y: auto; overflow-x: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .sca-results-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
 .sca-results-table th.sca-th-expand, .sca-results-table td.sca-th-expand { width: 28px; }
 .sca-results-table th:nth-child(2), .sca-results-table td:nth-child(2) { width: 90px; }
@@ -544,15 +515,13 @@ html, body {
   padding: 8px 10px;
   background: var(--bg-tertiary);
   color: var(--text-muted);
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-sm);
   position: sticky;
   top: 0;
 }
 .sca-results-table td { padding: 8px 10px; border-top: 1px solid var(--border); vertical-align: top; }
 .sca-results-table tr:nth-child(even) { background: rgba(255, 255, 255, 0.015); }
-.sca-severity-badge { display: inline-block; padding: 1px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 600; text-transform: capitalize; }
+.sca-severity-badge { display: inline-block; padding: 1px 8px; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 600; text-transform: capitalize; }
 .sca-severity-badge.error { background: var(--accent-red-dim); color: var(--accent-red); }
 .sca-severity-badge.warning { background: var(--accent-amber-dim); color: var(--accent-amber); }
 .sca-severity-badge.info { background: var(--accent-cyan-dim); color: var(--accent-cyan); }
@@ -572,13 +541,13 @@ html, body {
 .modal {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   width: 90%;
   max-width: 760px;
   max-height: 82vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-overlay);
   position: relative;
   min-height: 0;
 }
@@ -617,7 +586,7 @@ html, body {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
   color: var(--text-muted);
   cursor: pointer;
@@ -628,8 +597,8 @@ html, body {
 .sca-json-modal-actions { display: flex; align-items: center; gap: 8px; }
 .sca-json-modal-body { max-height: none; margin: 0; }
 .sca-json-modal-body::-webkit-scrollbar { width: 8px; }
-.sca-json-modal-body::-webkit-scrollbar-track { background: var(--bg-primary); border-radius: 4px; }
-.sca-json-modal-body::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: 4px; border: 1px solid var(--border); }
+.sca-json-modal-body::-webkit-scrollbar-track { background: var(--bg-primary); border-radius: var(--radius-xs); }
+.sca-json-modal-body::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: var(--radius-xs); border: 1px solid var(--border); }
 .sca-json-modal-body::-webkit-scrollbar-thumb:hover { background: var(--bg-tertiary); }
 
 /* Collapsible, syntax-highlighted JSON tree — ported from the shared fold engine used by the
@@ -668,7 +637,7 @@ html, body {
 .telnet-fold-summary-ellipsis {
   margin: 0 2px;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--bg-tertiary);
   color: var(--text-muted);
   font-size: 0.9em;
@@ -678,8 +647,8 @@ html, body {
 .telnet-hl-json-punct { color: var(--text-muted); }
 .telnet-hl-json-key { color: #d8b4fe; }
 .telnet-hl-json-string { color: #86efac; }
-.telnet-hl-json-number { color: #67e8f9; }
-.telnet-hl-json-literal { color: #fcd34d; }
+.telnet-hl-json-number { color: var(--accent-cyan); }
+.telnet-hl-json-literal { color: var(--accent-amber-soft); }
 
 /* Results table — expandable per-row detail (cert requirements + documentation links) */
 .sca-row-expand-btn {
@@ -690,11 +659,11 @@ html, body {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 10px;
+  font-size: var(--fs-sm);
 }
 .sca-row-expand-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 .sca-row-expand-btn::before { content: '▸'; }
@@ -704,7 +673,7 @@ tr.is-expanded + .sca-detail-row { display: table-row; }
 .sca-detail-cell {
   background: var(--bg-tertiary);
   padding: 10px 14px 12px 34px !important;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
 }
 /* 4-column label/value layout — Cert Requirements | value | Documentation | value. No cell
  * borders/lines, just column alignment; when only one of the two is present, its label/value
@@ -716,10 +685,8 @@ tr.is-expanded + .sca-detail-row { display: table-row; }
   align-items: start;
 }
 .sca-detail-label {
-  font-size: 10px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
   padding-top: 2px;
   white-space: nowrap;
@@ -729,10 +696,10 @@ tr.is-expanded + .sca-detail-row { display: table-row; }
   display: inline-block;
   margin: 0 6px 6px 0;
   padding: 2px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--accent-purple-dim);
   color: var(--accent-purple);
-  font-size: 10.5px;
+  font-size: var(--fs-mono);
   font-weight: 600;
 }
 a.sca-cert-chip { cursor: pointer; text-decoration: none; }
@@ -740,7 +707,7 @@ a.sca-cert-chip:hover { text-decoration: underline; }
 .sca-doc-link {
   display: block;
   color: var(--accent-cyan);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   text-decoration: none;
   cursor: pointer;
   margin-bottom: 3px;
@@ -751,13 +718,13 @@ a.sca-cert-chip:hover { text-decoration: underline; }
    index.html / settings.css — keep in sync if that one changes. */
 .rds-tip {
   position: fixed; z-index: 10050; pointer-events: none; max-width: 280px;
-  padding: 5px 9px; border-radius: 6px; font-size: 11px; line-height: 1.4;
-  background: var(--bg-elevated, #23232e); color: var(--text-primary);
+  padding: 5px 9px; border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.4;
+  background: var(--bg-elevated); color: var(--text-primary);
   border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   opacity: 0; visibility: hidden; transition: opacity 0.08s ease; white-space: normal;
 }
 .rds-tip--visible { opacity: 1; visibility: visible; }
 .rds-tip code {
-  font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
-  background: rgba(255, 255, 255, 0.1); padding: 1px 4px; border-radius: 3px;
+  font-family: var(--font-mono); font-size: var(--fs-mono);
+  background: rgba(255, 255, 255, 0.1); padding: 1px 4px; border-radius: var(--radius-xs);
 }

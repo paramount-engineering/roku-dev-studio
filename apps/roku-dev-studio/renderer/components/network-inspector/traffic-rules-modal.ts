@@ -11,7 +11,7 @@ import type {
   TrafficThrottle
 } from '@shared/network-inspector/types.js';
 import { animateHeight, escapeHtml } from '../../modules/utils/dom.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { S } from '@shared/strings/index.js';
 
@@ -543,18 +543,14 @@ export async function openTrafficRulesModal(opts: {
   const close = (): void => {
     closeModalWithOriginMotion(overlay, () => {
       overlay.remove();
-      document.removeEventListener('keydown', onKey);
+      detachEsc();
     });
   };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape') return;
-    if (!bwMenu.hidden) {
-      closeBwMenu();
-      return;
-    }
-    close();
-  };
-  document.addEventListener('keydown', onKey);
+  // Escape peels the bandwidth menu first, then the modal.
+  const detachEsc = attachEscToClose(() => {
+    if (!bwMenu.hidden) closeBwMenu();
+    else close();
+  });
   attachBackdropClickToClose(overlay, close);
   overlay.querySelector('.ni-rules-close')?.addEventListener('click', close);
 

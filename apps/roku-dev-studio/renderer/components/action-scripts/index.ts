@@ -152,7 +152,7 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     openImportModal(json, null, { target: 'builder' });
   });
 
-  setupExecutor(panel, api, {
+  const executorApi = setupExecutor(panel, api, {
     elements: executorElements,
     getRaleFunctions: builderApi && builderApi.getRaleFunctions ? builderApi.getRaleFunctions.bind(builderApi) : null
   });
@@ -317,6 +317,25 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
   registerMcpFunctionsHandler(handlerKey, functionsHandler);
   registerMcpRaleHandler(handlerKey, raleHandler);
   registerMcpBuilderDropHandler(handlerKey, dropHandler);
+
+  // Agent-run surface. Main refuses `run_action_script` (HTTP 403) unless Settings → Action Scripts →
+  // "Let AI Agents Run Action Scripts" is On, so this handler only runs once the user opted in. The
+  // run happens in this tab's Executor exactly like a manual Run (visible steps, Pause/Stop work).
+  const argsOf = (raw: unknown) =>
+    raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  registerMcpTool('run_action_script', handlerKey, async (rawArgs: unknown) => {
+    const script = argsOf(rawArgs).script;
+    if (!script || typeof script !== 'object' || Array.isArray(script)) return { ok: false, error: 'Missing `script` object.' };
+    if (!executorApi) return { ok: false, error: 'The Executor is not available on this device tab.' };
+    if (executorTab) executorTab.click();
+    return executorApi.runScriptForAgent(script);
+  });
+  registerMcpTool('get_action_script_run', handlerKey, async (rawArgs: unknown) => {
+    const runId = argsOf(rawArgs).runId;
+    if (typeof runId !== 'string' || !runId.trim()) return { ok: false, error: 'Missing `runId`.' };
+    if (!executorApi) return { ok: false, error: 'The Executor is not available on this device tab.' };
+    return executorApi.getRun(runId.trim());
+  });
 
   // Generic renderer-tool handlers — these give agents access to things the
   // main process can't do directly because they need renderer-owned state

@@ -17,7 +17,7 @@ import {
   playModalOpenMotion,
   closeModalWithOriginMotion
 } from '../../modules/utils/modal-origin-motion.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { registerRetranslate } from '../../modules/ui/retranslate-registry.js';
 
 // A single active registration: the OPEN step-help modal re-renders itself in the current
@@ -114,13 +114,22 @@ export function collectActionStepHelpContext(
   }
 
   if (type === 'if') {
-    const src = selValue(root, '.builder-field-if-source') || 'media-player';
-    const labels: Record<string, string> = {
-      'media-player': S.actionScripts.sourceMediaPlayer,
-      'active-app': S.actionScripts.sourceActiveApp,
-      'rale-node-field': S.actionScripts.sourceRaleNodeField,
-      variables: S.actionScripts.sourceVariables
-    };
+    const labels = ifSourceLabels();
+    const sources = Array.from(root.querySelectorAll('.builder-if-item .builder-field-if-source')).map(
+      (el) => (el as HTMLSelectElement).value || 'media-player'
+    );
+    if (sources.length > 1) {
+      // Several conditions: the modal describes the whole step (how All / Any combine them), then
+      // each distinct source once — not just whichever condition happens to be first.
+      const match = selValue(root, '.builder-field-if-match') === 'any' ? 'any' : 'all';
+      const unique = Array.from(new Set(sources));
+      return {
+        actionType: type,
+        variantKey: `if:multi:${match}:${sources.length}:${unique.join(',')}`,
+        subtitle: `${match === 'any' ? S.actionScripts.ifMatchAny : S.actionScripts.ifMatchAll} · ${S.actionScripts.helpSubIfConditions(sources.length)}`
+      };
+    }
+    const src = sources[0] || selValue(root, '.builder-field-if-source') || 'media-player';
     return { actionType: type, variantKey: `if:${src}`, subtitle: labels[src] || src };
   }
 
@@ -237,6 +246,16 @@ function findAppFunctionDescription(
   return '';
 }
 
+/** Display label per `if` / `wait` condition source (read live so a locale switch updates it). */
+function ifSourceLabels(): Record<string, string> {
+  return {
+    'media-player': S.actionScripts.sourceMediaPlayer,
+    'active-app': S.actionScripts.sourceActiveApp,
+    'rale-node-field': S.actionScripts.sourceRaleNodeField,
+    variables: S.actionScripts.sourceVariables
+  };
+}
+
 function resolveBodyHtml(
   ctx: ActionStepHelpContext,
   getAppFunctions?: GetAppFunctions
@@ -247,6 +266,19 @@ function resolveBodyHtml(
 
   if (variantBodies[variantKey]) {
     return variantBodies[variantKey];
+  }
+
+  if (actionType === 'if' && variantKey.startsWith('if:multi:')) {
+    // `if:multi:<all|any>:<count>:<src,src,…>` — intro on how the conditions combine, then one section per
+    // distinct source reusing that source's single-condition explanation.
+    const [, , match, , srcList] = variantKey.split(':');
+    const labels = ifSourceLabels();
+    const sections = (srcList || '')
+      .split(',')
+      .filter(Boolean)
+      .map((src) => `<h4 class="action-step-help-h4">${escapeHtml(labels[src] || src)}</h4>${variantBodies[`if:${src}`] || ''}`)
+      .join('');
+    return `${match === 'any' ? S.actionScripts.helpBodyIfMultiAny : S.actionScripts.helpBodyIfMultiAll}${sections}`;
   }
 
   if (actionType === 'query' && variantKey.startsWith('query:')) {
@@ -352,14 +384,11 @@ export function openActionStepHelpModal(
   const close = () => {
     if (unregisterHelpRetranslate) { unregisterHelpRetranslate(); unregisterHelpRetranslate = null; }
     closeModalWithOriginMotion(overlay, () => {
-      document.removeEventListener('keydown', onKeyDown);
+      detachEsc();
       overlay.remove();
     });
   };
 
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === 'Escape') close();
-  }
 
   setSafeHTML(
     overlay,
@@ -386,11 +415,13 @@ export function openActionStepHelpModal(
   overlay.classList.add('active');
   overlay.classList.add('modal-motion-enabled');
   playModalOpenMotion(overlay);
-  document.addEventListener('keydown', onKeyDown);
+  const detachEsc = attachEscToClose(close);
 
   const closeBtn = overlay.querySelector('.action-scripts-step-help-close');
   if (closeBtn instanceof HTMLElement) {
     closeBtn.addEventListener('click', close);
+    // Take focus so keyboard input belongs to the modal, not the form field that opened it.
+    closeBtn.focus({ preventScroll: true });
   }
   // Backdrop click-to-close, mousedown-gated so a text selection inside the
   // dialog body that ends on the backdrop doesn't dismiss the modal.

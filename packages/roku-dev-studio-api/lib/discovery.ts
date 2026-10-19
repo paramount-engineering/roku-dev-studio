@@ -8,6 +8,7 @@ const http = require('http');
 const { getDeviceInfo: fetchDeviceInfo, getDeviceId } = require('./device-info');
 const { getDeviceImageUrl } = require('./device-hardware-image');
 const { recordDeviceSeen } = require('./device-registry');
+const { isRelaySelfDevice } = require('./relay-identity');
 
 const SSDP_ADDRESS = '239.255.255.250';
 const SSDP_PORT = 1900;
@@ -154,6 +155,12 @@ function ssdpDiscover(opts: SsdpDiscoverOpts = {}) {
         // awaited. If so, drop this device rather than mutate an already-resolved result
         // (which would fire onDeviceFound for a device missing from the returned array).
         if (resolved) return;
+
+        // RDS advertises itself as a Roku while the Sideload Relay is on — never list it.
+        if (isRelaySelfDevice(deviceInfo)) {
+          log('Ignoring Roku Dev Studio Relay advertisement at ' + ip);
+          return;
+        }
 
         const deviceId = getDeviceId(deviceInfo) || ip;
         const existingDevice = devices.get(deviceId);
@@ -303,7 +310,7 @@ function subnetScan(opts: SubnetScanOpts = {}) {
             getDeviceImageUrl(ip).catch(() => null)
           ])
             .then(([deviceInfo, deviceImageUrl]) => {
-              if (deviceInfo) {
+              if (deviceInfo && !isRelaySelfDevice(deviceInfo)) {
                 const deviceId = getDeviceId(deviceInfo) || ip;
                 const existingKeyForIp = ipToDeviceId.get(ip);
                 if (existingKeyForIp !== undefined && existingKeyForIp !== deviceId) {

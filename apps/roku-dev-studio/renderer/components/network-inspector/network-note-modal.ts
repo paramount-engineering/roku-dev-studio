@@ -10,7 +10,7 @@
  * (calls `onSave`); the header ×, Escape, and a backdrop click all close WITHOUT saving.
  */
 import { escapeHtml } from '../../modules/utils/dom.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { S } from '@shared/strings/index.js';
 
@@ -64,11 +64,8 @@ export function openNoteModal(opts: {
   const close = (): void => {
     closeModalWithOriginMotion(overlay, () => {
       overlay.remove();
-      document.removeEventListener('keydown', onKey);
+      detachEsc();
     });
-  };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
   };
   // The ONLY path that persists: hand the textarea's current value to `onSave`, then close. There is
   // no auto-save on type/blur, so dismissing the modal any other way leaves the stored note untouched.
@@ -76,7 +73,7 @@ export function openNoteModal(opts: {
     opts.onSave(opts.id, textarea?.value ?? '');
     close();
   };
-  document.addEventListener('keydown', onKey);
+  const detachEsc = attachEscToClose(close);
   attachBackdropClickToClose(overlay, close);
   overlay.querySelector('.ni-note-close')?.addEventListener('click', close);
   overlay.querySelector('[data-ni-note-save]')?.addEventListener('click', saveAndClose);

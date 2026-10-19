@@ -16,7 +16,7 @@ import {
 } from './telnet-log-ipc-coalesce.js';
 import { getPersistedTimingValue } from '../settings';
 import { mainLog, mainWarn } from '../log.js';
-import { notifyDeviceConnectionSuspect } from '../device-connection-suspect';
+import { notifyDeviceConnectionAlive, notifyDeviceConnectionSuspect } from '../device-connection-suspect';
 import { broadcastToPortTerminals } from '../port-terminal-broadcast';
 import { createHeldPool, type SystemTelnetConnectResult, type SystemTelnetHolder } from './held-console-pool';
 export type { SystemTelnetConnectResult, SystemTelnetHolder } from './held-console-pool';
@@ -230,6 +230,7 @@ async function openDebugTelnet(ip: string): Promise<DebugTelnetConnectResult> {
   mainLog('[Telnet] connected to', ip, ':8085 (readyState=' + (socket as unknown as { readyState?: string }).readyState + ')');
   if (safeSend) safeSend(IPC.TelnetConnected, { ip, connectionId });
   debugTelnetConnectedAt.set(ip, Date.now());
+  notifyDeviceConnectionAlive(ip);
 
   socket.on('data', (data: Buffer) => {
     const text = data.toString('utf8');

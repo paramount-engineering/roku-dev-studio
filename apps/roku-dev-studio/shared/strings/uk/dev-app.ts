@@ -51,7 +51,7 @@ export const devApp = {
   // ── Sideloaded app card (sideloaded-app.ts) ───────────────────────────────
   versionLabel: 'Версія:',
   unknown: 'Невідомо',
-  noChannelSideloaded: 'Наразі не завантажено жодного каналу',
+  noChannelSideloaded: 'Наразі жоден застосунок не завантажено через sideload',
   launching: 'Запуск',
   launch: 'Запустити',
 
@@ -61,7 +61,7 @@ export const devApp = {
   installing: 'Встановлення...',
   install: 'Встановити',
   unknownError: 'Невідома помилка',
-  deleteSideloadedChannelConfirm: 'Видалити завантажений канал?',
+  deleteSideloadedChannelConfirm: 'Видалити завантажений через sideload застосунок?',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Введіть пароль розробника',
@@ -135,7 +135,7 @@ export const devApp = {
   processLabel: 'Процес',
   waitingForProcStat: 'Очікування зразка proc-stat…',
   stateFieldLabel: 'Стан',
-  channelUptime: 'Час роботи каналу',
+  channelUptime: 'Час роботи застосунку',
   sinceFirstObserved: 'Від першого спостереження',
   userCpuTime: 'Час CPU користувача',
   kernelCpuTime: 'Час CPU ядра',
@@ -146,7 +146,7 @@ export const devApp = {
   minorFaults: 'Незначні помилки',
   majorFaults: 'Значні помилки',
   stableFor: (duration: string): string => `Стабільно протягом ${duration}`,
-  childCpuTimeSecondary: (user: string, kernel: string): string => `Користувач ${user} · Ядро ${kernel}`,
+  childCpuTimeSecondary: (user: string, kernel: string): string => `Користувач ${user}, ядро ${kernel}`,
 
   // ── Device metrics: chart hover series labels ─────────────────────────────
   hoverTotal: 'Усього',
@@ -186,18 +186,18 @@ export const devApp = {
   objectsEmptyBackground:
     'Немає розподілу обʼєктів BrightScript, поки Dev App у фоновому режимі. Запустіть Dev App на пристрої або перемкніться на нього — метрики та кількість обʼєктів оновлюються лише коли він на передньому плані.',
   objectsEmptyNoForeground:
-    'Розподілу обʼєктів BrightScript ще немає. Після того як зʼєднання повідомить про канал на передньому плані, запустіть Dev App, якщо вам потрібна кількість обʼєктів завантаженого Dev App.',
+    'Розподілу об’єктів BrightScript ще немає. Після того як з’єднання повідомить про застосунок на передньому плані, запустіть Dev App, якщо вам потрібна кількість об’єктів завантаженого через sideload Dev App.',
   objectsEmptyNoCounts:
-    'Розподілу обʼєктів BrightScript ще немає. Переконайтеся, що ввімкнено керування з мобільних застосунків (доступ до мережі) і що канал на передньому плані надає кількість обʼєктів.',
+    'Розподілу об’єктів BrightScript ще немає. Переконайтеся, що ввімкнено «Керування через мобільні застосунки» («Доступ до мережі») і що застосунок на передньому плані надає кількість об’єктів.',
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
   launchingProgress: 'Запуск…',
   launchFailed: 'Не вдалося запустити',
-  pausedSideloadFull: 'Продуктивність пристрою призупинено — завантажте Dev App, щоб відновити',
+  pausedSideloadFull: 'Продуктивність пристрою призупинено, доки Dev App не буде завантажено через sideload.',
   pausedSideloadShort: 'Завантажте, щоб відновити',
-  pausedLaunchFull: 'Продуктивність пристрою призупинено — запустіть Dev App, щоб відновити',
+  pausedLaunchFull: 'Продуктивність пристрою призупинено, доки Dev App не буде запущено.',
   pausedLaunchShort: 'Запустіть, щоб відновити',
-  pausedUnknownFull: 'Продуктивність пристрою призупинено — виведіть Dev App на передній план, щоб відновити.',
+  pausedUnknownFull: 'Продуктивність пристрою призупинено, доки Dev App не буде на передньому плані.',
   pausedUnknownShort: 'Продуктивність пристрою призупинено',
   bringDevAppToForegroundTitle:
     'Виведіть Dev App на передній план на пристрої, щоб увімкнути продуктивність пристрою.',
@@ -205,11 +205,11 @@ export const devApp = {
     '«Показувати продуктивність пристрою» було ввімкнено, щоб Action Script міг зафіксувати графіки.',
 
   // ── Native dialogs + IPC results (main: dev-app-handlers.ts) ──────────────
-  selectRokuChannelPackageTitle: 'Виберіть пакет каналу Roku',
-  rokuChannelPackageFilter: 'Пакет каналу Roku',
+  selectRokuChannelPackageTitle: 'Виберіть пакет застосунку Roku',
+  rokuChannelPackageFilter: 'Пакет застосунку Roku',
   saveScreenshotDialogTitle: 'Зберегти знімок екрана',
   imagesFilter: 'Зображення',
   screenshotCapturedToast: 'Знімок екрана зроблено!',
-  sideloadWrongTypeError: 'Виберіть пакет каналу Roku .zip або .pkg',
+  sideloadWrongTypeError: 'Виберіть пакет застосунку Roku у форматі .zip або .pkg',
   failedToSaveScreenshot: (detail: string): string => `Не вдалося зберегти знімок екрана: ${detail}`,
 };

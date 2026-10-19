@@ -40,10 +40,12 @@ export const actionScripts = {
   selectAFunction: 'Selecione uma função',
   labelCommand: 'Comando',
   labelParameters: 'Parâmetros',
+  paramTooltip: (index: number, total: number, name: string, type: string): string =>
+    `Parâmetro ${index} de ${total}: ${name}, tipo ${type}.`,
   labelLabelOptional: 'Rótulo (opcional)',
   placeholderScreenshotLabel: 'ex. Após o login',
-  labelWaitBeforeMs: 'Esperar antes (ms)',
-  labelWaitAfterMs: 'Esperar depois (ms)',
+  labelWaitBefore: 'Esperar antes',
+  labelWaitAfter: 'Esperar depois',
   placeholderWaitAfterDefault: '1500 (padrão)',
   titleWaitAfter:
     'Tempo a esperar após acionar a captura antes do primeiro download. Aumente se a imagem estiver truncada ou a UI estiver lenta (ex. HUD).',
@@ -53,12 +55,13 @@ export const actionScripts = {
   waitModeFixedDelay: 'Atraso fixo (ms)',
   waitModeUntilCondition: 'Até a condição',
   labelWaitType: 'Tipo de espera',
-  labelDelayMs: 'Atraso (ms)',
+  labelDelay: 'Atraso',
   labelSource: 'Origem',
   labelState: 'Estado',
   optionSelectState: '-- Selecionar estado --',
-  labelTimeoutMs: 'Tempo limite (ms)',
-  labelPollIntervalMs: 'Intervalo de sondagem (ms)',
+  labelTimeout: 'Tempo limite',
+  labelPollInterval: 'Intervalo de sondagem',
+  unitMs: 'ms',
   labelPathJsonArray: 'Caminho (array JSON)',
   labelNodeId: 'ID do nó',
   labelFieldName: 'Nome do campo',
@@ -67,7 +70,6 @@ export const actionScripts = {
   placeholderCompareString: 'String de comparação',
   placeholderCompareValue: 'Valor de comparação',
   caseInsensitive: 'Não diferencia maiúsculas',
-  labelConditionSource: 'Origem da condição',
   labelAttribute: 'Atributo',
   placeholderActiveAppValue: 'ex. dev, 837, YouTube',
   labelVariablePath: 'Caminho da variável',
@@ -88,7 +90,7 @@ export const actionScripts = {
   sourceVariables: 'Variáveis',
 
   // Value-with-operator label (Builder compare cells)
-  valueWithOperator: (op: string): string => `Valor (${op})`,
+  labelValue: 'Valor',
 
   // ── Shared actions list view (Builder + Executor) ──
   branchThen: 'Então',
@@ -96,7 +98,7 @@ export const actionScripts = {
   dragToReorder: 'Arraste para reordenar',
   columnType: 'Tipo',
   columnDetails: 'Detalhes',
-  addStep: 'Adicionar etapa',
+  addStep: 'Adicionar ação',
   pasteStepBtn: 'Colar etapa',
   pasteActionTooltip: 'Colar ação copiada aqui',
   ariaThenBranchPrefix: 'Ramo Então. ',
@@ -166,7 +168,7 @@ export const actionScripts = {
 
   // ── Shared RALE preflight errors (Executor + Import) ──
   errDevAppRequired:
-    'O Roku Developer Application deve ser iniciado para estabelecer uma conexão do App Connector. Abra o Developer Application no seu dispositivo Roku (ou inicie o seu canal carregado via sideload pela aba Dev App), depois tente novamente.',
+    'O Roku Developer Application deve ser iniciado para estabelecer uma conexão do App Connector. Abra o Developer Application no seu dispositivo Roku (ou inicie o seu app carregado via sideload pela aba Dev App), depois tente novamente.',
   errRaleConnection:
     'A ferramenta não conseguiu estabelecer uma conexão do App Connector. Verifique se o seu Dev App está em execução com o Modo de Desenvolvedor ativado e se a porta correta está definida na aba App Connector, depois tente novamente. O script não pode ser executado até que uma conexão esteja disponível.',
 
@@ -174,7 +176,7 @@ export const actionScripts = {
   errScreenshotPassword:
     'Senha de Desenvolvedor necessária para Captura de tela. Especifique-a no script (devPassword) ou informe-a durante a validação.',
   errScreenshotDevApp:
-    'A Captura de tela requer que o Developer App esteja ativo. Primeiro inicie o seu canal carregado via sideload pela aba Dev App.',
+    'A captura de tela requer que o Developer App esteja ativo. Primeiro inicie o seu app carregado via sideload pela aba Dev App.',
   errDevicePerformanceInRds:
     'Desempenho do dispositivo só está disponível ao executar Action Scripts no Roku Dev Studio.',
 
@@ -196,7 +198,7 @@ export const actionScripts = {
   validating: 'Validando…',
   errPasteOrUpload: 'Cole ou envie um script (JSON).',
   errMissingAppFunctions: (list: string): string =>
-    `As seguintes funções do app não estão disponíveis a partir do app: ${list}. Verifique se o seu canal expõe essas funções (ou remova essas etapas do script), depois tente novamente.`,
+    `As seguintes funções do app não estão disponíveis a partir do app: ${list}. Verifique se o seu app expõe essas funções (ou remova essas etapas do script), depois tente novamente.`,
   expectedSuffix: (values: string): string => `\n   esperado: ${values}`,
   errFileNotFound: (path: string): string => `Arquivo não encontrado: ${path}`,
   statusValid: '✓ Válido',
@@ -248,7 +250,7 @@ export const actionScripts = {
   helpSubCustomEndpoint: 'Endpoint personalizado',
   helpSubSelectPost: 'Selecione um POST',
   helpSubFixedDelay: 'Atraso fixo',
-  helpUntilCondition: (srcLabel: string): string => `Até a condição · ${srcLabel}`,
+  helpUntilCondition: (srcLabel: string): string => `Até a condição: ${srcLabel}`,
   helpSubSelectCommand: 'Selecione um comando',
   helpSubSelectKey: 'Selecione uma tecla',
   helpSubSelectCommandShort: 'Selecionar comando',
@@ -265,7 +267,7 @@ export const actionScripts = {
   `,
   helpBodyQueryTelnetPlugins: `
     <p>
-      Executa o comando telnet de desenvolvedor <strong>plugins</strong> (lista de canais empacotados / resumo de plugins). São os
+      Executa o comando telnet de desenvolvedor <strong>Plugins</strong> (lista de apps empacotados / resumo de plugins). São os
       mesmos dados de escolher a predefinição Plugins em fluxos antigos, expressos como uma predefinição de consulta.
     </p>
     <p>Requer acesso de desenvolvedor ao dispositivo (igual a outras consultas de dev-plugin).</p>
@@ -315,7 +317,7 @@ export const actionScripts = {
   helpBodyIfActiveApp: `
     <p>
       Compara um atributo de <code>/query/active-app</code> (app id, tipo, versão, nome) usando o operador e
-      o valor que você definir. Útil para bifurcar quando um canal específico está em primeiro plano.
+      o valor que você definir. Útil para bifurcar quando um app específico está em primeiro plano.
     </p>
   `,
   helpBodyIfRale: `
@@ -336,7 +338,7 @@ export const actionScripts = {
   `,
   helpBodyAppFunctionNone: `
     <p>
-      Conecte o <strong>App Connector</strong> para que as funções exportadas do seu canal apareçam na lista, depois escolha uma
+      Conecte o <strong>App Connector</strong> para que as funções exportadas do seu app apareçam na lista, depois escolha uma
       função para ver os parâmetros dela.
     </p>
   `,
@@ -381,23 +383,23 @@ export const actionScripts = {
   `,
   helpFallbackLaunch: `
     <p>
-      Inicia um canal por <strong>app ID</strong>. <strong>Parâmetros</strong> opcionais podem fornecer um Deep-Link ou argumentos
-      de inicialização dependendo do canal.
+      Inicia um app pelo <strong>app ID</strong>. <strong>Parâmetros</strong> opcionais podem fornecer um Deep-Link ou argumentos
+      de inicialização dependendo do app.
     </p>
   `,
   helpFallbackSideload: `
     <p>
-      Envia um pacote a partir do <strong>caminho do arquivo</strong> e o instala como o canal de desenvolvedor carregado via sideload. Forneça uma
+      Envia um pacote a partir do <strong>caminho do arquivo</strong> e o instala como o app de desenvolvedor carregado via sideload. Forneça uma
       senha de desenvolvedor na etapa ou via <code>devPassword</code> no script quando necessário.
     </p>
   `,
   helpFallbackDeleteSideload: `
-    <p>Remove o canal de desenvolvedor carregado via sideload. A senha opcional corresponde às configurações de segurança de dev do seu dispositivo.</p>
+    <p>Remove o app de desenvolvedor carregado via sideload. A senha opcional corresponde às configurações de segurança de dev do seu dispositivo.</p>
   `,
   helpFallbackAppFunction: `
     <p>
       Chama uma <strong>função BrightScript</strong> via App Connector. O subtítulo mostra a <strong>função
-      selecionada</strong>. Os parâmetros correspondem à assinatura exportada do canal; use <strong>Definir variável</strong> para capturar um
+      selecionada</strong>. Os parâmetros correspondem à assinatura exportada do app; use <strong>Definir variável</strong> para capturar um
       valor de retorno para etapas posteriores.
     </p>
   `,
@@ -410,14 +412,14 @@ export const actionScripts = {
   helpFallbackDevicePerformance: `
     <p>
       Captura os gráficos de <strong>Desempenho do dispositivo</strong> para o <strong>mesmo dispositivo</strong> em que este script é executado (a
-      mesma conexão da Consulta de dispositivo e da pulsação de tecla). Os valores seguem as configurações de histórico da Remote Section quando a sondagem ao vivo
+      mesma conexão da Consulta de dispositivo e do pressionamento de tecla). Os valores seguem as configurações de histórico da Remote Section quando a sondagem ao vivo
       preencheu os gráficos; caso contrário, a etapa aguarda brevemente por uma amostra nova quando necessário.
     </p>
     <h4>Gráfico</h4>
     <p>
       <strong>Objetos BrightScript</strong>, <strong>Uso de CPU</strong>, <strong>Uso de memória</strong> (captura tanto
       Sistema quanto Gráficos), ou <strong>Tudo combinado</strong> (um resultado combinado: CPU, depois memória, depois
-      objetos). CPU e memória vêm da mesma sondagem de desempenho do canal.
+      objetos). CPU e memória vêm da mesma sondagem de desempenho do app.
     </p>
     <h4>Rótulo opcional</h4>
     <p>Exibido no cabeçalho de resultados, semelhante à etapa de captura de tela.</p>
@@ -510,29 +512,53 @@ export const actionScripts = {
   descDevicePerformanceLabel: (label: string, chart: string): string =>
     `Desempenho do dispositivo (${label}) — ${chart}`,
   descWait: 'Esperar',
-  descWaitWithDetails: (details: string): string => `Esperar · ${details}`,
+  descWaitWithDetails: (details: string): string => `Esperar: ${details}`,
   descIf: 'Se (…)',
-  descIfWithDetails: (details: string): string => `Se · ${details}`,
+  descIfWithDetails: (details: string): string => `Se: ${details}`,
+  ifMatchLabel: 'Se',
+  ifMatchAll: 'todas são verdadeiras',
+  ifMatchAny: 'qualquer uma é verdadeira',
+  addCondition: 'Adicionar condição',
+  removeCondition: 'Remover condição',
+  moveConditionUp: 'Mover condição para cima',
+  moveConditionDown: 'Mover condição para baixo',
+  helpSubIfConditions: (n: number): string => `${n} ${n === 1 ? 'condição' : 'condições'}`,
+  helpBodyIfMultiAll: `
+    <p>
+      Executa o ramo <strong>then</strong> apenas quando <strong>todas</strong> as condições abaixo são verdadeiras,
+      caso contrário <strong>else</strong>. As condições são verificadas em ordem e param na primeira que falha,
+      então as seguintes não custam nada quando a resposta já é conhecida.
+    </p>`,
+  helpBodyIfMultiAny: `
+    <p>
+      Executa o ramo <strong>then</strong> quando <strong>pelo menos uma</strong> das condições abaixo é verdadeira,
+      caso contrário <strong>else</strong>. As condições são verificadas em ordem e param na primeira verdadeira.
+    </p>`,
+  ifConditionN: (n: number): string => `Condição ${n}`,
+  ifDetailAllOf: (n: number): string => `todas de ${n}`,
+  ifDetailAnyOf: (n: number): string => `qualquer de ${n}`,
+  caseSensitiveTip: 'Diferenciar maiúsculas ativado: as letras precisam coincidir.',
+  caseInsensitiveTip: 'Diferenciar maiúsculas desativado: maiúsculas e minúsculas são ignoradas.',
 
   // ── Executor: wait-step Details column (formatWaitStepListDetails) ──
   waitDetailFixedDelay: (delayMs: number): string => `Atraso fixo ${delayMs} ms`,
   waitDetailTiming: (maxSec: number, pollMs: number): string =>
-    ` · máx ${maxSec}s · sondagem ${pollMs}ms`,
-  waitDetailMediaPlayerState: (state: string): string => `Reprodutor de mídia · até estado "${state}"`,
-  waitDetailMediaPlayerCheck: (check: string): string => `Reprodutor de mídia · até ${check}`,
-  waitDetailRale: (line: string): string => `Campo de nó RALE · ${line}`,
-  waitDetailRaleIncomplete: 'Campo de nó RALE · (incompleto)',
-  waitDetailGenericSource: (src: string): string => `Esperar · origem ${src}`,
+    ` (máx. ${maxSec} s, sondagem ${pollMs} ms)`,
+  waitDetailMediaPlayerState: (state: string): string => `Reprodutor de mídia até o estado "${state}"`,
+  waitDetailMediaPlayerCheck: (check: string): string => `Reprodutor de mídia até ${check}`,
+  waitDetailRale: (line: string): string => `Campo de nó RALE: ${line}`,
+  waitDetailRaleIncomplete: 'Campo de nó RALE: incompleto',
+  waitDetailGenericSource: (src: string): string => `Esperar pela origem ${src}`,
 
   // ── Executor: if-step Details column (formatIfStepListDetails) ──
-  ifDetailMediaPlayerState: (state: string): string => `Reprodutor de mídia · estado "${state}"`,
-  ifDetailMediaPlayerCheck: (check: string): string => `Reprodutor de mídia · ${check}`,
-  ifDetailRale: (line: string): string => `Campo de nó RALE · ${line}`,
-  ifDetailRaleEmpty: 'Campo de nó RALE · …',
-  ifDetailVariable: (path: string): string => `Variável · $${path}`,
-  ifDetailVariableEmpty: 'Variável · …',
-  ifDetailActiveApp: (attr: string): string => `App ativo · ${attr}`,
-  ifDetailActiveAppEmpty: 'App ativo · …',
+  ifDetailMediaPlayerState: (state: string): string => `Estado do reprodutor de mídia "${state}"`,
+  ifDetailMediaPlayerCheck: (check: string): string => `Reprodutor de mídia ${check}`,
+  ifDetailRale: (line: string): string => `Campo de nó RALE: ${line}`,
+  ifDetailRaleEmpty: 'Campo de nó RALE: não definido',
+  ifDetailVariable: (path: string): string => `Variável $${path}`,
+  ifDetailVariableEmpty: 'Variável: não definida',
+  ifDetailActiveApp: (attr: string): string => `App ativo ${attr}`,
+  ifDetailActiveAppEmpty: 'App ativo: não definido',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Aguardando ${ms} ms...`,

@@ -225,4 +225,7 @@ function getPersistedTimingValue(key: string): number {
   return typeof def === 'number' && Number.isFinite(def) ? def : 0;
 }
 
-export { initSettings, loadSettings, saveSettings, registerSettingsIpc, getPersistedTimingValue };
+/** Settings → Action Scripts → "Let AI Agents Run Action Scripts" (MCP `run_action_script`). Default off. */
+const ACTION_SCRIPTS_AGENT_RUN_KEY = 'actionScriptsAgentRunEnabled';
+
+export { initSettings, loadSettings, saveSettings, registerSettingsIpc, getPersistedTimingValue, ACTION_SCRIPTS_AGENT_RUN_KEY };

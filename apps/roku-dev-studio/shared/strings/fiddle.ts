@@ -35,7 +35,7 @@ export const fiddle = {
   runComplete: 'Run complete.',
   editorReset: 'Editor reset to default Snippet.',
   uninstalling: 'Uninstalling...',
-  channelRemoved: 'BrightScript Fiddle channel removed.',
+  channelRemoved: 'BrightScript Fiddle App removed.',
   stopFailed: 'Stop failed.',
   ready: 'Ready.',
 
@@ -57,13 +57,13 @@ export const fiddle = {
   runBtn: 'Run',
   runBtnTitle: 'Run (⌘/Ctrl+Enter)',
   stopBtn: 'Stop',
-  stopBtnTitle: 'Uninstall Fiddle Channel',
+  stopBtnTitle: 'Uninstall Fiddle App',
   codeLabel: 'Code',
   resetSnippetTitle: 'Reset to default Snippet',
   resetSnippetAria: 'Reset editor to default Snippet',
   terminalLabel: 'Terminal',
   clearTerminal: 'Clear Terminal',
-  statusRowCaption: 'Run replaces the currently sideloaded channel on the selected device.',
+  statusRowCaption: 'Run replaces the currently sideloaded App on the selected device.',
 
   // Developer-password modal
   passwordModalTitle: 'Developer Password Required',
@@ -83,7 +83,7 @@ export const fiddle = {
    * newline join as the source so the editor value is byte-for-byte identical.
    */
   defaultSnippet: [
-    "' `userFiddle` is the entry point Fiddle runs after the channel is on-screen.",
+    "' `userFiddle` is the entry point Fiddle runs after the App is on-screen.",
     "' Put your snippet here — you can also define helper subs/functions below and call them from userFiddle. Do NOT define a sub named `init` — that identifier is reserved by the Fiddle scene.",
     'Sub userFiddle()',
     '    print "Hello from Roku Dev Studio Fiddle"',
@@ -105,7 +105,7 @@ export const fiddle = {
   errSideloadFailed: 'Sideload failed',
   errDeviceNotFound: 'Device not found.',
   errNotFiddleChannel:
-    "The dev channel currently installed is not a Fiddle channel — left it alone so your own app isn't removed.",
+    "The Dev App currently installed is not a Fiddle App — left it alone so your own app isn't removed.",
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
   errRemoteUnknown: 'Unknown error from the remote Relay Server.',

@@ -40,7 +40,7 @@ export const telnet = {
   lineConnectionError: (msg: string): string => `--- Помилка зʼєднання: ${msg} ---`,
   lineDisconnected: '--- Відключено ---',
   lineDebuggerOutputRouted:
-    '--- A debugger was attached to this channel run: Roku keeps routing its print output to that debugger (not to this console) and port 8081 stays closed. Relaunch the channel (Restart in the debug sidebar, or re-sideload) to see output here again. ---',
+    '--- Раніше в цьому запуску застосунку було підключено налагоджувач, тому Roku надсилає вивід print застосунку до нього, а не до цієї консолі 8085. Перезапустіть застосунок (Relaunch на бічній панелі налагоджувача або повторно завантажте його через sideload), якщо виникнуть проблеми. ---',
   lineError: (err: string): string => `--- Помилка: ${err} ---`,
   lineConnectionClosed: (aliveStr: string | null, bytes: number): string => {
     let s = '--- Зʼєднання закрито';
@@ -51,7 +51,7 @@ export const telnet = {
     return s;
   },
   hintNoLogData:
-    '--- Підказка: Roku швидко закрив сокет без даних журналу. Перевірте, що жоден інший клієнт telnet не підключений до цього пристрою на порту 8085 (BrightScript IDE, інше вікно Dev Studio, сеанс термінала `telnet`, …) і що наразі запущено завантажений канал. ---',
+    '--- Підказка: Roku швидко закрив сокет без даних журналу. Перевірте, що жоден інший клієнт telnet не підключений до цього пристрою на порту 8085 (BrightScript IDE, інше вікно Dev Studio, сеанс термінала `telnet`, …) і що наразі запущено завантажений через sideload застосунок. ---',
   hintAbnormalClose:
     '--- Підказка: закриття сокета було ненормальним (TCP RST або подібне). Можливо, Roku перезавантажився або інший клієнт зайняв привʼязку до 8085. ---',
 

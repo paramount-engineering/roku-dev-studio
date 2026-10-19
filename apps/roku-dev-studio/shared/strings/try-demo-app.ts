@@ -6,7 +6,7 @@
 export const tryDemoApp = {
   modalTitle: 'Try the Roku Dev Studio Showcase',
   explainer:
-    'Explore everything Roku Dev Studio can do, no app of your own required. This bundled channel exercises Remote Control, App Connector (real two-way function calls), Network Inspector traffic, Console Monitor findings, and MCP/AI-agent control.',
+    'Explore everything Roku Dev Studio can do, no app of your own required. This bundled app exercises Remote Control, App Connector (real two-way function calls), Network Inspector traffic, Console Monitor findings, and MCP/AI-agent control.',
   postLaunchHeading: 'Once it launches, here is where to look:',
   // Inline `<strong>`/`<code>` markup, inserted as raw HTML by the modal (not escaped) —
   // same convention as shared/strings/network-inspector.ts's hint functions.
@@ -24,10 +24,10 @@ export const tryDemoApp = {
   noDevicesText: 'No developer-mode devices found. Discover or add one first.',
   launchBtn: 'Sideload & Launch',
   launchBtnBusy: 'Sideloading…',
-  toastSuccess: 'Demo channel launched.',
-  toastFailure: (message: string): string => `Could not launch the demo channel: ${message}`,
+  toastSuccess: 'Demo app launched.',
+  toastFailure: (message: string): string => `Could not launch the demo app: ${message}`,
   errDeviceNotFound: 'Select a device first.',
   errNoPasswordAvailable: 'No developer password available for this device.',
-  errPackageFailed: (message: string): string => `Could not package the demo channel: ${message}`,
+  errPackageFailed: (message: string): string => `Could not package the demo app: ${message}`,
   errSideloadFailed: 'Sideload failed.',
 } as const;
