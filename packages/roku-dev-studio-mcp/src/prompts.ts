@@ -19,7 +19,7 @@ import DEBUG_MD from './prose/prompts/debug-device.md';
  * unknown placeholders render as empty string (callers compute conditional
  * sections in TS and pass the final string).
  */
-function renderTemplate(template: string, vars: Record<string, string>): string {
+export function renderTemplate(template: string, vars: Record<string, string>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_match, key) => (key in vars ? vars[key] : ''));
 }
 

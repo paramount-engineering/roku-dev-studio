@@ -654,7 +654,35 @@ var init_channels = __esm({
       RceVideoOffer: "rce:video-offer",
       /** Main → renderer: signaling lifecycle state (connecting/reconnecting/stopped/error) — not the
        *  actual media/ICE connection state, which only the renderer's RTCPeerConnection knows. */
-      RceVideoStatus: "rce:video-status"
+      RceVideoStatus: "rce:video-status",
+      // Agent Tool Requests (Settings → MCP Server → Tool Requests). Handlers: main/tool-requests/ipc.ts;
+      // preload surface: `settingsApi.toolRequests` (shared/tool-requests-types.ts ToolRequestsSettingsApi).
+      ToolRequestsList: "tool-requests:list",
+      ToolRequestsUpdate: "tool-requests:update",
+      ToolRequestsSetArchived: "tool-requests:set-archived",
+      ToolRequestsSetDismissed: "tool-requests:set-dismissed",
+      ToolRequestsDelete: "tool-requests:delete",
+      ToolRequestsMerge: "tool-requests:merge",
+      ToolRequestsIssueDraft: "tool-requests:issue-draft",
+      ToolRequestsSubmit: "tool-requests:submit",
+      ToolRequestsLinkIssue: "tool-requests:link-issue",
+      ToolRequestsMarkSubmitted: "tool-requests:mark-submitted",
+      ToolRequestsMarkAvailable: "tool-requests:mark-available",
+      ToolRequestsRefreshStatus: "tool-requests:refresh-status",
+      ToolRequestsExport: "tool-requests:export",
+      ToolRequestsImportPreview: "tool-requests:import-preview",
+      ToolRequestsImportApply: "tool-requests:import-apply",
+      ToolRequestsBadgeCount: "tool-requests:badge-count",
+      /** Main → every window: the queue changed (new agent request, edit, status refresh, …). */
+      ToolRequestsChanged: "tool-requests:changed",
+      /** Main → main window: show the one-time "Agents can now suggest new tools" notice. */
+      ToolRequestsFirstLaunchNotice: "tool-requests:first-launch-notice",
+      /** Main → main window, once per load: New requests are waiting (`ToolRequestsPendingNotice` payload). */
+      ToolRequestsPendingNotice: "tool-requests:pending-notice",
+      /** Main window → main: the notice was dismissed or its link followed; never show it again. */
+      /** Settings window → main: read the clipboard ONCE (on window focus after a Submit) and return the issue it holds, if any. */
+      ToolRequestsClipboardIssue: "tool-requests:clipboard-issue",
+      ToolRequestsNoticeSeen: "tool-requests:notice-seen"
     };
   }
 });
@@ -662,6 +690,30 @@ var init_channels = __esm({
 // preload-settings.ts
 var { contextBridge, ipcRenderer } = require("electron");
 var { IPC: IPC2 } = (init_channels(), __toCommonJS(channels_exports));
+var toolRequestsApi = {
+  list: () => ipcRenderer.invoke(IPC2.ToolRequestsList),
+  update: (id, patch) => ipcRenderer.invoke(IPC2.ToolRequestsUpdate, { id, patch }),
+  setArchived: (ids, archived) => ipcRenderer.invoke(IPC2.ToolRequestsSetArchived, { ids, archived }),
+  setDismissed: (ids, dismissed) => ipcRenderer.invoke(IPC2.ToolRequestsSetDismissed, { ids, dismissed }),
+  delete: (ids, dontSuggestAgain) => ipcRenderer.invoke(IPC2.ToolRequestsDelete, { ids, dontSuggestAgain }),
+  merge: (primaryId, otherIds) => ipcRenderer.invoke(IPC2.ToolRequestsMerge, { primaryId, otherIds }),
+  issueDraft: (id, includeAgentInfo) => ipcRenderer.invoke(IPC2.ToolRequestsIssueDraft, { id, includeAgentInfo }),
+  submit: (id, includeAgentInfo, edits) => ipcRenderer.invoke(IPC2.ToolRequestsSubmit, { id, includeAgentInfo, edits }),
+  linkIssue: (id, url) => ipcRenderer.invoke(IPC2.ToolRequestsLinkIssue, { id, url }),
+  clipboardIssueUrl: () => ipcRenderer.invoke(IPC2.ToolRequestsClipboardIssue),
+  markSubmitted: (id, submitted) => ipcRenderer.invoke(IPC2.ToolRequestsMarkSubmitted, { id, submitted }),
+  markAvailable: (id, available) => ipcRenderer.invoke(IPC2.ToolRequestsMarkAvailable, { id, available }),
+  refreshStatus: (ids, force) => ipcRenderer.invoke(IPC2.ToolRequestsRefreshStatus, { ids, force }),
+  exportRequests: (ids) => ipcRenderer.invoke(IPC2.ToolRequestsExport, { ids }),
+  importPreview: () => ipcRenderer.invoke(IPC2.ToolRequestsImportPreview),
+  importApply: (decisions) => ipcRenderer.invoke(IPC2.ToolRequestsImportApply, { decisions }),
+  getBadgeCount: () => ipcRenderer.invoke(IPC2.ToolRequestsBadgeCount),
+  onChanged: (callback) => {
+    const handler = (_e) => callback();
+    ipcRenderer.on(IPC2.ToolRequestsChanged, handler);
+    return () => ipcRenderer.removeListener(IPC2.ToolRequestsChanged, handler);
+  }
+};
 contextBridge.exposeInMainWorld("settingsApi", {
   // Crash-report modal: read the enable/disable setting + environment info, and open the
   // prefilled GitHub issue URL when the user clicks "Report on GitHub".
@@ -740,5 +792,7 @@ contextBridge.exposeInMainWorld("settingsApi", {
     const handler = (_e, result) => callback(result);
     ipcRenderer.on(IPC2.SideloadRelayResult, handler);
     return () => ipcRenderer.removeListener(IPC2.SideloadRelayResult, handler);
-  }
+  },
+  // Agent Tool Requests — see `toolRequestsApi` above.
+  toolRequests: toolRequestsApi
 });

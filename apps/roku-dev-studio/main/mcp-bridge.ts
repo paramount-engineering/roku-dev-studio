@@ -57,6 +57,11 @@ import {
   type ParsedNetworkEvent
 } from './network-inspector/index';
 import { sanitizeFindOptions } from 'roku-dev-studio-network-inspector/input-sanitize';
+import { S } from '../shared/strings/index';
+import { TOOL_REQUEST_CATEGORIES, TOOL_REQUEST_LIMITS, type AgentCallContext, type ListToolRequestsFilter, type ToolRequestCategory } from '../shared/tool-requests-types';
+import { REASON as TOOL_REQUESTS_REASON } from './tool-requests/constants';
+import { TOOL_NAME_RE, findSensitivePattern, isPlainObject, normalizeText } from './tool-requests/sanitize';
+import type { ToolRequestsService } from './tool-requests/service';
 import { getDebugSessionController } from './ipc/debugger-handlers';
 import type { DebugSessionController } from 'roku-dev-studio-api/lib/debugger/debug-session-controller';
 import { RceEcpClient, rceCaptureScreenshot } from 'roku-dev-studio-rce';
@@ -328,6 +333,61 @@ const state: BridgeState = {
   knownDevicesObservedAt: null,
   appConnector: { status: 'unknown', functions: [] }
 };
+
+/** Agent Tool Requests service (main/tool-requests/service.ts); set by startMcpBridge. */
+let toolRequestsService: ToolRequestsService | null = null;
+/** The MCP server's live tool list, as last reported on a /tool-requests/* call. */
+let lastKnownToolNames: string[] = [];
+
+/** Known-context (sanitizer) input: friendly names of every device the renderer has reported. */
+export function getBridgeKnownDeviceNames(): string[] {
+  return state.knownDevices.map((d) => d.friendlyDeviceName).filter((n): n is string => typeof n === 'string' && n.length > 0);
+}
+
+/** Known-context input: serial numbers of every known device (agents see them in list_devices). */
+export function getBridgeKnownDeviceSerials(): string[] {
+  return state.knownDevices.map((d) => d.serial).filter((s): s is string => typeof s === 'string' && s.length >= 4);
+}
+
+/** Known-context input: connected + reachable devices that a direct ECP query can reach (not RCE). */
+export function getBridgeReachableLocalIps(): string[] {
+  return state.knownDevices.filter((d) => d.isTabOpen && d.isReachable && d.source !== 'rce' && typeof d.ip === 'string').map((d) => d.ip as string);
+}
+
+/** Live MCP tool names — empty until an agent has called a tool-requests route this session. */
+export function getBridgeKnownToolNames(): string[] {
+  return lastKnownToolNames;
+}
+
+/** Tool names the MCP server reports: only snake_case names are trusted (they are stored verbatim
+ *  as `existing_tools_considered` and published in the issue body). */
+const toolNameList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && TOOL_NAME_RE.test(s)) : []);
+
+/** `agent_client.name` / `.version` are printed on the issue's **Agent:** line, so they go through
+ *  the same normalization, length cap and pattern check as `reported_model`; a failing name drops the
+ *  whole client (→ "unknown"), a failing version drops just the version. */
+function cleanAgentField(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const text = normalizeText(v);
+  if (!text || text.length > TOOL_REQUEST_LIMITS.reportedModel || findSensitivePattern(text)) return null;
+  return text;
+}
+
+function toolRequestsCallContext(body: JsonObject): AgentCallContext {
+  const c = isPlainObject(body.agent_client) ? body.agent_client : null;
+  const name = c ? cleanAgentField(c.name) : null;
+  const agent_client = name ? { name, version: cleanAgentField(c?.version) } : null;
+  return { agent_client, session_id: typeof body.session_id === 'string' && body.session_id ? body.session_id : 'unknown' };
+}
+
+function toolRequestsListFilter(raw: unknown): ListToolRequestsFilter {
+  const f = isPlainObject(raw) ? raw : {};
+  const out: ListToolRequestsFilter = {};
+  if (typeof f.category === 'string' && (TOOL_REQUEST_CATEGORIES as ReadonlyArray<string>).includes(f.category)) out.category = f.category as ToolRequestCategory;
+  if (typeof f.include_archived === 'boolean') out.include_archived = f.include_archived;
+  if (typeof f.query === 'string') out.query = f.query;
+  return out;
+}
 
 /** Devices with an open tab in the running Dev Studio — a filtered view of `knownDevices`, not a
  *  separately maintained list (both are pushed from the same renderer snapshot, so nothing can
@@ -2195,6 +2255,49 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     return;
   }
 
+  // Agent Tool Requests (shared/tool-requests-types.ts "Bridge wire contract"): every route answers
+  // 200 with the result code in the body. No audit (no device op) and the default path bucket.
+  if (toolRequestsService && pathname.startsWith('/tool-requests/')) {
+    const svc = toolRequestsService;
+    if (method === 'GET' && pathname === '/tool-requests/status') {
+      sendJson(res, 200, { enabled: svc.isEnabled() });
+      return;
+    }
+    if (method === 'POST' && pathname === '/tool-requests/list') {
+      const body = await readJsonLoose(req);
+      if (!send400IfJsonErr(res, body)) return;
+      if (!svc.isEnabled()) return void sendJson(res, 200, { result: 'disabled', reason: TOOL_REQUESTS_REASON.disabled });
+      const knownToolNames = toolNameList(body.known_tool_names);
+      if (knownToolNames.length) lastKnownToolNames = knownToolNames;
+      sendJson(res, 200, { requests: svc.list(toolRequestsListFilter(body.filter), knownToolNames) });
+      return;
+    }
+    if (method === 'POST' && pathname === '/tool-requests/request') {
+      const body = await readJsonLoose(req);
+      if (!send400IfJsonErr(res, body)) return;
+      const knownTools = (Array.isArray(body.known_tools) ? body.known_tools : [])
+        .filter(
+          (t: unknown): t is { name: string; description: string } =>
+            isPlainObject(t) && typeof t.name === 'string' && TOOL_NAME_RE.test(t.name) && typeof t.description === 'string'
+        )
+        .map((t) => ({ name: t.name, description: t.description }));
+      if (knownTools.length) lastKnownToolNames = knownTools.map((t) => t.name);
+      const result = await svc.request(isPlainObject(body.input) ? body.input : {}, knownTools, toolRequestsCallContext(body));
+      if (result.result === 'created') {
+        const summary = svc.getAll().find((r) => r.id === result.id)?.summary ?? '';
+        notifyAgentAction({ level: 'info', summary: S.toolRequests.agentRequestedToast(summary), details: { toolRequestId: result.id } });
+      }
+      sendJson(res, 200, result);
+      return;
+    }
+    if (method === 'POST' && pathname === '/tool-requests/context') {
+      const body = await readJsonLoose(req);
+      if (!send400IfJsonErr(res, body)) return;
+      sendJson(res, 200, await svc.addContext(body.id, body.note, body.reported_model, toolRequestsCallContext(body)));
+      return;
+    }
+  }
+
   if (method === 'GET' && pathname === '/health') {
     sendJson(res, 200, { ok: true, pid: process.pid, actionScriptAgentRun: isAgentRunEnabled() });
     return;
@@ -2310,12 +2413,15 @@ export type BridgeDeps = {
    * responsible for picking the active main window.
    */
   getActiveWebContents: () => WebContents | null;
+  /** Agent Tool Requests — serves the /tool-requests/* routes. */
+  toolRequests: ToolRequestsService;
 };
 
 export function startMcpBridge(deps: BridgeDeps): void {
   if (server) return;
   const { app, ipcMain } = deps;
   getRendererSender = deps.getActiveWebContents;
+  toolRequestsService = deps.toolRequests;
   bridgeToken = generateToken();
   setMcpAuditLogDir(app.getPath('userData'));
 

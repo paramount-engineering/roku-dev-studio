@@ -3,7 +3,42 @@
  */
 const { contextBridge, ipcRenderer } = require('electron');
 import type { IpcRendererEvent } from 'electron';
+import type {
+  ToolRequestImportDecision,
+  ToolRequestUpdatePatch,
+  ToolRequestsSettingsApi
+} from './shared/tool-requests-types';
 const { IPC } = require('./shared/ipc/channels');
+
+/**
+ * Agent Tool Requests (Settings → MCP Server → Tool Requests). One invoke per
+ * `IPC.ToolRequests*` channel, handled in main/tool-requests/ipc.ts; the shape is pinned by
+ * `ToolRequestsSettingsApi` so the modal, this preload and main cannot drift.
+ */
+const toolRequestsApi: ToolRequestsSettingsApi = {
+  list: () => ipcRenderer.invoke(IPC.ToolRequestsList),
+  update: (id: string, patch: ToolRequestUpdatePatch) => ipcRenderer.invoke(IPC.ToolRequestsUpdate, { id, patch }),
+  setArchived: (ids: string[], archived: boolean) => ipcRenderer.invoke(IPC.ToolRequestsSetArchived, { ids, archived }),
+  setDismissed: (ids: string[], dismissed: boolean) => ipcRenderer.invoke(IPC.ToolRequestsSetDismissed, { ids, dismissed }),
+  delete: (ids: string[], dontSuggestAgain: boolean) => ipcRenderer.invoke(IPC.ToolRequestsDelete, { ids, dontSuggestAgain }),
+  merge: (primaryId: string, otherIds: string[]) => ipcRenderer.invoke(IPC.ToolRequestsMerge, { primaryId, otherIds }),
+  issueDraft: (id: string, includeAgentInfo: boolean) => ipcRenderer.invoke(IPC.ToolRequestsIssueDraft, { id, includeAgentInfo }),
+  submit: (id: string, includeAgentInfo: boolean, edits?: { title: string; body: string }) => ipcRenderer.invoke(IPC.ToolRequestsSubmit, { id, includeAgentInfo, edits }),
+  linkIssue: (id: string, url: string) => ipcRenderer.invoke(IPC.ToolRequestsLinkIssue, { id, url }),
+  clipboardIssueUrl: () => ipcRenderer.invoke(IPC.ToolRequestsClipboardIssue),
+  markSubmitted: (id: string, submitted: boolean) => ipcRenderer.invoke(IPC.ToolRequestsMarkSubmitted, { id, submitted }),
+  markAvailable: (id: string, available: boolean) => ipcRenderer.invoke(IPC.ToolRequestsMarkAvailable, { id, available }),
+  refreshStatus: (ids?: string[], force?: boolean) => ipcRenderer.invoke(IPC.ToolRequestsRefreshStatus, { ids, force }),
+  exportRequests: (ids?: string[]) => ipcRenderer.invoke(IPC.ToolRequestsExport, { ids }),
+  importPreview: () => ipcRenderer.invoke(IPC.ToolRequestsImportPreview),
+  importApply: (decisions: ToolRequestImportDecision[]) => ipcRenderer.invoke(IPC.ToolRequestsImportApply, { decisions }),
+  getBadgeCount: () => ipcRenderer.invoke(IPC.ToolRequestsBadgeCount),
+  onChanged: (callback: () => void) => {
+    const handler = (_e: IpcRendererEvent) => callback();
+    ipcRenderer.on(IPC.ToolRequestsChanged, handler);
+    return () => ipcRenderer.removeListener(IPC.ToolRequestsChanged, handler);
+  }
+};
 
 contextBridge.exposeInMainWorld('settingsApi', {
   // Crash-report modal: read the enable/disable setting + environment info, and open the
@@ -99,5 +134,8 @@ contextBridge.exposeInMainWorld('settingsApi', {
     const handler = (_e: IpcRendererEvent, result: unknown) => callback(result);
     ipcRenderer.on(IPC.SideloadRelayResult, handler);
     return () => ipcRenderer.removeListener(IPC.SideloadRelayResult, handler);
-  }
+  },
+
+  // Agent Tool Requests — see `toolRequestsApi` above.
+  toolRequests: toolRequestsApi
 });

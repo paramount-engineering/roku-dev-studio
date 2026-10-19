@@ -52,7 +52,8 @@ function getVisibleFocusable(root: HTMLElement): HTMLElement[] {
   // want to skip. Visibility:hidden and aria-hidden subtrees aren't filtered
   // here — they're rare on these dialogs and adding the checks isn't worth
   // the perf hit on every Tab.
-  return all.filter((el) => el.offsetParent !== null || el === document.activeElement);
+  // `inert` subtrees (siblings parked behind an in-modal sheet) are unreachable too.
+  return all.filter((el) => (el.offsetParent !== null && !el.closest('[inert]')) || el === document.activeElement);
 }
 
 export type ModalFocusTrapHandle = {

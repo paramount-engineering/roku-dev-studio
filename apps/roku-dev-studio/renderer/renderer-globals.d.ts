@@ -52,6 +52,13 @@ declare global {
      * Prefer tightening against preload.ts later.
      */
     roku: RokuPreloadApi;
+    /** Agent Tool Requests — main-window surface (see preload `rdsToolRequests`): the one-time
+     *  first-launch notice and its "seen" acknowledgement. The queue UI lives in the Settings window. */
+    rdsToolRequests?: {
+      onFirstLaunchNotice: (callback: () => void) => () => void;
+      noticeSeen: () => Promise<unknown>;
+      onPendingNotice: (callback: (payload: { count: number; latestId: string }) => void) => () => void;
+    };
     /** Preload bridge for action-script-if-eval (see action-script-if-client). */
     actionScriptIf?: unknown;
     /** Preload bridge for action-script-variables (see action-script-variables-client). */

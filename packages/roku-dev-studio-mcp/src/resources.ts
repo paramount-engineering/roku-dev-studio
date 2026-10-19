@@ -8,6 +8,17 @@
 
 import { ACTION_SCRIPT_AGENT_CONTRACT } from './agent-contract.js';
 import QUICK_START_MD from './prose/quick-start.md';
+import TOOL_REQUESTS_GUIDE_MD from './prose/tool-requests-guide.md';
+import { renderTemplate } from './prompts.js';
+import { ADD_CONTEXT_RESULT_CODES, REQUEST_TOOL_RESULT_CODES, TOOL_REQUEST_TOOL_NAMES } from './tool-requests.js';
+import {
+  TOOL_REQUEST_CATEGORIES,
+  TOOL_REQUEST_EFFICIENCY_IMPACTS,
+  TOOL_REQUEST_IMPACTS,
+  TOOL_REQUEST_INPUT_TYPES,
+  TOOL_REQUEST_LIMITS,
+  TOOL_REQUEST_RATE_LIMITS
+} from '../../../apps/roku-dev-studio/shared/tool-requests-types.js';
 
 const catalogs = require('roku-dev-studio-api/lib/catalogs') as {
   STEP_SCHEMA: Record<
@@ -45,6 +56,8 @@ export type ResourceContent =
   | { uri: string; mimeType: 'text/markdown'; text: string }
   | { uri: string; mimeType: 'application/json'; text: string };
 
+const TOOL_REQUESTS_GUIDE_URI = 'roku-dev-studio://tool-requests-guide.md';
+
 const RESOURCES: ResourceDescriptor[] = [
   {
     uri: 'roku-dev-studio://quick-start.md',
@@ -77,8 +90,29 @@ const RESOURCES: ResourceDescriptor[] = [
     description:
       'Constraints the agent must obey when generating Action Scripts (version, password handling, wait vs delay, …).',
     mimeType: 'application/json'
+  },
+  {
+    uri: TOOL_REQUESTS_GUIDE_URI,
+    name: 'tool-requests-guide',
+    title: 'Tool Requests — agent guide',
+    description:
+      'How to propose a missing tool with request_tool: full field schema and limits, good vs bad wording, token-efficiency guidance, every status and result code, privacy rules.',
+    mimeType: 'text/markdown'
   }
 ];
+
+/** The guide's numeric limits are rendered from the shared contract so the prose cannot drift. */
+function buildToolRequestsGuide(): string {
+  const vars: Record<string, string> = {};
+  for (const [k, v] of Object.entries({ ...TOOL_REQUEST_LIMITS, ...TOOL_REQUEST_RATE_LIMITS })) vars[k] = String(v);
+  // Enum lists too, so the prose cannot drift from the schema.
+  const code = (list: ReadonlyArray<string>): string => list.map((v) => `\`${v}\``).join(', ');
+  vars.categories = code(TOOL_REQUEST_CATEGORIES);
+  vars.impacts = code(TOOL_REQUEST_IMPACTS);
+  vars.efficiencyImpacts = code(TOOL_REQUEST_EFFICIENCY_IMPACTS);
+  vars.inputTypes = code(TOOL_REQUEST_INPUT_TYPES);
+  return renderTemplate(TOOL_REQUESTS_GUIDE_MD, vars);
+}
 
 /**
  * Single source of truth for the capability bundle object. Both the
@@ -87,7 +121,7 @@ const RESOURCES: ResourceDescriptor[] = [
  */
 export function buildCapabilityBundle(): object {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     actionScriptAgentContract: ACTION_SCRIPT_AGENT_CONTRACT,
     scriptVersions: catalogs.SCRIPT_VERSIONS,
     actions: Object.keys(catalogs.STEP_SCHEMA).map((type) => ({
@@ -106,6 +140,15 @@ export function buildCapabilityBundle(): object {
     devicePerformanceCharts: catalogs.DEVICE_PERFORMANCE_CHART_IDS,
     raleBuiltins: catalogs.RALE_BUILTINS,
     authoringRules: catalogs.AUTHORING_RULES,
+    // Agent Tool Requests (design 8.4 layer 4) — the full guide is the resource below.
+    toolRequests: {
+      tools: [...TOOL_REQUEST_TOOL_NAMES],
+      whenToUse:
+        'Optional and rare. Only at the end of your task (or when stuck), and only when a tool Roku Dev Studio lacks blocked you or forced a long workaround, or one new tool would have significantly reduced your token use. Call list_tool_requests first; use add_tool_request_context for a gap already filed; call request_tool once per gap and at most twice per session. Requests are published publicly after the user reviews them: describe the tool, not the project, with placeholders such as <component> for every project-specific name.',
+      resultCodes: { request_tool: REQUEST_TOOL_RESULT_CODES, add_tool_request_context: ADD_CONTEXT_RESULT_CODES },
+      limits: { ...TOOL_REQUEST_RATE_LIMITS },
+      resource: TOOL_REQUESTS_GUIDE_URI
+    },
     ops: operations.ALL_OPS.map((op) => ({
       id: op.id,
       title: op.title,
@@ -137,6 +180,8 @@ export function readResource(uri: string): ResourceContent | null {
         mimeType: 'application/json',
         text: JSON.stringify({ rules: catalogs.AUTHORING_RULES }, null, 2)
       };
+    case TOOL_REQUESTS_GUIDE_URI:
+      return { uri, mimeType: 'text/markdown', text: buildToolRequestsGuide() };
     default:
       return null;
   }

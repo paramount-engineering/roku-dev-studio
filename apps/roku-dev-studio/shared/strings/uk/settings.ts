@@ -50,6 +50,23 @@ export const settings = {
   mcpOpenConfigFile: 'Відкрити файл конфігурації',
   mcpInstallToEnable: (label: string): string => `Встановіть ${label}, щоб увімкнути.`,
   mcpEnableAria: (label: string): string => `Увімкнути MCP для ${label}`,
+  // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
+  toolRequestsRowTitle: 'Запити інструментів від агентів',
+  toolRequestsRowDesc: 'Дозвольте ШІ-агентам пропонувати нові інструменти, які зробили б їхню роботу швидшою чи ефективнішою. Ви переглядаєте кожну пропозицію та вирішуєте, чи подавати її як issue на GitHub.',
+  toolRequestsOpenBtn: 'Переглянути запити',
+  toolRequestsOpenAria: 'Відкрити вікно перегляду запитів інструментів',
+  toolRequestsEnableAria: 'Увімкнути запити інструментів від агентів',
+  toolRequestsBadgeAria: (n: number): string => {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    const phrase =
+      mod10 === 1 && mod100 !== 11
+        ? 'непереглянутий запит інструмента'
+        : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+          ? 'непереглянуті запити інструментів'
+          : 'непереглянутих запитів інструментів';
+    return `${n} ${phrase}`;
+  },
   mcpToolsButton: 'Переглянути інструменти MCP',
   mcpToolsModalTitle: 'Інструменти MCP',
   mcpToolsModalAria: 'Інструменти MCP, доступні AI-агентам',
@@ -64,6 +81,7 @@ export const settings = {
     debugger: 'Дебагер',
     networkInspector: 'Інспектор мережі',
     actionScripts: 'Скрипти дій',
+    toolRequests: 'Запити інструментів',
   },
   mcpToolDescriptions: {
     probe_bridge: 'Перевірити, чи запущений і доступний сам Roku Dev Studio.',
@@ -119,6 +137,9 @@ export const settings = {
     send_script_to_builder: 'Надіслати перевірений Action Script у Dev Studio Builder для перегляду.',
     run_action_script: 'Запустити перевірений Action Script на пристрої. Працює лише тоді, коли ввімкнено «Дозволити ШІ-агентам запускати Action Scripts».',
     get_action_script_run: 'Перевірити перебіг і результати запуску Action Script, розпочатого агентом.',
+    list_tool_requests: 'Перелічити запити інструментів, уже подані в цій інсталяції, з їхнім станом, щоб агент ніколи не запитував один і той самий інструмент повторно.',
+    request_tool: 'Запропонувати новий інструмент, який зробив би роботу агента швидшою чи ефективнішою, як очищений локальний запит, що ви переглядаєте, перш ніж вирішити, чи подавати його як issue на GitHub.',
+    add_tool_request_context: 'Додати коротку примітку до наявного запиту інструмента після повторного зіткнення з тією самою прогалиною.',
   },
 
   // Network Inspector — status line

@@ -19,7 +19,7 @@ let settingsWindowRef: (BrowserWindow & { __rdsDestroying?: boolean }) | null = 
  * opens navigated to that section (e.g. 'network-inspector'); if Settings is already open it's
  * focused and navigated instead of opening a duplicate.
  */
-function showSettingsDialog(mainWindow: BrowserWindow, initialSection?: string, highlightId?: string) {
+function showSettingsDialog(mainWindow: BrowserWindow, initialSection?: string, highlightId?: string, toolRequestId?: string) {
   if (!mainWindow) {
     mainError('Main window not available');
     return;
@@ -28,10 +28,10 @@ function showSettingsDialog(mainWindow: BrowserWindow, initialSection?: string, 
   // Already open: focus it and (optionally) navigate to the requested section / flash a row.
   if (settingsWindowRef && !settingsWindowRef.isDestroyed()) {
     settingsWindowRef.focus();
-    if (initialSection || highlightId) {
+    if (initialSection || highlightId || toolRequestId) {
       settingsWindowRef.webContents
         .executeJavaScript(
-          `window.rdsNavigateSettingsSection && window.rdsNavigateSettingsSection(${JSON.stringify(initialSection || '')}, ${JSON.stringify(highlightId || '')})`
+          `window.rdsNavigateSettingsSection && window.rdsNavigateSettingsSection(${JSON.stringify(initialSection || '')}, ${JSON.stringify(highlightId || '')}, ${JSON.stringify(toolRequestId || '')})`
         )
         .catch(() => undefined);
     }
@@ -105,6 +105,7 @@ function showSettingsDialog(mainWindow: BrowserWindow, initialSection?: string, 
     const q: Record<string, string> = { locale: getLocale() };
     if (initialSection) q.section = initialSection;
     if (highlightId) q.highlight = highlightId;
+    if (toolRequestId) q.toolRequest = toolRequestId;
     settingsWindow.loadFile(path.join(__dirname, 'renderer', 'settings.html'), { query: q });
   } catch (error) {
     mainError('Error loading Settings dialog:', error);

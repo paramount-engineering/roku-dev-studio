@@ -157,3 +157,38 @@ export function setErrorLine(surface: Element | null | undefined, el: HTMLElemen
     el.hidden = !message;
   });
 }
+
+// ── Tiny DOM builder (shared by the Settings components) ────────────────────────────────────
+/** A child for `h()`: nodes and strings are appended; null/undefined/false are skipped. */
+export type Child = Node | string | null | undefined | false;
+
+/** `class` sets className; `true` sets a bare attribute; `false`/`undefined` skip the attribute. */
+export function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | boolean | undefined> = {},
+  children: Child[] = []
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v === undefined) continue;
+    if (k === 'class') node.className = String(v);
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children) if (c) node.append(typeof c === 'string' ? document.createTextNode(c) : c);
+  return node;
+}
+
+/** Children with the null/false placeholders dropped (for append / replaceChildren). */
+export function kids(children: Child[]): Node[] {
+  return children.filter((c): c is Node | string => !!c).map((c) => (typeof c === 'string' ? document.createTextNode(c) : c));
+}
+
+/** Static, first-party SVG path markup wrapped in an aria-hidden span (never agent/user text). */
+export function svg(paths: string, size = 14): HTMLElement {
+  const span = h('span', { 'aria-hidden': 'true' });
+  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
+  return span;
+}
+
+/** The app-wide 14px "×" close glyph (pair with `svg()`); matches the shared .modal-close look. */
+export const ICON_CLOSE_PATH = '<path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';

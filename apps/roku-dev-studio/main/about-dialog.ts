@@ -9,6 +9,7 @@ import { openExternalUrl } from './open-external-url';
 import { isMacOS, platformLabel } from 'roku-dev-studio-platform';
 import { mainError } from './log.js';
 import { S } from '../shared/strings/index';
+import { GITHUB_OWNER, GITHUB_REPO, GITHUB_REPO_URL } from '../shared/github-repo';
 
 const fs = require('fs');
 const path = require('path');
@@ -51,9 +52,9 @@ function buildAboutInfo() {
     arch: os.arch(),
     osRelease: os.release(),
     iconUrl,
-    repoUrl: 'https://github.com/paramount-engineering/roku-dev-studio',
+    repoUrl: GITHUB_REPO_URL,
     authorUrl: packageJson.author?.url || 'https://github.com/hdonapati',
-    siteUrl: 'https://paramount-engineering.github.io/roku-dev-studio/',
+    siteUrl: `https://${GITHUB_OWNER}.github.io/${GITHUB_REPO}/`,
   };
 }
 

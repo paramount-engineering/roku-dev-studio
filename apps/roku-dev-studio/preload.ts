@@ -805,7 +805,7 @@ contextBridge.exposeInMainWorld('roku', {
   networkInspectorInstallBpfAccess: () => ipcRenderer.invoke(IPC.NetworkInspectorInstallBpfAccess),
   networkInspectorGetTrafficRules: () => ipcRenderer.invoke(IPC.NetworkInspectorGetTrafficRules),
   /** Open the Settings window, optionally navigated to a section (e.g. 'network-inspector'). */
-  openSettings: (section?: string, highlightId?: string) => ipcRenderer.send(IPC.SettingsOpen, { section, highlightId }),
+  openSettings: (section?: string, highlightId?: string, toolRequestId?: string) => ipcRenderer.send(IPC.SettingsOpen, { section, highlightId, toolRequestId }),
   networkInspectorSetDeviceTrafficRules: (deviceIp: string, rules: unknown) =>
     ipcRenderer.invoke(IPC.NetworkInspectorSetDeviceTrafficRules, { deviceIp, rules }),
   /** Replay / Edit & Resend — re-issue a captured request from the host; result arrives as a new
@@ -1203,6 +1203,27 @@ contextBridge.exposeInMainWorld('rdsMcpBridge', {
     ) => callback(payload);
     ipcRenderer.on(IPC.McpBridgeStoredPasswordRequest, handler);
     return () => ipcRenderer.removeListener(IPC.McpBridgeStoredPasswordRequest, handler);
+  }
+});
+
+/**
+ * Agent Tool Requests — main-window surface. Only the one-time first-launch notice lives here
+ * (design §13.2); the queue itself is managed from the Settings window (preload-settings.ts).
+ */
+contextBridge.exposeInMainWorld('rdsToolRequests', {
+  /** Main asks this window to show the dismissible "Agents can now suggest new tools" notice. */
+  onFirstLaunchNotice: (callback: () => void) => {
+    const handler = (_event: IpcRendererEvent) => callback();
+    ipcRenderer.on(IPC.ToolRequestsFirstLaunchNotice, handler);
+    return () => ipcRenderer.removeListener(IPC.ToolRequestsFirstLaunchNotice, handler);
+  },
+  /** The notice was dismissed or its link followed — record it as seen, forever. */
+  noticeSeen: () => ipcRenderer.invoke(IPC.ToolRequestsNoticeSeen),
+  /** Once per load, a few seconds in: New requests are waiting (count + the newest id to land on). */
+  onPendingNotice: (callback: (payload: { count: number; latestId: string }) => void) => {
+    const handler = (_event: IpcRendererEvent, payload: { count: number; latestId: string }) => callback(payload);
+    ipcRenderer.on(IPC.ToolRequestsPendingNotice, handler);
+    return () => ipcRenderer.removeListener(IPC.ToolRequestsPendingNotice, handler);
   }
 });
 

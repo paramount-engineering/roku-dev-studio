@@ -110,11 +110,12 @@ export const modals = {
     },
     mcpServer: {
       blurb:
-        'Udostępnij Roku Dev Studio agentom SI za pośrednictwem Model Context Protocol, aby asystenci mogli sterować Twoim urządzeniem w ramach Twojej pętli deweloperskiej.',
+        'Udostępnij Roku Dev Studio agentom SI za pośrednictwem Model Context Protocol, aby asystenci mogli sterować Twoim urządzeniem w ramach Twojej pętli deweloperskiej i proponować narzędzia, których im brakowało.',
       points: [
         'Uruchamiaj aplikacje, naciskaj klawisze i rób zrzuty ekranu za pomocą narzędzi MCP',
         'Odpytuj stan urządzenia programowo',
         'Włącz agentów SI do swojego procesu testowania i debugowania',
+        'Przeglądaj sugestie narzędzi od agentów i zgłaszaj te przydatne jako zgłoszenia w GitHub',
       ],
     },
     deviceRemote: {

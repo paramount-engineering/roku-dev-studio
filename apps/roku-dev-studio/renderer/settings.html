@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="settings.windowTitle">Settings — Roku Dev Studio</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;">
   <link rel="stylesheet" href="design-tokens.css">
   <link rel="stylesheet" href="settings.css">
 </head>
@@ -317,6 +317,31 @@
             </div>
             <div class="settings-section">
               <div id="mcpClientsList" class="mcp-clients-list" aria-live="polite"></div>
+            </div>
+            <!-- Agent Tool Requests: its own card BELOW the per-client enable rows, kept apart from them. Same
+                 3-column row (title / action / toggle) as the client rows, with the description on a
+                 full-width line underneath. The section carries the highlight id the first-launch notice
+                 hotlink targets (openSettings('mcp-server', 'toolRequestsRow')). -->
+            <div class="settings-section tool-requests-section" id="toolRequestsRow">
+              <div class="mcp-client-row tool-requests-row">
+                <div class="mcp-client-info">
+                  <strong data-i18n="settings.toolRequestsRowTitle">Agent Tool Requests</strong>
+                </div>
+                <div class="mcp-client-action">
+                  <button type="button" class="mcp-client-config-btn" id="btnOpenToolRequests" aria-label="Open the Tool Requests review modal" data-i18n-aria-label="settings.toolRequestsOpenAria">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span data-i18n="settings.toolRequestsOpenBtn">View Requests</span>
+                    <span class="tr-count-badge" id="toolRequestsBadge" hidden></span>
+                  </button>
+                </div>
+                <label class="settings-toggle-wrap" for="optToolRequestsEnabled">
+                  <input type="checkbox" id="optToolRequestsEnabled" class="settings-toggle-input" role="switch" aria-label="Enable Agent Tool Requests" aria-checked="false" data-i18n-aria-label="settings.toolRequestsEnableAria" />
+                  <span class="settings-toggle-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+              <p class="settings-row-desc tool-requests-desc" data-i18n="settings.toolRequestsRowDesc">Allow AI agents to suggest new tools that would make their work faster or more efficient. You review each suggestion and decide whether to file it as a GitHub issue.</p>
             </div>
           </div>
           <div class="section-save-dock">

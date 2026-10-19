@@ -24,6 +24,7 @@ import { wrapValidationForAgent, formatValidationErrorsForAgent } from './agent-
 import { buildCapabilityBundle } from './resources.js';
 import { logOutputSchemaIssues, validateOutput } from './output-schema-validator.js';
 import { mcpError } from './log.js';
+import { buildToolRequestTools, unsupportedOperationHint } from './tool-requests.js';
 
 // Single source of truth for catalogs + op descriptors.
 const catalogs = require('roku-dev-studio-api/lib/catalogs') as {
@@ -212,11 +213,19 @@ function optionalDevice(args: Record<string, unknown>): string | undefined {
   return s ? s : undefined;
 }
 
-function bridgeToolFailure(label: string, res: { ok: false; status: number; error: string }): ToolResult {
-  return errorResult(
-    `${label}: ${res.error} (HTTP ${res.status}). If you have not already, call probe_bridge once to confirm Roku Dev Studio is running; also confirm the correct device tab is focused (or pass device).`,
-    { httpStatus: res.status, bridgeError: res.error }
-  );
+/**
+ * Tool-level failure from a bridge call — the one choke point for every bridge-backed tool
+ * (bespoke, debugger, op-backed), so the Tool Requests "unsupported operation" hint (design 8.4
+ * layer 3) is appended in exactly one place, and only for unsupported-operation errors.
+ */
+function bridgeToolFailure(
+  label: string,
+  res: { ok: false; status: number; error: string },
+  extra?: Record<string, unknown>
+): ToolResult {
+  const message = `${label}: ${res.error} (HTTP ${res.status}). If you have not already, call probe_bridge once to confirm Roku Dev Studio is running; also confirm the correct device tab is focused (or pass device).`;
+  const hint = unsupportedOperationHint(message);
+  return errorResult(hint ? `${message}\n${hint}` : message, { ...extra, httpStatus: res.status, bridgeError: res.error });
 }
 
 /**
@@ -305,13 +314,7 @@ function opToMcpTool(op: RokuOpDescriptor): Tool {
             pathname: `/op/${op.id}`,
             body: args
           });
-          if (!res.ok) {
-            return errorResult(
-              `Tool "${op.id}" failed: ${res.error} (HTTP ${res.status}). ` +
-                'If you have not already, call probe_bridge once to confirm Dev Studio is running; also confirm the correct device tab is focused (or pass device).',
-              { tool: op.id, httpStatus: res.status, bridgeError: res.error }
-            );
-          }
+          if (!res.ok) return bridgeToolFailure(`Tool "${op.id}" failed`, res, { tool: op.id });
           warnOnOutputSchemaMismatch(op, res.body);
           return imageResultIfPresent(res.body) ?? jsonResult(res.body);
         }
@@ -320,13 +323,7 @@ function opToMcpTool(op: RokuOpDescriptor): Tool {
         const payload: Record<string, unknown> = { tool: op.id, args };
         if (device) payload.device = device;
         const res = await bridgeRequest({ method: 'POST', pathname: '/tool', body: payload });
-        if (!res.ok) {
-          return errorResult(
-            `Tool "${op.id}" failed: ${res.error} (HTTP ${res.status}). ` +
-              'If you have not already, call probe_bridge once to confirm Dev Studio is running; also confirm the correct device tab is focused (or pass device).',
-            { tool: op.id, httpStatus: res.status, bridgeError: res.error }
-          );
-        }
+        if (!res.ok) return bridgeToolFailure(`Tool "${op.id}" failed`, res, { tool: op.id });
         warnOnOutputSchemaMismatch(op, res.body);
         return imageResultIfPresent(res.body) ?? jsonResult(res.body);
       } catch (e) {
@@ -1621,6 +1618,7 @@ const DISCOVERY_TOOLS: Tool[] = [
         devicePerformanceCharts: { type: 'array', items: { type: 'string' } },
         raleBuiltins: { type: 'array' },
         authoringRules: { type: 'array' },
+        toolRequests: { type: 'object', additionalProperties: true },
         ops: {
           type: 'array',
           items: {
@@ -1638,7 +1636,7 @@ const DISCOVERY_TOOLS: Tool[] = [
       },
       required: [
         'schemaVersion', 'actionScriptAgentContract', 'scriptVersions', 'actions', 'keypress',
-        'presets', 'conditions', 'devicePerformanceCharts', 'raleBuiltins', 'authoringRules', 'ops'
+        'presets', 'conditions', 'devicePerformanceCharts', 'raleBuiltins', 'authoringRules', 'toolRequests', 'ops'
       ],
       additionalProperties: false
     },
@@ -2027,8 +2025,16 @@ registerTools(BRIDGE_TOOLS);
 registerTools(NETWORK_INSPECTOR_TOOLS);
 registerTools(DEBUGGER_TOOLS);
 registerTools(OP_BACKED_TOOLS);
+// Last so the catalog order matches TOOL_CATEGORY_GROUPS (Tool Requests is the final group).
+// `knownTools` is a thunk: TOOLS below is assembled from the registry after this call.
+registerTools(buildToolRequestTools({ jsonResult, errorResult, bridgeToolFailure, knownTools: () => TOOLS.map((t) => ({ name: t.name, description: toolDescriptionText(t) })) }));
 
 export const TOOLS: Tool[] = Array.from(byName.values());
+
+/** The MCP protocol's `description` is a plain string — a tool authored as an array of points joins into one. */
+export function toolDescriptionText(t: Pick<Tool, 'description'>): string {
+  return Array.isArray(t.description) ? t.description.join(' ') : t.description;
+}
 
 // Human-facing catalog groups, as rendered by the docs site (scripts/gen-docs-entry.ts →
 // docs/mcp-tools.json → docs/assets/mcp-tools.js). Keyed by tool name rather than derived from
@@ -2063,7 +2069,8 @@ export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
   'Action Scripts': [
     'list_action_types', 'get_action_schema', 'get_capability_bundle', 'validate_script', 'send_script_to_builder',
     'run_action_script', 'get_action_script_run'
-  ]
+  ],
+  'Tool Requests': ['list_tool_requests', 'request_tool', 'add_tool_request_context']
 };
 export const TOOL_CATEGORIES: Record<string, string> = {};
 for (const [category, names] of Object.entries(TOOL_CATEGORY_GROUPS)) {

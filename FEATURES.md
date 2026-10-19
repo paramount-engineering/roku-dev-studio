@@ -179,11 +179,12 @@
 - **Two surfaces:** Direct device ops for one-shot actions (`keypress`, `launch_app`, `screenshot`, `app_function`, `rale_command`, `telnet_connect` / `get_telnet_log` / `telnet_disconnect`, `network_inspector_find` for full-content search across captured requests / responses, `device_performance_metrics` for time-sliced CPU / memory / object series with chart selection, time window and downsampling, …) plus **Action Scripts** for multi-step / conditional flows that drop into the Builder for human review
 - **Toasts on agent actions:** Destructive ops surface a non-blocking toast in the app so you always see what the agent did
 - **Passwords stay local:** Sideload / screenshot / delete-sideload reuse the password the device panel remembered — the agent never sends one
+- **Agent Tool Requests:** An agent can propose a new tool that would make its work faster or more efficient (`request_tool`, after checking `list_tool_requests`; `add_tool_request_context` adds a note to an existing request, listed under Problem when the issue is filed). Requests are sanitized (URLs, hosts, IDs, file names, code, and names from the current session are rejected in favour of placeholders like `<component>`), deduplicated and stored locally — nothing leaves the machine. Review them in **Settings → MCP Server → View Requests**: edit, archive, dismiss, delete, merge, search / filter / sort, and **Submit** as a prefilled issue you create yourself in the browser; **Link Issue** then tracks its status (Open / In Progress / Done / Declined / Duplicate / Available) with no GitHub credentials. On by default; the toggle in the same row turns it off
 - See **[`packages/roku-dev-studio-mcp/README.md`](packages/roku-dev-studio-mcp/README.md)** for the tool catalog, bridge protocol, and design notes
 
 ![Settings → MCP Server panel](docs/images/SETTINGS_MCP_SERVER.png)
 
-Each row is one supported host (Cursor, Claude Desktop, VS Code, Visual Studio Code Insiders, VSCodium, ChatGPT Desktop, Windsurf). Toggling a row writes / removes only the `roku-dev-studio` entry in that client's MCP config — other entries in the same file are left untouched. **Open Config File** opens the rendered JSON for inspection. Hosts that aren't installed are disabled with an inline hint.
+Each row is one supported host (Cursor, Claude Desktop, VS Code, Visual Studio Code Insiders, VSCodium, ChatGPT Desktop, Windsurf). Toggling a row writes / removes only the `roku-dev-studio` entry in that client's MCP config — other entries in the same file are left untouched. **Open Config File** opens the rendered JSON for inspection. Hosts that aren't installed are disabled with an inline hint. A final **Agent Tool Requests** row holds that feature's on/off toggle and the **View Requests** button, with a badge for unreviewed requests.
 
 <a id="brightscript-fiddle"></a>
 
@@ -245,7 +246,7 @@ Open with `Ctrl/Cmd+,` (or *Roku Dev Studio → Settings* on macOS, *File → Se
 - **Timing & Network:** Connection / query / telnet timeouts and other knobs (with *Reset to Defaults*)
 - **Network Inspector:** Enable the local MITM proxy and hotspot packet capture, with per-platform capture setup
 - **Sideload Relay:** Advertise RDS as a Roku and fan one sideload out to many devices; set the Relay Dev Password and target devices (off by default)
-- **MCP Server:** Toggle `roku-dev-studio` in your AI client(s) — see [AI Agents (MCP Server)](#ai-agents-mcp-server) above for the screenshot
+- **MCP Server:** Toggle `roku-dev-studio` in your AI client(s); **Agent Tool Requests** on/off and **View Requests** — see [AI Agents (MCP Server)](#ai-agents-mcp-server) above for the screenshot
 
 | General | Action Scripts |
 |:---:|:---:|
