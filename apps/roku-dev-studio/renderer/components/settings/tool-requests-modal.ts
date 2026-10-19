@@ -36,8 +36,8 @@ import { TOOL_REQUEST_ISSUE_TITLE_MAX_LENGTH, TOOL_REQUEST_ISSUE_AGENT_MARKER,
   TOOL_REQUEST_LIMITS,
 } from '@shared/tool-requests-types.js';
 import { S, getLocale } from '@shared/strings/index.js';
-import { animateHeight, setErrorLine, h, kids, svg, ICON_CLOSE_PATH as ICON_CLOSE, type Child } from '../../modules/utils/dom.js';
-import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { animateHeight, setErrorLine, h, kids, svg, scrollBehavior, ICON_CLOSE_PATH as ICON_CLOSE, type Child } from '../../modules/utils/dom.js';
+import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { attachModalFocusTrap } from '../../modules/utils/modal-focus-trap.js';
 import { closeModalWithOriginMotion, openModalOverlayActiveFromOpener } from '../../modules/utils/modal-origin-motion.js';
 import { registerRetranslate } from '../../modules/ui/retranslate-registry.js';
@@ -834,7 +834,7 @@ export function openToolRequestsModal(opener: HTMLElement | null | undefined, ct
   /** Footer "Link Issue" / post-submit: bring the inline URL box into view and focus it. */
   function focusIssueBox(): void {
     if (!issueUrlBox) return;
-    issueUrlBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    issueUrlBox.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
     issueUrlBox.focus({ preventScroll: true });
   }
 
@@ -1242,12 +1242,6 @@ export function openToolRequestsModal(opener: HTMLElement | null | undefined, ct
   }
 
   // ── Lifecycle ───────────────────────────────────────────────────────────────────────────────
-  function onKey(e: KeyboardEvent): void {
-    if (e.key !== 'Escape') return;
-    if (menu) closeMenu();
-    else if (sheet) closeSheet();
-    else close();
-  }
 
   const offChanged = trApi.onChanged(() => void reload());
   const unregister = registerRetranslate(() => {
@@ -1265,7 +1259,7 @@ export function openToolRequestsModal(opener: HTMLElement | null | undefined, ct
     flushPendingDeletes();
     offChanged();
     unregister();
-    document.removeEventListener('keydown', onKey);
+    detachEsc();
     window.removeEventListener('pagehide', flushPendingDeletes);
     window.removeEventListener('focus', onWindowFocus);
     trap.release();
@@ -1281,7 +1275,14 @@ export function openToolRequestsModal(opener: HTMLElement | null | undefined, ct
   openModalOverlayActiveFromOpener(overlay, opener ?? null);
   const trap = attachModalFocusTrap({ overlay, opener: opener ?? null, initialFocus: searchInput });
   attachBackdropClickToClose(overlay, close);
-  document.addEventListener('keydown', onKey);
+  // One entry on the shared Escape stack for the whole modal; Escape peels the innermost layer
+  // first (caret menu, then an open sheet, then the modal) and never reaches the Settings
+  // window-level handler underneath.
+  const detachEsc = attachEscToClose(() => {
+    if (menu) closeMenu();
+    else if (sheet) closeSheet();
+    else close();
+  });
   // Closing the Settings window inside the undo window must still commit pending deletes.
   window.addEventListener('pagehide', flushPendingDeletes);
   window.addEventListener('focus', onWindowFocus);
