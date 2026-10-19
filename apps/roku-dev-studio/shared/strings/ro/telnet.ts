@@ -40,7 +40,7 @@ export const telnet = {
   lineConnectionError: (msg: string): string => `--- Eroare de conexiune: ${msg} ---`,
   lineDisconnected: '--- Deconectat ---',
   lineDebuggerOutputRouted:
-    '--- A debugger was attached to this channel run: Roku keeps routing its print output to that debugger (not to this console) and port 8081 stays closed. Relaunch the channel (Restart in the debug sidebar, or re-sideload) to see output here again. ---',
+    '--- Un depanator s-a atașat mai devreme în această rulare a canalului, așa că Roku trimite ieșirea print a canalului către acel depanator în loc de această consolă 8085. Relansează canalul (Relaunch în bara laterală de depanare, sau reîncarcă-l) dacă ai probleme. ---',
   lineError: (err: string): string => `--- Eroare: ${err} ---`,
   lineConnectionClosed: (aliveStr: string | null, bytes: number): string => {
     let s = '--- Conexiune închisă';
