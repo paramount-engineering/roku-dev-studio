@@ -113,14 +113,14 @@ export const fiddle = {
   errNoPasswordProvided: 'Nie podano hasła programisty.',
   errNoPasswordAvailable: 'Brak dostępnego hasła programisty dla tego urządzenia.',
   errPackageFailed: (detail: string): string => `Nie udało się spakować fragmentu: ${detail}`,
-  errRemoteMissingServerUrl: 'Zdalne urządzenie nie ma adresu URL serwera przekazującego — nie można przesyłać strumieniowo dzienników telnet.',
+  errRemoteMissingServerUrl: 'Zdalne urządzenie nie ma adresu URL Relay Server — nie można przesyłać strumieniowo dzienników telnet.',
   errSideloadFailed: 'Wgrywanie nie powiodło się',
   errDeviceNotFound: 'Nie znaleziono urządzenia.',
   errNotFiddleChannel:
     'Aktualnie zainstalowany kanał deweloperski nie jest kanałem Fiddle — pozostawiono go nietkniętym, aby nie usunąć Twojej własnej aplikacji.',
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
-  errRemoteUnknown: 'Nieznany błąd zdalnego serwera przekazującego.',
+  errRemoteUnknown: 'Nieznany błąd zdalnego Relay Server.',
   errRemoteNetworkBlip:
     'Chwilowy problem sieciowy między serwerem przekazującym a Roku (przerwany potok). ' +
     'Zwykle ustępuje po ponowieniu — jeśli się powtarza, sprawdź, czy host przekazujący ' +

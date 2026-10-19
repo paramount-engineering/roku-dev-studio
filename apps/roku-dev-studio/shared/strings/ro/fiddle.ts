@@ -113,14 +113,14 @@ export const fiddle = {
   errNoPasswordProvided: 'Nu a fost furnizată nicio parolă de dezvoltator.',
   errNoPasswordAvailable: 'Nu există nicio parolă de dezvoltator disponibilă pentru acest dispozitiv.',
   errPackageFailed: (detail: string): string => `Împachetarea fragmentului a eșuat: ${detail}`,
-  errRemoteMissingServerUrl: 'Dispozitivului la distanță îi lipsește URL-ul serverului releu — nu se pot transmite jurnalele telnet.',
+  errRemoteMissingServerUrl: 'Dispozitivului la distanță îi lipsește URL-ul Relay Server — nu se pot transmite jurnalele telnet.',
   errSideloadFailed: 'Încărcarea (sideload) a eșuat',
   errDeviceNotFound: 'Dispozitivul nu a fost găsit.',
   errNotFiddleChannel:
     'Canalul de dezvoltare instalat momentan nu este un canal Fiddle — a fost lăsat neatins pentru ca propria ta aplicație să nu fie eliminată.',
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
-  errRemoteUnknown: 'Eroare necunoscută de la serverul releu la distanță.',
+  errRemoteUnknown: 'Eroare necunoscută de la Relay Server la distanță.',
   errRemoteNetworkBlip:
     'Scurtă întrerupere de rețea între serverul releu și Roku (broken pipe). ' +
     'De obicei se rezolvă la reîncercare — dacă persistă, verificați că gazda releu ' +

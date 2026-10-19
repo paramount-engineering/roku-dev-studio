@@ -113,14 +113,14 @@ export const fiddle = {
   errNoPasswordProvided: 'Пароль розробника не надано.',
   errNoPasswordAvailable: 'Для цього пристрою немає доступного пароля розробника.',
   errPackageFailed: (detail: string): string => `Не вдалося запакувати фрагмент: ${detail}`,
-  errRemoteMissingServerUrl: 'У віддаленого пристрою відсутня URL-адреса relay-сервера — неможливо транслювати журнали telnet.',
+  errRemoteMissingServerUrl: 'У віддаленого пристрою відсутня URL-адреса Relay Server — неможливо транслювати журнали telnet.',
   errSideloadFailed: 'Не вдалося завантажити',
   errDeviceNotFound: 'Пристрій не знайдено.',
   errNotFiddleChannel:
     'Наразі встановлений dev-канал не є каналом Fiddle — його залишено без змін, щоб ваша власна програма не була видалена.',
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
-  errRemoteUnknown: 'Невідома помилка від віддаленого relay-сервера.',
+  errRemoteUnknown: 'Невідома помилка від віддаленого Relay Server.',
   errRemoteNetworkBlip:
     'Збій мережі між relay-сервером і Roku (розірваний канал). ' +
     'Зазвичай це вирішується після повторної спроби — якщо повторюється, перевірте, чи relay-хост ' +

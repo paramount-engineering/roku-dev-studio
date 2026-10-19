@@ -101,14 +101,14 @@ export const fiddle = {
   errNoPasswordProvided: 'Nenhuma senha de desenvolvedor fornecida.',
   errNoPasswordAvailable: 'Nenhuma senha de desenvolvedor disponível para este dispositivo.',
   errPackageFailed: (detail: string): string => `Falha ao empacotar o snippet: ${detail}`,
-  errRemoteMissingServerUrl: 'O dispositivo remoto não tem a URL do servidor de relay — não é possível transmitir os logs de telnet.',
+  errRemoteMissingServerUrl: 'O dispositivo remoto não tem a URL do seu Relay Server — não é possível transmitir os logs de telnet.',
   errSideloadFailed: 'Falha no sideload',
   errDeviceNotFound: 'Dispositivo não encontrado.',
   errNotFiddleChannel:
     'O canal de desenvolvedor atualmente instalado não é um canal Fiddle — ele foi mantido para que seu próprio app não seja removido.',
 
   // humanizeRemoteUploadError prose (remote relay upload failures)
-  errRemoteUnknown: 'Erro desconhecido do servidor de relay remoto.',
+  errRemoteUnknown: 'Erro desconhecido do Relay Server remoto.',
   errRemoteNetworkBlip:
     'Falha momentânea de rede entre o servidor de relay e o Roku (pipe quebrado). ' +
     'Isso geralmente se resolve ao tentar novamente — se continuar acontecendo, verifique se o ' +
