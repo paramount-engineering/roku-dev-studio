@@ -8133,6 +8133,67 @@ function syncPrimarySidebarCollapsedUI(): void {
   }
   document.body.classList.toggle('sidebar-collapsed', collapsed);
   btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  if (!collapsed) closeSidebarPeek();
+}
+
+// ---- Devices peek: title-bar Scan caret floats `#sidebarContent` under the button (CSS does the
+// re-layout via body.sidebar-peek; see "Devices peek" in index.html). ----
+let sidebarPeekEsc: (() => void) | null = null;
+
+function closeSidebarPeek(): void {
+  if (!document.body.classList.contains('sidebar-peek')) return;
+  document.body.classList.remove('sidebar-peek');
+  document.getElementById('titlebarScanPeekBtn')?.setAttribute('aria-expanded', 'false');
+  syncSidebarPeekLabel();
+  sidebarPeekEsc?.();
+  sidebarPeekEsc = null;
+}
+
+/** Caret tooltip/aria follow the peek state ("Show" ↔ "Hide Devices"). Also re-run after a locale
+ *  switch, whose applyI18n pass resets the static title to "Show". Assigning `title` is enough for
+ *  an already-showing instant tooltip: instant-tooltip.ts adopts the change and redraws in place. */
+function syncSidebarPeekLabel(): void {
+  const btn = document.getElementById('titlebarScanPeekBtn');
+  if (!btn) return;
+  const label = document.body.classList.contains('sidebar-peek')
+    ? S.app.titleBarDevicesPeekHideTitle
+    : S.app.titleBarDevicesPeekTitle;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+}
+
+function setupSidebarPeek(): void {
+  const btn = document.getElementById('titlebarScanPeekBtn');
+  const split = document.getElementById('titlebarScanSplit');
+  const content = document.getElementById('sidebarContent');
+  if (!(btn instanceof HTMLButtonElement) || !split || !content) return;
+
+  const isOpen = () => document.body.classList.contains('sidebar-peek');
+  // Left edge follows the split group, clamped so the popover never leaves the viewport.
+  const position = () => {
+    const width = content.getBoundingClientRect().width;
+    const left = Math.max(8, Math.min(split.getBoundingClientRect().left, window.innerWidth - width - 8));
+    document.documentElement.style.setProperty('--sidebar-peek-left', `${left}px`);
+  };
+  const open = () => {
+    document.body.classList.add('sidebar-peek');
+    position();
+    btn.setAttribute('aria-expanded', 'true');
+    syncSidebarPeekLabel();
+    sidebarPeekEsc?.();
+    sidebarPeekEsc = attachEscToClose(closeSidebarPeek);
+  };
+
+  btn.addEventListener('click', () => (isOpen() ? closeSidebarPeek() : open()));
+  document.addEventListener('pointerdown', (e) => {
+    if (!isOpen()) return;
+    const t = e.target;
+    if (t instanceof Node && (split.contains(t) || content.contains(t))) return;
+    closeSidebarPeek();
+  });
+  window.addEventListener('resize', () => {
+    if (isOpen()) position();
+  });
 }
 
 /** Title bar control: show/hide primary sidebar; persistence follows General → Auto Hide SideBar. */
@@ -8164,6 +8225,7 @@ function setupSidebarTitlebarToggle(): void {
   sidebar.addEventListener('focusin', markStickyIfPreDecision);
 
   btn.addEventListener('click', () => {
+    closeSidebarPeek();
     if (REMEMBER_SIDEBAR_TOGGLE && !postStartupSidebarDecisionComplete) {
       userToggledSidebarDuringStartup = true;
       cancelPostStartupSidebarGraceTimer();
@@ -8224,7 +8286,10 @@ async function init() {
   // Initialize privacy mode
   initPrivacyMode();
   setupRceDeviceStateListener();
-  initLocaleLiveSwitch(() => renderDeviceList());
+  initLocaleLiveSwitch(() => {
+    renderDeviceList();
+    syncSidebarPeekLabel();
+  });
   installCrashCapture({
     windowName: 'main',
     getSetting: window.roku.getSetting,
@@ -8291,6 +8356,7 @@ async function init() {
   resetPostStartupSidebarSessionState();
 
   setupSidebarTitlebarToggle();
+  setupSidebarPeek();
   mountFloatingRemote();
   syncFloatingRemoteToggleButtons();
   setupNetworkInspectorListeners();

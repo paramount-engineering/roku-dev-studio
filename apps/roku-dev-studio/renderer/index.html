@@ -236,18 +236,32 @@
       display: inline-flex;
     }
 
-    .titlebar-scan-btn {
+    /* Scan + Devices-peek caret share one pill; the group (not the button) is what the
+       collapsed sidebar reveals. */
+    .titlebar-scan-split {
       display: none;
+      -webkit-app-region: no-drag;
+      align-items: stretch;
+      margin: 0 calc(6px * var(--titlebar-content-scale)) 0 0;
+    }
+
+    body.sidebar-collapsed .titlebar-scan-split {
+      display: inline-flex;
+    }
+
+    .titlebar-scan-btn {
+      display: inline-flex;
       -webkit-app-region: no-drag;
       flex-direction: row;
       align-items: center;
       /* Inverse-scaled fixed sizes — see --titlebar-content-scale. */
       gap: calc(5px * var(--titlebar-content-scale));
       height: calc(28px * var(--titlebar-content-scale));
-      margin: 0 calc(6px * var(--titlebar-content-scale)) 0 0;
+      margin: 0;
       padding: 0 calc(10px * var(--titlebar-content-scale)) 0 calc(8px * var(--titlebar-content-scale));
       border: 1px solid var(--border);
-      border-radius: calc(6px * var(--titlebar-content-scale));
+      border-radius: calc(6px * var(--titlebar-content-scale)) 0 0 calc(6px * var(--titlebar-content-scale));
+      border-right-width: 0;
       background: var(--bg-tertiary);
       color: var(--text-secondary);
       font-size: calc(12px * var(--titlebar-content-scale));
@@ -259,8 +273,37 @@
       white-space: nowrap;
     }
 
-    body.sidebar-collapsed .titlebar-scan-btn {
+    .titlebar-scan-peek-btn {
+      -webkit-app-region: no-drag;
       display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: calc(28px * var(--titlebar-content-scale));
+      min-width: calc(24px * var(--titlebar-content-scale));
+      padding: 0 calc(4px * var(--titlebar-content-scale));
+      border: 1px solid var(--border);
+      border-radius: 0 calc(6px * var(--titlebar-content-scale)) calc(6px * var(--titlebar-content-scale)) 0;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      cursor: default;
+      line-height: 0;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .titlebar-scan-peek-btn:hover,
+    .titlebar-scan-peek-btn[aria-expanded="true"] {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--accent-purple);
+    }
+
+    .titlebar-scan-peek-btn .icon {
+      font-size: calc(14px * var(--titlebar-content-scale));
+      transition: transform 0.18s ease;
+    }
+
+    .titlebar-scan-peek-btn[aria-expanded="true"] .icon {
+      transform: rotate(180deg);
     }
 
     .titlebar-scan-btn:hover:not(:disabled) {
@@ -547,6 +590,44 @@
       pointer-events: none;
       transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
         border-color 0.28s ease, opacity 0.22s ease-out;
+    }
+
+    /* Devices peek: the title-bar Scan caret floats the sidebar's own scrollable body under the
+       button while the sidebar is collapsed. Same nodes, so every render path, Privacy blur and
+       locale pass keep working; the sidebar stays at width 0 so closing never shrinks anything
+       in-flow. `.sidebar` has no transform, so the fixed child escapes its overflow: hidden. */
+    body.sidebar-collapsed.sidebar-peek .sidebar {
+      opacity: 1;
+      transition: none;
+    }
+
+    body.sidebar-collapsed.sidebar-peek .sidebar-content {
+      /* Tighter frame than the docked sidebar: the shell padding and every section inset
+         (header, device list, empty state) read these, so the cards widen for free. */
+      --device-shell-padding: 6px;
+      --device-section-inset: 6px;
+      position: fixed;
+      top: var(--titlebar-height);
+      left: var(--sidebar-peek-left, 0px);
+      z-index: 260;
+      width: min(320px, calc(100vw - 16px));
+      max-height: calc(100vh - var(--titlebar-height) - 16px);
+      pointer-events: auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-overlay);
+      animation: sidebar-peek-in 0.16s ease-out;
+    }
+
+    /* Devices only: Manual Connect and Add Remote Location stay in the docked sidebar. */
+    body.sidebar-collapsed.sidebar-peek .manual-connect,
+    body.sidebar-collapsed.sidebar-peek .add-location-section {
+      display: none;
+    }
+
+    @keyframes sidebar-peek-in {
+      from { opacity: 0; transform: translateY(-4px); }
     }
     
     /* Unified scrollable sidebar content */
@@ -15932,19 +16013,35 @@
           </svg>
         </span>
       </button>
-      <button
-        type="button"
-        class="titlebar-scan-btn"
-        id="titlebarScanBtn"
-        title="Scan for Local and Remote Devices"
-        data-i18n-title="app.titleBarScanTitle"
-        aria-label="Scan for Devices"
-        data-i18n-aria-label="app.titleBarScanAria"
-        aria-busy="false"
-      >
-        <span class="icon icon-sm titlebar-scan-icon motion-keep"><svg><use href="#icon-radar"/></svg></span>
-        <span class="titlebar-scan-text" data-i18n="app.scan">Scan</span>
-      </button>
+      <div class="titlebar-scan-split" id="titlebarScanSplit">
+        <button
+          type="button"
+          class="titlebar-scan-btn"
+          id="titlebarScanBtn"
+          title="Scan for Local and Remote Devices"
+          data-i18n-title="app.titleBarScanTitle"
+          aria-label="Scan for Devices"
+          data-i18n-aria-label="app.titleBarScanAria"
+          aria-busy="false"
+        >
+          <span class="icon icon-sm titlebar-scan-icon motion-keep"><svg><use href="#icon-radar"/></svg></span>
+          <span class="titlebar-scan-text" data-i18n="app.scan">Scan</span>
+        </button>
+        <button
+          type="button"
+          class="titlebar-scan-peek-btn"
+          id="titlebarScanPeekBtn"
+          title="Show Devices"
+          data-i18n-title="app.titleBarDevicesPeekTitle"
+          aria-label="Show Devices"
+          data-i18n-aria-label="app.titleBarDevicesPeekTitle"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="sidebarContent"
+        >
+          <span class="icon icon-sm" aria-hidden="true"><svg><use href="#icon-chevron-down"/></svg></span>
+        </button>
+      </div>
       <button
         type="button"
         class="titlebar-help-btn"
