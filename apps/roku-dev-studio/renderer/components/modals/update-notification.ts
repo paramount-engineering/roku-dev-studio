@@ -345,19 +345,32 @@ export function ensureBannerStyles(): void {
   // modal always wins visually — but the Release Notes dialog it opens IS a real modal
   // and lives in the modal tier (see .rds-release-notes-overlay below).
   style.textContent = `
-    /* ── Update notification banner ─────────────────────────────────── */
-    .rds-banner {
+    /* ── Bottom-right banner stack ──────────────────────────────────────
+       One fixed column owns the corner; every toast-tier banner (update states, Agent Tool
+       Requests notices) mounts into it via getBannerStack(), so banners never overlap whatever
+       order they arrive in and all share one width. Newest lands nearest the corner. */
+    .rds-banner-stack {
       position: fixed;
       bottom: 20px;
       right: 20px;
       z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 380px;
+      max-width: calc(100vw - 40px);
+      pointer-events: none;
+    }
+    .rds-banner-stack > * { pointer-events: auto; }
+    .rds-banner {
+      position: relative;
+      width: 100%;
+      box-sizing: border-box;
       background: var(--bg-tertiary);
       border: 1px solid var(--border-hover, rgba(139, 92, 246, 0.25));
       border-radius: 12px;
       box-shadow: 0 8px 32px rgba(0,0,0,0.5);
       padding: 14px 16px;
-      min-width: 280px;
-      max-width: 380px;
       font-family: inherit;
       font-size: 13px;
       color: var(--text-primary);
@@ -371,6 +384,7 @@ export function ensureBannerStyles(): void {
       to   { opacity: 1; transform: translateY(0) scale(1); }
     }
     .rds-banner.rds-banner-out {
+      pointer-events: none;
       animation: rds-banner-out 0.18s ease forwards;
     }
     @keyframes rds-banner-out {
@@ -677,11 +691,24 @@ export function ensureBannerStyles(): void {
   document.head.appendChild(style);
 }
 
+/** The one bottom-right column every toast-tier banner mounts into (see `.rds-banner-stack`). */
+export function getBannerStack(): HTMLElement {
+  ensureBannerStyles();
+  let stack = document.getElementById('rds-banner-stack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.id = 'rds-banner-stack';
+    stack.className = 'rds-banner-stack';
+    document.body.appendChild(stack);
+  }
+  return stack;
+}
+
 function removeBanner(): void {
   // Select by class, not id: a rapid status change (e.g. checking → available)
   // can briefly leave a previous banner mid-fade, and we must tear down every
   // one so none is orphaned. The `rds-banner` class is kept intact so the fading banner
-  // keeps its `position: fixed` styling (dropping it would reflow the whole window).
+  // keeps its surface styling and its slot in the stack until it is removed.
   const banners = document.querySelectorAll(`.${BANNER_CLASS}`);
   banners.forEach((el) => {
     el.classList.add('rds-banner-out');
@@ -711,7 +738,7 @@ function renderManualDownloadBanner(banner: HTMLElement, iconSvg: string, versio
       <button class="rds-banner-btn rds-banner-btn-primary" id="rdsUpdateOpenLatest">${S.modals.openReleasePage}</button>
     </div>`;
 
-  document.body.appendChild(banner);
+  getBannerStack().appendChild(banner);
   // Warm the release-notes cache now so the modal opens populated when clicked.
   prefetchLatestReleaseInfo();
   banner.querySelector('.rds-banner-dismiss')?.addEventListener('click', removeBanner);
@@ -790,7 +817,7 @@ function renderClassifiedErrorBanner(banner: HTMLElement, iconSvg: string, statu
       ${showReleases ? `<button class="rds-banner-btn rds-banner-btn-primary" id="rdsUpdateOpenLatest">${S.modals.openReleasePage}</button>` : ''}
     </div>`;
 
-  document.body.appendChild(banner);
+  getBannerStack().appendChild(banner);
   banner.querySelector('.rds-banner-dismiss')?.addEventListener('click', removeBanner);
   wireCopyDetails(banner, status);
   banner.querySelector('#rdsUpdateRetry')?.addEventListener('click', () => {
@@ -848,7 +875,7 @@ function renderBanner(status: UpdaterStatus): void {
         <button class="rds-banner-btn rds-banner-btn-primary" id="rdsUpdateDownload">${S.modals.download}</button>
       </div>`;
 
-    document.body.appendChild(banner);
+    getBannerStack().appendChild(banner);
     // Warm the release-notes cache now so the modal opens populated when clicked.
     prefetchLatestReleaseInfo();
 
@@ -882,7 +909,7 @@ function renderBanner(status: UpdaterStatus): void {
       </div>
       <div class="rds-banner-progress-label">${pct}%${speed}</div>`;
 
-    document.body.appendChild(banner);
+    getBannerStack().appendChild(banner);
 
   } else if (status.type === 'ready') {
     banner.innerHTML = `
@@ -898,7 +925,7 @@ function renderBanner(status: UpdaterStatus): void {
         <button class="rds-banner-btn rds-banner-btn-primary" id="rdsUpdateInstall">${S.modals.restartAndInstall}</button>
       </div>`;
 
-    document.body.appendChild(banner);
+    getBannerStack().appendChild(banner);
 
     banner.querySelector('#rdsUpdateLater')?.addEventListener('click', removeBanner);
     banner.querySelector('#rdsUpdateInstall')?.addEventListener('click', () => {
@@ -930,7 +957,7 @@ function renderBanner(status: UpdaterStatus): void {
       </div>
       <div class="rds-banner-actions">${copyDetailsButtonHtml()}</div>`;
 
-    document.body.appendChild(banner);
+    getBannerStack().appendChild(banner);
     banner.querySelector('.rds-banner-dismiss')?.addEventListener('click', removeBanner);
     wireCopyDetails(banner, status);
   }

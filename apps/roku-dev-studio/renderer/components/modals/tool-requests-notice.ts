@@ -5,13 +5,13 @@
  *  - pending reminder — sent once per load, a few seconds in, while New requests are waiting. Not
  *    persisted, so it comes back next launch if something still waits. Its link lands on the newest.
  *
- * Both reuse the update banner's bottom-right toast-tier styles (ensureBannerStyles). Only catalog
- * text is rendered.
+ * Both mount into the update banner's bottom-right stack (getBannerStack), so they sit above or
+ * below an update banner in arrival order at the same width. Only catalog text is rendered.
  */
 import { S } from '@shared/strings/index.js';
 import type { ToolRequestsPendingNotice } from '@shared/tool-requests-types.js';
 import { registerRetranslate } from '../../modules/ui/retranslate-registry.js';
-import { ensureBannerStyles } from './update-notification.js';
+import { ensureBannerStyles, getBannerStack } from './update-notification.js';
 
 const NOTICE_ID = 'rds-tool-requests-notice';
 const PENDING_ID = 'rds-tool-requests-pending';
@@ -83,10 +83,7 @@ function showBanner(b: Banner): void {
     el.classList.add('rds-banner');
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
-    // Both banners dock bottom-right; sit above an update banner that is already showing.
-    const updateBanner = document.getElementById('rds-update-banner');
-    if (updateBanner) el.style.bottom = `${updateBanner.offsetHeight + 32}px`;
-    document.body.appendChild(el);
+    getBannerStack().appendChild(el);
   }
   live.set(b.id, b);
   render(el, b);
