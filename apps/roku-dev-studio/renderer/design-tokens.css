@@ -109,6 +109,13 @@
   outline-offset: 0;
   border-radius: inherit;
 }
+/* Composite fields: the wrapper paints focus (border-color on :focus-within) around a borderless
+   input, so the input's own ring would draw a second frame inside the first. Add a wrapper class
+   here when a new component takes that shape. Buttons/selects inside keep their ring — it says
+   which segment has keyboard focus. */
+:is(.telnet-find-bar, .find-bar-field, .mkw-bar-box, .ni-find-box, .builder-value-box, .text-input-wrap, .sr-pw-field, .device-hardware-image-modal-relay-pw-field):focus-within :is(input, textarea):focus-visible {
+  outline: none;
+}
 
 /* Reduced motion: entrance, open/close and movement effects become instant. Status and ambient
    animation (scan spinners, live-status dots, loading shimmers, Dev City) stays on: give the
