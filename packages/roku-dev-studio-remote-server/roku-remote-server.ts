@@ -1936,15 +1936,15 @@ async function handleRequest(req, res) {
         }
 
         try {
-          // Debug launches need a clean Delete+Install so the device actually relaunches with
-          // remotedebug=1 (a Replace can drop it), matching the local app's sideload handler.
+          // remotedebug=1 rides on the Replace; the chain closes the running channel first so the
+          // flag is honored without a Delete (which wipes the dev channel's registry).
           const result = await sideloadChannel({
             ip,
             zipData,
             filename: uploadName,
             password,
             log: (msg) => log(msg),
-            ...(remoteDebugFlag ? { cleanInstall: true, extraFields: [{ name: 'remotedebug', value: '1' }] } : {})
+            ...(remoteDebugFlag ? { extraFields: [{ name: 'remotedebug', value: '1' }] } : {})
           });
           return sendJson(res, result);
         } catch (error) {

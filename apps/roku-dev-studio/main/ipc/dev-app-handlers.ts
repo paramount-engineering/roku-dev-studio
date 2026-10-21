@@ -39,8 +39,9 @@ function errMsg(e: unknown): string {
  * Decide whether a sideload should be a debug launch, and discover STOP breakpoints
  * in its source. "Debugging enabled" = caller asked (checkbox) OR the device opted in
  * previously (persisted) OR we just DISCOVERED STOP breakpoints (auto-enable) — when
- * enabled, the caller should forward `remotedebug=1` (opens 8081) and use a clean
- * Delete+Install. Persisted by device key (serial preferred, else IP) so the preference
+ * enabled, the caller should forward `remotedebug=1` (opens 8081); the sideload chain
+ * closes the running channel first, so the flag is honored without a Delete (which would
+ * wipe the dev channel's registry). Persisted by device key (serial preferred, else IP) so the preference
  * survives a network change; the raw-IP form is also checked for entries saved before
  * device-key migration.
  *
@@ -217,9 +218,8 @@ function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dial
       filePath: resolved,
       password,
       log: (m: string) => mainLog('[sideload]', m),
-      // Debug launches need a clean Delete+Install so the device actually relaunches
-      // with remotedebug=1 (Replace can drop it → STOPs hit the 8085 micro-debugger).
-      cleanInstall: debugEnabled,
+      // No cleanInstall: the chain closes the running channel before Replace, so remotedebug=1
+      // is honored without a Delete (which wipes the dev channel's registry).
       ...(extraFields ? { extraFields } : {})
     });
     hintReachabilityFromResult(ip, result);
@@ -246,8 +246,10 @@ function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dial
   });
 
   // Restart the debug session: re-sideload the last debug .zip we remembered for this
-  // device (clean Delete+Install so remotedebug=1 is honored), then reattach. This is
-  // the one-click edit-run-debug loop — the renderer supplies the stored dev password.
+  // device, then reattach. The bytes are identical, so the chain closes the channel and
+  // relaunches it over ECP (launch/dev) — the installed debug flag persists across launches,
+  // and the registry survives. This is the one-click edit-run-debug loop — the renderer
+  // supplies the stored dev password.
   ipcMain.handle(IPC.DebuggerRestart, async (_event: IpcMainInvokeEvent, { ip, password }: IpPasswordPayload) => {
     const zip = recallDebugZip(ip);
     if (!zip) return { success: false, error: S.debugger.errNoPreviousDebugSideload };
@@ -258,7 +260,6 @@ function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dial
       filePath: zip,
       password: password || '',
       log: (m: string) => mainLog('[sideload]', m),
-      cleanInstall: true,
       extraFields: [{ name: 'remotedebug', value: '1' }]
     });
     hintReachabilityFromResult(ip, result);

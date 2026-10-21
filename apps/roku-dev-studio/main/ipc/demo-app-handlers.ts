@@ -153,9 +153,6 @@ export function registerDemoAppIpc(ipcMain: IpcMain): void {
           ip,
           filePath: zipPath,
           password,
-          // Clean Delete+Install so remotedebug=1 actually takes on relaunch (Replace can drop
-          // it) — same reasoning dev-app-handlers.ts's sideload handler documents.
-          cleanInstall: debugEnabled,
           ...(debugEnabled ? { extraFields: [{ name: 'remotedebug', value: '1' }] } : {})
         });
       }

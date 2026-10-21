@@ -62,9 +62,11 @@ npm test -w roku-dev-studio-rce
   **two** auth headers: `X-Authorization: Bearer <rceToken>` plus classic HTTP Digest
   (`Authorization: Digest …`, user `rokudev`, password = the device's dev password). Reuses
   `roku-dev-studio-api/lib/http-digest`'s pure digest/multipart helpers and
-  `lib/plugin-install`'s reply matchers rather than forking them. A debug sideload (`remoteDebug`)
-  and an "Identical to previous version" reply both fall back to Delete+Install so the channel
-  really relaunches.
+  `lib/sideload-chain`'s reply matchers rather than forking them, and runs that package's shared
+  sideload chain bound to the RCE transports: close the running channel (ECP `exit-app/dev/true`,
+  else Home) → `Replace` → `launch/dev` on an "Identical to previous version" reply. It never
+  deletes on its own (`mysubmit=Delete` wipes the dev channel's registry); `cleanInstall` is the
+  explicit opt-in.
 - **`RceVideoSignalingClient`** — Janus WebSocket **signaling only** (no WebRTC dependency):
   `connect()` resolves with the JSEP SDP offer + ICE servers; the caller hands it to a real
   `RTCPeerConnection` and calls back `sendAnswer` / `sendCandidate` / `sendCandidatesComplete`;

@@ -278,7 +278,7 @@ Most ECP calls resolve to an object:
 | API | Signature |
 |-----|-----------|
 | `captureRokuScreenshot` | `({ ip, password, exec?, waitAfterTriggerMs?, retryWaitMs?, maxRetries?, minValidBytes?, log? })` |
-| `sideloadChannel` | `({ ip, filePath? \| zipData? (+ filename?), password, log?, extraFields?, cleanInstall? })` |
+| `sideloadChannel` | `({ ip, filePath? \| zipData? (+ filename?), password, log?, extraFields?, cleanInstall? })` — closes the running dev channel (ECP `exit-app/dev/true`, else Home), then `Replace`; an identical build is relaunched with `launch/dev`. `cleanInstall` is an explicit Delete-then-Install (resets the dev registry) and is never applied automatically. The chain lives in `lib/sideload-chain` and is shared with `roku-dev-studio-rce`. |
 | `deleteSideload` | `({ ip, password, log? })` |
 | `verifyDeveloperDigestAuth` | `({ ip, password })` — checks dev credentials via HTTP Digest against the device web UI (pure Node, no curl); `{ success }` or `{ success: false, error, authFailed? }`. |
 | `rebootDevice` | `({ ip, password, log? })` — reboot via the Developer Application Installer. |

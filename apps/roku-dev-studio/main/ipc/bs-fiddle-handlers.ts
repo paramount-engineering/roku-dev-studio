@@ -748,9 +748,6 @@ export function registerBsFiddleIpc(ipcMain: IpcMain): void {
           ip: device.ip,
           filePath: zipPath,
           password,
-          // Debug launches need a clean Delete+Install so the device actually relaunches with
-          // remotedebug=1 (Replace can drop it — see dev-app-handlers.ts's identical comment).
-          cleanInstall: debugEnabled,
           ...(debugEnabled ? { extraFields: [{ name: 'remotedebug', value: '1' }] } : {})
         });
       }

@@ -677,8 +677,9 @@ export async function sideloadFileToRemote(
     const form = new FormData();
     form.append('file', fileBuffer, { filename: path.basename(filePath), contentType: 'application/zip' });
     form.append('password', password || '');
-    // Tells the remote server's /sideload route to do a clean Delete+Install with
-    // remotedebug=1 (opens the device's debug control port, 8081).
+    // Tells the remote server's /sideload route to pass remotedebug=1 (opens the device's
+    // debug control port, 8081); its sideload chain closes the running channel first instead
+    // of deleting it, so the dev registry survives.
     if (remoteDebug) form.append('remotedebug', '1');
     const urlObj = new URL(serverUrl);
     const isHttps = urlObj.protocol === 'https:';
@@ -1181,8 +1182,9 @@ function setupRemoteHandlers(mainWindow: BrowserWindow | undefined, safeSendToRe
   });
 
   // Restart the debug session on a remote-managed device: re-upload the last debug
-  // .zip we remembered for this device (clean Delete+Install so remotedebug=1 is
-  // honored), then reattach. Mirrors the local IPC.DebuggerRestart handler.
+  // .zip we remembered for this device (identical bytes — the server's sideload chain closes
+  // the channel and relaunches it, registry intact), then reattach. Mirrors the local
+  // IPC.DebuggerRestart handler.
   ipcMain.handle(IPC.RemoteDebuggerRestart, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; password?: string }) => {
     const { serverUrl, ip, password } = payload;
     if (!isSafeRelayUrl(serverUrl)) return { success: false, error: 'Invalid relay server URL' };

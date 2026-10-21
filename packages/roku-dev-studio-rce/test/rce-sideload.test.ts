@@ -15,21 +15,42 @@ import { rceSideload, rceDeleteSideload } from '../rce-sideload';
 type FetchCall = { url: string; init: RequestInit };
 
 const originalFetch = global.fetch;
+/** Installer (`/sideload/...`) calls only — the Digest handshake under test. */
 let calls: FetchCall[];
+/** ECP calls the shared sideload chain makes through the port proxy (`/api/v0/...`). */
+let ecpCalls: string[];
 let responses: Array<{ status: number; body: string; headers?: Record<string, string> }>;
+
+const fakeResponse = (status: number, body: string, headers?: Record<string, string>) =>
+  ({
+    status,
+    ok: status >= 200 && status < 300,
+    headers: { get: (name: string) => headers?.[name.toLowerCase()] ?? null },
+    text: async () => body,
+    arrayBuffer: async () => new ArrayBuffer(0)
+  }) as unknown as Response;
+
+/** The chain closes the dev channel (exit-app → app-state) before uploading; answer those like a live OS 13+ device. */
+function fakeEcp(url: string): Response {
+  if (url.includes('/exit-app/dev')) return fakeResponse(200, '<exit-app><status>OK</status></exit-app>');
+  if (url.includes('/query/app-state/dev')) return fakeResponse(200, '<app-state><state>inactive</state><status>OK</status></app-state>');
+  if (url.includes('/launch/dev')) return fakeResponse(200, '');
+  return fakeResponse(200, '');
+}
 
 function installFakeFetch() {
   calls = [];
+  ecpCalls = [];
   responses = [];
   global.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (url.includes('/api/v0/')) {
+      ecpCalls.push(url);
+      return fakeEcp(url);
+    }
     calls.push({ url, init });
     const next = responses.shift();
     if (!next) throw new Error('No more fake responses queued');
-    return {
-      status: next.status,
-      headers: { get: (name: string) => next.headers?.[name.toLowerCase()] ?? null },
-      text: async () => next.body
-    } as unknown as Response;
+    return fakeResponse(next.status, next.body, next.headers);
   }) as typeof fetch;
 }
 
@@ -50,6 +71,9 @@ describe('rceSideload', () => {
 
     assert.equal(result.success, true);
     assert.equal(calls.length, 2);
+    // Shared chain: close the running channel over the ECP port proxy first, then Replace (never Install-first, never Delete).
+    assert.ok(ecpCalls[0].endsWith('/api/v0/ports/8060/http/exit-app/dev/true'), ecpCalls[0]);
+    assert.match(calls[1].init.body!.toString(), /name="mysubmit"\r\n\r\nReplace/);
 
     const [probe, authed] = calls;
     assert.equal(probe.url, 'https://device.rce.roku.com/instance/abc/sideload/plugin_install');
@@ -85,6 +109,19 @@ describe('rceSideload', () => {
 
     const result = await rceSideload(OPTS, Buffer.from('zip'), 'c.zip');
     assert.equal(result.success, false);
+  });
+});
+
+describe('rceSideload — identical build', () => {
+  it('relaunches over ECP launch/dev instead of deleting and reinstalling', async () => {
+    responses.push({ status: 401, body: '', headers: { 'www-authenticate': CHALLENGE } });
+    responses.push({ status: 200, body: 'Identical to previous version -- not replacing.' });
+
+    const result = await rceSideload(OPTS, Buffer.from('zip'), 'c.zip', true);
+    assert.equal(result.success, true);
+    assert.equal(calls.length, 2, 'exactly one installer round trip (challenge + Replace)');
+    assert.ok(ecpCalls.some((u) => u.endsWith('/api/v0/ports/8060/http/launch/dev')), ecpCalls.join('\n'));
+    assert.doesNotMatch(calls[1].init.body!.toString(), /Delete/);
   });
 });
 

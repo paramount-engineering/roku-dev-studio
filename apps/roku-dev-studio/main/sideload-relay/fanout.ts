@@ -235,10 +235,11 @@ export async function runFanout(opts: FanoutOptions, listener: RelayListener): P
         // Honor the per-device "Enable Debugger" preference here too — same
         // `remotedebug=1` field the local/remote branches below pass, just via rceSideload's own
         // parameter instead of an extraFields array (see rceSideload's doc comment).
-        let r = await rceSideload({ instanceApiUrl, rceToken: token, devPassword: target.password }, zipData, path.basename(packagePath), target.remoteDebug);
+        const rceOpts = { instanceApiUrl, rceToken: token, devPassword: target.password, log: (m: string) => mainLog(`[SideloadRelay ${target.name}]`, m) };
+        let r = await rceSideload(rceOpts, zipData, path.basename(packagePath), target.remoteDebug);
         if (!r.success && retryOnFailure) {
           mainWarn(`[SideloadRelay] RCE install failed on ${target.name} (${r.error}); retrying once`);
-          r = await rceSideload({ instanceApiUrl, rceToken: token, devPassword: target.password }, zipData, path.basename(packagePath), target.remoteDebug);
+          r = await rceSideload(rceOpts, zipData, path.basename(packagePath), target.remoteDebug);
         }
         result.install = step(r.success ? 'ok' : 'error', r.success ? undefined : r.error || 'Install failed', Date.now() - installStart);
         emit();
@@ -283,9 +284,8 @@ export async function runFanout(opts: FanoutOptions, listener: RelayListener): P
               password: target.password,
               log: (m: string) => mainLog(`[SideloadRelay ${target.ip}]`, m),
               // Honor the per-device "Enable Debugger" preference so the
-              // fleet's debug-enabled devices open port 8081. Debug launches force a
-              // clean Delete+Install so remotedebug=1 is honored.
-              ...(target.remoteDebug ? { extraFields: [{ name: 'remotedebug', value: '1' }], cleanInstall: true } : {})
+              // fleet's debug-enabled devices open port 8081.
+              ...(target.remoteDebug ? { extraFields: [{ name: 'remotedebug', value: '1' }] } : {})
             });
       // Courtesy pre-open with NO lease holder: the renderer's relay auto-connect
       // (registerRelayAutoConnect → panel.connectTelnet in renderer/app.ts) claims the 'main-ui'

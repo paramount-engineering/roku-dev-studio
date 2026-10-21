@@ -17,7 +17,9 @@
  * transport, the same reasoning `rce-ecp.ts`'s header gives for not forcing ECP into
  * `roku-dev-studio-api/ecp.ts`. This file reuses that package's transport-agnostic *pure* helpers
  * (digest math, challenge parsing, multipart body building) via its `./lib/http-digest` subpath
- * export rather than re-implementing them.
+ * export rather than re-implementing them — and the sideload decision chain itself
+ * (`./lib/sideload-chain`: close the channel → Replace → relaunch-if-identical → …), bound here to
+ * the RCE transports so physical and RCE sideloads cannot drift apart again.
  *
  * Roku's installer always answers HTTP 200 with an HTML body, even on failure — status code alone
  * never tells you whether it worked; the body must be parsed (`parseSideloadResponse` below, using
@@ -25,7 +27,9 @@
  */
 
 import { errorMessage } from 'roku-dev-studio-platform';
-import { normalizeInstanceApiUrl } from './rce-ecp';
+import { normalizeInstanceApiUrl, RceEcpClient } from './rce-ecp';
+import type { RceEcpResult } from './rce-ecp';
+import type { HttpReply, SideloadTransport } from 'roku-dev-studio-api/lib/sideload-chain';
 
 const {
   DEV_USERNAME,
@@ -35,7 +39,7 @@ const {
   buildMultipartBody,
   responseLooksLikeAuthFailure
 } = require('roku-dev-studio-api/lib/http-digest');
-const { isInstallSuccessReply, isIdenticalBuildReply } = require('roku-dev-studio-api/lib/plugin-install');
+const { runSideloadChain, isInstallSuccessReply, isIdenticalBuildReply } = require('roku-dev-studio-api/lib/sideload-chain');
 
 const SIDELOAD_PATH = '/sideload/plugin_install';
 const DEFAULT_TIMEOUT_MS = 120000;
@@ -48,6 +52,8 @@ export interface RceSideloadOptions {
   /** The device's own dev password (set when Developer Mode was enabled) — the Digest credential. */
   devPassword: string;
   timeoutMs?: number;
+  /** Receives the chain's `Sideload[Close|Replace|Launch|…]` lines, same as the physical path. */
+  log?: (msg: string) => void;
 }
 
 export interface RceSideloadResult {
@@ -185,35 +191,47 @@ export async function rceVerifyDevAuth(opts: RceSideloadOptions): Promise<RceSid
   }
 }
 
-/** Sideload a channel package to a running RCE instance — the same launch semantics as the
- *  physical-device `sideloadChannel`, minimally: a DEBUG sideload (`remoteDebug`) is always
- *  Delete+Install so the channel really relaunches with `remotedebug=1`; a plain Install that the
- *  device answers with "Identical to previous version" (it kept the old instance running — no
- *  relaunch, so no new console output and no reopened debug port) falls back to Delete+Install too.
- *  The earlier "a plain Install is enough on RCE" assumption was wrong in practice: an instance
- *  stays up across many sideloads within a session, and a channel whose previous run had a socket
- *  debugger attached keeps its print output bound to that (closed) debugger until it relaunches.
+/** `RceEcpClient` results never throw — flatten to the chain's reply shape. */
+function toHttpReply(r: RceEcpResult): HttpReply {
+  return { statusCode: r.status ?? 0, text: r.data ?? '' };
+}
+
+/** Sideload a channel package to a running RCE instance — the exact same decision chain as the
+ *  physical-device `sideloadChannel` (`roku-dev-studio-api/lib/sideload-chain`), bound to the RCE
+ *  transports: the installer through the instance's `/sideload` Digest proxy, ECP through the
+ *  port-8060 proxy (`exit-app/dev/true` to close the running channel before Replace, `launch/dev`
+ *  when the device reports an identical build) and the dedicated input route for the Home-key
+ *  fallback. An instance stays up across many sideloads within a session, so closing first matters
+ *  here as much as on a physical device: a channel whose previous run had a socket debugger attached
+ *  keeps its print output bound to that (closed) debugger until it relaunches.
+ *
+ *  Never deletes on its own — `mysubmit=Delete` wipes the dev channel's registry. `cleanInstall`
+ *  is the explicit opt-in for that.
  *
  *  `remoteDebug` forwards `remotedebug=1`, the same multipart field the physical/LAN-relay
  *  sideload paths use for "Enable Debugger" — it opens the debug control port (8081) on
  *  launch, tunneled the same ports-bridge way as the telnet consoles (see `rce-socket.ts`). */
-export async function rceSideload(opts: RceSideloadOptions, zipData: Buffer, filename: string, remoteDebug?: boolean): Promise<RceSideloadResult> {
-  const install = () =>
-    postPluginInstall(
-      opts,
-      [{ name: 'mysubmit', value: 'Install' }, ...(remoteDebug ? [{ name: 'remotedebug', value: '1' }] : [])],
-      [{ name: 'archive', filename, data: zipData }]
-    );
+export async function rceSideload(
+  opts: RceSideloadOptions,
+  zipData: Buffer,
+  filename: string,
+  remoteDebug?: boolean,
+  chain: { cleanInstall?: boolean } = {}
+): Promise<RceSideloadResult> {
+  const ecp = new RceEcpClient(opts.instanceApiUrl, opts.rceToken);
+  const transport: SideloadTransport = {
+    postInstall: (fields, files) => postPluginInstall(opts, fields, files),
+    ecpPost: async (p) => toHttpReply(await ecp.post(p)),
+    ecpQuery: async (p) => toHttpReply(await ecp.query(p)),
+    pressHome: () => ecp.keypress('Home')
+  };
   try {
-    if (remoteDebug) await rceDeleteSideload(opts).catch(() => undefined); // clean launch — best-effort
-    let { statusCode, text } = await install();
-    if (statusCode === 401) return AUTH_FAIL;
-    if (isIdenticalBuildReply(text)) {
-      await rceDeleteSideload(opts).catch(() => undefined);
-      ({ statusCode, text } = await install());
-      if (statusCode === 401) return AUTH_FAIL;
-    }
-    return parseSideloadResponse(text);
+    return await runSideloadChain(transport, {
+      files: [{ name: 'archive', filename, data: zipData }],
+      extraFields: remoteDebug ? [{ name: 'remotedebug', value: '1' }] : [],
+      cleanInstall: chain.cleanInstall,
+      log: opts.log
+    });
   } catch (error: unknown) {
     return { success: false, error: errorMessage(error) };
   }

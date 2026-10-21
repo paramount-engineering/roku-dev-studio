@@ -37,7 +37,7 @@ const path = require('path');
 const os = require('os');
 const { errorMessage } = require('roku-dev-studio-platform');
 const { parseDeviceInfo, normalizeEcpSettingMode, writeRokuTelnetLine, raleRegisterSocket } = require('roku-dev-studio-api');
-const { mainWarn } = require('../log');
+const { mainLog, mainWarn } = require('../log');
 
 /** Roku's telnet system console (plugins/free/remove_plugin) — same port physical devices use,
  *  tunneled here through the Device API's ports-bridge instead of a raw LAN `net.Socket`. */
@@ -600,7 +600,12 @@ export function setupRceHandlers(): void {
       const { debugEnabled, discovered } = computeSideloadDebugFlags(ip || '', undefined, resolvedFile.filePath, remoteDebug);
       try {
         const zipData = fs.readFileSync(resolvedFile.filePath);
-        const result = await rceSideload({ instanceApiUrl, rceToken: token, devPassword: password }, zipData, resolvedFile.fileName, debugEnabled);
+        const result = await rceSideload(
+          { instanceApiUrl, rceToken: token, devPassword: password, log: (m: string) => mainLog('[sideload rce]', m) },
+          zipData,
+          resolvedFile.fileName,
+          debugEnabled
+        );
         if (debugEnabled && result.success && ip) {
           try {
             rememberDebugZip(ip, resolvedFile.filePath);
