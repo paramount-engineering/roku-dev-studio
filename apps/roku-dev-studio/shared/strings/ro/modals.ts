@@ -8,11 +8,15 @@ export const modals = {
   releaseNotes: 'Note de lansare',
   versionedReleaseNotes: (title: string): string => `Note de lansare ${title}`,
   openReleasePage: 'Deschide pagina lansării',
+  openReleasePageFor: (version: string): string => `Open v${version} Release Page`, // i18n-todo
   loadingReleaseNotes: 'Se încarcă notele de lansare…',
   noReleaseNotes: 'Nu există note de lansare pentru această versiune.',
   couldNotLoadReleaseNotes: 'Notele de lansare nu au putut fi încărcate acum.',
   latestRelease: 'Cea mai recentă lansare',
+  latestBadge: 'Latest', // i18n-todo
   unknownError: 'Eroare necunoscută',
+  releasesSince: (count: number, version: string): string =>
+    `${count} release${count === 1 ? '' : 's'} since v${version}`, // i18n-todo
 
   // Update banner — update available
   updateAvailableTitle: (version?: string): string =>

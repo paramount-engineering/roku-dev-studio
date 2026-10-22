@@ -8,11 +8,15 @@ export const modals = {
   releaseNotes: 'Примітки до випуску',
   versionedReleaseNotes: (title: string): string => `Примітки до випуску ${title}`,
   openReleasePage: 'Відкрити сторінку випуску',
+  openReleasePageFor: (version: string): string => `Open v${version} Release Page`, // i18n-todo
   loadingReleaseNotes: 'Завантаження приміток до випуску…',
   noReleaseNotes: 'Для цього випуску не надано приміток.',
   couldNotLoadReleaseNotes: 'Не вдалося завантажити примітки до випуску зараз.',
   latestRelease: 'Останній випуск',
+  latestBadge: 'Latest', // i18n-todo
   unknownError: 'Невідома помилка',
+  releasesSince: (count: number, version: string): string =>
+    `${count} release${count === 1 ? '' : 's'} since v${version}`, // i18n-todo
 
   // Update banner — update available
   updateAvailableTitle: (version?: string): string =>

@@ -8,11 +8,15 @@ export const modals = {
   releaseNotes: 'Uwagi do wydania',
   versionedReleaseNotes: (title: string): string => `Uwagi do wydania ${title}`,
   openReleasePage: 'Otwórz stronę wydania',
+  openReleasePageFor: (version: string): string => `Open v${version} Release Page`, // i18n-todo
   loadingReleaseNotes: 'Ładowanie uwag do wydania…',
   noReleaseNotes: 'Brak uwag do tego wydania.',
   couldNotLoadReleaseNotes: 'Nie udało się teraz załadować uwag do wydania.',
   latestRelease: 'Najnowsze wydanie',
+  latestBadge: 'Latest', // i18n-todo
   unknownError: 'Nieznany błąd',
+  releasesSince: (count: number, version: string): string =>
+    `${count} release${count === 1 ? '' : 's'} since v${version}`, // i18n-todo
 
   // Update banner — update available
   updateAvailableTitle: (version?: string): string =>

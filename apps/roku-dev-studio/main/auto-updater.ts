@@ -3,7 +3,8 @@
  *
  * In dev mode (`!app.isPackaged`) the current version is pinned to 1.0.0 so
  * the latest GitHub release is always surfaced as an available update during
- * local development without touching package.json. In packaged production
+ * local development without touching package.json (`RDS_UPDATER_CURRENT_VERSION=1.2.0 npm start`
+ * moves the pin, e.g. to see the Release Notes modal with exactly one newer release). In packaged production
  * builds electron-updater reads the real version from package.json automatically.
  */
 
@@ -16,9 +17,17 @@ import { GITHUB_API_REPO_URL, GITHUB_REPO_URL } from '../shared/github-repo';
 
 const path = require('path');
 const LATEST_RELEASE_API_URL = `${GITHUB_API_REPO_URL}/releases/latest`;
+/** Newest-first list of published releases; 30 is more than anyone realistically trails by. */
+const RELEASE_LIST_API_URL = `${GITHUB_API_REPO_URL}/releases?per_page=30`;
+type GitHubRelease = {
+  tag_name?: string; name?: string; body?: string; html_url?: string;
+  published_at?: string | null; draft?: boolean; prerelease?: boolean;
+};
 // Dev-only (see setupAutoUpdater): lets a local test server stand in for the GitHub API so the
 // "release has no updater metadata" fallback can be exercised end to end. Packaged builds ignore it.
 let latestReleaseApiUrl = LATEST_RELEASE_API_URL;
+/** Dev-only pinned "installed" version; see the module comment for the env override. */
+const DEV_CURRENT_VERSION = normalizeVersion(process.env.RDS_UPDATER_CURRENT_VERSION) ?? '1.0.0';
 const MANUAL_UPDATE_MESSAGE = 'New update is available. Please download the latest release to update.';
 
 /**
@@ -182,8 +191,8 @@ export function setupAutoUpdater(
   } as any;
 
   if (!app.isPackaged) {
-    // Dev mode only: pin the current version to 1.0.0 so a real GitHub release is
-    // detected during local development. In production app.isPackaged is true and
+    // Dev mode only: pin the current version (1.0.0 unless RDS_UPDATER_CURRENT_VERSION says
+    // otherwise) so a real GitHub release is detected during local development. In production app.isPackaged is true and
     // electron-updater uses the real app version from package.json automatically.
     try {
       // Use electron-updater's OWN bundled semver, not whatever "semver" happens to resolve to
@@ -193,7 +202,7 @@ export function setupAutoUpdater(
       // parsed object from a DIFFERENT copy of the package fails that check and throws "Invalid
       // version. Must be a string. Got type \"object\"." (a classic dual-package-instance hazard).
       const { parse } = require('electron-updater/node_modules/semver');
-      (autoUpdater as any).currentVersion = parse('1.0.0');
+      (autoUpdater as any).currentVersion = parse(DEV_CURRENT_VERSION);
     } catch {
       // semver not available — skip version override
     }
@@ -210,11 +219,11 @@ export function setupAutoUpdater(
     }
   }
 
-  // The version this build reports for update comparisons. Dev is pinned to 1.0.0 (matching
-  // the currentVersion override above) so a real release always surfaces locally; a packaged
-  // build uses its actual version so we don't prompt users who are already on the latest.
+  // The version this build reports for update comparisons. Dev uses the same pin as the
+  // currentVersion override above so a real release always surfaces locally; a packaged build
+  // uses its actual version so we don't prompt users who are already on the latest.
   function getCurrentVersion(): string {
-    if (!app.isPackaged) return '1.0.0';
+    if (!app.isPackaged) return DEV_CURRENT_VERSION;
     return normalizeVersion(app.getVersion()) ?? '0.0.0';
   }
 
@@ -388,9 +397,12 @@ export function setupAutoUpdater(
     }
   });
 
+  // Every published release newer than this build, newest first, so the Release Notes modal can
+  // show everything the user is about to skip over — not just the latest release. `info` stays the
+  // latest release for callers that only need one.
   ipcMain.handle(IPC.UpdaterLatestReleaseInfo, async () => {
     try {
-      const response = await fetch(LATEST_RELEASE_API_URL, {
+      const response = await fetch(RELEASE_LIST_API_URL, {
         headers: { Accept: 'application/vnd.github+json' }
       });
       if (!response.ok) {
@@ -399,19 +411,26 @@ export function setupAutoUpdater(
           error: `Failed to load release notes (${response.status})`
         };
       }
-      const json = (await response.json()) as {
-        name?: string;
-        tag_name?: string;
-        body?: string;
-        html_url?: string;
-      };
+      const json = (await response.json()) as GitHubRelease[];
+      const stable = (Array.isArray(json) ? json : [])
+        .filter((r) => !r.draft && !r.prerelease && normalizeVersion(r.tag_name))
+        .map((r) => ({
+          version: normalizeVersion(r.tag_name) as string,
+          title: String(r.name || r.tag_name || 'Latest Release'),
+          body: String(r.body || ''),
+          htmlUrl: String(r.html_url || `${GITHUB_REPO_URL}/releases/latest`),
+          publishedAt: r.published_at ?? null
+        }))
+        .sort((x, y) => (isStrictlyNewer(x.version, y.version) ? -1 : isStrictlyNewer(y.version, x.version) ? 1 : 0));
+      if (stable.length === 0) {
+        return { success: false, error: 'No published release found' };
+      }
+      const currentVersion = getCurrentVersion();
       return {
         success: true,
-        info: {
-          title: String(json?.name || json?.tag_name || 'Latest Release'),
-          body: String(json?.body || ''),
-          htmlUrl: String(json?.html_url || `${GITHUB_REPO_URL}/releases/latest`)
-        }
+        currentVersion,
+        info: stable[0],
+        releases: stable.filter((r) => isStrictlyNewer(r.version, currentVersion))
       };
     } catch (e: any) {
       return {

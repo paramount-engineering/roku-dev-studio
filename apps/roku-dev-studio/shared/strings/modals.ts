@@ -11,11 +11,15 @@ export const modals = {
   releaseNotes: 'Release Notes',
   versionedReleaseNotes: (title: string): string => `${title} Release Notes`,
   openReleasePage: 'Open Release Page',
+  openReleasePageFor: (version: string): string => `Open v${version} Release Page`,
   loadingReleaseNotes: 'Loading release notes…',
   noReleaseNotes: 'No release notes provided for this release.',
   couldNotLoadReleaseNotes: 'Could not load release notes right now.',
   latestRelease: 'Latest Release',
+  latestBadge: 'Latest',
   unknownError: 'Unknown error',
+  releasesSince: (count: number, version: string): string =>
+    `${count} release${count === 1 ? '' : 's'} since v${version}`,
 
   // Update banner — update available
   updateAvailableTitle: (version?: string): string =>

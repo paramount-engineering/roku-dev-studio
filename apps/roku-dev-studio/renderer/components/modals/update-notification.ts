@@ -10,10 +10,10 @@
 
 import { showToast } from '../../modules/utils/ui.js';
 import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
-import { animateHeight } from '../../modules/utils/dom.js';
-import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
+import { animateHeight, scrollBehavior } from '../../modules/utils/dom.js';
+import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion, MODAL_ORIGIN_MOTION_FALLBACK_MS } from '../../modules/utils/modal-origin-motion.js';
 import { registerRetranslate } from '../../modules/ui/retranslate-registry.js';
-import { S } from '@shared/strings/index.js';
+import { S, getLocale } from '@shared/strings/index.js';
 import { GITHUB_REPO_URL } from '@shared/github-repo.js';
 
 interface UpdaterStatus {
@@ -37,10 +37,21 @@ const BANNER_CLASS = 'rds-update-banner';
 const LATEST_RELEASE_URL = `${GITHUB_REPO_URL}/releases/latest`;
 const RELEASE_NOTES_MODAL_ID = 'rds-release-notes-modal';
 
-type LatestReleaseInfo = {
+type ReleaseEntry = {
+  version: string;
   title: string;
   body: string;
   htmlUrl: string;
+  publishedAt: string | null;
+};
+
+type LatestReleaseInfo = {
+  /** The newest published release (also `releases[0]` whenever that list is non-empty). */
+  latest: ReleaseEntry;
+  /** The running build's version as the updater sees it (dev is pinned to 1.0.0). */
+  currentVersion: string | null;
+  /** Every published release newer than `currentVersion`, newest first. */
+  releases: ReleaseEntry[];
 };
 
 let cachedLatestReleaseInfo: LatestReleaseInfo | null = null;
@@ -218,10 +229,19 @@ function fetchLatestReleaseInfo(): Promise<LatestReleaseInfo> {
       throw new Error(String(result?.error || 'Failed to load release notes'));
     }
     const json = result.info;
+    const toEntry = (r: any): ReleaseEntry => ({
+      version: String(r?.version || ''),
+      title: String(r?.title || ''),
+      body: String(r?.body || ''),
+      htmlUrl: String(r?.htmlUrl || LATEST_RELEASE_URL),
+      publishedAt: r?.publishedAt ? String(r.publishedAt) : null
+    });
+    const latest = toEntry(json);
+    if (!latest.title) latest.title = S.modals.latestRelease;
     const info: LatestReleaseInfo = {
-      title: String(json?.title || S.modals.latestRelease),
-      body: String(json?.body || ''),
-      htmlUrl: String(json?.htmlUrl || LATEST_RELEASE_URL)
+      latest,
+      currentVersion: result.currentVersion ? String(result.currentVersion) : null,
+      releases: Array.isArray(result.releases) ? result.releases.map(toEntry) : []
     };
     cachedLatestReleaseInfo = info;
     return info;
@@ -239,6 +259,43 @@ function prefetchLatestReleaseInfo(): void {
   void fetchLatestReleaseInfo().catch(() => undefined);
 }
 
+const EXTERNAL_LINK_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+
+function formatReleaseDate(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(d);
+  } catch {
+    return d.toLocaleDateString();
+  }
+}
+
+/** One section per release, newest first: version pill, optional release name, date, then the notes. */
+function renderReleasesBody(releases: ReleaseEntry[]): string {
+  return releases
+    .map((r, i) => {
+      const date = formatReleaseDate(r.publishedAt);
+      // GitHub names like "Roku Dev Studio v1.3.0" just restate the pill; only show a name that adds something.
+      const showName = !!r.title && !r.title.includes(r.version);
+      const open = S.modals.openReleasePageFor(r.version);
+      return `<section class="rds-release-notes-release">
+        <div class="rds-release-notes-release-head">
+          ${r.version ? `<span class="rds-release-notes-version">v${escapeHtml(r.version)}</span>` : ''}
+          ${i === 0 ? `<span class="rds-release-notes-latest">${escapeHtml(S.modals.latestBadge)}</span>` : ''}
+          ${showName ? `<h2>${escapeHtml(r.title)}</h2>` : ''}
+          <span class="rds-release-notes-rule" aria-hidden="true"></span>
+          ${date ? `<time class="rds-release-notes-date" datetime="${escapeHtml(r.publishedAt || '')}">${escapeHtml(date)}</time>` : ''}
+          <button type="button" class="rds-release-notes-icon-btn rds-release-notes-open" data-href="${escapeHtml(r.htmlUrl)}" title="${escapeHtml(open)}" aria-label="${escapeHtml(open)}">${EXTERNAL_LINK_ICON}</button>
+        </div>
+        ${renderReleaseNotesBody(r.body)}
+      </section>`;
+    })
+    .join('');
+}
+
 function removeReleaseNotesModal(): void {
   const existing = document.getElementById(RELEASE_NOTES_MODAL_ID);
   if (existing) existing.remove();
@@ -252,15 +309,12 @@ function showReleaseNotesModal(opts: { bannerOpener?: HTMLElement | null } = {})
   modal.innerHTML = `
     <div class="rds-release-notes-dialog" role="dialog" aria-modal="true" aria-labelledby="rdsReleaseNotesTitle">
       <div class="rds-release-notes-header">
-        <h3 id="rdsReleaseNotesTitle">${S.modals.releaseNotes}</h3>
+        <div class="rds-release-notes-title-wrap">
+          <h3 id="rdsReleaseNotesTitle">${S.modals.releaseNotes}</h3>
+          <p class="rds-release-notes-sub" id="rdsReleaseNotesSub" hidden></p>
+        </div>
         <div class="rds-release-notes-header-actions">
-          <button type="button" class="rds-release-notes-icon-btn" id="rdsReleaseNotesOpenPage" title="${S.modals.openReleasePage}" aria-label="${S.modals.openReleasePage}">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-              <polyline points="15 3 21 3 21 9"/>
-              <line x1="10" y1="14" x2="21" y2="3"/>
-            </svg>
-          </button>
+          <button type="button" class="rds-release-notes-icon-btn" id="rdsReleaseNotesOpenPage" hidden title="${S.modals.openReleasePage}" aria-label="${S.modals.openReleasePage}">${EXTERNAL_LINK_ICON}</button>
           <button type="button" class="rds-release-notes-close" aria-label="${S.common.close}"><span class="icon icon-sm"><svg><use href="#icon-x"/></svg></span></button>
         </div>
       </div>
@@ -276,27 +330,49 @@ function showReleaseNotesModal(opts: { bannerOpener?: HTMLElement | null } = {})
   const close = () => closeModalWithOriginMotion(modal, removeReleaseNotesModal);
   attachBackdropClickToClose(modal, close);
   modal.querySelector('.rds-release-notes-close')?.addEventListener('click', close);
-  document.getElementById('rdsReleaseNotesOpenPage')?.addEventListener('click', () => {
-    (window as any).roku?.openExternal?.(LATEST_RELEASE_URL).catch(() => undefined);
-  });
 
   const content = document.getElementById('rdsReleaseNotesContent');
+  // One listener for every per-release link button (the list is re-rendered on fill / locale switch).
+  content?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest?.('.rds-release-notes-open[data-href]') as HTMLElement | null;
+    if (btn) (window as any).roku?.openExternal?.(btn.dataset.href).catch(() => undefined);
+  });
 
   const applyInfo = (info: LatestReleaseInfo) => {
-    // Update the modal heading to "v1.1.0 · Release Notes" once we know the version.
+    // One newer release keeps the classic single-release modal (versioned heading, plain notes,
+    // header link to that release). Two or more become the list: plain heading, "N releases since
+    // vX", one separator row per release with its own link.
+    const list = info.releases.length ? info.releases : [info.latest];
+    const multi = list.length > 1;
     const titleEl = document.getElementById('rdsReleaseNotesTitle');
-    if (titleEl) titleEl.textContent = S.modals.versionedReleaseNotes(info.title);
-    if (content) content.innerHTML = renderReleaseNotesBody(info.body);
+    if (titleEl) titleEl.textContent = multi ? S.modals.releaseNotes : S.modals.versionedReleaseNotes(list[0].title);
+    const subEl = document.getElementById('rdsReleaseNotesSub');
+    if (subEl) {
+      const show = multi && !!info.currentVersion;
+      subEl.hidden = !show;
+      if (show) subEl.textContent = S.modals.releasesSince(list.length, info.currentVersion as string);
+    }
+    if (content) content.innerHTML = multi ? renderReleasesBody(list) : renderReleaseNotesBody(list[0].body);
+    // Single release: the header links to that release. The list hides it — every row has its own.
     const openBtn = document.getElementById('rdsReleaseNotesOpenPage') as HTMLButtonElement | null;
     if (openBtn) {
+      openBtn.hidden = multi;
       openBtn.onclick = () => {
-        (window as any).roku?.openExternal?.(info.htmlUrl || LATEST_RELEASE_URL).catch(() => undefined);
+        (window as any).roku?.openExternal?.(list[0].htmlUrl || LATEST_RELEASE_URL).catch(() => undefined);
       };
     }
   };
 
   // Put the initial content in place BEFORE measuring for the expand animation, so the
   // dialog is at its real size. Cached (usually prefetched) → full notes; cold → spinner.
+  // Several releases: open on the earliest (bottom), then glide up to the newest once the grow
+  // motion has settled. Only on a real open — a locale re-render keeps the modal where it was.
+  const revealFromOldest = (info: LatestReleaseInfo) => {
+    if (!content || !opts.bannerOpener || info.releases.length < 2) return;
+    content.scrollTop = content.scrollHeight;
+    window.setTimeout(() => content.scrollTo({ top: 0, behavior: scrollBehavior() }), MODAL_ORIGIN_MOTION_FALLBACK_MS);
+  };
+
   if (cachedLatestReleaseInfo) {
     applyInfo(cachedLatestReleaseInfo);
   } else if (content) {
@@ -307,12 +383,16 @@ function showReleaseNotesModal(opts: { bannerOpener?: HTMLElement | null } = {})
   // grows from the banner when one triggered this; a subtle center-zoom otherwise (e.g. a live
   // locale switch re-rendering an already-open modal).
   playModalOpenMotion(modal);
+  if (cachedLatestReleaseInfo) revealFromOldest(cachedLatestReleaseInfo);
 
   // Cold open: fetch and fill in once the request resolves (modal is already open/expanded).
   if (!cachedLatestReleaseInfo) {
     const dialog = modal.querySelector('.rds-release-notes-dialog');
     fetchLatestReleaseInfo()
-      .then((info) => animateHeight(dialog, () => applyInfo(info)))
+      .then((info) => {
+        animateHeight(dialog, () => applyInfo(info));
+        revealFromOldest(info);
+      })
       .catch((err) => {
         if (!content) return;
         animateHeight(dialog, () => {
@@ -528,13 +608,20 @@ export function ensureBannerStyles(): void {
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
+    .rds-release-notes-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
     .rds-release-notes-header h3 {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
       color: var(--text-primary);
-      flex: 1;
-      min-width: 0;
+    }
+    .rds-release-notes-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
     }
     .rds-release-notes-header-actions {
       display: flex;
@@ -592,6 +679,59 @@ export function ensureBannerStyles(): void {
       background: var(--bg-primary);
       flex: 1;
     }
+    /* Multi-release list: each release opens with a separator row — version pill, hairline, date and a
+       link to that release on GitHub — so the rule itself labels what follows. */
+    .rds-release-notes-release + .rds-release-notes-release { margin-top: 26px; }
+    .rds-release-notes-release-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .rds-release-notes-release-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rds-release-notes-rule {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .rds-release-notes-version {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .rds-release-notes-date {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .rds-release-notes-latest {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-green-dim);
+      color: var(--accent-green);
+      white-space: nowrap;
+    }
+    /* Inside a release section the pill is the top-level heading, so body headings step down. */
+    .rds-release-notes-release .rds-release-notes-markdown h1,
+    .rds-release-notes-release .rds-release-notes-markdown h2 { font-size: 14px; }
+    .rds-release-notes-release .rds-release-notes-markdown h3,
+    .rds-release-notes-release .rds-release-notes-markdown h4 { font-size: 13px; }
     .rds-release-notes-markdown h1,
     .rds-release-notes-markdown h2,
     .rds-release-notes-markdown h3,

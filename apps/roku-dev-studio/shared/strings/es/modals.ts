@@ -8,11 +8,15 @@ export const modals = {
   releaseNotes: 'Notas de la versión',
   versionedReleaseNotes: (title: string): string => `${title} — Notas de la versión`,
   openReleasePage: 'Abrir página de la versión',
+  openReleasePageFor: (version: string): string => `Open v${version} Release Page`, // i18n-todo
   loadingReleaseNotes: 'Cargando notas de la versión…',
   noReleaseNotes: 'No se proporcionaron notas para esta versión.',
   couldNotLoadReleaseNotes: 'No se pudieron cargar las notas de la versión en este momento.',
   latestRelease: 'Última versión',
+  latestBadge: 'Latest', // i18n-todo
   unknownError: 'Error desconocido',
+  releasesSince: (count: number, version: string): string =>
+    `${count} release${count === 1 ? '' : 's'} since v${version}`, // i18n-todo
 
   // Update banner — update available
   updateAvailableTitle: (version?: string): string =>
