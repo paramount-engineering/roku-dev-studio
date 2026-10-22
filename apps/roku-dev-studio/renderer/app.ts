@@ -8934,10 +8934,18 @@ async function init() {
         if (bestId) setActive(bestId);
       };
 
-      let suppressScrollUpdates = false;
+      // Scroll-spy. Runs for hand scrolling AND for a nav click's smooth scroll:
+      // during the latter it is what walks the highlight item by item from the
+      // source entry to the destination, in step with the content. It is
+      // deliberately not suppressed while a programmatic scroll is in flight —
+      // an earlier suppression window was released by a fixed 800 ms timer,
+      // which a long jump outlasted, so the walk only ever showed on the last
+      // few entries before the destination. `onScrollActivity` feeds the
+      // settle detection in scheduleFlashAfterScroll below.
       let scrollRaf = 0;
+      let onScrollActivity: (() => void) | null = null;
       helpContent.addEventListener('scroll', () => {
-        if (suppressScrollUpdates) return;
+        onScrollActivity?.();
         if (scrollRaf) return;
         scrollRaf = requestAnimationFrame(() => {
           scrollRaf = 0;
@@ -8967,48 +8975,51 @@ async function init() {
       // animation while the viewport is still in motion and the user
       // wouldn't see the highlight by the time they arrived.
       //
-      // We rely on the native `scrollend` event when available (Chromium
-      // 114+, fully supported in Electron 33). For the "already in view —
-      // no scroll happens" case, `scrollend` never fires, so we cap the
-      // wait with a fallback timer that flashes anyway.
-      let scrollSettleFallback = 0;
+      // "Settled" means the native `scrollend` event (Chromium 114+, fully
+      // supported in Electron 33) or, failing that, no `scroll` event for
+      // SETTLE_QUIET_MS. The quiet timer is re-armed by every scroll event, so
+      // it cannot fire mid-motion the way a fixed fallback did, and it still
+      // covers the "already in view — no scroll happens" case where `scrollend`
+      // never fires.
+      let settleTimer = 0;
       let pendingScrollEnd: (() => void) | null = null;
       const scheduleFlashAfterScroll = (section: HTMLElement) => {
-        if (pendingScrollEnd) {
-          helpContent.removeEventListener('scrollend', pendingScrollEnd);
-          pendingScrollEnd = null;
-        }
-        if (scrollSettleFallback) {
-          window.clearTimeout(scrollSettleFallback);
-          scrollSettleFallback = 0;
-        }
-
-        const SCROLL_FALLBACK_MS = 800;
+        const SETTLE_QUIET_MS = 200;
         const SETTLE_GRACE_MS = 60;
 
-        const fire = () => {
+        const cancel = () => {
           if (pendingScrollEnd) {
             helpContent.removeEventListener('scrollend', pendingScrollEnd);
             pendingScrollEnd = null;
           }
-          if (scrollSettleFallback) {
-            window.clearTimeout(scrollSettleFallback);
-            scrollSettleFallback = 0;
+          if (settleTimer) {
+            window.clearTimeout(settleTimer);
+            settleTimer = 0;
           }
-          // End the scroll-spy suppression window now that we're settled
-          // — the next legitimate user scroll should update the active
-          // sidebar entry again.
-          suppressScrollUpdates = false;
+          onScrollActivity = null;
+        };
+        cancel();
+
+        const fire = () => {
+          cancel();
+          // The spy's pick can disagree with the clicked entry when the
+          // destination's top never reaches the trigger line (the container
+          // runs out of scroll first) — once we have landed, the user's choice
+          // wins. Hand scrolling afterwards hands control back to the spy.
+          setActive(section.id);
           flashSection(section);
         };
-
-        pendingScrollEnd = () => {
-          // Tiny grace window after `scrollend` fires lets the layout fully
-          // settle before we kick off the animation.
-          window.setTimeout(fire, SETTLE_GRACE_MS);
+        const armSettleTimer = (ms: number) => {
+          if (settleTimer) window.clearTimeout(settleTimer);
+          settleTimer = window.setTimeout(fire, ms);
         };
+
+        onScrollActivity = () => armSettleTimer(SETTLE_QUIET_MS);
+        // Tiny grace window after `scrollend` lets the layout fully settle
+        // before we kick off the animation.
+        pendingScrollEnd = () => armSettleTimer(SETTLE_GRACE_MS);
         helpContent.addEventListener('scrollend', pendingScrollEnd, { once: true });
-        scrollSettleFallback = window.setTimeout(fire, SCROLL_FALLBACK_MS);
+        armSettleTimer(SETTLE_QUIET_MS);
       };
 
       // Click delegation. `e.target` may be the SVG icon (an SVGElement, not
@@ -9021,8 +9032,9 @@ async function init() {
         if (!sectionId) return;
         const section = document.getElementById(sectionId);
         if (!section) return;
-        suppressScrollUpdates = true;
-        setActive(sectionId);
+        // No immediate setActive here: the scroll-spy highlights each entry as
+        // the content passes it, and scheduleFlashAfterScroll's settle step
+        // pins the clicked entry once the scroll has landed.
         section.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
         scheduleFlashAfterScroll(section);
       });
