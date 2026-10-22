@@ -384,9 +384,10 @@
                   <span class="settings-row-desc" data-i18n="settings.mitmProxyPortDesc">Port the local decrypting proxy listens on. Route your sideloaded dev channel through it — stock channels can't be intercepted.</span>
                 </div>
                 <div class="settings-num-stack">
-                  <span class="bound-label" data-ni-bound-min></span>
-                  <input type="number" id="niMitmPort" class="settings-text-input" min="1" max="65535" value="8888" aria-label="MITM proxy port" data-i18n-aria-label="settings.mitmProxyPortAria" />
-                  <span class="bound-label" data-ni-bound-max></span>
+                  <div class="num-field">
+                    <input type="number" id="niMitmPort" class="settings-text-input" min="1" max="65535" value="8888" aria-label="MITM proxy port" data-i18n-aria-label="settings.mitmProxyPortAria" />
+                  </div>
+                  <div class="num-bounds"><span data-ni-bound-min></span><span data-ni-bound-max></span></div>
                 </div>
               </div>
               <div class="settings-row-input">
@@ -395,20 +396,23 @@
                   <span class="settings-row-desc" data-i18n="settings.packetLimitDesc">Frames kept per device for the PCAP export. Higher = more history and memory.</span>
                 </div>
                 <div class="settings-num-stack">
-                  <span class="bound-label" data-ni-bound-min></span>
-                  <input type="number" id="niMaxRawPackets" class="settings-text-input" min="100" max="100000" step="100" value="5000" aria-label="Per-device packet limit" data-i18n-aria-label="settings.packetLimitAria" />
-                  <span class="bound-label" data-ni-bound-max></span>
+                  <div class="num-field">
+                    <input type="number" id="niMaxRawPackets" class="settings-text-input" min="100" max="100000" step="100" value="5000" aria-label="Per-device packet limit" data-i18n-aria-label="settings.packetLimitAria" />
+                  </div>
+                  <div class="num-bounds"><span data-ni-bound-min></span><span data-ni-bound-max></span></div>
                 </div>
               </div>
               <div class="settings-row-input">
                 <div class="settings-row-text">
-                  <strong data-i18n="settings.maxBodySize">Max Body Size (KB)</strong>
+                  <strong data-i18n="settings.maxBodySize">Max Body Size</strong>
                   <span class="settings-row-desc" data-i18n="settings.maxBodySizeDesc">How much of each request/response body is kept for viewing. Over the limit, a "Body Truncated" badge shows (the device is unaffected). Applies to new traffic only.</span>
                 </div>
                 <div class="settings-num-stack">
-                  <span class="bound-label" data-ni-bound-min></span>
-                  <input type="number" id="niMaxBodyKb" class="settings-text-input" min="64" max="16384" step="64" value="4096" aria-label="Max retained body size in KB" data-i18n-aria-label="settings.maxBodySizeAria" />
-                  <span class="bound-label" data-ni-bound-max></span>
+                  <div class="num-field">
+                    <input type="number" id="niMaxBodyKb" class="settings-text-input" min="64" max="16384" step="64" value="4096" aria-label="Max retained body size in KB" data-i18n-aria-label="settings.maxBodySizeAria" />
+                    <span class="num-unit">KB</span>
+                  </div>
+                  <div class="num-bounds"><span data-ni-bound-min></span><span data-ni-bound-max></span></div>
                 </div>
               </div>
               <div class="settings-row-input" id="niSetupRow">

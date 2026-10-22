@@ -527,50 +527,30 @@ function buildTimingRowsForKeys(containerId: string, keys: string[], state: any)
     var row = document.createElement('div');
     row.className = 'timing-row';
     var val = values[key] != null ? values[key] : compileDefaults[key];
+    // Display-unit rows (minutes / seconds) convert the stored ms value and carry their own bounds.
+    var dispVal = val, dispMin = m.min, dispMax = m.max, unitAttr = '', step = '';
     if (key === 'DEVICE_METRICS_CHART_HISTORY_MS') {
-      var valMin = chartHistoryMsToDisplayMinutes(val);
-      row.innerHTML =
-        '<div class="row-label">' +
-        '<strong>' + escapeHtml(title) + '</strong>' +
-        '<span class="hint-line">' + escapeHtml(hint) + '</span>' +
-        '</div>' +
-        '<div class="timing-field">' +
-        '<div class="timing-field-stack">' +
-        '<span class="bound-label">' + S.settings.timingBoundMin(CHART_HISTORY_MIN_MINUTES + ' min') + '</span>' +
-        '<input type="number" class="input-num" data-timing-key="' + escapeHtml(key) +
-        '" data-input-unit="minutes" value="' + escapeAttr(String(valMin)) +
-        '" min="' + CHART_HISTORY_MIN_MINUTES + '" max="' + CHART_HISTORY_MAX_MINUTES + '" step="1" />' +
-        '<span class="bound-label">' + S.settings.timingBoundMax(CHART_HISTORY_MAX_MINUTES + ' min') + '</span>' +
-        '</div></div>';
+      dispVal = chartHistoryMsToDisplayMinutes(val); dispMin = CHART_HISTORY_MIN_MINUTES; dispMax = CHART_HISTORY_MAX_MINUTES; unitAttr = 'minutes'; step = '1';
     } else if (key === 'TOAST_DISPLAY_DURATION' || key === 'STATUS_MESSAGE_DURATION') {
-      var valSec = toastStatusMsToDisplaySec(val);
-      row.innerHTML =
-        '<div class="row-label">' +
-        '<strong>' + escapeHtml(title) + '</strong>' +
-        '<span class="hint-line">' + escapeHtml(hint) + '</span>' +
-        '</div>' +
-        '<div class="timing-field">' +
-        '<div class="timing-field-stack">' +
-        '<span class="bound-label">' + S.settings.timingBoundMin(TOAST_STATUS_SEC_MIN) + '</span>' +
-        '<input type="number" class="input-num" data-timing-key="' + escapeHtml(key) +
-        '" data-input-unit="seconds" value="' + escapeAttr(String(valSec)) +
-        '" min="' + TOAST_STATUS_SEC_MIN + '" max="' + TOAST_STATUS_SEC_MAX + '" step="1" />' +
-        '<span class="bound-label">' + S.settings.timingBoundMax(TOAST_STATUS_SEC_MAX) + '</span>' +
-        '</div></div>';
-    } else {
-      row.innerHTML =
-        '<div class="row-label">' +
-        '<strong>' + escapeHtml(title) + '</strong>' +
-        '<span class="hint-line">' + escapeHtml(hint) + '</span>' +
-        '</div>' +
-        '<div class="timing-field">' +
-        '<div class="timing-field-stack">' +
-        '<span class="bound-label">' + S.settings.timingBoundMin(escapeHtml(String(m.min))) + '</span>' +
-        '<input type="number" class="input-num" data-timing-key="' + escapeHtml(key) +
-        '" value="' + escapeAttr(String(val)) + '" min="' + m.min + '" max="' + m.max + '" />' +
-        '<span class="bound-label">' + S.settings.timingBoundMax(escapeHtml(String(m.max))) + '</span>' +
-        '</div></div>';
+      dispVal = toastStatusMsToDisplaySec(val); dispMin = TOAST_STATUS_SEC_MIN; dispMax = TOAST_STATUS_SEC_MAX; unitAttr = 'seconds'; step = '1';
     }
+    var unit = timingUnit(key);
+    row.innerHTML =
+      '<div class="row-label">' +
+      '<strong>' + escapeHtml(title) + '</strong>' +
+      '<span class="hint-line">' + escapeHtml(hint) + '</span>' +
+      '</div>' +
+      '<div class="timing-field">' +
+      '<div class="timing-field-stack">' +
+      '<div class="num-field">' +
+      '<input type="number" class="input-num" data-timing-key="' + escapeHtml(key) + '"' +
+      (unitAttr ? ' data-input-unit="' + unitAttr + '"' : '') +
+      ' value="' + escapeAttr(String(dispVal)) + '" min="' + dispMin + '" max="' + dispMax + '"' +
+      (step ? ' step="' + step + '"' : '') + ' />' +
+      (unit ? '<span class="num-unit">' + unit + '</span>' : '') +
+      '</div>' +
+      '<div class="num-bounds"><span>' + escapeHtml(String(dispMin)) + '</span><span>' + escapeHtml(String(dispMax)) + '</span></div>' +
+      '</div></div>';
     container.appendChild(row);
     var newInp = row.querySelector('input.input-num');
     if (newInp) attachTimingValidation(newInp);
@@ -660,10 +640,16 @@ function getTimingRowLabel(inp: any) {
   return inp.getAttribute('data-timing-key') || S.settings.timingValueFallback;
 }
 
+/** Display unit shown inside the number box and after values in status messages. */
+function timingUnit(key: string | null) {
+  if (key === 'DEVICE_METRICS_CHART_HISTORY_MS') return 'min';
+  if (key === 'TOAST_DISPLAY_DURATION' || key === 'STATUS_MESSAGE_DURATION') return 's';
+  if (key === 'DEFAULT_RALE_PORT') return '';
+  return 'ms';
+}
 function timingUnitSuffix(key: string | null) {
-  if (key === 'DEVICE_METRICS_CHART_HISTORY_MS') return ' min';
-  if (key === 'TOAST_DISPLAY_DURATION' || key === 'STATUS_MESSAGE_DURATION') return ' s';
-  return '';
+  var u = timingUnit(key);
+  return u ? ' ' + u : '';
 }
 
 function validateTimingInput(inp: any) {
@@ -1035,21 +1021,18 @@ function refreshNiPortConflict() {
 }
 
 /**
- * Populate the cyan Min/Max bound labels that bracket the three static NI number inputs,
- * mirroring the Timing rows. Reads each input's min/max attributes and formats them via the
- * shared S.settings.timingBoundMin/Max fns so the "Min:"/"Max:" prefix follows the active
- * locale. Call after applyI18n (init) and on a locale change so the prefix stays translated.
+ * Fill the min/max bounds under the three static NI number inputs from their min/max attributes,
+ * mirroring the Timing rows. Numbers only, so nothing here depends on the locale.
  */
 function populateNiBoundLabels() {
   ['niMitmPort', 'niMaxRawPackets', 'niMaxBodyKb'].forEach(function (id) {
     var inp = el(id);
-    if (!inp) return;
-    var st = inp.parentElement;
-    if (!st) return;
+    var st = inp ? inp.closest('.settings-num-stack') : null;
+    if (!inp || !st) return;
     var mn = st.querySelector('[data-ni-bound-min]');
     var mx = st.querySelector('[data-ni-bound-max]');
-    if (mn) mn.textContent = S.settings.timingBoundMin(inp.getAttribute('min') || '');
-    if (mx) mx.textContent = S.settings.timingBoundMax(inp.getAttribute('max') || '');
+    if (mn) mn.textContent = inp.getAttribute('min') || '';
+    if (mx) mx.textContent = inp.getAttribute('max') || '';
   });
 }
 

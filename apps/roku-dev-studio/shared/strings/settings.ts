@@ -253,20 +253,18 @@ export const settings = {
   // from the main process via `timingMeta`.
   timingLabels: {
     DEFAULT_RALE_PORT: { title: 'RALE / App Connector Port', hint: 'TCP Port(Default 49200).' },
-    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Screenshot Debounce(ms)', hint: 'Delay after key press before auto-screenshot.' },
-    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Screenshot After Launch(ms)', hint: 'Wait after Dev App launch before screenshot.' },
-    TELNET_TIMEOUT: { title: 'Telnet Connect Timeout(ms)', hint: 'Debug Console / System Telnet.' },
-    CONNECTION_CHECK_INTERVAL: { title: 'Device Active Check(ms)', hint: 'How often connected devices are polled: device info, ECP state, and whether the Dev App is in the foreground.' },
-    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Sampling Rate(ms)', hint: 'Chanperf + object-count poll cadence. Lower = fresher data, more ECP traffic; needs Developer Mode and Control by Mobile Apps.' },
-    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Chart History Time(minutes)', hint: 'How far back the CPU and System Memory charts plot' },
-    TOAST_DISPLAY_DURATION: { title: 'Toast Duration(s)', hint: 'Success/Error toast visibility.' },
-    STATUS_MESSAGE_DURATION: { title: 'Status Message Duration(s)', hint: 'Header Status Line Visibility.' },
+    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Screenshot Debounce', hint: 'Delay after key press before auto-screenshot.' },
+    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Screenshot After Launch', hint: 'Wait after Dev App launch before screenshot.' },
+    TELNET_TIMEOUT: { title: 'Telnet Connect Timeout', hint: 'Debug Console / System Telnet.' },
+    CONNECTION_CHECK_INTERVAL: { title: 'Device Active Check', hint: 'How often connected devices are polled: device info, ECP state, and whether the Dev App is in the foreground.' },
+    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Sampling Rate', hint: 'Chanperf + object-count poll cadence. Lower = fresher data, more ECP traffic; needs Developer Mode and Control by Mobile Apps.' },
+    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Chart History', hint: 'How far back the CPU and System Memory charts plot' },
+    TOAST_DISPLAY_DURATION: { title: 'Toast Duration', hint: 'Success/Error toast visibility.' },
+    STATUS_MESSAGE_DURATION: { title: 'Status Message Duration', hint: 'Header Status Line Visibility.' },
   },
 
   // Timing bounds + validation
   timingValueFallback: 'Value',
-  timingBoundMin: (value: string | number): string => `Min: ${value}`,
-  timingBoundMax: (value: string | number): string => `Max: ${value}`,
   timingMustBeWholeNumber: (label: string): string => `${label} must be a whole number.`,
   timingMustBeAtLeast: (label: string, bound: string): string => `${label} must be at least ${bound}.`,
   timingMustBeAtMost: (label: string, bound: string): string => `${label} must be at most ${bound}.`,
@@ -396,7 +394,7 @@ export const settings = {
   packetLimitDesc:
     'Frames kept per device for the PCAP export. Higher = more history and memory.',
   packetLimitAria: 'Per-device packet limit',
-  maxBodySize: 'Max Body Size (KB)',
+  maxBodySize: 'Max Body Size',
   maxBodySizeDesc:
     'How much of each request/response body is kept for viewing. Over the limit, a "Body Truncated" badge shows (the device is unaffected). Applies to new traffic only.',
   maxBodySizeAria: 'Max retained body size in KB',

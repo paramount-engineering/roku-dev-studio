@@ -229,12 +229,13 @@ function detailHtml(tool: McpCatalogTool): string {
   const related = relatedTools(tool);
   const example = exampleCall(tool);
   const definition = mcpDefinition(tool);
+  // Unlike the docs card, no `tool.title` line: the localized summary below already names the tool in
+  // words, and the English-only title made the header wrap to two lines on long names.
   const summary = summaryFor(tool.name);
   return `
     <div class="mcp-tools-detail-header">
       <div class="mcp-tools-detail-head">
         <code class="mcp-tools-detail-name">${escapeHtml(tool.name)}</code>${copyButton(t.mcpToolsCopyName, tool.name)}
-        ${tool.title ? `<span class="mcp-tools-detail-title">${escapeHtml(tool.title)}</span>` : ''}
         <span class="mcp-tools-badges">${badgesHtml(tool)}</span>
       </div>
       ${summary ? `<p class="mcp-tools-detail-summary">${escapeHtml(summary)}</p>` : ''}

@@ -241,18 +241,16 @@ export const settings = {
   // Timing bounds + validation
   timingLabels: {
     DEFAULT_RALE_PORT: { title: 'RALE / App Connector Port', hint: 'TCP Port (predeterminado 49200).' },
-    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Antirrebote de captura de pantalla (ms)', hint: 'Retraso tras pulsar una tecla antes de la captura automática.' },
-    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Captura de pantalla tras el inicio (ms)', hint: 'Espera tras iniciar la Dev App antes de la captura.' },
-    TELNET_TIMEOUT: { title: 'Tiempo de espera de conexión Telnet (ms)', hint: 'Consola de depuración / Telnet del sistema.' },
-    CONNECTION_CHECK_INTERVAL: { title: 'Comprobación de dispositivo activo (ms)', hint: 'Con qué frecuencia se sondean los dispositivos conectados: información del dispositivo, estado ECP y si la Dev App está en primer plano.' },
-    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Frecuencia de muestreo (ms)', hint: 'Cadencia de sondeo de Chanperf y conteo de objetos. Menor = datos más recientes, más tráfico ECP; requiere Modo de desarrollador y Control por aplicaciones móviles.' },
-    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Tiempo de historial del gráfico (minutos)', hint: 'Cuánto tiempo atrás muestran los gráficos de CPU y System Memory' },
-    TOAST_DISPLAY_DURATION: { title: 'Duración del toast (s)', hint: 'Visibilidad del toast de éxito/error.' },
-    STATUS_MESSAGE_DURATION: { title: 'Duración del mensaje de estado (s)', hint: 'Visibilidad de la línea de estado del encabezado.' },
+    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Antirrebote de captura de pantalla (ms)', hint: 'Retraso tras pulsar una tecla antes de la captura automática.' }, // i18n-todo
+    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Captura de pantalla tras el inicio (ms)', hint: 'Espera tras iniciar la Dev App antes de la captura.' }, // i18n-todo
+    TELNET_TIMEOUT: { title: 'Tiempo de espera de conexión Telnet (ms)', hint: 'Consola de depuración / Telnet del sistema.' }, // i18n-todo
+    CONNECTION_CHECK_INTERVAL: { title: 'Comprobación de dispositivo activo (ms)', hint: 'Con qué frecuencia se sondean los dispositivos conectados: información del dispositivo, estado ECP y si la Dev App está en primer plano.' }, // i18n-todo
+    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Frecuencia de muestreo (ms)', hint: 'Cadencia de sondeo de Chanperf y conteo de objetos. Menor = datos más recientes, más tráfico ECP; requiere Modo de desarrollador y Control por aplicaciones móviles.' }, // i18n-todo
+    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Tiempo de historial del gráfico (minutos)', hint: 'Cuánto tiempo atrás muestran los gráficos de CPU y System Memory' }, // i18n-todo
+    TOAST_DISPLAY_DURATION: { title: 'Duración del toast (s)', hint: 'Visibilidad del toast de éxito/error.' }, // i18n-todo
+    STATUS_MESSAGE_DURATION: { title: 'Duración del mensaje de estado (s)', hint: 'Visibilidad de la línea de estado del encabezado.' }, // i18n-todo
   },
   timingValueFallback: 'Valor',
-  timingBoundMin: (value: string | number): string => `Mín: ${value}`,
-  timingBoundMax: (value: string | number): string => `Máx: ${value}`,
   timingMustBeWholeNumber: (label: string): string => `${label} debe ser un número entero.`,
   timingMustBeAtLeast: (label: string, bound: string): string => `${label} debe ser al menos ${bound}.`,
   timingMustBeAtMost: (label: string, bound: string): string => `${label} debe ser como máximo ${bound}.`,
@@ -382,7 +380,7 @@ export const settings = {
   packetLimitDesc:
     'Tramas conservadas por dispositivo para la exportación PCAP. Mayor = más historial y memoria.',
   packetLimitAria: 'Límite de paquetes por dispositivo',
-  maxBodySize: 'Tamaño máximo del cuerpo (KB)',
+  maxBodySize: 'Tamaño máximo del cuerpo (KB)', // i18n-todo
   maxBodySizeDesc:
     'Cuánto del cuerpo de cada solicitud/respuesta se conserva para verlo. Por encima del límite, se muestra una insignia "Body Truncated" (el dispositivo no se ve afectado). Se aplica solo al tráfico nuevo.',
   maxBodySizeAria: 'Tamaño máximo del cuerpo conservado en KB',

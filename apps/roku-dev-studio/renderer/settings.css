@@ -283,7 +283,7 @@ ul.help-blurb li {
   position: fixed;
   inset: 0;
   background: rgba(6, 6, 12, 0.6);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -369,7 +369,6 @@ ul.help-blurb li {
 .mcp-tools-detail-body { flex: 1; padding: 2px 22px 24px; }
 .mcp-tools-detail-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .mcp-tools-detail code.mcp-tools-detail-name { padding: 0; background: none; font-size: 15px; font-weight: 700; color: var(--accent-purple); }
-.mcp-tools-detail-title { color: var(--text-secondary); }
 .mcp-tools-badges { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .mcp-tools-badge { display: inline-block; border-radius: var(--radius-pill); padding: 2px 10px; font-size: var(--fs-sm); font-weight: 600; }
 .mcp-tools-badge.is-cyan { background: var(--accent-cyan-dim); color: var(--accent-cyan); }
@@ -468,10 +467,7 @@ ul.help-blurb li {
   width: fit-content;
   max-width: 100%;
 }
-.timing-field-stack .bound-label {
-  text-align: left;
-}
-.timing-field-stack .input-num {
+.input-num {
   width: 100%;
   min-width: 7rem;
   max-width: 100%;
@@ -513,8 +509,6 @@ ul.help-blurb li {
    nested sub-box under the master switch and dim + stop reacting while it is off; values are kept. */
 #autoScanGroup,
 #agentRunScriptsSection { margin-top: 14px; }
-/* The shared select is sized for the Language row; this one only ever shows "30 min" / "2 hr". */
-#selAutoScanBackground { flex: 0 0 auto; width: auto; min-width: 0; }
 .settings-group-title {
   margin: 0 0 4px;
   font-size: 12px;
@@ -783,8 +777,49 @@ ul.help-blurb li {
   gap: 6px;
   align-items: stretch;
 }
-.settings-num-stack .bound-label {
-  text-align: left;
+/* Unit-adorned number field (Timing rows + NI number rows). The input keeps its own border /
+   focus / invalid styles; the unit sits inside its right padding, so the native spinner is hidden
+   (arrow keys still step). The min/max bounds line up with the box edges and only fade in while
+   the field has focus — the line keeps its space so nothing below shifts. */
+.num-field {
+  position: relative;
+  width: 140px;
+  max-width: 100%;
+}
+.num-field > .input-num,
+.num-field > .settings-text-input {
+  width: 100%;
+  min-width: 0;
+}
+.num-field:has(> .num-unit) > input { padding-right: 38px; }
+.num-field > input::-webkit-inner-spin-button,
+.num-field > input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.num-unit {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.num-bounds {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 1px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  line-height: 1.3;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.timing-field-stack:focus-within .num-bounds,
+.settings-num-stack:focus-within .num-bounds {
+  opacity: 1;
+  transform: none;
 }
 .settings-field-stack {
   display: flex;
@@ -1199,6 +1234,9 @@ ul.help-blurb li {
   justify-content: center;
   padding: 24px;
   background: rgba(0, 0, 0, 0.6);
+  /* Declared here so the open/close motion animates to and from this value instead of its 4px
+     fallback and then snapping to none. Same blur as every other Settings overlay and the main window. */
+  backdrop-filter: blur(4px);
 }
 .ni-modal-overlay[hidden] {
   display: none;
@@ -1324,7 +1362,7 @@ ul.help-blurb li {
 #sideloadRelayRoot .sr-summary-row .settings-row-text { flex: 1; min-width: 0; }
 
 /* Setup modal (mounted on <body>) */
-.sr-modal-overlay { position: fixed; inset: 0; background: rgba(6, 6, 12, .6); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 5000; }
+.sr-modal-overlay { position: fixed; inset: 0; background: rgba(6, 6, 12, .6); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 5000; }
 .sr-modal-overlay[hidden] { display: none; }
 .sr-modal { width: min(760px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); overflow: hidden; }
 .sr-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
@@ -1898,7 +1936,6 @@ textarea.tr-pre { display: block; width: 100%; box-sizing: border-box; resize: n
   .tr-field-grid, .tr-field-grid-3 { grid-template-columns: 1fr; }
   .tr-input-row { grid-template-columns: 1fr 1fr; }
 }
-=======
 /* Rows carry their own vertical padding plus a divider. At a card's edge that padding stacks on the
    card's own, so the first and last rows sat twice as far from the edge as any row sits from its
    divider. The rows at a card's edges drop their outer padding so every row breathes the same amount.
@@ -1920,3 +1957,21 @@ textarea.tr-pre { display: block; width: 100%; box-sizing: border-box; resize: n
 /* The Automatic Scans sub-box bounds its own rows with its own padding. */
 .settings-group-children > :first-child { padding-top: 0; }
 .settings-group-children > :last-child { padding-bottom: 0; border-bottom: none; }
+/* One control axis per card: the right-hand control of every row — toggle, number box, select,
+   button — sits centered in the same 180px column, so they line up vertically down the card.
+   Box-like controls are 140px wide and inset 20px from the column's right edge, which puts their
+   center on the toggles' center and gives sibling buttons one width. The Automatic Scans header pads
+   its right edge by the sub-box's inset (12px padding + 1px border) so its toggle shares the axis
+   with the child rows. */
+.settings-row-toggle > .settings-toggle-wrap,
+.settings-group-header > .settings-toggle-wrap,
+.timing-row > .timing-field,
+.settings-row-input > .settings-select { flex: 0 0 180px; min-width: 0; }
+.settings-row-input > .settings-select { width: 180px; max-width: 180px; }
+.settings-row-input > .settings-num-stack,
+.settings-row-input > .btn,
+.sr-summary-row > .btn,
+.settings-row-input > #selAutoScanBackground { flex: 0 0 140px; width: 140px; min-width: 0; margin-right: 20px; }
+/* Sideload Relay's password box keeps 160px for its "(saved)" hint; the 10px inset keeps its center on the axis. */
+.settings-row-input > .sr-pw-reveal-wrap { flex: 0 0 160px; width: 160px; margin-right: 10px; }
+.settings-group-header { padding-right: 13px; }
