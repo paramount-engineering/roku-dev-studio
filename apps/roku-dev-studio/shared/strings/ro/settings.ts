@@ -63,8 +63,29 @@ export const settings = {
   mcpToolsButton: 'Vezi instrumentele MCP',
   mcpToolsModalTitle: 'Instrumente MCP',
   mcpToolsModalAria: 'Instrumente MCP expuse agenților AI',
-  mcpToolsIntro: (count: number): string =>
-    `Cele ${count} instrumente pe care Roku Dev Studio le expune agenților AI prin Model Context Protocol, grupate pe domenii.`,
+  mcpToolsSummary: (tools: number, categories: number): string => `${tools} tools · ${categories} categories`, // i18n-todo
+  mcpToolsCopyName: 'Copy Tool Name', // i18n-todo
+  mcpToolsCopyExample: 'Copy Example', // i18n-todo
+  mcpToolsCopyDefinition: 'Copy JSON', // i18n-todo
+  mcpToolsBadgeReadOnly: 'Read-only', // i18n-todo
+  mcpToolsBadgeMutating: 'Mutating', // i18n-todo
+  mcpToolsBadgeDestructive: 'Destructive', // i18n-todo
+  mcpToolsBadgeIdempotent: 'Idempotent', // i18n-todo
+  mcpToolsWhenToUse: 'When to Use', // i18n-todo
+  mcpToolsExample: 'Example', // i18n-todo
+  mcpToolsInput: 'Input', // i18n-todo
+  mcpToolsResponse: 'Response', // i18n-todo
+  mcpToolsRelated: 'Related Tools', // i18n-todo
+  mcpToolsDefinition: 'MCP Definition', // i18n-todo
+  mcpToolsNoParams: 'No parameters.', // i18n-todo
+  mcpToolsNoResponseSchema: 'No declared response schema — this tool returns unstructured text/JSON content.', // i18n-todo
+  mcpToolsPermissiveResponse: 'Declared as a permissive object — see the MCP definition below.', // i18n-todo
+  mcpToolsColField: 'Field', // i18n-todo
+  mcpToolsColType: 'Type', // i18n-todo
+  mcpToolsColRequired: 'Required', // i18n-todo
+  mcpToolsColDescription: 'Description', // i18n-todo
+  mcpToolsOptional: 'Optional', // i18n-todo
+  mcpToolsRequiredOneOf: (names: string): string => `Required — exactly one of: ${names}`, // i18n-todo
   mcpToolCategories: {
     discovery: 'Conectare și descoperire dispozitive',
     remote: 'Control de la distanță și ECP',

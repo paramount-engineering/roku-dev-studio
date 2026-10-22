@@ -208,7 +208,11 @@ body {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 4px;
+  /* Room for the shared focus ring (2px outline + 2px offset = 4px) on the sides this scroller
+     clips: a control at the top of a section (View MCP Tools) had its ring's top cut off, and
+     a right-flush one lost the ring's outer edge when the old 4px padding equalled the ring
+     exactly. */
+  padding: 6px 6px 0 0;
 }
 .settings-panel-scroll::-webkit-scrollbar, .tool-requests-overlay *::-webkit-scrollbar { width: 8px; height: 8px; }
 .settings-panel-scroll::-webkit-scrollbar-track, .tool-requests-overlay *::-webkit-scrollbar-track { background: var(--bg-primary); border-radius: var(--radius-xs); }
@@ -289,8 +293,8 @@ ul.help-blurb li {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  width: min(720px, 94vw);
-  max-height: 84vh;
+  width: min(1180px, 96vw);
+  height: min(840px, 90vh);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -298,24 +302,123 @@ ul.help-blurb li {
 }
 .mcp-tools-header, .tr-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--bg-tertiary); }
 .mcp-tools-header h3, .tr-header h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); }
-.mcp-tools-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-.mcp-tools-body::-webkit-scrollbar { width: 8px; }
-.mcp-tools-body::-webkit-scrollbar-track { background: var(--bg-primary); border-radius: var(--radius-xs); }
-.mcp-tools-body::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: var(--radius-xs); border: 1px solid var(--border); }
-.mcp-tools-intro { margin: 0; font-size: 12px; line-height: 1.55; color: var(--text-secondary); }
-.mcp-tools-groups { display: flex; flex-direction: column; gap: 14px; }
-.mcp-tools-group { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
-.mcp-tools-group-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text-primary); background: var(--bg-tertiary); border-bottom: 1px solid var(--border); }
-.mcp-tools-group-count { font-weight: 500; color: var(--text-muted); font-size: var(--fs-sm); }
-/* Two aligned columns per group: the name column is as wide as that group's longest tool name
-   (max-content), so every description in the group starts at the same x. Rows are display:contents
-   so the name/description cells are the grid items; the row rule lives on the cells. */
-.mcp-tools-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 14px; align-items: baseline; }
-.mcp-tools-row { display: contents; }
-.mcp-tools-row > * { padding: 7px 0; border-top: 1px solid var(--border); }
-.mcp-tools-list .mcp-tools-row:first-child > * { border-top: none; }
-.mcp-tools-name { padding-left: 12px; font-family: var(--font-mono); font-size: 11.5px; color: var(--accent-cyan); white-space: nowrap; }
-.mcp-tools-desc { padding-right: 12px; min-width: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+.mcp-tools-header-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mcp-tools-meta { font-size: var(--fs-sm); color: var(--text-muted); }
+/* Two panes: the category list on the left, the selected tool's reference (a port of the docs
+   site's tool card, docs/assets/mcp-tools.js + assets/style.css) on the right. */
+.mcp-tools-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+.mcp-tools-nav, .mcp-tools-detail-body { overflow-y: auto; min-height: 0; }
+/* The gutter is a visible rail: an inset pill track one step lighter than the pane, with a clearly
+   lighter thumb. Transparent borders + padding-box clipping inset both from the pane edge, so the
+   reserved column reads as a slider rail instead of a blank or solid stripe. */
+.mcp-tools-nav::-webkit-scrollbar, .mcp-tools-detail-body::-webkit-scrollbar, .mcp-tools-detail pre::-webkit-scrollbar { width: 12px; height: 12px; }
+.mcp-tools-nav::-webkit-scrollbar-track, .mcp-tools-detail-body::-webkit-scrollbar-track, .mcp-tools-detail pre::-webkit-scrollbar-track { background: var(--bg-tertiary); background-clip: padding-box; border: 3px solid transparent; border-radius: var(--radius-pill); }
+.mcp-tools-nav::-webkit-scrollbar-thumb, .mcp-tools-detail-body::-webkit-scrollbar-thumb, .mcp-tools-detail pre::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-muted) 55%, var(--bg-elevated)); background-clip: padding-box; border: 3px solid transparent; border-radius: var(--radius-pill); }
+.mcp-tools-nav::-webkit-scrollbar-thumb:hover, .mcp-tools-detail-body::-webkit-scrollbar-thumb:hover, .mcp-tools-detail pre::-webkit-scrollbar-thumb:hover { background-color: var(--text-muted); }
+.mcp-tools-nav { position: relative; padding: 0 0 14px; border-right: 1px solid var(--border); background: var(--bg-primary); }
+/* Sticky within its group: the label stays pinned while the group's tools scroll under it and
+   leaves with the last of them (sticky is bounded by the .mcp-tools-nav-group containing block). */
+.mcp-tools-nav-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 16px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* The card-header tint, mixed over the panel colour so it stays OPAQUE (a translucent tint would
+     let the rows scrolling beneath the pinned title show through). */
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-primary));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.mcp-tools-nav-group:first-child .mcp-tools-nav-title { border-top: 0; }
+.mcp-tools-nav-group + .mcp-tools-nav-group { margin-top: 8px; }
+.mcp-tools-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 16px 7px 13px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.mcp-tools-nav-item:hover { background: var(--bg-tertiary); }
+.mcp-tools-nav-item.is-active { background: var(--accent-purple-dim); border-left-color: var(--accent); }
+.mcp-tools-nav-item code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; color: inherit; }
+/* Read-only / mutating / destructive at a glance (the badges spell it out in the detail pane). */
+.mcp-tools-dot { flex: none; width: 8px; height: 8px; border-radius: var(--radius-pill); }
+.mcp-tools-dot.is-read { background: var(--accent-green); }
+.mcp-tools-dot.is-write { background: var(--accent-amber); }
+.mcp-tools-dot.is-destructive { background: var(--accent-red); }
+/* Header band stays put; only the reference body below it scrolls (so the scrollbar starts under it). */
+.mcp-tools-detail { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; font-size: var(--fs-md); color: var(--text-secondary); line-height: 1.5; }
+/* Header band — name, title, badges, one-line summary — set apart from the reference body the same
+   way the list's group titles are (opaque tint, hairline). */
+.mcp-tools-detail-header { flex: none; padding: 16px 22px 14px; background: color-mix(in srgb, var(--accent) 8%, var(--bg-secondary)); border-bottom: 1px solid var(--border); }
+.mcp-tools-detail-body { flex: 1; padding: 2px 22px 24px; }
+.mcp-tools-detail-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mcp-tools-detail code.mcp-tools-detail-name { padding: 0; background: none; font-size: 15px; font-weight: 700; color: var(--accent-purple); }
+.mcp-tools-detail-title { color: var(--text-secondary); }
+.mcp-tools-badges { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.mcp-tools-badge { display: inline-block; border-radius: var(--radius-pill); padding: 2px 10px; font-size: var(--fs-sm); font-weight: 600; }
+.mcp-tools-badge.is-cyan { background: var(--accent-cyan-dim); color: var(--accent-cyan); }
+.mcp-tools-badge.is-amber { background: var(--accent-amber-dim); color: var(--accent-amber); }
+.mcp-tools-badge.is-red { background: var(--accent-red-dim); color: var(--accent-red); }
+.mcp-tools-badge.is-purple { background: var(--accent-purple-dim); color: var(--accent-purple); }
+.mcp-tools-detail-summary { margin: 8px 0 0; color: var(--text-primary); }
+.mcp-tools-detail h4 { margin: 18px 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
+.mcp-tools-points { margin: 14px 0 0; padding-left: 20px; }
+.mcp-tools-points li { margin-bottom: 6px; }
+.mcp-tools-detail code { font-family: var(--font-mono); font-size: var(--fs-sm); padding: 1px 6px; border-radius: var(--radius-xs); background: var(--bg-primary); color: var(--accent-purple); }
+.mcp-tools-detail pre { margin: 0; padding: 14px 16px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.5; color: var(--text-primary); }
+.mcp-tools-detail pre code { padding: 0; background: none; color: inherit; font-size: inherit; }
+.mcp-tools-example { position: relative; }
+.mcp-tools-example .mcp-tools-icon-btn { position: absolute; top: 8px; right: 8px; }
+.mcp-tools-detail table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: var(--fs-sm); }
+.mcp-tools-detail th, .mcp-tools-detail td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+.mcp-tools-detail th { color: var(--text-muted); font-weight: 600; }
+.mcp-tools-req { font-weight: 700; }
+.mcp-tools-req.is-yes, .mcp-tools-req.is-one { color: var(--accent-green); }
+.mcp-tools-req.is-no { color: var(--text-muted); }
+.mcp-tools-note { margin: 8px 0; font-size: var(--fs-sm); }
+.mcp-tools-related { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.mcp-tools-link { padding: 0; border: 0; background: transparent; cursor: pointer; }
+.mcp-tools-link:hover code { text-decoration: underline; }
+.mcp-tools-raw { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.mcp-tools-raw > summary { display: flex; align-items: center; gap: 8px; padding: 8px 12px; list-style: none; cursor: pointer; color: var(--text-muted); font-size: var(--fs-sm); background: var(--bg-primary); transition: color 0.12s ease; }
+.mcp-tools-raw > summary::-webkit-details-marker { display: none; }
+.mcp-tools-raw > summary:hover { color: var(--text-secondary); }
+/* Chevron as a currentColor mask so it rotates about its own centre. */
+.mcp-tools-raw > summary::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5 8 6 4.5 9.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5 8 6 4.5 9.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.12s ease;
+}
+.mcp-tools-raw[open] > summary::before { transform: rotate(90deg); }
+.mcp-tools-raw[open] > summary { border-bottom: 1px solid var(--border); }
+.mcp-tools-raw > pre { border: 0; border-radius: 0; }
+.mcp-tools-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--text-muted); cursor: pointer; vertical-align: middle; }
+.mcp-tools-icon-btn:hover { color: var(--accent-purple); background: var(--accent-purple-dim); }
+.mcp-tools-icon-btn svg { display: block; }
+.mcp-tools-icon-btn .icon-check { display: none; color: var(--accent-green); }
+.mcp-tools-icon-btn.is-copied .icon-copy { display: none; }
+.mcp-tools-icon-btn.is-copied .icon-check { display: block; }
 .timing-row {
   display: flex;
   align-items: center;
@@ -1388,8 +1491,8 @@ body.privacy-mode .info-value[data-privacy="mask"]:hover {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  width: min(1060px, 96vw);
-  height: min(740px, 92vh);
+  width: min(1160px, 96vw);
+  height: min(800px, 92vh);
   display: flex;
   flex-direction: column;
   overflow: hidden;

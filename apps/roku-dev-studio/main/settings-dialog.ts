@@ -39,10 +39,12 @@ function showSettingsDialog(mainWindow: BrowserWindow, initialSection?: string, 
   }
 
   const settingsWindow = new BrowserWindowConstructor({
-    width: 820,
-    height: 780,
-    minWidth: 640,
-    minHeight: 580,
+    // Wide enough for the two-pane "View MCP Tools" and Tool Requests modals to show list + detail
+    // side by side without wrapping their headers.
+    width: 960,
+    height: 820,
+    minWidth: 760,
+    minHeight: 600,
     resizable: true,
     minimizable: false,
     maximizable: true,

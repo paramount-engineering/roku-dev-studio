@@ -8986,7 +8986,13 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      /* `clip`, not `hidden`: hidden still makes this a scroll container, and the inactive panes
+         below (translated down by --pane-off-y, up to 11px) give it that much scrollable overflow.
+         Any scrollIntoView() / focus() inside a device tab (the Console find bar's block:'center'
+         jump, for one) then scrolled it by those pixels and nothing ever scrolled it back, so every
+         tab's top row lost its 6px inset and the card headers rendered with their tops cut off.
+         clip is not scrollable, so scrollTop is pinned at 0. */
+      overflow: clip;
     }
     .inner-tab-content {
       --pane-ease: cubic-bezier(0.16, 1, 0.3, 1);
