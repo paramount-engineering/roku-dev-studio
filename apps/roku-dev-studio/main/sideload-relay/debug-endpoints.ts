@@ -10,6 +10,15 @@
  *    "device unreachable", then holds the socket and drains input. There is no
  *    Roku runtime behind it, so real breakpoints/stepping are NOT provided —
  *    the goal is purely to let the IDE hand the build over to RDS cleanly.
+ *    In protocol mode (the extension's default, `enableDebugProtocol: true`)
+ *    roku-debug does NOT dial 8081 on its own: its DebugProtocolAdapter reads
+ *    8085 and only opens the control connection once it sees a line matching
+ *    `Waiting for debugger on <ipv4>:8081` (`findWaitForDebuggerPrompt`, the
+ *    line a real Roku prints on a debug launch). So every run prints that line
+ *    for RDS itself (see `announceDebugPort`) — relying on the tapped device's
+ *    own copy reaching the IDE was a race: when the fan-out ended the session
+ *    before that line arrived, nothing was connected to 8081 to FIN, and the
+ *    IDE sat on "Launching…" forever.
  *
  *  - 8085 (telnet console): a live status console. While a fan-out is running it
  *    streams per-device sideload progress to any connected client (e.g. the
@@ -66,6 +75,29 @@ export class DebugEndpoints {
   private appRunning = false;
   /** Pending timer for the delayed run-enter beacon (see signalAppLaunched). */
   private runEnterTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * {@link endSession} ran while no 8081 control client was connected (the protocol-mode IDE had
+   * not dialed yet). The next control client to connect gets the handshake and then a graceful
+   * FIN, so it still ends as a clean app-exit instead of hanging on a dead session.
+   */
+  private endPending = false;
+  private readonly controlPort: number;
+  private readonly consolePort: number;
+
+  /** Ports default to the real Roku ones; injectable so a verify script can use ephemeral ports. */
+  constructor(ports?: { control?: number; console?: number }) {
+    this.controlPort = ports?.control ?? DEBUG_CONTROL_PORT;
+    this.consolePort = ports?.console ?? DEBUG_CONSOLE_PORT;
+  }
+
+  /** The ports actually bound (differs from the requested ones only when 0 was requested). */
+  getBoundPorts(): { control: number; console: number } {
+    const port = (srv: NetServer | null) => {
+      const a = srv?.address();
+      return a && typeof a === 'object' ? a.port : 0;
+    };
+    return { control: port(this.controlServer), console: port(this.consoleServer) };
+  }
 
   isListening(): boolean {
     return this.listening;
@@ -81,9 +113,8 @@ export class DebugEndpoints {
       this.controlServer = await this.startControl();
       this.consoleServer = await this.startConsole();
       this.listening = true;
-      mainLog(
-        `[SideloadRelay] debug endpoints up (protocol stub :${DEBUG_CONTROL_PORT}, status console :${DEBUG_CONSOLE_PORT})`
-      );
+      const bound = this.getBoundPorts();
+      mainLog(`[SideloadRelay] debug endpoints up (protocol stub :${bound.control}, status console :${bound.console})`);
     } catch (e) {
       this.lastError = (e as Error)?.message || String(e);
       mainWarn('[SideloadRelay] debug endpoints failed to start:', this.lastError);
@@ -99,6 +130,7 @@ export class DebugEndpoints {
       this.runEnterTimer = null;
     }
     this.appRunning = false;
+    this.endPending = false;
     for (const c of this.controlClients) {
       try {
         c.destroy();
@@ -145,9 +177,22 @@ export class DebugEndpoints {
         sock.on('data', () => {});
         sock.on('error', drop);
         sock.on('close', drop);
+        // The session this client belongs to already ended (see endPending): let the handshake
+        // land, then FIN — roku-debug reads a plain close as app-exit and shuts down cleanly.
+        if (this.endPending) {
+          this.endPending = false;
+          mainLog('[SideloadRelay] late debug-protocol client — ending it (session already over)');
+          setTimeout(() => {
+            try {
+              sock.end();
+            } catch {
+              /* ignore */
+            }
+          }, 500);
+        }
       });
       srv.on('error', reject);
-      srv.listen(DEBUG_CONTROL_PORT, () => resolve(srv));
+      srv.listen(this.controlPort, () => resolve(srv));
     });
   }
 
@@ -166,12 +211,13 @@ export class DebugEndpoints {
           } else if (!this.runActive) {
             sock.write('RokuDevStudio> Waiting for a sideload…\r\n');
           }
+          if (this.runActive) this.announceDebugPort(sock);
         } catch {
           drop();
         }
       });
       srv.on('error', reject);
-      srv.listen(DEBUG_CONSOLE_PORT, () => resolve(srv));
+      srv.listen(this.consolePort, () => resolve(srv));
     });
   }
 
@@ -187,13 +233,32 @@ export class DebugEndpoints {
     }
   }
 
-  /** Fan-out started — reset the buffer and print a header. */
+  /**
+   * Tell a console client where RDS's debug-protocol port is, in the exact shape roku-debug's
+   * protocol adapter waits for before it dials 8081 (DebugProtocolAdapter.findWaitForDebuggerPrompt:
+   * `/Waiting for debugger on \d+\.\d+\.\d+\.\d+:8081/`). Per client, not buffered: the address is
+   * whatever RDS interface that client reached us on (an IPv4 literal is required by the regex;
+   * IPv6-only / loopback falls back to 127.0.0.1 — the IDE dials its configured host either way).
+   */
+  private announceDebugPort(sock: Socket): void {
+    const local = (sock.localAddress || '').replace(/^::ffff:/, '');
+    const ip = /^\d+\.\d+\.\d+\.\d+$/.test(local) ? local : '127.0.0.1';
+    try {
+      sock.write(`[Sideload Relay] Waiting for debugger on ${ip}:${this.getBoundPorts().control}\r\n`);
+    } catch {
+      /* dropped on close */
+    }
+  }
+
+  /** Fan-out started — reset the buffer, print a header, and invite the IDE's debugger to dial 8081. */
   beginRun(filename: string, kb: number, targetCount: number): void {
     this.runActive = true;
+    this.endPending = false;
     this.consoleBuffer = [];
     this.broadcast(
       `------ Sideloading '${filename}' (${kb} KB) to ${targetCount} device${targetCount === 1 ? '' : 's'} via Roku Dev Studio ------`
     );
+    for (const c of this.consoleClients) this.announceDebugPort(c);
   }
 
   /** One line of live status during the current run. */
@@ -297,7 +362,11 @@ export class DebugEndpoints {
     this.broadcast(`[Sideload Relay] ${reason}`);
     this.broadcast('[beacon.report] |AppExitComplete --- Sideload Relay session ended');
 
-    // Debug-protocol-mode termination: gracefully close the 8081 control socket.
+    // Debug-protocol-mode termination: gracefully close the 8081 control socket. If the IDE has
+    // not dialed yet, remember to end the first control client that does (startControl).
+    if (this.controlClients.size === 0) {
+      this.endPending = true;
+    }
     for (const c of this.controlClients) {
       try {
         c.end();

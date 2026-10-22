@@ -491,11 +491,12 @@ export class SideloadRelayService {
     // Relay one representative device's real console (compile errors + logs) to
     // the IDE for the duration of the run.
     this.startDeviceTap(targets);
-    // Mark the session running as soon as the tap is live so a launch-complete
-    // beacon seen mid-fan-out can end the session even before the fan-out
-    // resolves — otherwise the end could fire while appRunning is still false
-    // (a no-op) and only the cap timer would rescue it, ~15s late.
-    if (this.deviceTapUnsub) this.proxy.markAppRunning();
+    // The IDE's debug session starts HERE, tap or no tap: `beginRun` below prints the
+    // "Waiting for debugger on <rds-ip>:8081" line roku-debug's protocol adapter needs before it
+    // dials 8081 at all, so from this point a launch-complete beacon or a Home press (VS Code
+    // Stop) must be able to end the session. The pre-launch Home press roku-debug sends from
+    // configurationDone precedes the upload, so it still lands on appRunning=false and is ignored.
+    this.proxy.markAppRunning();
 
     // Kick off the live 8085 status console for this run.
     this.proxy.beginRun(upload.filename, Math.round(upload.bytes / 1024), targets.length);

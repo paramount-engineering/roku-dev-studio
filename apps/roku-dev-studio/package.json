@@ -22,6 +22,7 @@
     "verify:i18n": "tsx scripts/verify-i18n-keys.ts",
     "verify:i18n-translations": "tsx scripts/verify-i18n-translations.ts",
     "verify:telnet-single-flight": "tsx scripts/verify-telnet-single-flight.ts",
+    "verify:relay-debug-endpoints": "tsx scripts/verify-relay-debug-endpoints.ts",
     "verify:held-pool": "tsx scripts/verify-held-pool.ts",
     "verify:debugger-enabled": "tsx scripts/verify-debugger-enabled.ts",
     "verify:tool-requests": "tsx scripts/verify-tool-requests.ts",
