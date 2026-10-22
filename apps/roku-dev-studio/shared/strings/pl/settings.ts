@@ -64,29 +64,29 @@ export const settings = {
   mcpToolsButton: 'Zobacz narzędzia MCP',
   mcpToolsModalTitle: 'Narzędzia MCP',
   mcpToolsModalAria: 'Narzędzia MCP udostępnione agentom AI',
-  mcpToolsSummary: (tools: number, categories: number): string => `${tools} tools · ${categories} categories`, // i18n-todo
-  mcpToolsCopyName: 'Copy Tool Name', // i18n-todo
-  mcpToolsCopyExample: 'Copy Example', // i18n-todo
-  mcpToolsCopyDefinition: 'Copy JSON', // i18n-todo
-  mcpToolsBadgeReadOnly: 'Read-only', // i18n-todo
-  mcpToolsBadgeMutating: 'Mutating', // i18n-todo
-  mcpToolsBadgeDestructive: 'Destructive', // i18n-todo
-  mcpToolsBadgeIdempotent: 'Idempotent', // i18n-todo
-  mcpToolsWhenToUse: 'When to Use', // i18n-todo
-  mcpToolsExample: 'Example', // i18n-todo
-  mcpToolsInput: 'Input', // i18n-todo
-  mcpToolsResponse: 'Response', // i18n-todo
-  mcpToolsRelated: 'Related Tools', // i18n-todo
-  mcpToolsDefinition: 'MCP Definition', // i18n-todo
-  mcpToolsNoParams: 'No parameters.', // i18n-todo
-  mcpToolsNoResponseSchema: 'No declared response schema — this tool returns unstructured text/JSON content.', // i18n-todo
-  mcpToolsPermissiveResponse: 'Declared as a permissive object — see the MCP definition below.', // i18n-todo
-  mcpToolsColField: 'Field', // i18n-todo
-  mcpToolsColType: 'Type', // i18n-todo
-  mcpToolsColRequired: 'Required', // i18n-todo
-  mcpToolsColDescription: 'Description', // i18n-todo
-  mcpToolsOptional: 'Optional', // i18n-todo
-  mcpToolsRequiredOneOf: (names: string): string => `Required — exactly one of: ${names}`, // i18n-todo
+  mcpToolsSummary: (tools: number, categories: number): string => `${tools} narzędzi · ${categories} kategorii`,
+  mcpToolsCopyName: 'Kopiuj nazwę narzędzia',
+  mcpToolsCopyExample: 'Kopiuj przykład',
+  mcpToolsCopyDefinition: 'Kopiuj JSON',
+  mcpToolsBadgeReadOnly: 'Tylko do odczytu',
+  mcpToolsBadgeMutating: 'Zmienia stan',
+  mcpToolsBadgeDestructive: 'Destrukcyjne',
+  mcpToolsBadgeIdempotent: 'Idempotentne',
+  mcpToolsWhenToUse: 'Kiedy używać',
+  mcpToolsExample: 'Przykład',
+  mcpToolsInput: 'Wejście',
+  mcpToolsResponse: 'Odpowiedź',
+  mcpToolsRelated: 'Powiązane narzędzia',
+  mcpToolsDefinition: 'Definicja MCP',
+  mcpToolsNoParams: 'Brak parametrów.',
+  mcpToolsNoResponseSchema: 'Brak zadeklarowanego schematu odpowiedzi — to narzędzie zwraca nieustrukturyzowaną treść text/JSON.',
+  mcpToolsPermissiveResponse: 'Zadeklarowane jako obiekt bez ograniczeń — zobacz definicję MCP poniżej.',
+  mcpToolsColField: 'Pole',
+  mcpToolsColType: 'Typ',
+  mcpToolsColRequired: 'Wymagane',
+  mcpToolsColDescription: 'Opis',
+  mcpToolsOptional: 'Opcjonalne',
+  mcpToolsRequiredOneOf: (names: string): string => `Wymagane — dokładnie jedno z: ${names}`,
   mcpToolCategories: {
     discovery: 'Połączenie i wykrywanie urządzeń',
     remote: 'Zdalne sterowanie i ECP',
