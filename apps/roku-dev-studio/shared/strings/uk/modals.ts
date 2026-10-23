@@ -339,24 +339,24 @@ export const modals = {
   },
 
   perfCharts: {
-    title: 'Configure Device Performance', // i18n-todo
-    titleFor: (device: string): string => `Configure Device Performance — ${device}`, // i18n-todo
-    available: 'Available Charts', // i18n-todo
-    hintAvailable: 'Drag a chart to view, or press <strong>+</strong> to add it at the end.', // i18n-todo
-    hintGrid: 'Drag to reorder. Drag a chart out, or press <strong>×</strong>, to remove it.', // i18n-todo
-    allPlaced: 'Every chart is added.', // i18n-todo
-    noneOnCard: 'No charts added. Drag one in, or press <strong>+</strong> on the left.', // i18n-todo
-    addChart: (chart: string): string => `Add ${chart}`, // i18n-todo
-    removeChart: (chart: string): string => `Remove ${chart}`, // i18n-todo
-    beaconMarkers: 'Show App Beacons on Charts', // i18n-todo
-    beaconMarkersHint: 'Marks beacons on the time charts; hover one for its name and time. Works without the App Beacons chart.', // i18n-todo
-    monitoredApp: 'Monitored App', // i18n-todo
-    monitoredAppHint: 'The app the charts follow. Store and beta apps need a device keyed with their signing key.', // i18n-todo
-    devAppOption: 'Dev App (sideloaded)', // i18n-todo
-    refreshApps: 'Refresh Installed Apps', // i18n-todo
-    appsLoadFailed: 'Could not load the installed apps.', // i18n-todo
-    chartsRow: 'Charts', // i18n-todo
-    chartsRowHint: 'Pick the charts and their order.' // i18n-todo
+    title: 'Налаштувати продуктивність пристрою',
+    titleFor: (device: string): string => `Налаштувати продуктивність пристрою — ${device}`,
+    available: 'Доступні графіки',
+    hintAvailable: 'Перетягніть графік, щоб переглянути, або натисніть <strong>+</strong>, щоб додати його в кінець.',
+    hintGrid: 'Перетягуйте, щоб змінити порядок. Перетягніть графік назовні або натисніть <strong>×</strong>, щоб прибрати його.',
+    allPlaced: 'Усі графіки додано.',
+    noneOnCard: 'Графіків не додано. Перетягніть один сюди або натисніть <strong>+</strong> ліворуч.',
+    addChart: (chart: string): string => `Додати ${chart}`,
+    removeChart: (chart: string): string => `Прибрати ${chart}`,
+    beaconMarkers: 'Показувати маяки застосунку на графіках',
+    beaconMarkersHint: 'Позначає маяки на часових графіках; наведіть курсор на маяк, щоб побачити його назву й час. Працює без графіка «Маяки застосунку».',
+    monitoredApp: 'Відстежуваний застосунок',
+    monitoredAppHint: 'Застосунок, за яким стежать графіки. Застосунки з магазину та бета-версії потребують пристрою з ключем, яким їх підписано.',
+    devAppOption: 'Dev App (sideload)',
+    refreshApps: 'Оновити список встановлених застосунків',
+    appsLoadFailed: 'Не вдалося завантажити встановлені застосунки.',
+    chartsRow: 'Графіки',
+    chartsRowHint: 'Виберіть графіки та їхній порядок.'
   },
 
   chartInfo: {
@@ -383,35 +383,35 @@ export const modals = {
     objectsMemoryDesc: 'Приблизний обсяг пам’яті, у МБ, який споживає кожен тип об’єкта.',
     objectsThreadsDesc:
       'Обмежує Топ-10 і «Усього» одним потоком. Потік рендерингу — ui:Main; кожен Task показано під назвою його вузла. Потрібна Roku OS 14.6 або новіша.',
-    objectsTrendDesc: // i18n-todo
-      'Plots each current Top 10 type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.',
-    objectsTableDesc: 'Every object type with its count and memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.', // i18n-todo
-    fpsTitle: 'Frame Rate — Chart Info', // i18n-todo
-    fpsIntro: // i18n-todo
-      'Graphics frames the device rendered per second, sampled each poll. Idle screens sit near zero; animations and scrolling should hold a steady rate.',
-    fpsDesc: 'Rendered frames per second at the time of the poll.', // i18n-todo
-    sgnodesTitle: 'SceneGraph Nodes — Chart Info', // i18n-todo
-    sgnodesIntro: 'Live SceneGraph nodes in the running app, grouped by node type (Top 10 shown).', // i18n-todo
-    sgnodesCountDesc: 'Number of live nodes of each type.', // i18n-todo
-    sgnodesMemoryDesc: 'Static memory the nodes of each type occupy, as reported by the device.', // i18n-todo
-    sgnodesTrendDesc: 'Plots each current Top 10 node type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.', // i18n-todo
-    sgnodesTableDesc: 'Every node type with its count and static memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.', // i18n-todo
-    registryTitle: 'Registry Usage — Chart Info', // i18n-todo
-    registryIntro: // i18n-todo
-      'How much of the app’s registry allotment is in use. The registry needs a keyed device; an unkeyed one reports an error here.',
-    registryUsedDesc: 'Registry bytes the app has written.', // i18n-todo
-    registryLimitDesc: 'The maximum registry size the device allows the app.', // i18n-todo
-    rendezvousTitle: 'SceneGraph Rendezvous — Chart Info', // i18n-todo
-    rendezvousIntro: // i18n-todo
-      'Thread rendezvous: moments a Task thread had to wait on the render thread. Tracking is switched on for the app while this card is shown and off when the view closes.',
-    rendezvousCountDesc: 'Rendezvous events since the previous poll.', // i18n-todo
-    rendezvousBlockedDesc: 'Total time those rendezvous blocked, in milliseconds, in that interval.', // i18n-todo
-    rendezvousSitesDesc: 'Where they happened: the BrightScript file and line of each call site, with how many times it fired and the total time it blocked within the chart history. Most blocked first.', // i18n-todo
-    beaconsTitle: 'App Beacons — Chart Info', // i18n-todo
-    beaconsIntro: // i18n-todo
-      'Firmware performance beacons: launch, load, splash, resume, suspend, exit, EPG launch, VOD start and live channel change, each timed from its initiate to its complete beacon. Tracking is switched on while this card is shown.',
-    beaconsDurationDesc: 'Seconds between the initiate and complete beacon of that occurrence; an ellipsis means it has started but not completed yet.', // i18n-todo
-    beaconsCompletedDesc: 'Wall-clock time the complete beacon arrived. Every occurrence gets its own row and stays for the chart history window.', // i18n-todo
+    objectsTrendDesc:
+      'Будує лінію для кожного типу з поточного Топ-10 за історією графіка тими самими кольорами, що й стовпчики. Лінія має розрив там, де цей тип був поза Топ-10 під час опитування.',
+    objectsTableDesc: 'Усі типи об’єктів із кількістю та пам’яттю й часткою кожного в загальному. Відсортовано за активною метрикою (Кількість або Пам’ять); натисніть заголовок стовпця, щоб змінити її.',
+    fpsTitle: 'Частота кадрів — Про графік',
+    fpsIntro:
+      'Графічні кадри, які пристрій відрендерив за секунду, зняті під час кожного опитування. На неактивних екранах значення близьке до нуля; анімації та прокручування мають тримати стабільну частоту.',
+    fpsDesc: 'Відрендерені кадри за секунду на момент опитування.',
+    sgnodesTitle: 'Вузли SceneGraph — Про графік',
+    sgnodesIntro: 'Активні вузли SceneGraph у запущеному застосунку, згруповані за типом вузла (показано Топ-10).',
+    sgnodesCountDesc: 'Кількість активних вузлів кожного типу.',
+    sgnodesMemoryDesc: 'Статична пам’ять, яку займають вузли кожного типу, за даними пристрою.',
+    sgnodesTrendDesc: 'Будує лінію для кожного типу вузла з поточного Топ-10 за історією графіка тими самими кольорами, що й стовпчики. Лінія має розрив там, де цей тип був поза Топ-10 під час опитування.',
+    sgnodesTableDesc: 'Усі типи вузлів із кількістю та статичною пам’яттю й часткою кожного в загальному. Відсортовано за активною метрикою (Кількість або Пам’ять); натисніть заголовок стовпця, щоб змінити її.',
+    registryTitle: 'Використання реєстру — Про графік',
+    registryIntro:
+      'Скільки з виділеного застосунку обсягу реєстру використано. Реєстр потребує пристрою з ключем; пристрій без ключа повідомляє тут про помилку.',
+    registryUsedDesc: 'Байти реєстру, які записав застосунок.',
+    registryLimitDesc: 'Максимальний розмір реєстру, який пристрій дозволяє застосунку.',
+    rendezvousTitle: 'Рандеву SceneGraph — Про графік',
+    rendezvousIntro:
+      'Рандеву потоків: моменти, коли потік Task мусив чекати на потік рендерингу. Відстеження вмикається для застосунку, поки показано цей графік, і вимикається, коли подання закривається.',
+    rendezvousCountDesc: 'Події рандеву з часу попереднього опитування.',
+    rendezvousBlockedDesc: 'Загальний час у мілісекундах, протягом якого ці рандеву блокували в цьому інтервалі.',
+    rendezvousSitesDesc: 'Де вони сталися: файл і рядок BrightScript кожного місця виклику, скільки разів воно спрацювало та загальний час блокування в межах історії графіка. Спершу ті, що блокували найдовше.',
+    beaconsTitle: 'Маяки застосунку — Про графік',
+    beaconsIntro:
+      'Маяки продуктивності прошивки: запуск, завантаження, заставка, відновлення, призупинення, вихід, запуск EPG, VOD Start і зміна каналу наживо, кожен виміряний від маяка початку до маяка завершення. Відстеження вмикається, поки показано цей графік.',
+    beaconsDurationDesc: 'Секунди між маяком початку та маяком завершення цього випадку; три крапки означають, що він почався, але ще не завершився.',
+    beaconsCompletedDesc: 'Час за годинником, коли надійшов маяк завершення. Кожен випадок має власний рядок і залишається протягом вікна історії графіка.',
 
     dataSource: 'Джерело даних:',
     systemNote: '(Система)',

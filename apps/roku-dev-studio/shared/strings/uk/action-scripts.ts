@@ -81,11 +81,11 @@ export const actionScripts = {
   chartObjects: 'Об’єкти BrightScript',
   chartCpu: 'Використання CPU',
   chartMemory: 'Використання пам’яті',
-  chartFrameRate: 'Frame Rate', // i18n-todo
-  chartSceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
-  chartRegistryUsage: 'Registry Usage', // i18n-todo
-  chartRendezvous: 'SceneGraph Rendezvous', // i18n-todo
-  chartBeacons: 'App Beacons', // i18n-todo
+  chartFrameRate: 'Частота кадрів',
+  chartSceneGraphNodes: 'Вузли SceneGraph',
+  chartRegistryUsage: 'Використання реєстру',
+  chartRendezvous: 'Рандеву SceneGraph',
+  chartBeacons: 'Маяки застосунку',
   chartAboveAll: 'Усе разом',
 
   // Condition / wait source labels (shared)

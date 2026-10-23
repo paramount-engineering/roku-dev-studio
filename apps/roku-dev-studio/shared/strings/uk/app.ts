@@ -409,21 +409,21 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   showDevicePerformance: 'Показати продуктивність пристрою',
   hideDevicePerformance: 'Приховати продуктивність пристрою',
   devicePerformanceToggleTitle: 'Перемкнути графіки продуктивності пристрою',
-  devicePerformance: 'Device Performance', // i18n-todo
-  perfChartsBtnTitle: 'Choose Charts', // i18n-todo
-  perfChartsBtnAria: 'Choose Device Performance Charts', // i18n-todo
-  perfConfigureTitle: 'Configure Device Performance', // i18n-todo
-  perfConfigureAria: 'Configure Device Performance Charts and Options', // i18n-todo
-  perfNoCharts: 'No charts selected.', // i18n-todo
-  frameRate: 'Frame Rate', // i18n-todo
-  sceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
-  sgnodesMetricsMode: 'SceneGraph Node Metrics Mode', // i18n-todo
-  registryUsage: 'Registry Usage', // i18n-todo
-  sgRendezvous: 'SceneGraph Rendezvous', // i18n-todo
-  appBeacons: 'App Beacons', // i18n-todo
-  legendFps: 'FPS', // i18n-todo
-  legendRendezvous: 'Rendezvous', // i18n-todo
-  legendBlockedMs: 'Blocked', // i18n-todo
+  devicePerformance: 'Продуктивність пристрою',
+  perfChartsBtnTitle: 'Вибрати графіки',
+  perfChartsBtnAria: 'Вибрати графіки продуктивності пристрою',
+  perfConfigureTitle: 'Налаштувати продуктивність пристрою',
+  perfConfigureAria: 'Налаштувати графіки та параметри продуктивності пристрою',
+  perfNoCharts: 'Графіки не вибрано.',
+  frameRate: 'Частота кадрів',
+  sceneGraphNodes: 'Вузли SceneGraph',
+  sgnodesMetricsMode: 'Режим метрик вузлів SceneGraph',
+  registryUsage: 'Використання реєстру',
+  sgRendezvous: 'Рандеву SceneGraph',
+  appBeacons: 'Маяки застосунку',
+  legendFps: 'FPS',
+  legendRendezvous: 'Рандеву',
+  legendBlockedMs: 'Заблоковано',
   toggleFps: 'Перемкнути FPS',
   fpsToggleTitle: 'Перемкнути лічильник FPS на екрані',
   remoteBack: 'Назад',
@@ -456,23 +456,23 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   objectsThreadFilterAria: 'Фільтрувати обʼєкти BrightScript за потоком',
   objectsThreadsPanelTitle: 'Потоки',
   objectsThreadAll: 'Усі',
-  objectsChartTrendTitle: 'Show Trend Lines', // i18n-todo
-  objectsChartTrendAria: 'Show BrightScript Object Trend Lines', // i18n-todo
-  objectsChartBarsTitle: 'Show Top 10 Bars', // i18n-todo
-  objectsChartBarsAria: 'Show BrightScript Objects Top 10 Bars', // i18n-todo
-  objectsChartTrendLabel: 'Trend', // i18n-todo
-  objectsLegendScrollLeft: 'Scroll Legend Left', // i18n-todo
-  objectsLegendScrollRight: 'Scroll Legend Right', // i18n-todo
-  sgnodesChartTrendAria: 'Show SceneGraph Node Trend Lines', // i18n-todo
-  sgnodesChartBarsAria: 'Show SceneGraph Nodes Top 10 Bars', // i18n-todo
-  objectsTableTitle: 'Show All Types', // i18n-todo
-  objectsTableAria: 'Show All BrightScript Object Types as a Table', // i18n-todo
-  sgnodesTableAria: 'Show All SceneGraph Node Types as a Table', // i18n-todo
-  objectsChartTableLabel: 'Table', // i18n-todo
-  rendezvousChartSitesTitle: 'Show Call Sites', // i18n-todo
-  rendezvousChartSitesAria: 'Show Rendezvous Call Sites', // i18n-todo
-  rendezvousChartLinesAria: 'Show Rendezvous Trend Lines', // i18n-todo
-  rendezvousSitesLabel: 'Call Sites', // i18n-todo
+  objectsChartTrendTitle: 'Показати лінії тренду',
+  objectsChartTrendAria: 'Показати лінії тренду об’єктів BrightScript',
+  objectsChartBarsTitle: 'Показати стовпчики Топ-10',
+  objectsChartBarsAria: 'Показати стовпчики Топ-10 об’єктів BrightScript',
+  objectsChartTrendLabel: 'Тренд',
+  objectsLegendScrollLeft: 'Прокрутити легенду ліворуч',
+  objectsLegendScrollRight: 'Прокрутити легенду праворуч',
+  sgnodesChartTrendAria: 'Показати лінії тренду вузлів SceneGraph',
+  sgnodesChartBarsAria: 'Показати стовпчики Топ-10 вузлів SceneGraph',
+  objectsTableTitle: 'Показати всі типи',
+  objectsTableAria: 'Показати всі типи об’єктів BrightScript таблицею',
+  sgnodesTableAria: 'Показати всі типи вузлів SceneGraph таблицею',
+  objectsChartTableLabel: 'Таблиця',
+  rendezvousChartSitesTitle: 'Показати місця виклику',
+  rendezvousChartSitesAria: 'Показати місця виклику рандеву',
+  rendezvousChartLinesAria: 'Показати лінії тренду рандеву',
+  rendezvousSitesLabel: 'Місця виклику',
   cpuMetricsMode: 'Режим метрик CPU',
   cpuModePercent: 'CPU %',
   cpuModeProcess: 'Процес',

@@ -78,11 +78,11 @@ export const devApp = {
   captionGraphicsMemory: 'Utilizare memorie (Grafică)',
   captionObjectsCount: 'Obiecte BrightScript (număr)',
   captionObjectsMemory: 'Obiecte BrightScript (memorie)',
-  captionFrameRate: 'Frame Rate', // i18n-todo
-  captionSceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
-  captionRegistryUsage: 'Registry Usage', // i18n-todo
-  captionRendezvous: 'SceneGraph Rendezvous', // i18n-todo
-  captionBeacons: 'App Beacons', // i18n-todo
+  captionFrameRate: 'Rată de cadre',
+  captionSceneGraphNodes: 'Noduri SceneGraph',
+  captionRegistryUsage: 'Utilizare registru',
+  captionRendezvous: 'Rendezvous SceneGraph',
+  captionBeacons: 'Beacon-uri aplicație',
   invalidChartType: 'Tip de grafic nevalid pentru performanța dispozitivului.',
   developerModeRequired: 'Developer Mode trebuie activat pe acest dispozitiv pentru a captura metrici de performanță.',
   remoteMetricsRootNotFound: 'Rădăcina metricilor de la distanță nu a fost găsită pentru fila acestui dispozitiv.',
@@ -105,7 +105,7 @@ export const devApp = {
     `Captura „${caption}” a fost omisă — dispozitivul nu a produs încă <proc-stat> (necesită Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>
     `Captura „${caption}” a fost omisă — dispozitivul nu a returnat date r2d2-bitmaps.`,
-  skippedNotConfigured: (caption: string): string => `Skipped "${caption}" capture — this chart is not selected for Device Performance on this device.`, // i18n-todo
+  skippedNotConfigured: (caption: string): string => `Captura „${caption}” a fost omisă — acest grafic nu este selectat în performanța dispozitivului pentru acest dispozitiv.`,
 
   // ── Device metrics: chart export button (device-metrics.ts) ───────────────
   exportAsJson: 'Exportă ca JSON',
@@ -114,7 +114,7 @@ export const devApp = {
   exportCpuDialogTitle: 'Exportă Datele de Utilizare CPU',
   exportMemoryDialogTitle: 'Exportă Datele de Utilizare a Memoriei',
   exportObjectsDialogTitle: 'Exportă Datele Obiectelor BrightScript',
-  exportChartDialogTitleFor: (chart: string): string => `Export ${chart} Data`, // i18n-todo
+  exportChartDialogTitleFor: (chart: string): string => `Exportă datele ${chart}`,
   nothingToExportYet: 'Nimic de exportat încă',
   exportedTo: (filePath: string): string => `✓ Exportat în: ${filePath}`,
   exportFailed: (detail: string): string => `Exportul a eșuat: ${detail}`,
@@ -198,44 +198,44 @@ export const devApp = {
     'Încă nicio defalcare a obiectelor BrightScript. Asigură-te că opțiunea Control by Mobile Apps (Network Access) este activată și că aplicația din prim-plan expune numărul de obiecte.',
   objectsThreadGone: (thread: string): string =>
     `${thread} nu mai rulează. Alege alt fir sau „Toate” din lista de fire.`,
-  objectsThreadsNeedOs: 'Per-thread objects need Roku OS 14.6 or later on the device.', // i18n-todo
-  objectsThreadsNeedRelay: // i18n-todo
-    'Per-thread objects need an updated RDS Relay at this location. The current relay drops the query parameter that asks the device for them.',
-  objectsThreadsUnavailable: 'This device did not report per-thread objects.', // i18n-todo
-  sgnodesTotal: 'Total SceneGraph Nodes', // i18n-todo
-  perfWaiting: 'Waiting for the first sample…', // i18n-todo
-  perfNotReported: 'Not reported by this device.', // i18n-todo
-  perfDeviceReports: (error: string): string => `Device reports: ${error}`, // i18n-todo
-  perfTrackingStarting: 'Starting tracking on the device…', // i18n-todo
-  perfTrackingDropped: (n: number): string => `Tracking · ${n} dropped`, // i18n-todo
-  perfNotTracking: 'Not tracking', // i18n-todo
-  perfEmptyBackground: 'Paused while the Dev App is in the background. Launch or switch to it on the device to resume.', // i18n-todo
-  beaconsEmpty: // i18n-todo
-    'No beacons since tracking started. The device records them from now on: exit and relaunch the app for the launch, load and splash beacons, or start playback for VOD Start.',
-  beaconColName: 'Beacon', // i18n-todo
-  beaconColDuration: 'Duration', // i18n-todo
-  beaconColWhen: 'Completed', // i18n-todo
-  beaconStartedAt: (time: string): string => `started ${time}`, // i18n-todo
-  rdvColSite: 'Call Site', // i18n-todo
-  rdvColCount: 'Count', // i18n-todo
-  rdvColBlocked: 'Blocked', // i18n-todo
-  rdvColLast: 'Last', // i18n-todo
-  rdvSitesEmpty: 'No rendezvous since tracking started.', // i18n-todo
-  rdvMoreSites: (n: number): string => `+${n} more`, // i18n-todo
-  rdvClickToCopy: 'Click to Copy', // i18n-todo
-  listColType: 'Type', // i18n-todo
-  listColShare: '%', // i18n-todo
+  objectsThreadsNeedOs: 'Obiectele per fir necesită Roku OS 14.6 sau mai nou pe dispozitiv.',
+  objectsThreadsNeedRelay:
+    'Obiectele per fir necesită un RDS Relay actualizat în această locație. Relay-ul actual elimină parametrul de interogare care le cere dispozitivului.',
+  objectsThreadsUnavailable: 'Acest dispozitiv nu a raportat obiecte per fir.',
+  sgnodesTotal: 'Total noduri SceneGraph',
+  perfWaiting: 'Se așteaptă prima mostră…',
+  perfNotReported: 'Nu este raportat de acest dispozitiv.',
+  perfDeviceReports: (error: string): string => `Dispozitivul raportează: ${error}`,
+  perfTrackingStarting: 'Se pornește urmărirea pe dispozitiv…',
+  perfTrackingDropped: (n: number): string => `Urmărire · ${n} omise`,
+  perfNotTracking: 'Fără urmărire',
+  perfEmptyBackground: 'În pauză cât timp Dev App este în fundal. Lansează-o sau comută la ea pe dispozitiv pentru a relua.',
+  beaconsEmpty:
+    'Niciun beacon de la pornirea urmăririi. Dispozitivul le înregistrează de acum înainte: ieși din aplicație și relanseaz-o pentru beacon-urile de lansare, încărcare și splash sau pornește o redare pentru VOD Start.',
+  beaconColName: 'Beacon',
+  beaconColDuration: 'Durată',
+  beaconColWhen: 'Finalizat',
+  beaconStartedAt: (time: string): string => `început ${time}`,
+  rdvColSite: 'Punct de apel',
+  rdvColCount: 'Număr',
+  rdvColBlocked: 'Blocat',
+  rdvColLast: 'Ultimul',
+  rdvSitesEmpty: 'Niciun rendezvous de la pornirea urmăririi.',
+  rdvMoreSites: (n: number): string => `+${n} în plus`,
+  rdvClickToCopy: 'Clic pentru a copia',
+  listColType: 'Tip',
+  listColShare: '%',
   beaconLabels: {
-    appLaunch: 'App Launch', // i18n-todo
-    appCompile: 'App Compile', // i18n-todo
-    appLoad: 'App Load', // i18n-todo
-    appSplash: 'Splash Screen', // i18n-todo
-    appResume: 'App Resume', // i18n-todo
-    appSuspend: 'App Suspend', // i18n-todo
-    appExit: 'App Exit', // i18n-todo
-    epgLaunch: 'EPG Launch', // i18n-todo
-    vodStart: 'VOD Start', // i18n-todo
-    liveChannelChange: 'Live Channel Change' // i18n-todo
+    appLaunch: 'Lansare aplicație',
+    appCompile: 'Compilare aplicație',
+    appLoad: 'Încărcare aplicație',
+    appSplash: 'Ecran splash',
+    appResume: 'Reluare aplicație',
+    appSuspend: 'Suspendare aplicație',
+    appExit: 'Ieșire aplicație',
+    epgLaunch: 'Lansare EPG',
+    vodStart: 'VOD Start',
+    liveChannelChange: 'Schimbare canal live'
   },
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
@@ -247,10 +247,10 @@ export const devApp = {
   pausedLaunchShort: 'Lansează pentru a relua',
   pausedUnknownFull: 'Performanța dispozitivului este în pauză până când Dev App este în prim-plan.',
   pausedUnknownShort: 'Performanța dispozitivului în pauză',
-  pausedAppFull: (app: string): string => `Device Performance is paused until ${app} is in the foreground.`, // i18n-todo
-  bringAppToForegroundTitle: (app: string): string => `Bring ${app} to the foreground on the device to enable Device Performance.`, // i18n-todo
-  perfEmptyBackgroundApp: (app: string): string => `Paused while ${app} is in the background. Launch or switch to it on the device to resume.`, // i18n-todo
-  objectsEmptyBackgroundApp: (app: string): string => `No BrightScript object breakdown while ${app} is in the background. Launch or switch to it on the device — counts update only when it is in the foreground.`, // i18n-todo
+  pausedAppFull: (app: string): string => `Performanța dispozitivului este în pauză până când ${app} este în prim-plan.`,
+  bringAppToForegroundTitle: (app: string): string => `Adu ${app} în prim-plan pe dispozitiv pentru a activa performanța dispozitivului.`,
+  perfEmptyBackgroundApp: (app: string): string => `În pauză cât timp ${app} este în fundal. Lansează aplicația sau comută la ea pe dispozitiv pentru a relua.`,
+  objectsEmptyBackgroundApp: (app: string): string => `Nicio defalcare a obiectelor BrightScript cât timp ${app} este în fundal. Lansează aplicația sau comută la ea pe dispozitiv — numerele se actualizează doar când este în prim-plan.`,
   bringDevAppToForegroundTitle:
     'Adu Dev App în prim-plan pe dispozitiv pentru a activa performanța dispozitivului.',
   showDevicePerfAutoOnToast:

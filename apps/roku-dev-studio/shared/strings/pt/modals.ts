@@ -343,24 +343,24 @@ export const modals = {
   },
 
   perfCharts: {
-    title: 'Configure Device Performance', // i18n-todo
-    titleFor: (device: string): string => `Configure Device Performance — ${device}`, // i18n-todo
-    available: 'Available Charts', // i18n-todo
-    hintAvailable: 'Drag a chart to view, or press <strong>+</strong> to add it at the end.', // i18n-todo
-    hintGrid: 'Drag to reorder. Drag a chart out, or press <strong>×</strong>, to remove it.', // i18n-todo
-    allPlaced: 'Every chart is added.', // i18n-todo
-    noneOnCard: 'No charts added. Drag one in, or press <strong>+</strong> on the left.', // i18n-todo
-    addChart: (chart: string): string => `Add ${chart}`, // i18n-todo
-    removeChart: (chart: string): string => `Remove ${chart}`, // i18n-todo
-    beaconMarkers: 'Show App Beacons on Charts', // i18n-todo
-    beaconMarkersHint: 'Marks beacons on the time charts; hover one for its name and time. Works without the App Beacons chart.', // i18n-todo
-    monitoredApp: 'Monitored App', // i18n-todo
-    monitoredAppHint: 'The app the charts follow. Store and beta apps need a device keyed with their signing key.', // i18n-todo
-    devAppOption: 'Dev App (sideloaded)', // i18n-todo
-    refreshApps: 'Refresh Installed Apps', // i18n-todo
-    appsLoadFailed: 'Could not load the installed apps.', // i18n-todo
-    chartsRow: 'Charts', // i18n-todo
-    chartsRowHint: 'Pick the charts and their order.' // i18n-todo
+    title: 'Configurar desempenho do dispositivo',
+    titleFor: (device: string): string => `Configurar desempenho do dispositivo — ${device}`,
+    available: 'Gráficos disponíveis',
+    hintAvailable: 'Arraste um gráfico para visualizá-lo ou pressione <strong>+</strong> para adicioná-lo ao final.',
+    hintGrid: 'Arraste para reordenar. Arraste um gráfico para fora, ou pressione <strong>×</strong>, para removê-lo.',
+    allPlaced: 'Todos os gráficos foram adicionados.',
+    noneOnCard: 'Nenhum gráfico adicionado. Arraste um para cá ou pressione <strong>+</strong> à esquerda.',
+    addChart: (chart: string): string => `Adicionar ${chart}`,
+    removeChart: (chart: string): string => `Remover ${chart}`,
+    beaconMarkers: 'Mostrar beacons do app nos gráficos',
+    beaconMarkersHint: 'Marca os beacons nos gráficos de tempo; passe o cursor sobre um para ver o nome e a hora. Funciona sem o gráfico Beacons do app.',
+    monitoredApp: 'App monitorado',
+    monitoredAppHint: 'O app que os gráficos acompanham. Apps da loja e beta exigem um dispositivo com a chave usada para assiná-los.',
+    devAppOption: 'Dev App (sideload)',
+    refreshApps: 'Atualizar apps instalados',
+    appsLoadFailed: 'Não foi possível carregar os apps instalados.',
+    chartsRow: 'Gráficos',
+    chartsRowHint: 'Escolha os gráficos e a ordem deles.'
   },
 
   chartInfo: {
@@ -387,35 +387,35 @@ export const modals = {
     objectsMemoryDesc: 'Memória aproximada, em MB, consumida por cada tipo de objeto.',
     objectsThreadsDesc:
       'Restringe o Top 10 e o Total a uma única thread. A thread de renderização é ui:Main; cada Task aparece com o nome do seu nó. Requer Roku OS 14.6 ou posterior.',
-    objectsTrendDesc: // i18n-todo
-      'Plots each current Top 10 type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.',
-    objectsTableDesc: 'Every object type with its count and memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.', // i18n-todo
-    fpsTitle: 'Frame Rate — Chart Info', // i18n-todo
-    fpsIntro: // i18n-todo
-      'Graphics frames the device rendered per second, sampled each poll. Idle screens sit near zero; animations and scrolling should hold a steady rate.',
-    fpsDesc: 'Rendered frames per second at the time of the poll.', // i18n-todo
-    sgnodesTitle: 'SceneGraph Nodes — Chart Info', // i18n-todo
-    sgnodesIntro: 'Live SceneGraph nodes in the running app, grouped by node type (Top 10 shown).', // i18n-todo
-    sgnodesCountDesc: 'Number of live nodes of each type.', // i18n-todo
-    sgnodesMemoryDesc: 'Static memory the nodes of each type occupy, as reported by the device.', // i18n-todo
-    sgnodesTrendDesc: 'Plots each current Top 10 node type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.', // i18n-todo
-    sgnodesTableDesc: 'Every node type with its count and static memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.', // i18n-todo
-    registryTitle: 'Registry Usage — Chart Info', // i18n-todo
-    registryIntro: // i18n-todo
-      'How much of the app’s registry allotment is in use. The registry needs a keyed device; an unkeyed one reports an error here.',
-    registryUsedDesc: 'Registry bytes the app has written.', // i18n-todo
-    registryLimitDesc: 'The maximum registry size the device allows the app.', // i18n-todo
-    rendezvousTitle: 'SceneGraph Rendezvous — Chart Info', // i18n-todo
-    rendezvousIntro: // i18n-todo
-      'Thread rendezvous: moments a Task thread had to wait on the render thread. Tracking is switched on for the app while this card is shown and off when the view closes.',
-    rendezvousCountDesc: 'Rendezvous events since the previous poll.', // i18n-todo
-    rendezvousBlockedDesc: 'Total time those rendezvous blocked, in milliseconds, in that interval.', // i18n-todo
-    rendezvousSitesDesc: 'Where they happened: the BrightScript file and line of each call site, with how many times it fired and the total time it blocked within the chart history. Most blocked first.', // i18n-todo
-    beaconsTitle: 'App Beacons — Chart Info', // i18n-todo
-    beaconsIntro: // i18n-todo
-      'Firmware performance beacons: launch, load, splash, resume, suspend, exit, EPG launch, VOD start and live channel change, each timed from its initiate to its complete beacon. Tracking is switched on while this card is shown.',
-    beaconsDurationDesc: 'Seconds between the initiate and complete beacon of that occurrence; an ellipsis means it has started but not completed yet.', // i18n-todo
-    beaconsCompletedDesc: 'Wall-clock time the complete beacon arrived. Every occurrence gets its own row and stays for the chart history window.', // i18n-todo
+    objectsTrendDesc:
+      'Traça cada tipo do Top 10 atual ao longo do histórico do gráfico, nas mesmas cores das barras. Uma linha tem uma lacuna onde esse tipo ficou fora do Top 10 em uma consulta.',
+    objectsTableDesc: 'Todos os tipos de objeto com contagem e memória e a participação de cada um no total. Ordenado pela métrica ativa (Contagem ou Memória); clique em um cabeçalho de coluna para alterá-la.',
+    fpsTitle: 'Taxa de quadros — Informações do Gráfico',
+    fpsIntro:
+      'Quadros gráficos que o dispositivo renderizou por segundo, amostrados a cada consulta. Telas ociosas ficam perto de zero; animações e rolagem devem manter uma taxa estável.',
+    fpsDesc: 'Quadros renderizados por segundo no momento da consulta.',
+    sgnodesTitle: 'Nós do SceneGraph — Informações do Gráfico',
+    sgnodesIntro: 'Nós do SceneGraph ativos no app em execução, agrupados por tipo de nó (Top 10 exibido).',
+    sgnodesCountDesc: 'Número de nós ativos de cada tipo.',
+    sgnodesMemoryDesc: 'Memória estática ocupada pelos nós de cada tipo, conforme informado pelo dispositivo.',
+    sgnodesTrendDesc: 'Traça cada tipo de nó do Top 10 atual ao longo do histórico do gráfico, nas mesmas cores das barras. Uma linha tem uma lacuna onde esse tipo ficou fora do Top 10 em uma consulta.',
+    sgnodesTableDesc: 'Todos os tipos de nó com contagem e memória estática e a participação de cada um no total. Ordenado pela métrica ativa (Contagem ou Memória); clique em um cabeçalho de coluna para alterá-la.',
+    registryTitle: 'Uso do registro — Informações do Gráfico',
+    registryIntro:
+      'Quanto do espaço de registro reservado ao app está em uso. O registro exige um dispositivo com chave; um sem chave informa um erro aqui.',
+    registryUsedDesc: 'Bytes do registro que o app gravou.',
+    registryLimitDesc: 'O tamanho máximo de registro que o dispositivo permite ao app.',
+    rendezvousTitle: 'Rendezvous do SceneGraph — Informações do Gráfico',
+    rendezvousIntro:
+      'Rendezvous de threads: momentos em que uma thread de Task precisou esperar a thread de renderização. O rastreamento é ativado para o app enquanto este gráfico é exibido e desativado quando a visualização fecha.',
+    rendezvousCountDesc: 'Eventos de rendezvous desde a consulta anterior.',
+    rendezvousBlockedDesc: 'Tempo total, em milissegundos, que esses rendezvous bloquearam nesse intervalo.',
+    rendezvousSitesDesc: 'Onde ocorreram: o arquivo e a linha BrightScript de cada ponto de chamada, com quantas vezes disparou e o tempo total que bloqueou dentro do histórico do gráfico. O que mais bloqueou primeiro.',
+    beaconsTitle: 'Beacons do app — Informações do Gráfico',
+    beaconsIntro:
+      'Beacons de desempenho do firmware: inicialização, carregamento, splash, retomada, suspensão, saída, inicialização do EPG, VOD Start e troca de canal ao vivo, cada um medido do beacon de início ao de conclusão. O rastreamento é ativado enquanto este gráfico é exibido.',
+    beaconsDurationDesc: 'Segundos entre o beacon de início e o de conclusão dessa ocorrência; reticências indicam que começou mas ainda não terminou.',
+    beaconsCompletedDesc: 'Hora do relógio em que o beacon de conclusão chegou. Cada ocorrência tem a própria linha e permanece durante a janela de histórico do gráfico.',
 
     dataSource: 'Fonte de dados:',
     systemNote: '(Sistema)',

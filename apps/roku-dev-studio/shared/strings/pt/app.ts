@@ -389,21 +389,21 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   showDevicePerformance: 'Mostrar desempenho do dispositivo',
   hideDevicePerformance: 'Ocultar desempenho do dispositivo',
   devicePerformanceToggleTitle: 'Alternar os gráficos de desempenho do dispositivo',
-  devicePerformance: 'Device Performance', // i18n-todo
-  perfChartsBtnTitle: 'Choose Charts', // i18n-todo
-  perfChartsBtnAria: 'Choose Device Performance Charts', // i18n-todo
-  perfConfigureTitle: 'Configure Device Performance', // i18n-todo
-  perfConfigureAria: 'Configure Device Performance Charts and Options', // i18n-todo
-  perfNoCharts: 'No charts selected.', // i18n-todo
-  frameRate: 'Frame Rate', // i18n-todo
-  sceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
-  sgnodesMetricsMode: 'SceneGraph Node Metrics Mode', // i18n-todo
-  registryUsage: 'Registry Usage', // i18n-todo
-  sgRendezvous: 'SceneGraph Rendezvous', // i18n-todo
-  appBeacons: 'App Beacons', // i18n-todo
-  legendFps: 'FPS', // i18n-todo
-  legendRendezvous: 'Rendezvous', // i18n-todo
-  legendBlockedMs: 'Blocked', // i18n-todo
+  devicePerformance: 'Desempenho do dispositivo',
+  perfChartsBtnTitle: 'Escolher gráficos',
+  perfChartsBtnAria: 'Escolher os gráficos de desempenho do dispositivo',
+  perfConfigureTitle: 'Configurar desempenho do dispositivo',
+  perfConfigureAria: 'Configurar os gráficos e opções de desempenho do dispositivo',
+  perfNoCharts: 'Nenhum gráfico selecionado.',
+  frameRate: 'Taxa de quadros',
+  sceneGraphNodes: 'Nós do SceneGraph',
+  sgnodesMetricsMode: 'Modo de métricas de nós do SceneGraph',
+  registryUsage: 'Uso do registro',
+  sgRendezvous: 'Rendezvous do SceneGraph',
+  appBeacons: 'Beacons do app',
+  legendFps: 'FPS',
+  legendRendezvous: 'Rendezvous',
+  legendBlockedMs: 'Bloqueado',
   toggleFps: 'Alternar FPS',
   fpsToggleTitle: 'Alternar o medidor de FPS na tela',
   remoteBack: 'Voltar',
@@ -436,23 +436,23 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   objectsThreadFilterAria: 'Filtrar objetos BrightScript por thread',
   objectsThreadsPanelTitle: 'Threads',
   objectsThreadAll: 'Todos',
-  objectsChartTrendTitle: 'Show Trend Lines', // i18n-todo
-  objectsChartTrendAria: 'Show BrightScript Object Trend Lines', // i18n-todo
-  objectsChartBarsTitle: 'Show Top 10 Bars', // i18n-todo
-  objectsChartBarsAria: 'Show BrightScript Objects Top 10 Bars', // i18n-todo
-  objectsChartTrendLabel: 'Trend', // i18n-todo
-  objectsLegendScrollLeft: 'Scroll Legend Left', // i18n-todo
-  objectsLegendScrollRight: 'Scroll Legend Right', // i18n-todo
-  sgnodesChartTrendAria: 'Show SceneGraph Node Trend Lines', // i18n-todo
-  sgnodesChartBarsAria: 'Show SceneGraph Nodes Top 10 Bars', // i18n-todo
-  objectsTableTitle: 'Show All Types', // i18n-todo
-  objectsTableAria: 'Show All BrightScript Object Types as a Table', // i18n-todo
-  sgnodesTableAria: 'Show All SceneGraph Node Types as a Table', // i18n-todo
-  objectsChartTableLabel: 'Table', // i18n-todo
-  rendezvousChartSitesTitle: 'Show Call Sites', // i18n-todo
-  rendezvousChartSitesAria: 'Show Rendezvous Call Sites', // i18n-todo
-  rendezvousChartLinesAria: 'Show Rendezvous Trend Lines', // i18n-todo
-  rendezvousSitesLabel: 'Call Sites', // i18n-todo
+  objectsChartTrendTitle: 'Mostrar linhas de tendência',
+  objectsChartTrendAria: 'Mostrar linhas de tendência de objetos BrightScript',
+  objectsChartBarsTitle: 'Mostrar barras do Top 10',
+  objectsChartBarsAria: 'Mostrar barras do Top 10 de objetos BrightScript',
+  objectsChartTrendLabel: 'Tendência',
+  objectsLegendScrollLeft: 'Rolar a legenda para a esquerda',
+  objectsLegendScrollRight: 'Rolar a legenda para a direita',
+  sgnodesChartTrendAria: 'Mostrar linhas de tendência de nós do SceneGraph',
+  sgnodesChartBarsAria: 'Mostrar barras do Top 10 de nós do SceneGraph',
+  objectsTableTitle: 'Mostrar todos os tipos',
+  objectsTableAria: 'Mostrar todos os tipos de objetos BrightScript em uma tabela',
+  sgnodesTableAria: 'Mostrar todos os tipos de nós do SceneGraph em uma tabela',
+  objectsChartTableLabel: 'Tabela',
+  rendezvousChartSitesTitle: 'Mostrar pontos de chamada',
+  rendezvousChartSitesAria: 'Mostrar pontos de chamada de rendezvous',
+  rendezvousChartLinesAria: 'Mostrar linhas de tendência de rendezvous',
+  rendezvousSitesLabel: 'Pontos de chamada',
   cpuMetricsMode: 'Modo de métricas de CPU',
   cpuModePercent: 'CPU %',
   cpuModeProcess: 'Processo',

@@ -339,24 +339,24 @@ export const modals = {
   },
 
   perfCharts: {
-    title: 'Configure Device Performance', // i18n-todo
-    titleFor: (device: string): string => `Configure Device Performance — ${device}`, // i18n-todo
-    available: 'Available Charts', // i18n-todo
-    hintAvailable: 'Drag a chart to view, or press <strong>+</strong> to add it at the end.', // i18n-todo
-    hintGrid: 'Drag to reorder. Drag a chart out, or press <strong>×</strong>, to remove it.', // i18n-todo
-    allPlaced: 'Every chart is added.', // i18n-todo
-    noneOnCard: 'No charts added. Drag one in, or press <strong>+</strong> on the left.', // i18n-todo
-    addChart: (chart: string): string => `Add ${chart}`, // i18n-todo
-    removeChart: (chart: string): string => `Remove ${chart}`, // i18n-todo
-    beaconMarkers: 'Show App Beacons on Charts', // i18n-todo
-    beaconMarkersHint: 'Marks beacons on the time charts; hover one for its name and time. Works without the App Beacons chart.', // i18n-todo
-    monitoredApp: 'Monitored App', // i18n-todo
-    monitoredAppHint: 'The app the charts follow. Store and beta apps need a device keyed with their signing key.', // i18n-todo
-    devAppOption: 'Dev App (sideloaded)', // i18n-todo
-    refreshApps: 'Refresh Installed Apps', // i18n-todo
-    appsLoadFailed: 'Could not load the installed apps.', // i18n-todo
-    chartsRow: 'Charts', // i18n-todo
-    chartsRowHint: 'Pick the charts and their order.' // i18n-todo
+    title: 'Configurează performanța dispozitivului',
+    titleFor: (device: string): string => `Configurează performanța dispozitivului — ${device}`,
+    available: 'Grafice disponibile',
+    hintAvailable: 'Trage un grafic pentru a-l afișa sau apasă <strong>+</strong> pentru a-l adăuga la final.',
+    hintGrid: 'Trage pentru a reordona. Trage un grafic în afară sau apasă <strong>×</strong> pentru a-l elimina.',
+    allPlaced: 'Toate graficele sunt adăugate.',
+    noneOnCard: 'Niciun grafic adăugat. Trage unul aici sau apasă <strong>+</strong> din stânga.',
+    addChart: (chart: string): string => `Adaugă ${chart}`,
+    removeChart: (chart: string): string => `Elimină ${chart}`,
+    beaconMarkers: 'Afișează beacon-urile aplicației pe grafice',
+    beaconMarkersHint: 'Marchează beacon-urile pe graficele de timp; treci cursorul peste unul pentru nume și oră. Funcționează fără graficul Beacon-uri aplicație.',
+    monitoredApp: 'Aplicație monitorizată',
+    monitoredAppHint: 'Aplicația pe care o urmăresc graficele. Aplicațiile din magazin și beta necesită un dispozitiv cu cheia cu care au fost semnate.',
+    devAppOption: 'Dev App (sideload)',
+    refreshApps: 'Reîmprospătează aplicațiile instalate',
+    appsLoadFailed: 'Nu s-au putut încărca aplicațiile instalate.',
+    chartsRow: 'Grafice',
+    chartsRowHint: 'Alege graficele și ordinea lor.'
   },
 
   chartInfo: {
@@ -383,35 +383,35 @@ export const modals = {
     objectsMemoryDesc: 'Memoria aproximativă, în MB, consumată de fiecare tip de obiect.',
     objectsThreadsDesc:
       'Limitează Top 10 și Totalul la un singur fir. Firul de randare este ui:Main; fiecare Task apare sub numele nodului său. Necesită Roku OS 14.6 sau o versiune mai nouă.',
-    objectsTrendDesc: // i18n-todo
-      'Plots each current Top 10 type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.',
-    objectsTableDesc: 'Every object type with its count and memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.', // i18n-todo
-    fpsTitle: 'Frame Rate — Chart Info', // i18n-todo
-    fpsIntro: // i18n-todo
-      'Graphics frames the device rendered per second, sampled each poll. Idle screens sit near zero; animations and scrolling should hold a steady rate.',
-    fpsDesc: 'Rendered frames per second at the time of the poll.', // i18n-todo
-    sgnodesTitle: 'SceneGraph Nodes — Chart Info', // i18n-todo
-    sgnodesIntro: 'Live SceneGraph nodes in the running app, grouped by node type (Top 10 shown).', // i18n-todo
-    sgnodesCountDesc: 'Number of live nodes of each type.', // i18n-todo
-    sgnodesMemoryDesc: 'Static memory the nodes of each type occupy, as reported by the device.', // i18n-todo
-    sgnodesTrendDesc: 'Plots each current Top 10 node type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.', // i18n-todo
-    sgnodesTableDesc: 'Every node type with its count and static memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.', // i18n-todo
-    registryTitle: 'Registry Usage — Chart Info', // i18n-todo
-    registryIntro: // i18n-todo
-      'How much of the app’s registry allotment is in use. The registry needs a keyed device; an unkeyed one reports an error here.',
-    registryUsedDesc: 'Registry bytes the app has written.', // i18n-todo
-    registryLimitDesc: 'The maximum registry size the device allows the app.', // i18n-todo
-    rendezvousTitle: 'SceneGraph Rendezvous — Chart Info', // i18n-todo
-    rendezvousIntro: // i18n-todo
-      'Thread rendezvous: moments a Task thread had to wait on the render thread. Tracking is switched on for the app while this card is shown and off when the view closes.',
-    rendezvousCountDesc: 'Rendezvous events since the previous poll.', // i18n-todo
-    rendezvousBlockedDesc: 'Total time those rendezvous blocked, in milliseconds, in that interval.', // i18n-todo
-    rendezvousSitesDesc: 'Where they happened: the BrightScript file and line of each call site, with how many times it fired and the total time it blocked within the chart history. Most blocked first.', // i18n-todo
-    beaconsTitle: 'App Beacons — Chart Info', // i18n-todo
-    beaconsIntro: // i18n-todo
-      'Firmware performance beacons: launch, load, splash, resume, suspend, exit, EPG launch, VOD start and live channel change, each timed from its initiate to its complete beacon. Tracking is switched on while this card is shown.',
-    beaconsDurationDesc: 'Seconds between the initiate and complete beacon of that occurrence; an ellipsis means it has started but not completed yet.', // i18n-todo
-    beaconsCompletedDesc: 'Wall-clock time the complete beacon arrived. Every occurrence gets its own row and stays for the chart history window.', // i18n-todo
+    objectsTrendDesc:
+      'Trasează fiecare tip din Top 10 curent de-a lungul istoricului graficului, în aceleași culori ca barele. O linie are o întrerupere acolo unde acel tip a fost în afara Top 10 la o interogare.',
+    objectsTableDesc: 'Toate tipurile de obiecte cu numărul și memoria lor și ponderea fiecăruia în total. Sortate după metrica activă (Număr sau Memorie); dă clic pe un antet de coloană pentru a o schimba.',
+    fpsTitle: 'Rată de cadre — Informații despre Grafic',
+    fpsIntro:
+      'Cadrele grafice randate de dispozitiv pe secundă, eșantionate la fiecare interogare. Ecranele inactive stau aproape de zero; animațiile și derularea ar trebui să mențină o rată constantă.',
+    fpsDesc: 'Cadre randate pe secundă la momentul interogării.',
+    sgnodesTitle: 'Noduri SceneGraph — Informații despre Grafic',
+    sgnodesIntro: 'Nodurile SceneGraph active din aplicația în execuție, grupate după tipul nodului (se afișează Top 10).',
+    sgnodesCountDesc: 'Numărul de noduri active pentru fiecare tip.',
+    sgnodesMemoryDesc: 'Memoria statică ocupată de nodurile fiecărui tip, conform raportării dispozitivului.',
+    sgnodesTrendDesc: 'Trasează fiecare tip de nod din Top 10 curent de-a lungul istoricului graficului, în aceleași culori ca barele. O linie are o întrerupere acolo unde acel tip a fost în afara Top 10 la o interogare.',
+    sgnodesTableDesc: 'Toate tipurile de noduri cu numărul și memoria statică și ponderea fiecăruia în total. Sortate după metrica activă (Număr sau Memorie); dă clic pe un antet de coloană pentru a o schimba.',
+    registryTitle: 'Utilizare registru — Informații despre Grafic',
+    registryIntro:
+      'Cât din spațiul de registru alocat aplicației este folosit. Registrul necesită un dispozitiv cu cheie; unul fără cheie raportează aici o eroare.',
+    registryUsedDesc: 'Octeți de registru scriși de aplicație.',
+    registryLimitDesc: 'Dimensiunea maximă a registrului pe care dispozitivul o permite aplicației.',
+    rendezvousTitle: 'Rendezvous SceneGraph — Informații despre Grafic',
+    rendezvousIntro:
+      'Rendezvous între fire: momentele în care un fir Task a trebuit să aștepte firul de randare. Urmărirea este pornită pentru aplicație cât timp este afișat acest grafic și oprită când vizualizarea se închide.',
+    rendezvousCountDesc: 'Evenimente rendezvous de la interogarea anterioară.',
+    rendezvousBlockedDesc: 'Timpul total, în milisecunde, cât au blocat acele rendezvous în acel interval.',
+    rendezvousSitesDesc: 'Unde au avut loc: fișierul și linia BrightScript ale fiecărui punct de apel, de câte ori s-a declanșat și timpul total cât a blocat în istoricul graficului. Cele mai blocante primele.',
+    beaconsTitle: 'Beacon-uri aplicație — Informații despre Grafic',
+    beaconsIntro:
+      'Beacon-uri de performanță ale firmware-ului: lansare, încărcare, splash, reluare, suspendare, ieșire, lansare EPG, VOD Start și schimbare de canal live, fiecare măsurat de la beacon-ul de inițiere la cel de finalizare. Urmărirea este pornită cât timp este afișat acest grafic.',
+    beaconsDurationDesc: 'Secundele dintre beacon-ul de inițiere și cel de finalizare al acelei apariții; punctele de suspensie înseamnă că a început, dar nu s-a încheiat încă.',
+    beaconsCompletedDesc: 'Ora de ceas la care a sosit beacon-ul de finalizare. Fiecare apariție are propriul rând și rămâne pe durata ferestrei de istoric a graficului.',
 
     dataSource: 'Sursa datelor:',
     systemNote: '(Sistem)',

@@ -396,21 +396,21 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   showDevicePerformance: 'Afișează performanța dispozitivului',
   hideDevicePerformance: 'Ascunde performanța dispozitivului',
   devicePerformanceToggleTitle: 'Comută graficele de performanță ale dispozitivului',
-  devicePerformance: 'Device Performance', // i18n-todo
-  perfChartsBtnTitle: 'Choose Charts', // i18n-todo
-  perfChartsBtnAria: 'Choose Device Performance Charts', // i18n-todo
-  perfConfigureTitle: 'Configure Device Performance', // i18n-todo
-  perfConfigureAria: 'Configure Device Performance Charts and Options', // i18n-todo
-  perfNoCharts: 'No charts selected.', // i18n-todo
-  frameRate: 'Frame Rate', // i18n-todo
-  sceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
-  sgnodesMetricsMode: 'SceneGraph Node Metrics Mode', // i18n-todo
-  registryUsage: 'Registry Usage', // i18n-todo
-  sgRendezvous: 'SceneGraph Rendezvous', // i18n-todo
-  appBeacons: 'App Beacons', // i18n-todo
-  legendFps: 'FPS', // i18n-todo
-  legendRendezvous: 'Rendezvous', // i18n-todo
-  legendBlockedMs: 'Blocked', // i18n-todo
+  devicePerformance: 'Performanța dispozitivului',
+  perfChartsBtnTitle: 'Alege graficele',
+  perfChartsBtnAria: 'Alege graficele de performanță ale dispozitivului',
+  perfConfigureTitle: 'Configurează performanța dispozitivului',
+  perfConfigureAria: 'Configurează graficele și opțiunile de performanță ale dispozitivului',
+  perfNoCharts: 'Niciun grafic selectat.',
+  frameRate: 'Rată de cadre',
+  sceneGraphNodes: 'Noduri SceneGraph',
+  sgnodesMetricsMode: 'Mod metrici noduri SceneGraph',
+  registryUsage: 'Utilizare registru',
+  sgRendezvous: 'Rendezvous SceneGraph',
+  appBeacons: 'Beacon-uri aplicație',
+  legendFps: 'FPS',
+  legendRendezvous: 'Rendezvous',
+  legendBlockedMs: 'Blocat',
   toggleFps: 'Comută FPS',
   fpsToggleTitle: 'Comută contorul FPS de pe ecran',
   remoteBack: 'Înapoi',
@@ -443,23 +443,23 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   objectsThreadFilterAria: 'Filtrează obiectele BrightScript după fir',
   objectsThreadsPanelTitle: 'Fire',
   objectsThreadAll: 'Toate',
-  objectsChartTrendTitle: 'Show Trend Lines', // i18n-todo
-  objectsChartTrendAria: 'Show BrightScript Object Trend Lines', // i18n-todo
-  objectsChartBarsTitle: 'Show Top 10 Bars', // i18n-todo
-  objectsChartBarsAria: 'Show BrightScript Objects Top 10 Bars', // i18n-todo
-  objectsChartTrendLabel: 'Trend', // i18n-todo
-  objectsLegendScrollLeft: 'Scroll Legend Left', // i18n-todo
-  objectsLegendScrollRight: 'Scroll Legend Right', // i18n-todo
-  sgnodesChartTrendAria: 'Show SceneGraph Node Trend Lines', // i18n-todo
-  sgnodesChartBarsAria: 'Show SceneGraph Nodes Top 10 Bars', // i18n-todo
-  objectsTableTitle: 'Show All Types', // i18n-todo
-  objectsTableAria: 'Show All BrightScript Object Types as a Table', // i18n-todo
-  sgnodesTableAria: 'Show All SceneGraph Node Types as a Table', // i18n-todo
-  objectsChartTableLabel: 'Table', // i18n-todo
-  rendezvousChartSitesTitle: 'Show Call Sites', // i18n-todo
-  rendezvousChartSitesAria: 'Show Rendezvous Call Sites', // i18n-todo
-  rendezvousChartLinesAria: 'Show Rendezvous Trend Lines', // i18n-todo
-  rendezvousSitesLabel: 'Call Sites', // i18n-todo
+  objectsChartTrendTitle: 'Afișează liniile de tendință',
+  objectsChartTrendAria: 'Afișează liniile de tendință ale obiectelor BrightScript',
+  objectsChartBarsTitle: 'Afișează barele Top 10',
+  objectsChartBarsAria: 'Afișează barele Top 10 ale obiectelor BrightScript',
+  objectsChartTrendLabel: 'Tendință',
+  objectsLegendScrollLeft: 'Derulează legenda la stânga',
+  objectsLegendScrollRight: 'Derulează legenda la dreapta',
+  sgnodesChartTrendAria: 'Afișează liniile de tendință ale nodurilor SceneGraph',
+  sgnodesChartBarsAria: 'Afișează barele Top 10 ale nodurilor SceneGraph',
+  objectsTableTitle: 'Afișează toate tipurile',
+  objectsTableAria: 'Afișează toate tipurile de obiecte BrightScript ca tabel',
+  sgnodesTableAria: 'Afișează toate tipurile de noduri SceneGraph ca tabel',
+  objectsChartTableLabel: 'Tabel',
+  rendezvousChartSitesTitle: 'Afișează punctele de apel',
+  rendezvousChartSitesAria: 'Afișează punctele de apel ale rendezvous',
+  rendezvousChartLinesAria: 'Afișează liniile de tendință ale rendezvous',
+  rendezvousSitesLabel: 'Puncte de apel',
   cpuMetricsMode: 'Mod metrici CPU',
   cpuModePercent: 'CPU %',
   cpuModeProcess: 'Proces',

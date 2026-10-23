@@ -81,11 +81,11 @@ export const actionScripts = {
   chartObjects: 'Objetos BrightScript',
   chartCpu: 'Uso de CPU',
   chartMemory: 'Uso de memória',
-  chartFrameRate: 'Frame Rate', // i18n-todo
-  chartSceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
-  chartRegistryUsage: 'Registry Usage', // i18n-todo
-  chartRendezvous: 'SceneGraph Rendezvous', // i18n-todo
-  chartBeacons: 'App Beacons', // i18n-todo
+  chartFrameRate: 'Taxa de quadros',
+  chartSceneGraphNodes: 'Nós do SceneGraph',
+  chartRegistryUsage: 'Uso do registro',
+  chartRendezvous: 'Rendezvous do SceneGraph',
+  chartBeacons: 'Beacons do app',
   chartAboveAll: 'Tudo combinado',
 
   // Condition / wait source labels (shared)

@@ -74,11 +74,11 @@ export const devApp = {
   captionGraphicsMemory: 'Uso de memória (Gráficos)',
   captionObjectsCount: 'Objetos BrightScript (contagem)',
   captionObjectsMemory: 'Objetos BrightScript (memória)',
-  captionFrameRate: 'Frame Rate', // i18n-todo
-  captionSceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
-  captionRegistryUsage: 'Registry Usage', // i18n-todo
-  captionRendezvous: 'SceneGraph Rendezvous', // i18n-todo
-  captionBeacons: 'App Beacons', // i18n-todo
+  captionFrameRate: 'Taxa de quadros',
+  captionSceneGraphNodes: 'Nós do SceneGraph',
+  captionRegistryUsage: 'Uso do registro',
+  captionRendezvous: 'Rendezvous do SceneGraph',
+  captionBeacons: 'Beacons do app',
   invalidChartType: 'Tipo de gráfico de Desempenho do dispositivo inválido.',
   developerModeRequired: 'O Developer Mode deve estar ativado neste dispositivo para capturar métricas de desempenho.',
   remoteMetricsRootNotFound: 'Raiz de métricas do controle remoto não encontrada para esta aba do dispositivo.',
@@ -101,7 +101,7 @@ export const devApp = {
     `Captura de "${caption}" ignorada — o dispositivo ainda não produziu <proc-stat> (requer Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>
     `Captura de "${caption}" ignorada — o dispositivo não retornou dados de r2d2-bitmaps.`,
-  skippedNotConfigured: (caption: string): string => `Skipped "${caption}" capture — this chart is not selected for Device Performance on this device.`, // i18n-todo
+  skippedNotConfigured: (caption: string): string => `Captura "${caption}" ignorada — este gráfico não está selecionado no Desempenho do dispositivo para este dispositivo.`,
 
   // ── Device metrics: chart export button (device-metrics.ts) ───────────────
   exportAsJson: 'Exportar como JSON',
@@ -110,7 +110,7 @@ export const devApp = {
   exportCpuDialogTitle: 'Exportar Dados de Uso da CPU',
   exportMemoryDialogTitle: 'Exportar Dados de Uso de Memória',
   exportObjectsDialogTitle: 'Exportar Dados de Objetos BrightScript',
-  exportChartDialogTitleFor: (chart: string): string => `Export ${chart} Data`, // i18n-todo
+  exportChartDialogTitleFor: (chart: string): string => `Exportar dados de ${chart}`,
   nothingToExportYet: 'Ainda não há nada para exportar',
   exportedTo: (filePath: string): string => `✓ Exportado para: ${filePath}`,
   exportFailed: (detail: string): string => `Falha na exportação: ${detail}`,
@@ -194,44 +194,44 @@ export const devApp = {
     'Ainda não há detalhamento de objetos BrightScript. Verifique se o Controle por apps móveis (acesso à rede) está ativado e se o app em primeiro plano expõe contagens de objetos.',
   objectsThreadGone: (thread: string): string =>
     `${thread} não está mais em execução. Escolha outra thread, ou Todos, na lista de threads.`,
-  objectsThreadsNeedOs: 'Per-thread objects need Roku OS 14.6 or later on the device.', // i18n-todo
-  objectsThreadsNeedRelay: // i18n-todo
-    'Per-thread objects need an updated RDS Relay at this location. The current relay drops the query parameter that asks the device for them.',
-  objectsThreadsUnavailable: 'This device did not report per-thread objects.', // i18n-todo
-  sgnodesTotal: 'Total SceneGraph Nodes', // i18n-todo
-  perfWaiting: 'Waiting for the first sample…', // i18n-todo
-  perfNotReported: 'Not reported by this device.', // i18n-todo
-  perfDeviceReports: (error: string): string => `Device reports: ${error}`, // i18n-todo
-  perfTrackingStarting: 'Starting tracking on the device…', // i18n-todo
-  perfTrackingDropped: (n: number): string => `Tracking · ${n} dropped`, // i18n-todo
-  perfNotTracking: 'Not tracking', // i18n-todo
-  perfEmptyBackground: 'Paused while the Dev App is in the background. Launch or switch to it on the device to resume.', // i18n-todo
-  beaconsEmpty: // i18n-todo
-    'No beacons since tracking started. The device records them from now on: exit and relaunch the app for the launch, load and splash beacons, or start playback for VOD Start.',
-  beaconColName: 'Beacon', // i18n-todo
-  beaconColDuration: 'Duration', // i18n-todo
-  beaconColWhen: 'Completed', // i18n-todo
-  beaconStartedAt: (time: string): string => `started ${time}`, // i18n-todo
-  rdvColSite: 'Call Site', // i18n-todo
-  rdvColCount: 'Count', // i18n-todo
-  rdvColBlocked: 'Blocked', // i18n-todo
-  rdvColLast: 'Last', // i18n-todo
-  rdvSitesEmpty: 'No rendezvous since tracking started.', // i18n-todo
-  rdvMoreSites: (n: number): string => `+${n} more`, // i18n-todo
-  rdvClickToCopy: 'Click to Copy', // i18n-todo
-  listColType: 'Type', // i18n-todo
-  listColShare: '%', // i18n-todo
+  objectsThreadsNeedOs: 'Objetos por thread exigem Roku OS 14.6 ou posterior no dispositivo.',
+  objectsThreadsNeedRelay:
+    'Objetos por thread exigem um RDS Relay atualizado neste local. O relay atual descarta o parâmetro de consulta que os solicita ao dispositivo.',
+  objectsThreadsUnavailable: 'Este dispositivo não informou objetos por thread.',
+  sgnodesTotal: 'Total de nós do SceneGraph',
+  perfWaiting: 'Aguardando a primeira amostra…',
+  perfNotReported: 'Não informado por este dispositivo.',
+  perfDeviceReports: (error: string): string => `O dispositivo informa: ${error}`,
+  perfTrackingStarting: 'Iniciando o rastreamento no dispositivo…',
+  perfTrackingDropped: (n: number): string => `Rastreando · ${n} descartados`,
+  perfNotTracking: 'Sem rastreamento',
+  perfEmptyBackground: 'Pausado enquanto o Dev App está em segundo plano. Inicie ou alterne para ele no dispositivo para retomar.',
+  beaconsEmpty:
+    'Nenhum beacon desde o início do rastreamento. O dispositivo os registra a partir de agora: saia e reinicie o app para os beacons de inicialização, carregamento e splash, ou inicie uma reprodução para VOD Start.',
+  beaconColName: 'Beacon',
+  beaconColDuration: 'Duração',
+  beaconColWhen: 'Concluído',
+  beaconStartedAt: (time: string): string => `iniciado ${time}`,
+  rdvColSite: 'Ponto de chamada',
+  rdvColCount: 'Contagem',
+  rdvColBlocked: 'Bloqueado',
+  rdvColLast: 'Último',
+  rdvSitesEmpty: 'Nenhum rendezvous desde o início do rastreamento.',
+  rdvMoreSites: (n: number): string => `+${n} mais`,
+  rdvClickToCopy: 'Clique para copiar',
+  listColType: 'Tipo',
+  listColShare: '%',
   beaconLabels: {
-    appLaunch: 'App Launch', // i18n-todo
-    appCompile: 'App Compile', // i18n-todo
-    appLoad: 'App Load', // i18n-todo
-    appSplash: 'Splash Screen', // i18n-todo
-    appResume: 'App Resume', // i18n-todo
-    appSuspend: 'App Suspend', // i18n-todo
-    appExit: 'App Exit', // i18n-todo
-    epgLaunch: 'EPG Launch', // i18n-todo
-    vodStart: 'VOD Start', // i18n-todo
-    liveChannelChange: 'Live Channel Change' // i18n-todo
+    appLaunch: 'Inicialização do app',
+    appCompile: 'Compilação do app',
+    appLoad: 'Carregamento do app',
+    appSplash: 'Tela de splash',
+    appResume: 'Retomada do app',
+    appSuspend: 'Suspensão do app',
+    appExit: 'Saída do app',
+    epgLaunch: 'Inicialização do EPG',
+    vodStart: 'VOD Start',
+    liveChannelChange: 'Troca de canal ao vivo'
   },
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
@@ -243,10 +243,10 @@ export const devApp = {
   pausedLaunchShort: 'Inicie para retomar',
   pausedUnknownFull: 'O Desempenho do dispositivo fica pausado até que o Dev App esteja em primeiro plano.',
   pausedUnknownShort: 'Desempenho do dispositivo pausado',
-  pausedAppFull: (app: string): string => `Device Performance is paused until ${app} is in the foreground.`, // i18n-todo
-  bringAppToForegroundTitle: (app: string): string => `Bring ${app} to the foreground on the device to enable Device Performance.`, // i18n-todo
-  perfEmptyBackgroundApp: (app: string): string => `Paused while ${app} is in the background. Launch or switch to it on the device to resume.`, // i18n-todo
-  objectsEmptyBackgroundApp: (app: string): string => `No BrightScript object breakdown while ${app} is in the background. Launch or switch to it on the device — counts update only when it is in the foreground.`, // i18n-todo
+  pausedAppFull: (app: string): string => `O Desempenho do dispositivo fica pausado até que ${app} esteja em primeiro plano.`,
+  bringAppToForegroundTitle: (app: string): string => `Traga ${app} para o primeiro plano no dispositivo para ativar o Desempenho do dispositivo.`,
+  perfEmptyBackgroundApp: (app: string): string => `Pausado enquanto ${app} está em segundo plano. Inicie o app ou alterne para ele no dispositivo para retomar.`,
+  objectsEmptyBackgroundApp: (app: string): string => `Nenhum detalhamento de objetos BrightScript enquanto ${app} está em segundo plano. Inicie o app ou alterne para ele no dispositivo — as contagens só são atualizadas quando ele está em primeiro plano.`,
   bringDevAppToForegroundTitle:
     'Traga o Dev App para o primeiro plano no dispositivo para ativar o Desempenho do dispositivo.',
   showDevicePerfAutoOnToast:

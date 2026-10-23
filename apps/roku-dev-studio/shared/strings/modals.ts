@@ -408,14 +408,14 @@ export const modals = {
     registryLimitDesc: 'The maximum registry size the device allows the app.',
     rendezvousTitle: 'SceneGraph Rendezvous — Chart Info',
     rendezvousIntro:
-      'Thread rendezvous: moments a Task thread had to wait on the render thread. Tracking is switched on for the app while this card is shown and off when the view closes.',
+      'Thread rendezvous: moments a Task thread had to wait on the render thread. Tracking is switched on for the app while this chart is shown and off when the view closes.',
     rendezvousCountDesc: 'Rendezvous events since the previous poll.',
     rendezvousBlockedDesc: 'Total time those rendezvous blocked, in milliseconds, in that interval.',
     rendezvousSitesDesc:
       'Where they happened: the BrightScript file and line of each call site, with how many times it fired and the total time it blocked within the chart history. Most blocked first.',
     beaconsTitle: 'App Beacons — Chart Info',
     beaconsIntro:
-      'Firmware performance beacons: launch, load, splash, resume, suspend, exit, EPG launch, VOD start and live channel change, each timed from its initiate to its complete beacon. Tracking is switched on while this card is shown.',
+      'Firmware performance beacons: launch, load, splash, resume, suspend, exit, EPG launch, VOD start and live channel change, each timed from its initiate to its complete beacon. Tracking is switched on while this chart is shown.',
     beaconsDurationDesc: 'Seconds between the initiate and complete beacon of that occurrence; an ellipsis means it has started but not completed yet.',
     beaconsCompletedDesc: 'Wall-clock time the complete beacon arrived. Every occurrence gets its own row and stays for the chart history window.',
 
