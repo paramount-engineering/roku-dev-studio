@@ -646,6 +646,8 @@ export function ensureBannerStyles(): void {
       padding: 0;
       transition: background 0.15s, color 0.15s;
     }
+    /* The class's display:flex would otherwise beat the UA [hidden] rule (list mode hides the header link). */
+    .rds-release-notes-icon-btn[hidden] { display: none; }
     .rds-release-notes-icon-btn:hover {
       background: var(--bg-elevated);
       color: var(--text-primary);
