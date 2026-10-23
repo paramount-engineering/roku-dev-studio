@@ -1814,7 +1814,9 @@ async function handleRequest(req, res) {
 
       // Query endpoints (short-TTL cache — same TTL as minimum Device Performance sample interval)
       if (subPath.startsWith('/query/') && method === 'GET') {
-        const endpoint = subPath;
+        // `subPath` comes from `pathname`, so a query string (e.g. app-object-counts'
+        // `?format=app-and-group-totals`) must be re-attached or the device never sees it.
+        const endpoint = subPath + parsedUrl.search;
         const cached = tryRelayQueryCache(ip, endpoint);
         if (cached != null) {
           return sendJson(res, cached);

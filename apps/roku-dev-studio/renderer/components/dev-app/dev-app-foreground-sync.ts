@@ -4,7 +4,7 @@
  */
 
 import type { DevAppApi, DevicePanelRoot } from './dev-app-types.js';
-import { QUERY_ENDPOINTS } from '../../modules/utils/constants.js';
+import { activeAppPollerFor } from './active-app-poller.js';
 
 export function dispatchDevAppForegroundFromActiveAppXml(
   panel: DevicePanelRoot,
@@ -28,25 +28,8 @@ export async function pollDevAppForegroundOnce(
   panel: DevicePanelRoot,
   api: DevAppApi
 ): Promise<boolean | null> {
-  try {
-    const res = await api.query(QUERY_ENDPOINTS.ACTIVE_APP);
-    if (!res.success || typeof res.data !== 'string') {
-      panel.dispatchEvent(
-        new CustomEvent('dev-app-active-polled', { detail: { active: false, ok: false } })
-      );
-      return null;
-    }
-    const active = res.data.includes('id="dev"');
-    panel.dispatchEvent(
-      new CustomEvent('dev-app-active-polled', { detail: { active, ok: true } })
-    );
-    return active;
-  } catch {
-    panel.dispatchEvent(
-      new CustomEvent('dev-app-active-polled', { detail: { active: false, ok: false } })
-    );
-    return null;
-  }
+  const r = await activeAppPollerFor(panel, api).read(0);
+  return r.ok ? r.active : null;
 }
 
 /** Shared retry loop behind both `...AfterLaunch` and `...AfterHome` below — a state transition

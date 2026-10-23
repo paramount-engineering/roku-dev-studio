@@ -82,6 +82,8 @@ import {
   initNetworkInspectorBridge
 } from './components/network-inspector/network-tab.js';
 import { setupRemoteTabMetrics } from './components/dev-app/device-metrics.js';
+import { requestActiveAppNow } from './components/dev-app/active-app-poller.js';
+import { isPerfChartId } from './components/dev-app/perf-charts-modal.js';
 import { wireRemoteTabSendText, wireRemoteTabKeyButtons } from './components/dev-app/quick-remote.js';
 import { openRceStartDeviceModal } from './modules/rce/rce-start-device-modal.js';
 import { parseRceUtcTimestamp, bucketRceUsageByLocalDay } from './modules/rce/rce-time.js';
@@ -4456,6 +4458,16 @@ async function pollDevAppForegroundAfterHealthCheck(
   tabId: string
 ) {
   try {
+    // A device panel with a Remote tab mounted owns a shared active-app poller; go through it so
+    // the health check does not add a second request stream and its listeners fire from one place.
+    const owned = document.getElementById(tabId);
+    if (owned) {
+      const viaPoller = requestActiveAppNow(owned as unknown as Parameters<typeof requestActiveAppNow>[0]);
+      if (viaPoller) {
+        await viaPoller;
+        return;
+      }
+    }
     let activeRes: { success?: boolean; data?: string };
     if (serverUrl) {
       activeRes = await window.roku.remoteQuery(serverUrl, ip, QUERY_ENDPOINTS.ACTIVE_APP);
@@ -6524,7 +6536,9 @@ function setupRemoteControls(panel, device, api) {
   const metricsDeviceKey = serial || `ip:${ip || 'unknown'}`;
   setupRemoteTabMetrics(panel, api, {
     developerEnabled: device.developerEnabled === true,
-    deviceKey: metricsDeviceKey
+    deviceKey: metricsDeviceKey,
+    softwareVersion: typeof device.softwareVersion === 'string' ? device.softwareVersion : null,
+    isRemote: api.isRemote === true
   });
   setupFpsDisplayToggle(panel, api as unknown as TelnetSystemRunApi);
 
@@ -7729,7 +7743,7 @@ function setupChartInfoModal(): void {
     const btn = t.closest('[data-chart-info-btn]');
     if (!btn) return;
     const chart = btn.getAttribute('data-chart-info-btn');
-    if (chart !== 'cpu' && chart !== 'memory' && chart !== 'objects') return;
+    if (!isPerfChartId(chart)) return;
     e.preventDefault();
     modal.querySelectorAll('[data-chart-info-title]').forEach((el) => {
       el.toggleAttribute('hidden', el.getAttribute('data-chart-info-title') !== chart);

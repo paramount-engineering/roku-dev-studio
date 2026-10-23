@@ -10,7 +10,7 @@ import {
   formatIfStepListDetails
 } from './executor-engine.js';
 import { getAssignToVarName } from './action-script-variables-client.js';
-import { queryEndpointLabel } from './action-registry.js';
+import { devicePerformanceChartLabel, queryEndpointLabel } from './action-registry.js';
 import { escapeHtml, setSafeHTML } from '../../modules/utils/index.js';
 import { escapeAttr } from './builder-step-helpers.js';
 import {
@@ -116,16 +116,7 @@ export function getStepDetails(step: Record<string, unknown> | null | undefined)
   }
   if (step.type === 'devicePerformance') {
     const chart = step.chart != null ? String(step.chart) : '';
-    const lab =
-      chart === 'objects'
-        ? S.actionScripts.chartObjects
-        : chart === 'cpu'
-          ? S.actionScripts.chartCpu
-          : chart === 'memory'
-            ? S.actionScripts.chartMemory
-            : chart === 'aboveAll'
-              ? S.actionScripts.chartAboveAll
-              : chart || '—';
+    const lab = devicePerformanceChartLabel(chart, '—');
     return step.label ? `${lab} · ${step.label}` : lab;
   }
   if (step.type === 'raleCommand') {

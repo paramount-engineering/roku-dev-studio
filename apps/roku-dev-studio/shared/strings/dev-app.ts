@@ -75,6 +75,11 @@ export const devApp = {
   captionGraphicsMemory: 'Memory Usage (Graphics)',
   captionObjectsCount: 'BrightScript Objects (Count)',
   captionObjectsMemory: 'BrightScript Objects (Memory)',
+  captionFrameRate: 'Frame Rate',
+  captionSceneGraphNodes: 'SceneGraph Nodes',
+  captionRegistryUsage: 'Registry Usage',
+  captionRendezvous: 'SceneGraph Rendezvous',
+  captionBeacons: 'App Beacons',
   invalidChartType: 'Invalid Device Performance chart type.',
   developerModeRequired: 'Developer Mode must be enabled on this device to capture performance metrics.',
   remoteMetricsRootNotFound: 'Remote metrics root not found for this device tab.',
@@ -97,6 +102,8 @@ export const devApp = {
     `Skipped "${caption}" capture — device has not produced <proc-stat> yet (requires Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>
     `Skipped "${caption}" capture — device did not return r2d2-bitmaps data.`,
+  skippedNotConfigured: (caption: string): string =>
+    `Skipped "${caption}" capture — this chart is not on the device's Device Performance card.`,
 
   // ── Device metrics: chart export button (device-metrics.ts) ───────────────
   exportAsJson: 'Export as JSON',
@@ -105,6 +112,7 @@ export const devApp = {
   exportCpuDialogTitle: 'Export CPU Usage Data',
   exportMemoryDialogTitle: 'Export Memory Usage Data',
   exportObjectsDialogTitle: 'Export BrightScript Objects Data',
+  exportChartDialogTitleFor: (chart: string): string => `Export ${chart} Data`,
   nothingToExportYet: 'Nothing to export yet',
   exportedTo: (filePath: string): string => `✓ Exported to: ${filePath}`,
   exportFailed: (detail: string): string => `Export failed: ${detail}`,
@@ -186,6 +194,49 @@ export const devApp = {
     'No BrightScript object breakdown yet. After the connection reports the foreground App, launch the Dev App if you need sideloaded Dev App object counts.',
   objectsEmptyNoCounts:
     'No BrightScript object breakdown yet. Ensure Control by Mobile Apps (Network Access) is enabled and the foreground App exposes object counts.',
+  objectsThreadGone: (thread: string): string =>
+    `${thread} is no longer running. Pick another thread, or All, from the thread list.`,
+  objectsThreadsNeedOs: 'Per-thread objects need Roku OS 14.6 or later on the device.',
+  objectsThreadsNeedRelay:
+    'Per-thread objects need an updated RDS Relay at this location. The current relay drops the query parameter that asks the device for them.',
+  objectsThreadsUnavailable: 'This device did not report per-thread objects.',
+
+  // ── Device metrics: extra Resource Monitor cards ──────────────────────────
+  sgnodesTotal: 'Total SceneGraph Nodes',
+  perfWaiting: 'Waiting for the first sample…',
+  perfNotReported: 'Not reported by this device.',
+  perfDeviceReports: (error: string): string => `Device reports: ${error}`,
+  perfTrackingStarting: 'Starting tracking on the device…',
+  perfTrackingDropped: (n: number): string => `Tracking · ${n} dropped`,
+  perfNotTracking: 'Not tracking',
+  perfEmptyBackground: 'Paused while the Dev App is in the background. Launch or switch to it on the device to resume.',
+  beaconsEmpty:
+    'No beacons since tracking started. The device records them from now on: exit and relaunch the app for the launch, load and splash beacons, or start playback for VOD Start.',
+  beaconColName: 'Beacon',
+  beaconColDuration: 'Duration',
+  beaconColWhen: 'Completed',
+  beaconStartedAt: (time: string): string => `started ${time}`,
+  rdvColSite: 'Call Site',
+  rdvColCount: 'Count',
+  rdvColBlocked: 'Blocked',
+  rdvColLast: 'Last',
+  rdvSitesEmpty: 'No rendezvous since tracking started.',
+  rdvMoreSites: (n: number): string => `+${n} more`,
+  rdvClickToCopy: 'Click to Copy',
+  listColType: 'Type',
+  listColShare: '%',
+  beaconLabels: {
+    appLaunch: 'App Launch',
+    appCompile: 'App Compile',
+    appLoad: 'App Load',
+    appSplash: 'Splash Screen',
+    appResume: 'App Resume',
+    appSuspend: 'App Suspend',
+    appExit: 'App Exit',
+    epgLaunch: 'EPG Launch',
+    vodStart: 'VOD Start',
+    liveChannelChange: 'Live Channel Change'
+  },
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
   launchingProgress: 'Launching…',

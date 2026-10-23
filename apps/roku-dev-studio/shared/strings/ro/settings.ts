@@ -246,14 +246,14 @@ export const settings = {
   // numerice min/max vin în continuare din procesul principal prin `timingMeta`.
   timingLabels: {
     DEFAULT_RALE_PORT: { title: 'Port RALE / App Connector', hint: 'Port TCP (implicit 49200).' },
-    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Debounce captură de ecran (ms)', hint: 'Întârziere după apăsarea unei taste înainte de captura automată de ecran.' }, // i18n-todo
-    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Captură de ecran după lansare (ms)', hint: 'Așteptare după lansarea Dev App înainte de captura de ecran.' }, // i18n-todo
-    TELNET_TIMEOUT: { title: 'Expirare conectare Telnet (ms)', hint: 'Consolă de depanare / Telnet de sistem.' }, // i18n-todo
-    CONNECTION_CHECK_INTERVAL: { title: 'Verificare activitate dispozitiv (ms)', hint: 'Cât de des sunt interogate dispozitivele conectate: informații despre dispozitiv, starea ECP și dacă Dev App este în prim-plan.' }, // i18n-todo
-    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Rată de eșantionare (ms)', hint: 'Cadența interogării Chanperf + numărul de obiecte. Mai mic = date mai proaspete, mai mult trafic ECP; necesită Mod dezvoltator și Control by Mobile Apps.' }, // i18n-todo
-    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Durată istoric grafic (minute)', hint: 'Cât de departe în trecut afișează graficele CPU și System Memory' }, // i18n-todo
-    TOAST_DISPLAY_DURATION: { title: 'Durată toast (s)', hint: 'Vizibilitate toast de succes/eroare.' }, // i18n-todo
-    STATUS_MESSAGE_DURATION: { title: 'Durată mesaj de stare (s)', hint: 'Vizibilitate linie de stare din antet.' }, // i18n-todo
+    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Debounce captură de ecran', hint: 'Întârziere după apăsarea unei taste înainte de captura automată de ecran.' },
+    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Captură de ecran după lansare', hint: 'Așteptare după lansarea Dev App înainte de captura de ecran.' },
+    TELNET_TIMEOUT: { title: 'Expirare conectare Telnet', hint: 'Consolă de depanare / Telnet de sistem.' },
+    CONNECTION_CHECK_INTERVAL: { title: 'Verificare activitate dispozitiv', hint: 'Cât de des sunt interogate dispozitivele conectate: informații despre dispozitiv, starea ECP și dacă Dev App este în prim-plan.' },
+    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Rată de eșantionare', hint: 'Cadența interogării Chanperf + numărul de obiecte. Mai mic = date mai proaspete, mai mult trafic ECP; necesită Mod dezvoltator și Control by Mobile Apps.' },
+    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Durată istoric grafic', hint: 'Cât de departe în trecut afișează graficele CPU și System Memory' },
+    TOAST_DISPLAY_DURATION: { title: 'Durată toast', hint: 'Vizibilitate toast de succes/eroare.' },
+    STATUS_MESSAGE_DURATION: { title: 'Durată mesaj de stare', hint: 'Vizibilitate linie de stare din antet.' },
   },
 
   // Timing bounds + validation
@@ -387,7 +387,7 @@ export const settings = {
   packetLimitDesc:
     'Cadre păstrate per dispozitiv pentru exportul PCAP. Mai mare = mai mult istoric și memorie.',
   packetLimitAria: 'Limită de pachete per dispozitiv',
-  maxBodySize: 'Dimensiune maximă a corpului (KB)', // i18n-todo
+  maxBodySize: 'Dimensiune maximă a corpului',
   maxBodySizeDesc:
     'Cât de mult din corpul fiecărei cereri/răspuns este păstrat pentru vizualizare. Peste limită, se afișează o insignă „Corp trunchiat” (dispozitivul nu este afectat). Se aplică doar traficului nou.',
   maxBodySizeAria: 'Dimensiune maximă a corpului păstrat în KB',

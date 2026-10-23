@@ -396,6 +396,19 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   showDevicePerformance: 'Afișează performanța dispozitivului',
   hideDevicePerformance: 'Ascunde performanța dispozitivului',
   devicePerformanceToggleTitle: 'Comută graficele de performanță ale dispozitivului',
+  devicePerformance: 'Device Performance', // i18n-todo
+  perfChartsBtnTitle: 'Choose Charts', // i18n-todo
+  perfChartsBtnAria: 'Choose Device Performance Charts', // i18n-todo
+  perfNoCharts: 'No charts on this card.', // i18n-todo
+  frameRate: 'Frame Rate', // i18n-todo
+  sceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
+  sgnodesMetricsMode: 'SceneGraph Node Metrics Mode', // i18n-todo
+  registryUsage: 'Registry Usage', // i18n-todo
+  sgRendezvous: 'SceneGraph Rendezvous', // i18n-todo
+  appBeacons: 'App Beacons', // i18n-todo
+  legendFps: 'FPS', // i18n-todo
+  legendRendezvous: 'Rendezvous', // i18n-todo
+  legendBlockedMs: 'Blocked', // i18n-todo
   toggleFps: 'Comută FPS',
   fpsToggleTitle: 'Comută contorul FPS de pe ecran',
   remoteBack: 'Înapoi',
@@ -424,6 +437,27 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   objectsModeCount: 'Număr',
   objectsModeMemory: 'Memorie',
   objectsTop10: 'Top 10',
+  objectsThreadFilterTitle: 'Filtrează după fir',
+  objectsThreadFilterAria: 'Filtrează obiectele BrightScript după fir',
+  objectsThreadsPanelTitle: 'Fire',
+  objectsThreadAll: 'Toate',
+  objectsChartTrendTitle: 'Show Trend Lines', // i18n-todo
+  objectsChartTrendAria: 'Show BrightScript Object Trend Lines', // i18n-todo
+  objectsChartBarsTitle: 'Show Top 10 Bars', // i18n-todo
+  objectsChartBarsAria: 'Show BrightScript Objects Top 10 Bars', // i18n-todo
+  objectsChartTrendLabel: 'Trend', // i18n-todo
+  objectsLegendScrollLeft: 'Scroll Legend Left', // i18n-todo
+  objectsLegendScrollRight: 'Scroll Legend Right', // i18n-todo
+  sgnodesChartTrendAria: 'Show SceneGraph Node Trend Lines', // i18n-todo
+  sgnodesChartBarsAria: 'Show SceneGraph Nodes Top 10 Bars', // i18n-todo
+  objectsTableTitle: 'Show All Types', // i18n-todo
+  objectsTableAria: 'Show All BrightScript Object Types as a Table', // i18n-todo
+  sgnodesTableAria: 'Show All SceneGraph Node Types as a Table', // i18n-todo
+  objectsChartTableLabel: 'Table', // i18n-todo
+  rendezvousChartSitesTitle: 'Show Call Sites', // i18n-todo
+  rendezvousChartSitesAria: 'Show Rendezvous Call Sites', // i18n-todo
+  rendezvousChartLinesAria: 'Show Rendezvous Trend Lines', // i18n-todo
+  rendezvousSitesLabel: 'Call Sites', // i18n-todo
   cpuMetricsMode: 'Mod metrici CPU',
   cpuModePercent: 'CPU %',
   cpuModeProcess: 'Proces',

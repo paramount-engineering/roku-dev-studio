@@ -35,7 +35,7 @@ import {
   preorderBlockSize,
   ensureIfBranches
 } from './action-script-tree.js';
-import { queryEndpointToTelnetCommand, queryEndpointLabel } from './action-registry.js';
+import { devicePerformanceChartLabel, queryEndpointToTelnetCommand, queryEndpointLabel } from './action-registry.js';
 import { resolveDevPassword } from '../../modules/utils/dev-password.js';
 import { isRaleNotConnectedResult } from '../../modules/utils/rale-result-guards.js';
 import { normalizeRaleFunctions } from '../../modules/utils/rale-functions.js';
@@ -461,16 +461,7 @@ export function stepDescription(step, index) {
       return S.actionScripts.descScreenshot;
     case 'devicePerformance': {
       const chart = step.chart != null ? String(step.chart) : '';
-      const chartLab =
-        chart === 'objects'
-          ? S.actionScripts.chartObjects
-          : chart === 'cpu'
-            ? S.actionScripts.chartCpu
-            : chart === 'memory'
-              ? S.actionScripts.chartMemory
-              : chart === 'aboveAll'
-                ? S.actionScripts.chartAboveAll
-                : chart || '?';
+      const chartLab = devicePerformanceChartLabel(chart, '?');
       return step.label
         ? S.actionScripts.descDevicePerformanceLabel(step.label, chartLab)
         : S.actionScripts.descDevicePerformance(chartLab);

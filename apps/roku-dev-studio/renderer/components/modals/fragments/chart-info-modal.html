@@ -6,6 +6,11 @@
         <span data-chart-info-title="cpu" data-i18n="modals.chartInfo.cpuTitle">CPU Usage — Chart Info</span>
         <span data-chart-info-title="memory" data-i18n="modals.chartInfo.memoryTitle" hidden>Memory Usage — Chart Info</span>
         <span data-chart-info-title="objects" data-i18n="modals.chartInfo.objectsTitle" hidden>BrightScript Objects — Chart Info</span>
+        <span data-chart-info-title="fps" data-i18n="modals.chartInfo.fpsTitle" hidden>Frame Rate — Chart Info</span>
+        <span data-chart-info-title="sgnodes" data-i18n="modals.chartInfo.sgnodesTitle" hidden>SceneGraph Nodes — Chart Info</span>
+        <span data-chart-info-title="registry" data-i18n="modals.chartInfo.registryTitle" hidden>Registry Usage — Chart Info</span>
+        <span data-chart-info-title="rendezvous" data-i18n="modals.chartInfo.rendezvousTitle" hidden>SceneGraph Rendezvous — Chart Info</span>
+        <span data-chart-info-title="beacons" data-i18n="modals.chartInfo.beaconsTitle" hidden>App Beacons — Chart Info</span>
       </span>
       <button type="button" class="modal-close" id="chartInfoModalClose" aria-label="Close" data-i18n-aria-label="common.close"><span class="icon icon-sm"><svg><use href="#icon-x"/></svg></span></button>
     </div>
@@ -45,8 +50,48 @@
           <tbody>
             <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#a78bfa"></span><span data-i18n="app.objectsModeCount">Count</span></span></th><td data-i18n="modals.chartInfo.objectsCountDesc">Number of live instances of each object type.</td></tr>
             <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#fb923c"></span><span data-i18n="app.objectsModeMemory">Memory</span></span></th><td data-i18n="modals.chartInfo.objectsMemoryDesc">Approximate memory, in MB, consumed by each object type.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-thread-filter"/></svg></span><span data-i18n="app.objectsThreadsPanelTitle">Threads</span></span></th><td data-i18n="modals.chartInfo.objectsThreadsDesc">Scopes the Top 10 and Total to one thread. The render thread is ui:Main; each Task appears under its node name. Needs Roku OS 14.6 or later.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-trend"/></svg></span><span data-i18n="app.objectsChartTrendLabel">Trend</span></span></th><td data-i18n="modals.chartInfo.objectsTrendDesc">Plots each current Top 10 type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-table"/></svg></span><span data-i18n="app.objectsChartTableLabel">Table</span></span></th><td data-i18n="modals.chartInfo.objectsTableDesc">Every object type with its count and memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.</td></tr>
           </tbody>
         </table>
+      </div>
+      <div data-chart-info-pane="fps" hidden>
+        <p data-i18n="modals.chartInfo.fpsIntro">Graphics frames the device rendered per second, sampled each poll. Idle screens sit near zero; animations and scrolling should hold a steady rate.</p>
+        <table class="chart-info-legend-table"><tbody>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#2dd4bf"></span><span data-i18n="app.legendFps">FPS</span></span></th><td data-i18n="modals.chartInfo.fpsDesc">Rendered frames per second at the time of the poll.</td></tr>
+        </tbody></table>
+      </div>
+      <div data-chart-info-pane="sgnodes" hidden>
+        <p data-i18n="modals.chartInfo.sgnodesIntro">Live SceneGraph nodes in the running app, grouped by node type (Top 10 shown).</p>
+        <table class="chart-info-legend-table"><tbody>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#a78bfa"></span><span data-i18n="app.objectsModeCount">Count</span></span></th><td data-i18n="modals.chartInfo.sgnodesCountDesc">Number of live nodes of each type.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#fb923c"></span><span data-i18n="app.objectsModeMemory">Memory</span></span></th><td data-i18n="modals.chartInfo.sgnodesMemoryDesc">Static memory the nodes of each type occupy, as reported by the device.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-trend"/></svg></span><span data-i18n="app.objectsChartTrendLabel">Trend</span></span></th><td data-i18n="modals.chartInfo.sgnodesTrendDesc">Plots each current Top 10 node type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-table"/></svg></span><span data-i18n="app.objectsChartTableLabel">Table</span></span></th><td data-i18n="modals.chartInfo.sgnodesTableDesc">Every node type with its count and static memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.</td></tr>
+        </tbody></table>
+      </div>
+      <div data-chart-info-pane="registry" hidden>
+        <p data-i18n="modals.chartInfo.registryIntro">How much of the app’s registry allotment is in use. The registry needs a keyed device; an unkeyed one reports an error here.</p>
+        <table class="chart-info-legend-table"><tbody>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#fb923c"></span><span data-i18n="app.legendUsed">Used</span></span></th><td data-i18n="modals.chartInfo.registryUsedDesc">Registry bytes the app has written.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:rgba(226, 232, 240, 0.78)"></span><span data-i18n="app.legendLimit">Limit</span></span></th><td data-i18n="modals.chartInfo.registryLimitDesc">The maximum registry size the device allows the app.</td></tr>
+        </tbody></table>
+      </div>
+      <div data-chart-info-pane="rendezvous" hidden>
+        <p data-i18n="modals.chartInfo.rendezvousIntro">Thread rendezvous: moments a Task thread had to wait on the render thread. Tracking is switched on for the app while this card is shown and off when the view closes.</p>
+        <table class="chart-info-legend-table"><tbody>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#a78bfa"></span><span data-i18n="app.legendRendezvous">Rendezvous</span></span></th><td data-i18n="modals.chartInfo.rendezvousCountDesc">Rendezvous events since the previous poll.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#f87171"></span><span data-i18n="app.legendBlockedMs">Blocked</span></span></th><td data-i18n="modals.chartInfo.rendezvousBlockedDesc">Total time those rendezvous blocked, in milliseconds, in that interval.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-table"/></svg></span><span data-i18n="app.rendezvousSitesLabel">Call Sites</span></span></th><td data-i18n="modals.chartInfo.rendezvousSitesDesc">Where they happened: the BrightScript file and line of each call site, with how many times it fired and the total time it blocked within the chart history. Most blocked first.</td></tr>
+        </tbody></table>
+      </div>
+      <div data-chart-info-pane="beacons" hidden>
+        <p data-i18n="modals.chartInfo.beaconsIntro">Firmware performance beacons: launch, load, splash, resume, suspend, exit, EPG launch, VOD start and live channel change, each timed from its initiate to its complete beacon. Tracking is switched on while this card is shown.</p>
+        <table class="chart-info-legend-table"><tbody>
+            <tr><th><span class="chart-info-term"><span data-i18n="devApp.beaconColDuration">Duration</span></span></th><td data-i18n="modals.chartInfo.beaconsDurationDesc">Seconds between the initiate and complete beacon of the latest occurrence.</td></tr>
+            <tr><th><span class="chart-info-term"><span data-i18n="devApp.beaconColWhen">Completed</span></span></th><td data-i18n="modals.chartInfo.beaconsCompletedDesc">Wall-clock time the complete beacon arrived. Dashes mean the beacon has not fired since tracking started.</td></tr>
+        </tbody></table>
       </div>
     </div>
     <div class="modal-footer chart-info-modal-footer">
@@ -58,7 +103,22 @@
         <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/r2d2-bitmaps</code></a> <span class="chart-info-source-note" data-i18n="modals.chartInfo.graphicsNote">(Graphics)</span></p>
       </div>
       <div data-chart-info-footer="objects" hidden>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/app-object-counts/&lt;app-id&gt;</code></a></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/app-object-counts/&lt;app-id&gt;?format=app-and-group-totals</code></a></p>
+      </div>
+      <div data-chart-info-footer="fps" hidden>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/graphics-frame-rate</code></a></p>
+      </div>
+      <div data-chart-info-footer="sgnodes" hidden>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/sgnodes/counts/&lt;app-id&gt;</code></a></p>
+      </div>
+      <div data-chart-info-footer="registry" hidden>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/registry/&lt;app-id&gt;</code></a></p>
+      </div>
+      <div data-chart-info-footer="rendezvous" hidden>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>POST /sgrendezvous/track/&lt;app-id&gt; · GET /query/sgrendezvous</code></a></p>
+      </div>
+      <div data-chart-info-footer="beacons" hidden>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>POST /fwbeacons/track/&lt;app-id&gt; · GET /query/fwbeacons</code></a></p>
       </div>
       <p class="chart-info-modal-learn-more"><a href="https://developer.roku.com/dev/docs/resource-monitor" class="chart-info-learn-more-link" rel="noopener noreferrer" data-i18n="modals.chartInfo.learnMore">Learn more in Roku’s Resource Monitor docs</a></p>
     </div>

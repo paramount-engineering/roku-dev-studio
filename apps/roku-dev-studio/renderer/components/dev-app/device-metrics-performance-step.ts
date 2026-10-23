@@ -8,7 +8,8 @@ import {
   DEVICE_PERFORMANCE_CHART_IDS,
   type DevicePerformanceChartId
 } from '../action-scripts/action-registry.js';
-import type { ObjectCountRow, ProcStatParsed } from './remote-metrics-charts.js';
+import type { ObjectCountRow, ProcStatParsed, ObjectCountGroup } from './remote-metrics-charts.js';
+import type { ExtraRingsSnapshot } from './perf-extra-charts.js';
 import { domToPng } from '../../vendor/modern-screenshot.mjs';
 import { S } from '@shared/strings/index.js';
 
@@ -23,13 +24,32 @@ const MAX_DEVICE_PERFORMANCE_CAPTURE_SCALE = 4;
 const SEL_CPU = 'section.remote-quad.remote-quad-cpu';
 const SEL_MEM = 'section.remote-quad.remote-quad-mem';
 const SEL_OBJ = 'section.remote-quad.remote-quad-objects';
+const SEL_FPS = 'section.remote-quad.remote-quad-fps';
+const SEL_SG = 'section.remote-quad.remote-quad-sgnodes';
+const SEL_REG = 'section.remote-quad.remote-quad-registry';
+const SEL_RDV = 'section.remote-quad.remote-quad-rendezvous';
+const SEL_BCN = 'section.remote-quad.remote-quad-beacons';
 
 /** Quad-card selectors, keyed the same way as the chart-info / export button `data-chart-*` attributes. */
 export const PERFORMANCE_CARD_SELECTORS = {
   cpu: SEL_CPU,
   memory: SEL_MEM,
-  objects: SEL_OBJ
+  objects: SEL_OBJ,
+  fps: SEL_FPS,
+  sgnodes: SEL_SG,
+  registry: SEL_REG,
+  rendezvous: SEL_RDV,
+  beacons: SEL_BCN
 } as const;
+
+/** One capture per extra Resource Monitor card (they have no mode switches worth a second shot). */
+const EXTRA_CAPTURE_ITEMS: Record<'fps' | 'sgnodes' | 'registry' | 'rendezvous' | 'beacons', PerformanceCaptureItem> = {
+  fps: { sel: SEL_FPS, caption: S.devApp.captionFrameRate },
+  sgnodes: { sel: SEL_SG, caption: S.devApp.captionSceneGraphNodes },
+  registry: { sel: SEL_REG, caption: S.devApp.captionRegistryUsage },
+  rendezvous: { sel: SEL_RDV, caption: S.devApp.captionRendezvous },
+  beacons: { sel: SEL_BCN, caption: S.devApp.captionBeacons }
+};
 
 type PerformanceCaptureItem = {
   sel: string;
@@ -78,6 +98,12 @@ function performanceCapturePlan(chart: DevicePerformanceChartId): PerformanceCap
         { sel: SEL_OBJ, caption: S.devApp.captionObjectsCount, objectsMode: 'count' },
         { sel: SEL_OBJ, caption: S.devApp.captionObjectsMemory, objectsMode: 'memory' }
       ];
+    case 'fps':
+    case 'sgnodes':
+    case 'registry':
+    case 'rendezvous':
+    case 'beacons':
+      return [EXTRA_CAPTURE_ITEMS[chart]];
     case 'aboveAll':
       return [
         { sel: SEL_CPU, caption: S.devApp.captionCpuGraph, cpuMode: 'percent' },
@@ -95,7 +121,12 @@ function performanceCapturePlan(chart: DevicePerformanceChartId): PerformanceCap
           skipIfNoGraphics: true
         },
         { sel: SEL_OBJ, caption: S.devApp.captionObjectsCount, objectsMode: 'count' },
-        { sel: SEL_OBJ, caption: S.devApp.captionObjectsMemory, objectsMode: 'memory' }
+        { sel: SEL_OBJ, caption: S.devApp.captionObjectsMemory, objectsMode: 'memory' },
+        EXTRA_CAPTURE_ITEMS.fps,
+        EXTRA_CAPTURE_ITEMS.sgnodes,
+        EXTRA_CAPTURE_ITEMS.registry,
+        EXTRA_CAPTURE_ITEMS.rendezvous,
+        EXTRA_CAPTURE_ITEMS.beacons
       ];
     default: {
       const _exhaustive: never = chart;
@@ -121,6 +152,11 @@ export type MetricsRingSnapshot = {
   /** Full Top-10 breakdown per poll, aligned with `ringSampleAt` — every object type's trend over
    *  time, not just the latest snapshot (`lastObjectRows`). */
   ringObjectRows: Array<ObjectCountRow[] | null>;
+  /** Per-thread object groups per poll (`?format=app-and-group-totals`, Roku OS 14.5+); null slots
+   *  where the firmware returned none. */
+  ringObjectGroups: Array<ObjectCountGroup[] | null>;
+  /** Frame Rate / SceneGraph Nodes / Registry / Rendezvous / Beacons rings + latest tables. */
+  extra: ExtraRingsSnapshot;
   /** Plugin memory cap (chanperf) per poll — carried forward like `lastChanperfMemLimitBytes`. */
   ringMemLimit: Array<number | null>;
   /** Estimated total BrightScript object memory across ALL types (not just the Top-10) per poll. */
@@ -153,6 +189,21 @@ function snapHasObjectSignal(snap: MetricsRingSnapshot): boolean {
   return snap.ringObjTotal.some((v) => v != null && v > 0);
 }
 
+/** One Resource Monitor extra card (or any of them) has data — the two tracked ones count as ready
+ *  once tracking is on, since an empty beacon / rendezvous list is a valid state. */
+function snapHasExtraSignal(snap: MetricsRingSnapshot, only?: DevicePerformanceChartId): boolean {
+  const x = snap.extra;
+  const has = (r: Array<number | null>) => r.some((v) => v != null);
+  const by: Record<string, () => boolean> = {
+    fps: () => has(x.fps),
+    sgnodes: () => x.sgRows.length > 0 || has(x.sgTotal),
+    registry: () => has(x.regUsed),
+    rendezvous: () => has(x.rdvCount) || x.tracking.rendezvous,
+    beacons: () => x.beacons.length > 0 || x.tracking.beacons
+  };
+  return only ? (by[only]?.() ?? false) : Object.values(by).some((f) => f());
+}
+
 function sleep(ms: number, shouldStop?: () => boolean): Promise<boolean> {
   return new Promise((resolve) => {
     const t0 = Date.now();
@@ -177,6 +228,23 @@ function getObjectsModeFromWrap(wrap: HTMLElement): 'count' | 'memory' {
 }
 
 /** Match `device-metrics` click handler so `renderCharts` sees the intended mode after `forceLiveSample`. */
+/** The Objects thread filter lives on the wrap as data attributes (see device-metrics.ts). Captures
+ *  always show All threads; the user's pick is restored afterwards. */
+function getObjectsThreadFromWrap(wrap: HTMLElement): { id: string; name: string } | null {
+  const id = wrap.dataset.objectsThreadId;
+  return id ? { id, name: wrap.dataset.objectsThreadName || id } : null;
+}
+
+function setObjectsThreadUi(wrap: HTMLElement, sel: { id: string; name: string } | null): void {
+  if (sel) {
+    wrap.dataset.objectsThreadId = sel.id;
+    wrap.dataset.objectsThreadName = sel.name;
+  } else {
+    delete wrap.dataset.objectsThreadId;
+    delete wrap.dataset.objectsThreadName;
+  }
+}
+
 function setObjectsModeUi(wrap: HTMLElement, mode: 'count' | 'memory'): void {
   wrap.querySelectorAll('[data-objects-mode]').forEach((b) => {
     if (!(b instanceof HTMLElement)) return;
@@ -401,6 +469,8 @@ export type RunDevicePerformanceCaptureArgs = {
   cloneLiveRings: () => MetricsRingSnapshot;
   /** Refresh chanperf + object counts and redraw quad charts (bypasses normal poll gating). */
   forceLiveSample: () => Promise<void>;
+  /** Redraw the quad charts from the data already sampled — a mode switch needs no new poll. */
+  redrawCharts: () => void;
   /** When the quad is hidden (solo layout), turn on “Show Device Performance” so capture can proceed. */
   ensureDevicePerformanceQuadVisible?: () => Promise<boolean>;
   shouldStop?: () => boolean;
@@ -427,6 +497,7 @@ export async function runDevicePerformanceCaptureStep(
     getWrap,
     cloneLiveRings,
     forceLiveSample,
+    redrawCharts,
     ensureDevicePerformanceQuadVisible,
     shouldStop,
     onWaiting
@@ -471,7 +542,8 @@ export async function runDevicePerformanceCaptureStep(
   function satisfiedForWait(snap: MetricsRingSnapshot): boolean {
     if (chart === 'objects') return snapHasObjectSignal(snap);
     if (chart === 'cpu' || chart === 'memory') return snapHasChanperf(snap);
-    return snapHasChanperf(snap) || snapHasObjectSignal(snap);
+    if (chart === 'aboveAll') return snapHasChanperf(snap) || snapHasObjectSignal(snap) || snapHasExtraSignal(snap);
+    return snapHasExtraSignal(snap, chart);
   }
 
   onWaiting && onWaiting(true);
@@ -522,10 +594,18 @@ export async function runDevicePerformanceCaptureStep(
       logNotes.push(S.devApp.skippedNoGraphics(p.caption));
       return false;
     }
+    // A card the user left off the layout is not polled, so there is nothing to capture for it.
+    const cardEl = wrap.querySelector(p.sel);
+    if (cardEl instanceof HTMLElement && cardEl.hidden) {
+      logNotes.push(S.devApp.skippedNotConfigured(p.caption));
+      return false;
+    }
     return true;
   });
   const restoreObjectsMode = plan.some((p) => p.objectsMode != null);
   const previousObjectsMode = restoreObjectsMode ? getObjectsModeFromWrap(wrap) : null;
+  const previousObjectsThread = restoreObjectsMode ? getObjectsThreadFromWrap(wrap) : null;
+  if (previousObjectsThread) setObjectsThreadUi(wrap, null);
   const restoreCpuMode = plan.some((p) => p.cpuMode != null);
   const previousCpuMode = restoreCpuMode ? getCpuModeFromWrap(wrap) : null;
   const restoreMemMode = plan.some((p) => p.memMode != null);
@@ -534,19 +614,20 @@ export async function runDevicePerformanceCaptureStep(
   let any = false;
   try {
     for (const item of plan) {
+      // A mode switch only changes how the sampled data is drawn — redraw, don't poll again.
       if (item.objectsMode) {
         setObjectsModeUi(wrap, item.objectsMode);
-        await forceLiveSample();
+        redrawCharts();
         await rafTwice();
       }
       if (item.cpuMode) {
         setCpuModeUi(wrap, item.cpuMode);
-        await forceLiveSample();
+        redrawCharts();
         await rafTwice();
       }
       if (item.memMode) {
         setMemModeUi(wrap, item.memMode);
-        await forceLiveSample();
+        redrawCharts();
         await rafTwice();
       }
       const ok = await captureOne(item.sel, item.caption);
@@ -554,19 +635,12 @@ export async function runDevicePerformanceCaptureStep(
       if (!ok && chart === 'aboveAll') partial = true;
     }
   } finally {
-    if (previousObjectsMode !== null) {
-      setObjectsModeUi(wrap, previousObjectsMode);
-      await forceLiveSample();
-      await rafTwice();
-    }
-    if (previousCpuMode !== null) {
-      setCpuModeUi(wrap, previousCpuMode);
-      await forceLiveSample();
-      await rafTwice();
-    }
-    if (previousMemMode !== null) {
-      setMemModeUi(wrap, previousMemMode);
-      await forceLiveSample();
+    if (previousObjectsThread) setObjectsThreadUi(wrap, previousObjectsThread);
+    if (previousObjectsMode !== null) setObjectsModeUi(wrap, previousObjectsMode);
+    if (previousCpuMode !== null) setCpuModeUi(wrap, previousCpuMode);
+    if (previousMemMode !== null) setMemModeUi(wrap, previousMemMode);
+    if (previousObjectsMode !== null || previousCpuMode !== null || previousMemMode !== null) {
+      redrawCharts();
       await rafTwice();
     }
   }

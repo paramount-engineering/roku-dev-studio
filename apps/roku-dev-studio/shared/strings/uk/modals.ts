@@ -8,15 +8,15 @@ export const modals = {
   releaseNotes: 'Примітки до випуску',
   versionedReleaseNotes: (title: string): string => `Примітки до випуску ${title}`,
   openReleasePage: 'Відкрити сторінку випуску',
-  openReleasePageFor: (version: string): string => `Open v${version} Release Page`, // i18n-todo
+  openReleasePageFor: (version: string): string => `Відкрити сторінку випуску v${version}`,
   loadingReleaseNotes: 'Завантаження приміток до випуску…',
   noReleaseNotes: 'Для цього випуску не надано приміток.',
   couldNotLoadReleaseNotes: 'Не вдалося завантажити примітки до випуску зараз.',
   latestRelease: 'Останній випуск',
-  latestBadge: 'Latest', // i18n-todo
+  latestBadge: 'Найновіший',
   unknownError: 'Невідома помилка',
   releasesSince: (count: number, version: string): string =>
-    `${count} release${count === 1 ? '' : 's'} since v${version}`, // i18n-todo
+    `${count} ${count % 10 === 1 && count % 100 !== 11 ? 'випуск' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 10 || count % 100 >= 20) ? 'випуски' : 'випусків'} після v${version}`,
 
   // Update banner — update available
   updateAvailableTitle: (version?: string): string =>
@@ -338,6 +338,19 @@ export const modals = {
       'Вимкніть Пульт із клавіатури в <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Налаштуваннях</button>, якщо не хочете, щоб клавіші зі стрілками та інші зіставлені клавіші надсилали натискання на Roku.',
   },
 
+  perfCharts: {
+    title: 'Device Performance Layout', // i18n-todo
+    available: 'Available Charts', // i18n-todo
+    hintAvailable: 'Drag a chart into the card, or press + to add it at the end.', // i18n-todo
+    hintGrid: 'Drag to reorder. Drag a chart out, or press ×, to remove it.', // i18n-todo
+    allPlaced: 'Every chart is on the card.', // i18n-todo
+    noneOnCard: 'No charts on the card. Drag one in, or click one on the left.', // i18n-todo
+    addChart: (chart: string): string => `Add ${chart}`, // i18n-todo
+    removeChart: (chart: string): string => `Remove ${chart}`, // i18n-todo
+    beaconMarkers: 'Show App Beacons on Charts', // i18n-todo
+    beaconMarkersHint: 'Marks every beacon as a dashed line on the time charts; hover a chart to see the beacon’s name and time. Keeps beacon tracking on even without the App Beacons chart.' // i18n-todo
+  },
+
   chartInfo: {
     cpuTitle: 'Використання CPU — Про графік',
     cpuIntro: 'Відсоток використання CPU запущеним застосунком за даними Монітора ресурсів Roku.',
@@ -360,6 +373,37 @@ export const modals = {
     objectsIntro: 'Активні екземпляри об’єктів BrightScript у запущеному застосунку, згруповані за типом (показано топ-10).',
     objectsCountDesc: 'Кількість активних екземплярів кожного типу об’єкта.',
     objectsMemoryDesc: 'Приблизний обсяг пам’яті, у МБ, який споживає кожен тип об’єкта.',
+    objectsThreadsDesc:
+      'Обмежує Топ-10 і «Усього» одним потоком. Потік рендерингу — ui:Main; кожен Task показано під назвою його вузла. Потрібна Roku OS 14.6 або новіша.',
+    objectsTrendDesc: // i18n-todo
+      'Plots each current Top 10 type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.',
+    objectsTableDesc: 'Every object type with its count and memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.', // i18n-todo
+    fpsTitle: 'Frame Rate — Chart Info', // i18n-todo
+    fpsIntro: // i18n-todo
+      'Graphics frames the device rendered per second, sampled each poll. Idle screens sit near zero; animations and scrolling should hold a steady rate.',
+    fpsDesc: 'Rendered frames per second at the time of the poll.', // i18n-todo
+    sgnodesTitle: 'SceneGraph Nodes — Chart Info', // i18n-todo
+    sgnodesIntro: 'Live SceneGraph nodes in the running app, grouped by node type (Top 10 shown).', // i18n-todo
+    sgnodesCountDesc: 'Number of live nodes of each type.', // i18n-todo
+    sgnodesMemoryDesc: 'Static memory the nodes of each type occupy, as reported by the device.', // i18n-todo
+    sgnodesTrendDesc: 'Plots each current Top 10 node type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.', // i18n-todo
+    sgnodesTableDesc: 'Every node type with its count and static memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.', // i18n-todo
+    registryTitle: 'Registry Usage — Chart Info', // i18n-todo
+    registryIntro: // i18n-todo
+      'How much of the app’s registry allotment is in use. The registry needs a keyed device; an unkeyed one reports an error here.',
+    registryUsedDesc: 'Registry bytes the app has written.', // i18n-todo
+    registryLimitDesc: 'The maximum registry size the device allows the app.', // i18n-todo
+    rendezvousTitle: 'SceneGraph Rendezvous — Chart Info', // i18n-todo
+    rendezvousIntro: // i18n-todo
+      'Thread rendezvous: moments a Task thread had to wait on the render thread. Tracking is switched on for the app while this card is shown and off when the view closes.',
+    rendezvousCountDesc: 'Rendezvous events since the previous poll.', // i18n-todo
+    rendezvousBlockedDesc: 'Total time those rendezvous blocked, in milliseconds, in that interval.', // i18n-todo
+    rendezvousSitesDesc: 'Where they happened: the BrightScript file and line of each call site, with how many times it fired and the total time it blocked within the chart history. Most blocked first.', // i18n-todo
+    beaconsTitle: 'App Beacons — Chart Info', // i18n-todo
+    beaconsIntro: // i18n-todo
+      'Firmware performance beacons: launch, load, splash, resume, suspend, exit, EPG launch, VOD start and live channel change, each timed from its initiate to its complete beacon. Tracking is switched on while this card is shown.',
+    beaconsDurationDesc: 'Seconds between the initiate and complete beacon of that occurrence; an ellipsis means it has started but not completed yet.', // i18n-todo
+    beaconsCompletedDesc: 'Wall-clock time the complete beacon arrived. Every occurrence gets its own row and stays for the chart history window.', // i18n-todo
 
     dataSource: 'Джерело даних:',
     systemNote: '(Система)',

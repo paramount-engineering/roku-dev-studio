@@ -118,6 +118,7 @@ const RENDERER_WRITABLE_KEYS = new Set<string>([
   'rds-timing-overrides',
   'action-script-default-save-folder',
   'device-performance-view-quad-v1',
+  'device-performance-layout-v1',
   'remote-locations',
   'autoConnectRememberedDevices',
   // Floating Remote: renderer-owned. `enabled` is flipped by the title-bar

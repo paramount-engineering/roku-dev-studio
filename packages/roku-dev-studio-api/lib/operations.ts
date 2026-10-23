@@ -1244,7 +1244,7 @@ const CONSOLE_MONITOR_FINDINGS: RokuOp<{ device?: string }, unknown> = {
 };
 
 const DEVICE_PERFORMANCE_METRICS: RokuOp<
-  { device?: string; charts?: string[]; windowSec?: number; maxSamples?: number },
+  { device?: string; charts?: string[]; windowSec?: number; maxSamples?: number; thread?: string },
   unknown
 > = {
   id: 'device_performance_metrics',
@@ -1252,10 +1252,11 @@ const DEVICE_PERFORMANCE_METRICS: RokuOp<
   description: [
     'Time-series Device Performance metrics — the same chanperf/r2d2-bitmaps/app-object-counts data the Remote tab\'s CPU/Memory/BrightScript Objects quad charts poll and plot, returned as compact per-timestamp entries with a decoding `legend`.',
     'Requires "Show Device Performance" (quad layout) to have been turned on for this device tab at some point this session, with the sideloaded Dev channel as the foreground app — if it never was, `devicePerformanceEnabled` is false and `samples` is empty (never an error).',
-    '`charts` selects which of cpu/memory/objects to include (default: all three) — each requested type appears as its own key per sample (`c`=cpu, `m`=memory, `o`=objects; see `legend` for field meanings).',
+    '`charts` selects which charts to include (default: cpu, memory, objects) — each requested chart appears as its own key per sample (`c`=cpu, `m`=memory, `o`=objects, `f`=fps, `g`=sgnodes, `r`=registry, `v`=rendezvous; see `legend`). `sgnodes` also returns the latest Top-10 node types as top-level `sgTop`; `beacons` returns the latest firmware beacons as top-level `beacons` (no per-sample series); `rendezvous`/`beacons` add top-level `tracking`.',
     '`windowSec` (default 60) sets how far back from now to report; if the device\'s retained history is shorter, `actualWindowSec`/`sampleCount` reflect what was actually available.',
     'A window whose natural sample count exceeds `maxSamples` (default 120, max 500) is evenly downsampled across the window (not truncated from one end) and `downsampled` is set true.',
     '`cpuProcessSnapshot` (only present when `cpu` is requested) is a single latest-value object (process state, channel uptime, CPU time, cumulative fault counts) — Roku\'s `<proc-stat>` block has no historical series of its own, only the fault-rate numbers inside each cpu sample do.',
+    '`threads` (when `objects` is requested) lists the latest per-thread object totals `[{i:id, n:name, c:count, b:bytes}]` — the render thread is `ui:Main`, each Task appears under its node name (Roku OS 14.6+; empty on older firmware). Pass one of those names or ids as `thread` to scope every sample\'s `o` to that thread; `threadFilter.matched` says whether it resolved.',
     'Read-only.'
   ],
   runIn: 'renderer',
@@ -1267,8 +1268,9 @@ const DEVICE_PERFORMANCE_METRICS: RokuOp<
       device: { type: 'string', description: 'Optional target device (IP or serial). Omit to use the focused tab.' },
       charts: {
         type: 'array',
-        items: { type: 'string', enum: ['cpu', 'memory', 'objects'] },
-        description: 'Which chart types to include. Omit (or pass an empty array) for all three.'
+        items: { type: 'string', enum: ['cpu', 'memory', 'objects', 'fps', 'sgnodes', 'registry', 'rendezvous', 'beacons'] },
+        description:
+          'Which charts to include. Omit (or pass an empty array) for the default three (cpu, memory, objects). The Resource Monitor extras — fps (frame rate), sgnodes (SceneGraph node counts), registry (registry usage), rendezvous (SceneGraph rendezvous; tracked while the card is shown), beacons (firmware app/media beacons) — are opt-in by id.'
       },
       windowSec: {
         type: 'number',
@@ -1279,6 +1281,11 @@ const DEVICE_PERFORMANCE_METRICS: RokuOp<
         type: 'number',
         description:
           'Cap on returned samples; the window is evenly downsampled if it would exceed this. Default 120, hard cap 500.'
+      },
+      thread: {
+        type: 'string',
+        description:
+          'Scope the `o` (objects) entries to one thread: a thread name from `threads` (e.g. "ui:Main" or a Task node name) or its hex id (unambiguous when two Tasks share a name). Omit for all threads.'
       }
     },
     additionalProperties: false
@@ -1295,7 +1302,9 @@ const DEVICE_PERFORMANCE_METRICS: RokuOp<
       units: { type: 'object' },
       legend: { type: 'object' },
       samples: { type: 'object' },
-      cpuProcessSnapshot: { type: 'object' }
+      cpuProcessSnapshot: { type: 'object' },
+      threads: { type: 'array' },
+      threadFilter: { type: 'object' }
     },
     additionalProperties: true
   },

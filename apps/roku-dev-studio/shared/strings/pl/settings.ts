@@ -247,14 +247,14 @@ export const settings = {
   // Numeryczne granice min/maks nadal pochodzą z procesu głównego przez `timingMeta`.
   timingLabels: {
     DEFAULT_RALE_PORT: { title: 'Port RALE / App Connector', hint: 'Port TCP (domyślnie 49200).' },
-    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Debounce zrzutu ekranu (ms)', hint: 'Opóźnienie po naciśnięciu klawisza przed automatycznym zrzutem ekranu.' }, // i18n-todo
-    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Zrzut ekranu po uruchomieniu (ms)', hint: 'Odczekaj po uruchomieniu Dev App przed zrzutem ekranu.' }, // i18n-todo
-    TELNET_TIMEOUT: { title: 'Limit czasu połączenia Telnet (ms)', hint: 'Konsola debugowania / systemowy Telnet.' }, // i18n-todo
-    CONNECTION_CHECK_INTERVAL: { title: 'Sprawdzanie aktywności urządzenia (ms)', hint: 'Jak często odpytywane są połączone urządzenia: informacje o urządzeniu, stan ECP oraz to, czy Dev App jest na pierwszym planie.' }, // i18n-todo
-    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Częstotliwość próbkowania (ms)', hint: 'Częstotliwość odpytywania Chanperf i liczby obiektów. Mniej = świeższe dane, większy ruch ECP; wymaga Trybu dewelopera i Control by Mobile Apps.' }, // i18n-todo
-    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Czas historii wykresu (minuty)', hint: 'Jak daleko wstecz sięgają wykresy CPU i System Memory' }, // i18n-todo
-    TOAST_DISPLAY_DURATION: { title: 'Czas trwania Toast (s)', hint: 'Widoczność powiadomień Toast o sukcesie/błędzie.' }, // i18n-todo
-    STATUS_MESSAGE_DURATION: { title: 'Czas trwania komunikatu statusu (s)', hint: 'Widoczność wiersza statusu w nagłówku.' }, // i18n-todo
+    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Debounce zrzutu ekranu', hint: 'Opóźnienie po naciśnięciu klawisza przed automatycznym zrzutem ekranu.' },
+    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Zrzut ekranu po uruchomieniu', hint: 'Odczekaj po uruchomieniu Dev App przed zrzutem ekranu.' },
+    TELNET_TIMEOUT: { title: 'Limit czasu połączenia Telnet', hint: 'Konsola debugowania / systemowy Telnet.' },
+    CONNECTION_CHECK_INTERVAL: { title: 'Sprawdzanie aktywności urządzenia', hint: 'Jak często odpytywane są połączone urządzenia: informacje o urządzeniu, stan ECP oraz to, czy Dev App jest na pierwszym planie.' },
+    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Częstotliwość próbkowania', hint: 'Częstotliwość odpytywania Chanperf i liczby obiektów. Mniej = świeższe dane, większy ruch ECP; wymaga Trybu dewelopera i Control by Mobile Apps.' },
+    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Czas historii wykresu', hint: 'Jak daleko wstecz sięgają wykresy CPU i System Memory' },
+    TOAST_DISPLAY_DURATION: { title: 'Czas trwania Toast', hint: 'Widoczność powiadomień Toast o sukcesie/błędzie.' },
+    STATUS_MESSAGE_DURATION: { title: 'Czas trwania komunikatu statusu', hint: 'Widoczność wiersza statusu w nagłówku.' },
   },
 
   // Timing bounds + validation
@@ -388,7 +388,7 @@ export const settings = {
   packetLimitDesc:
     'Ramki zachowywane na urządzenie na potrzeby eksportu PCAP. Więcej = więcej historii i pamięci.',
   packetLimitAria: 'Limit pakietów na urządzenie',
-  maxBodySize: 'Maksymalny rozmiar treści (KB)', // i18n-todo
+  maxBodySize: 'Maksymalny rozmiar treści',
   maxBodySizeDesc:
     'Ile z treści każdego żądania/odpowiedzi jest zachowywane do wyświetlenia. Powyżej limitu pokazuje się plakietka „Treść skrócona” (nie wpływa to na urządzenie). Dotyczy tylko nowego ruchu.',
   maxBodySizeAria: 'Maksymalny zachowywany rozmiar treści w KB',

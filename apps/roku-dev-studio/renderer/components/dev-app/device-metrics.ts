@@ -7,7 +7,9 @@ import { errMessage, type DevAppApi, type DevicePanelRoot } from './dev-app-type
 import {
   REMEMBER_DEVICE_PERFORMANCE_QUAD_PER_DEVICE,
   getDevicePerformanceQuadPref,
-  setDevicePerformanceQuadPref
+  setDevicePerformanceQuadPref,
+  getDevicePerformanceLayoutPref,
+  setDevicePerformanceLayoutPref
 } from '../../modules/utils/app-user-settings.js';
 import { onAppSettingsChanged } from '../../modules/utils/app-settings-change-bus.js';
 import { showToast } from '../../modules/utils/ui.js';
@@ -20,6 +22,9 @@ import {
 import {
   parseChanperfFull,
   parseObjectCountsBreakdown,
+  mergeObjectGroupsByName,
+  softwareVersionBelow,
+  type ObjectCountGroup,
   parseActiveAppId,
   extractChanperfFailureMessage,
   isChanperfChannelNotRunning,
@@ -40,14 +45,39 @@ import {
   type MetricsRingSnapshot
 } from './device-metrics-performance-step.js';
 import { openBitmapsModal, type BitmapsModalHandle } from './bitmaps-modal.js';
+import {
+  OBJ_BAR_COLORS,
+  OBJ_TABLE_SORT_KEYS,
+  type ObjectsMode,
+  type TypeViewSpec,
+  buildTrendSeries,
+  fmtMemCell,
+  formatAxisTick,
+  handleTypeViewClick,
+  niceAxisMax,
+  objectsRmSignatures,
+  readSort,
+  renderObjectsResourceMonitor,
+  renderObjectsTable,
+  renderTrendLegend,
+  syncTypeViewChrome
+} from './objects-bars.js';
+import { createPerfExtraCharts, isExtraChartId } from './perf-extra-charts.js';
+import { openPerfChartsModal, PERF_CHART_IDS, isPerfChartId, perfChartLabel, type PerfChartId } from './perf-charts-modal.js';
 import { pollDevAppForegroundAfterLaunch } from './dev-app-foreground-sync.js';
+import { activeAppPollerFor } from './active-app-poller.js';
 import { rendererWarn } from '../../modules/utils/logger.js';
 import { devLog } from '../../modules/utils/dev-log.js';
 import { registerPanelRetranslate } from '../../modules/ui/retranslate-registry.js';
 import { S } from '@shared/strings/index.js';
+import { titleWhenTruncated } from '../../modules/utils/dom.js';
 
 /** When active-app has no id, still query sideloaded dev package (often zero if another app is foreground). */
 const OBJECT_COUNTS_FALLBACK_APP_ID = 'dev';
+/** Undocumented, but what Roku Resource Monitor sends: adds a per-thread `<groups>` breakdown to
+ *  app-object-counts on Roku OS 14.5+ (ids unique from 14.6). Older firmware ignores the parameter
+ *  and returns the plain totals document. See .discussion-docs/rrm-undocumented-ecp-data-paths.md. */
+const OBJECT_COUNTS_QUERY_SUFFIX = '?format=app-and-group-totals';
 const JITTER_MIN = 200;
 const JITTER_MAX = 400;
 
@@ -122,17 +152,6 @@ function formatRate(perSec: number): string {
   if (perSec >= 10) return `${perSec.toFixed(0)} / s`;
   return `${perSec.toFixed(1)} / s`;
 }
-const OBJ_BAR_COLORS = [
-  '#f87171',
-  '#60a5fa',
-  '#4ade80',
-  '#c084fc',
-  '#fb923c',
-  '#2dd4bf',
-  '#f472b6',
-  '#94a3b8',
-  '#e5e7eb'
-];
 
 function jitterMs(): number {
   return JITTER_MIN + Math.floor(Math.random() * (JITTER_MAX - JITTER_MIN + 1));
@@ -260,230 +279,15 @@ function fmtMb(bytes: number): string {
   return mb >= 100 ? `${mb.toFixed(0)} MB` : `${mb.toFixed(1)} MB`;
 }
 
-type ObjectsMode = 'count' | 'memory';
-
-function niceAxisMax(n: number): number {
-  if (!Number.isFinite(n) || n <= 0) return 1;
-  const raw = n * 1.06;
-  const exp = Math.floor(Math.log10(raw));
-  const mant = raw / 10 ** exp;
-  const nice = mant <= 1 ? 1 : mant <= 2 ? 2 : mant <= 5 ? 5 : 10;
-  return nice * 10 ** exp;
-}
-
-/** Cell text for Memory mode (bytes). */
-function fmtMemCell(bytes: number): string {
-  const mb = bytes / (1024 * 1024);
-  if (mb >= 100) return `${mb.toFixed(0)} MB`;
-  if (mb >= 1) return `${mb.toFixed(2)} MB`;
-  const kb = bytes / 1024;
-  if (kb >= 1) return `${kb.toFixed(1)} KB`;
-  return `${Math.round(bytes)} B`;
-}
-
-function formatAxisTick(val: number, memory: boolean): string {
-  if (!memory) return Math.round(val).toLocaleString();
-  const mb = val / (1024 * 1024);
-  if (mb >= 1 || val >= 512 * 1024) return mb >= 10 ? `${mb.toFixed(0)}M` : `${mb.toFixed(1)}M`;
-  const kb = val / 1024;
-  return `${kb.toFixed(0)}K`;
-}
-
-function rowMetricValue(
-  row: ObjectCountRow,
-  mode: ObjectsMode,
-  totalCount: number,
-  totalBytes: number | null,
-  channelMemBytes: number
-): number {
-  if (mode === 'count') return row.count;
-  if (typeof row.bytes === 'number' && row.bytes > 0) return row.bytes;
-  const base = totalBytes != null && totalBytes > 0 ? totalBytes : channelMemBytes;
-  if (totalCount <= 0 || base <= 0) return 0;
-  return (row.count / totalCount) * base;
-}
-
-function totalMetricValue(
-  mode: ObjectsMode,
-  totalCount: number,
-  totalBytes: number | null,
-  channelMemBytes: number,
-  rows: ObjectCountRow[]
-): number {
-  if (mode === 'count') return Math.max(0, totalCount);
-  if (totalBytes != null && totalBytes > 0) return totalBytes;
-  const sumRowBytes = rows.reduce((s, r) => s + (typeof r.bytes === 'number' ? r.bytes : 0), 0);
-  if (sumRowBytes > 0) return sumRowBytes;
-  return Math.max(0, channelMemBytes);
-}
-
-/** Last-rendered data signature per resource-monitor element, so an unchanged tick can
- *  skip the full `innerHTML=''` + re-sort + createElement rebuild. */
-const objectsRmSignatures = new WeakMap<HTMLElement, string>();
-
-function renderObjectsResourceMonitor(
-  rm: HTMLElement,
-  footerEl: HTMLElement | null,
-  memHint: HTMLElement | null,
-  rows: ObjectCountRow[],
-  totalCount: number,
-  totalBytes: number | null,
-  channelMemBytes: number,
-  mode: ObjectsMode,
-  sampledAtMs: number | null
-): void {
-  // "Updated:" is the wall time of the poll these rows came from — never the render time. A
-  // Count/Memory switch or a chanperf-only change (e.g. the app leaving the foreground) re-renders
-  // the same rows and used to restamp them as fresh.
-  const timeStr = S.devApp.updatedAt(new Date(sampledAtMs ?? Date.now()).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  }));
-
-  // Skip the (expensive) rebuild when nothing that affects the rendered rows changed. Signature is
-  // cheap (O(rows), rows are few dozen).
-  let sig = `${mode}|${totalCount}|${totalBytes}|${channelMemBytes}`;
-  for (const r of rows) sig += `|${r.label}:${r.count}:${r.bytes ?? ''}`;
-  if (objectsRmSignatures.get(rm) === sig) {
-    // Same data → keep the DOM; only the sample time moves on with each fresh (identical) poll.
-    const timeEl = footerEl?.querySelector('[data-objects-time]');
-    if (timeEl && timeEl.textContent !== timeStr) timeEl.textContent = timeStr;
-    return;
-  }
-  objectsRmSignatures.set(rm, sig);
-
-  const hasDevTotalBytes = totalBytes != null && totalBytes > 0;
-  const hasRowBytes = rows.some((r) => typeof r.bytes === 'number' && r.bytes > 0);
-  if (memHint) {
-    if (mode === 'memory' && !hasDevTotalBytes && !hasRowBytes && channelMemBytes > 0 && totalCount > 0) {
-      memHint.hidden = false;
-      memHint.textContent = S.devApp.memoryEstimatedHint;
-    } else {
-      memHint.hidden = true;
-      memHint.textContent = '';
-    }
-  }
-
-  const memory = mode === 'memory';
-  const totalVal = totalMetricValue(mode, totalCount, totalBytes, channelMemBytes, rows);
-  const metric = (r: ObjectCountRow) =>
-    rowMetricValue(r, mode, totalCount, totalBytes, channelMemBytes);
-  const displayRows = [...rows].sort((a, b) => {
-    const d = metric(b) - metric(a);
-    if (d !== 0) return d;
-    return a.label.localeCompare(b.label);
-  });
-  const rowVals = displayRows.map((r) => metric(r));
-  const maxVal = niceAxisMax(Math.max(1, totalVal, ...rowVals));
-
-  rm.innerHTML = '';
-  if (footerEl) footerEl.innerHTML = '';
-  const rowsEl = document.createElement('div');
-  rowsEl.className = 'remote-objects-rm-rows';
-
-  displayRows.forEach((r, i) => {
-    const v = rowVals[i] ?? 0;
-    const pct = maxVal > 0 ? Math.min(100, (100 * v) / maxVal) : 0;
-    const color = OBJ_BAR_COLORS[i % OBJ_BAR_COLORS.length];
-    const valStr = memory ? fmtMemCell(v) : r.count.toLocaleString();
-
-    const row = document.createElement('div');
-    row.className = 'remote-objects-rm-row';
-
-    const idx = document.createElement('span');
-    idx.className = 'remote-objects-rm-idx';
-    idx.textContent = String(i + 1);
-
-    const lab = document.createElement('div');
-    lab.className = 'remote-objects-rm-label';
-    const name = document.createElement('span');
-    name.className = 'remote-objects-rm-name';
-    name.style.color = color;
-    name.title = r.label;
-    name.textContent = r.label;
-    const valSpan = document.createElement('span');
-    valSpan.className = 'remote-objects-rm-val';
-    valSpan.style.color = color;
-    valSpan.textContent = valStr;
-    lab.appendChild(name);
-    lab.appendChild(valSpan);
-
-    const track = document.createElement('div');
-    track.className = 'remote-objects-rm-track';
-    const fill = document.createElement('div');
-    fill.className = 'remote-objects-rm-fill';
-    fill.style.background = color;
-    fill.style.width = `${pct}%`;
-    track.appendChild(fill);
-
-    row.appendChild(idx);
-    row.appendChild(lab);
-    row.appendChild(track);
-    rowsEl.appendChild(row);
-  });
-
-  const totalPct = maxVal > 0 ? Math.min(100, (100 * totalVal) / maxVal) : 0;
-  const totalStr = memory ? fmtMemCell(totalVal) : totalCount.toLocaleString();
-
-  const totalRow = document.createElement('div');
-  totalRow.className = 'remote-objects-rm-row remote-objects-rm-row--total';
-  const tIdx = document.createElement('span');
-  tIdx.className = 'remote-objects-rm-idx';
-  tIdx.textContent = '';
-  const tLab = document.createElement('div');
-  tLab.className = 'remote-objects-rm-label';
-  const tName = document.createElement('span');
-  tName.className = 'remote-objects-rm-name';
-  tName.textContent = S.devApp.totalBrightScriptObjects;
-  const tVal = document.createElement('span');
-  tVal.className = 'remote-objects-rm-val';
-  tVal.textContent = totalStr;
-  tLab.appendChild(tName);
-  tLab.appendChild(tVal);
-  const tTrack = document.createElement('div');
-  tTrack.className = 'remote-objects-rm-track';
-  const tFill = document.createElement('div');
-  tFill.className = 'remote-objects-rm-fill';
-  tFill.style.width = `${totalPct}%`;
-  tTrack.appendChild(tFill);
-  totalRow.appendChild(tIdx);
-  totalRow.appendChild(tLab);
-  totalRow.appendChild(tTrack);
-  rowsEl.appendChild(totalRow);
-
-  rm.appendChild(rowsEl);
-
-  if (footerEl) {
-    const grid = document.createElement('div');
-    grid.className = 'remote-objects-footer-grid';
-    const idxSp = document.createElement('span');
-    idxSp.className = 'remote-objects-rm-idx';
-    idxSp.setAttribute('aria-hidden', 'true');
-    const timeSp = document.createElement('span');
-    timeSp.className = 'remote-objects-timecode';
-    timeSp.setAttribute('data-objects-time', '');
-    timeSp.textContent = timeStr;
-    const ticks = document.createElement('div');
-    ticks.className = 'remote-objects-rm-axis-ticks';
-    const tickN = 6;
-    for (let i = 0; i < tickN; i++) {
-      const span = document.createElement('span');
-      const t = (maxVal * i) / (tickN - 1);
-      span.textContent = formatAxisTick(t, memory);
-      ticks.appendChild(span);
-    }
-    grid.appendChild(idxSp);
-    grid.appendChild(timeSp);
-    grid.appendChild(ticks);
-    footerEl.appendChild(grid);
-  }
-}
 
 /** Per-device Remote Section: developer mode + stable storage key (serial, else `ip:…`). */
 export type RemoteTabMetricsContext = {
   developerEnabled: boolean;
   deviceKey: string;
+  /** Device `software-version`; gates whether per-thread object-group ids can be trusted. */
+  softwareVersion?: string | null;
+  /** Reached through an RDS Relay (per-thread objects then depend on the relay forwarding query strings). */
+  isRemote?: boolean;
 };
 
 /**
@@ -498,6 +302,9 @@ export function setupRemoteTabMetrics(
   if (!(wrapRaw instanceof HTMLElement)) return;
   const wrap: HTMLElement = wrapRaw;
   const { deviceKey } = ctx;
+  /** Roku OS 14.5 reports per-thread object groups without unique ids (same-named Tasks collide);
+   *  from 14.6 each thread carries a stable hex id. Below 14.6 same-named groups are merged. */
+  const threadIdsReliable = !softwareVersionBelow(ctx.softwareVersion, 14, 6);
   /** Snapshotted at panel-creation time, but a device connected via Sideload Relay auto-connect
    *  (or any path that opens the tab from a minimal fallback device object before its real
    *  device-info has been fetched) starts with this `false` even when the device genuinely has
@@ -515,6 +322,7 @@ export function setupRemoteTabMetrics(
   const objFooterRaw = wrap.querySelector('[data-objects-footer]');
   const objMemHint = wrap.querySelector('[data-objects-mem-hint]');
   const objFallbackWrap = wrap.querySelector('[data-objects-fallback-wrap]');
+  const objTable = wrap.querySelector('[data-objects-table]');
 
   if (!(cpuSvg instanceof SVGSVGElement)) {
     rendererWarn('[Remote metrics] Chart template elements missing');
@@ -549,6 +357,7 @@ export function setupRemoteTabMetrics(
   const elObjFooter = objFooterRaw instanceof HTMLElement ? objFooterRaw : null;
   const elObjMemHint = objMemHint instanceof HTMLElement ? objMemHint : null;
   const elObjFallback = objFallbackWrap;
+  const elObjTable = objTable instanceof HTMLElement ? objTable : null;
 
   let ringCpuUser: Array<number | null> = makeRing(ringSlotCount());
   let ringCpuSys: Array<number | null> = makeRing(ringSlotCount());
@@ -567,6 +376,15 @@ export function setupRemoteTabMetrics(
   /** Full Top-10 breakdown per poll (same length/alignment as `ringSampleAt`) — lets "Export as
    *  JSON/CSV" report every object type's trend over time, not just the latest snapshot. */
   let ringObjectRows: Array<ObjectCountRow[] | null> = makeRing(ringSlotCount());
+  /** Per-thread groups per poll (null when the firmware returned none), aligned with `ringSampleAt`. */
+  let ringObjectGroups: Array<ObjectCountGroup[] | null> = makeRing(ringSlotCount());
+  /** Frame Rate / SceneGraph Nodes / Registry / Rendezvous / Beacons cards (own rings + polling). */
+  const extra = createPerfExtraCharts({
+    api,
+    wrap,
+    ringSlotCount,
+    ringSampleAt: () => ringSampleAt
+  });
   /** Plugin memory cap (chanperf `memLimitBytes`) per poll — mirrors the carried-forward
    *  `lastChanperfMemLimitBytes` (same value the chart's reference line plots), not raw per-tick
    *  chanperf output, so a transient chanperf gap doesn't punch a null into the exported series. */
@@ -591,14 +409,247 @@ export function setupRemoteTabMetrics(
     ringFaultsMajorPerSec = resizeRingPreserve(ringFaultsMajorPerSec, n);
     ringSampleAt = resizeRingPreserve(ringSampleAt, n);
     ringObjectRows = resizeRingPreserve(ringObjectRows, n);
+    ringObjectGroups = resizeRingPreserve(ringObjectGroups, n);
+    extra.resize(n);
     ringMemLimit = resizeRingPreserve(ringMemLimit, n);
     ringObjTotalBytes = resizeRingPreserve(ringObjTotalBytes, n);
   }
 
   let lastObjectRows: ObjectCountRow[] = [];
+  /** Every type from the latest poll (the table view); `lastObjectRows` is its Top 10. */
+  let lastObjectAll: ObjectCountRow[] = [];
   let lastObjectTotalBytes: number | null = null;
   /** Wall ms of the poll `lastObjectRows` came from — what the footer's "Updated:" shows. */
-  let lastObjectRowsUpdatedAt: number | null = null;
+  /** Per-thread groups from the latest poll (empty when the firmware returned none). */
+  let lastObjectGroups: ObjectCountGroup[] = [];
+  /** Latched once a poll carried thread groups — reveals the thread-list button for good. */
+  let threadGroupsSeen = false;
+  /** The first object-counts poll asks for per-thread groups to learn whether the device (and relay)
+   *  deliver them; after that, groups ride along only while the thread list is open or a thread is
+   *  selected — they quadruple the response. */
+  let threadGroupsProbed = false;
+  let lastObjectCountsAppId: string | null = null;
+
+  // ── Objects: thread filter (header list button + slide-in panel) ─────────────────────────
+  // The selection lives on the wrap as `data-objects-thread-id` / `-name` — DOM as the single
+  // source of truth, same rule as the Count/Memory switch — so the Action Script capture step can
+  // clear it (captures are always All threads) and restore it without reaching into this closure.
+  const threadBtn = wrap.querySelector('[data-objects-thread-btn]');
+  const threadChip = wrap.querySelector('[data-objects-thread-chip]');
+  let threadPanel: { el: HTMLElement; cleanup: () => void } | null = null;
+
+  function currentObjectsMode(): ObjectsMode {
+    const raw = wrap.querySelector('.remote-objects-mode-btn.is-active')?.getAttribute('data-objects-mode');
+    return raw === 'memory' ? 'memory' : 'count';
+  }
+
+  function syncObjectsThreadChrome(threadName: string | null): void {
+    if (threadBtn instanceof HTMLButtonElement) {
+      const haveRows = lastObjectRows.length > 0;
+      // Counts arrived but never a per-thread group: keep the button, disabled, with the reason —
+      // a silently missing control reads as a bug (seen with a relay that drops query strings).
+      const unavailable = !threadGroupsSeen && haveRows;
+      threadBtn.hidden = !threadGroupsSeen && !haveRows;
+      threadBtn.disabled = unavailable;
+      const title = unavailable
+        ? softwareVersionBelow(ctx.softwareVersion, 14, 5)
+          ? S.devApp.objectsThreadsNeedOs
+          : ctx.isRemote
+            ? S.devApp.objectsThreadsNeedRelay
+            : S.devApp.objectsThreadsUnavailable
+        : S.app.objectsThreadFilterTitle;
+      if (threadBtn.title !== title) threadBtn.title = title;
+      threadBtn.classList.toggle('is-active', threadName != null);
+    }
+    if (threadChip instanceof HTMLElement) {
+      threadChip.hidden = threadName == null;
+      const text = threadName ?? '';
+      if (threadChip.textContent !== text) threadChip.textContent = text;
+      threadChip.title = text;
+    }
+    if (threadPanel) renderObjectsThreadPanel(threadPanel.el);
+  }
+
+  // ── Objects views: Top 10 bars ↔ trend lines ↔ all-types table, the Count / Memory switch and
+  // the table's heading sort — shared with the SceneGraph Nodes card (objects-bars.ts); the state
+  // lives on the wrap as `data-objects-chart` / `data-objects-table` / `data-objects-sort`.
+  const objectsCardEl = wrap.querySelector('[data-perf-chart="objects"]');
+  const objectsViews: TypeViewSpec | null = objectsCardEl instanceof HTMLElement
+    ? { prefix: 'objects', card: objectsCardEl, wrap, trendAria: S.app.objectsChartTrendAria, barsAria: S.app.objectsChartBarsAria }
+    : null;
+
+  /** Objects trend series: Top-10-per-poll ring, scoped to the selected thread's group when set. */
+  function buildObjectsTrendSeries(rows: ObjectCountRow[], mode: ObjectsMode, threadId: string | null) {
+    return buildTrendSeries(
+      rows,
+      mode,
+      (i) => (threadId ? (ringObjectGroups[i]?.find((g) => g.id === threadId)?.rows ?? null) : ringObjectRows[i]),
+      ringSampleAt.length
+    );
+  }
+
+  function threadMetric(mode: ObjectsMode, count: number, bytes: number | null): number {
+    return mode === 'memory' ? (bytes ?? 0) : count;
+  }
+
+  /** "All" first, then every thread in descending order of the active metric (Count or Memory). */
+  function renderObjectsThreadPanel(panel: HTMLElement): void {
+    const list = panel.querySelector('[data-thread-list]');
+    if (!(list instanceof HTMLElement)) return;
+    const mode = currentObjectsMode();
+    const memory = mode === 'memory';
+    const selId = wrap.dataset.objectsThreadId || '';
+    const allMetric = threadMetric(mode, lastNonNull(ringObjTotal) ?? 0, lastObjectTotalBytes);
+    const groups = [...lastObjectGroups].sort(
+      (a, b) =>
+        threadMetric(mode, b.count, b.bytes) - threadMetric(mode, a.count, a.bytes) || a.name.localeCompare(b.name)
+    );
+    const fmt = (v: number) => (memory ? fmtMemCell(v) : Math.round(v).toLocaleString());
+    const pct = (v: number) => (allMetric > 0 ? `${Math.round((100 * v) / allMetric)}%` : '—');
+    const countEl = panel.querySelector('[data-thread-count]');
+    if (countEl) countEl.textContent = String(groups.length);
+
+    list.innerHTML = '';
+    const addItem = (id: string, name: string, idLabel: string | null, value: number, share: string) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'remote-objects-thread-item';
+      b.setAttribute('role', 'option');
+      const selected = id === selId;
+      b.classList.toggle('is-selected', selected);
+      b.classList.toggle('is-all', id === '');
+      b.setAttribute('aria-selected', selected ? 'true' : 'false');
+      b.dataset.threadId = id;
+      b.dataset.threadName = name;
+      const nm = document.createElement('span');
+      nm.className = 'remote-objects-thread-item-name';
+      nm.textContent = name;
+      titleWhenTruncated(nm, name);
+      if (idLabel) {
+        const idEl = document.createElement('span');
+        idEl.className = 'remote-objects-thread-item-id';
+        idEl.textContent = idLabel;
+        nm.appendChild(idEl);
+      }
+      const val = document.createElement('span');
+      val.className = 'remote-objects-thread-item-val';
+      val.textContent = fmt(value);
+      const sh = document.createElement('span');
+      sh.className = 'remote-objects-thread-item-pct';
+      sh.textContent = share;
+      b.append(nm, val, sh);
+      list.appendChild(b);
+    };
+    addItem('', S.app.objectsThreadAll, null, allMetric, allMetric > 0 ? '100%' : '—');
+    for (const g of groups) {
+      const v = threadMetric(mode, g.count, g.bytes);
+      addItem(g.id, g.name, g.id !== g.name ? g.id : null, v, pct(v));
+    }
+  }
+
+  function closeObjectsThreadPanel(): void {
+    const p = threadPanel;
+    if (!p) return;
+    threadPanel = null;
+    p.cleanup();
+    p.el.classList.remove('is-open');
+    if (threadBtn instanceof HTMLElement) threadBtn.setAttribute('aria-expanded', 'false');
+    // Let the shrink-back transition play before dropping the node (Reduce Motion: ~0ms, still fires).
+    const done = () => p.el.remove();
+    p.el.addEventListener('transitionend', done, { once: true });
+    window.setTimeout(done, 260);
+  }
+
+  /** Opening the thread list fetches groups right away instead of waiting for the next tick. */
+  async function refreshThreadGroupsNow(): Promise<void> {
+    const id = lastObjectCountsAppId;
+    if (!id) return;
+    try {
+      const r = await api.query(`/query/app-object-counts/${encodeURIComponent(id)}${OBJECT_COUNTS_QUERY_SUFFIX}`);
+      if (destroyed || !r.success || typeof r.data !== 'string') return;
+      const bd = parseObjectCountsBreakdown(r.data);
+      threadGroupsProbed = true;
+      if (bd.groups) {
+        lastObjectGroups = threadIdsReliable ? bd.groups : mergeObjectGroupsByName(bd.groups);
+        if (lastObjectGroups.length > 0) threadGroupsSeen = true;
+      }
+      if (threadPanel) renderObjectsThreadPanel(threadPanel.el);
+    } catch {
+      /* the next tick retries */
+    }
+  }
+
+  function openObjectsThreadPanel(opener: HTMLElement): void {
+    if (threadPanel) {
+      closeObjectsThreadPanel();
+      return;
+    }
+    void refreshThreadGroupsNow();
+    const section = opener.closest('.remote-quad-objects');
+    const header = opener.closest('.remote-quad-header');
+    if (!(section instanceof HTMLElement)) return;
+
+    const el = document.createElement('div');
+    el.className = 'remote-objects-thread-panel';
+    el.setAttribute('role', 'listbox');
+    el.setAttribute('aria-label', S.app.objectsThreadsPanelTitle);
+    el.style.top = `${header instanceof HTMLElement ? header.offsetHeight : 0}px`;
+    const head = document.createElement('div');
+    head.className = 'remote-objects-thread-panel-head';
+    const title = document.createElement('span');
+    title.textContent = S.app.objectsThreadsPanelTitle;
+    const cnt = document.createElement('span');
+    cnt.className = 'remote-objects-thread-panel-count';
+    cnt.setAttribute('data-thread-count', '');
+    head.append(title, cnt);
+    const list = document.createElement('div');
+    list.className = 'remote-objects-thread-panel-list';
+    list.setAttribute('data-thread-list', '');
+    el.append(head, list);
+    section.appendChild(el);
+    renderObjectsThreadPanel(el);
+    // Two frames: paint the translated/transparent start state first, then transition in.
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-open')));
+    opener.setAttribute('aria-expanded', 'true');
+
+    const onPick = (e: MouseEvent) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      const item = t.closest('.remote-objects-thread-item');
+      if (!(item instanceof HTMLElement)) return;
+      const id = item.dataset.threadId || '';
+      if (id) {
+        wrap.dataset.objectsThreadId = id;
+        wrap.dataset.objectsThreadName = item.dataset.threadName || id;
+      } else {
+        delete wrap.dataset.objectsThreadId;
+        delete wrap.dataset.objectsThreadName;
+      }
+      closeObjectsThreadPanel();
+      opener.focus();
+      renderCharts(wrap);
+    };
+    el.addEventListener('click', onPick);
+    const onOutsideMousedown = (e: MouseEvent) => {
+      const t = e.target;
+      if (t instanceof Node && (el.contains(t) || opener.contains(t))) return;
+      closeObjectsThreadPanel();
+    };
+    document.addEventListener('mousedown', onOutsideMousedown, { capture: true });
+    const detachEsc = attachEscToClose(() => {
+      closeObjectsThreadPanel();
+      opener.focus();
+    });
+    threadPanel = {
+      el,
+      cleanup: () => {
+        document.removeEventListener('mousedown', onOutsideMousedown, { capture: true });
+        detachEsc();
+      }
+    };
+    const selected = el.querySelector('.remote-objects-thread-item.is-selected');
+    if (selected instanceof HTMLElement) selected.focus();
+  }
   let lastChanperfMemUsed = 0;
   /** Last chanperf-reported plugin memory cap (`total` / `limit`); keeps axis scale stable between polls. */
   let lastChanperfMemLimitBytes: number | null = null;
@@ -677,7 +728,19 @@ export function setupRemoteTabMetrics(
 
   let timer: ReturnType<typeof setTimeout> | null = null;
   let inFlight = false;
+  /** Charts on this device's Device Performance card, in grid order. Only their endpoints are polled. */
+  let chartOrder: PerfChartId[] = [...PERF_CHART_IDS];
+  /** Per-device setting (layout editor): app beacons drawn as markers on every time chart. On
+   *  until the user turns it off — like the chart set, the default is "everything". */
+  let beaconMarkers = true;
   let failStreak = 0;
+  const activeApp = activeAppPollerFor(panel, api);
+  /** Consecutive polls with any metrics error (full or partial). The first one right after Device
+   *  Performance is turned on, or as the app exits, is transient — toast from the second one on. */
+  let errStreak = 0;
+  /** Consecutive polls without a BrightScript object breakdown; the "check Network Access" advice
+   *  waits for a few of them so a cold start or an app exit shows "waiting" instead. */
+  let objectsMissStreak = 0;
   let destroyed = false;
   /** Dedupe toasts while the same metrics error repeats on every poll. */
   let lastMetricsErrorToast: string | null = null;
@@ -1154,6 +1217,7 @@ export function setupRemoteTabMetrics(
       historyMs,
       nowMs,
       maxSampleGapMs,
+      events: extra.chartEvents(),
       hover: {
         seriesLabels: { tot: S.devApp.hoverTotal, usr: S.devApp.hoverUser, sys: S.devApp.hoverKernel }
       }
@@ -1167,6 +1231,19 @@ export function setupRemoteTabMetrics(
     }
 
     const { nowMs, historyMs, maxSampleGapMs } = computeChartFrameTiming();
+    extra.render({ nowMs, historyMs, maxSampleGapMs, foreground: devAppForeground });
+
+    const perfUpdated = root.querySelector('[data-perf-updated]');
+    if (perfUpdated instanceof HTMLElement) {
+      const lastAt = lastNonNull(ringSampleAt);
+      const text =
+        lastAt != null
+          ? S.devApp.updatedAt(
+              new Date(lastAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            )
+          : '';
+      if (perfUpdated.textContent !== text) perfUpdated.textContent = text;
+    }
 
     /* CPU mode-switch visibility tracks `procStatSeen` — never hides once revealed. */
     const cpuModeWrap = root.querySelector('[data-cpu-mode-switch-wrap]');
@@ -1294,6 +1371,7 @@ export function setupRemoteTabMetrics(
         historyMs,
         nowMs,
         maxSampleGapMs,
+        events: extra.chartEvents(),
         hover: {
           seriesLabels: {
             used: S.devApp.hoverUsed,
@@ -1325,6 +1403,7 @@ export function setupRemoteTabMetrics(
         historyMs,
         nowMs,
         maxSampleGapMs,
+        events: extra.chartEvents(),
         hover: {
           seriesLabels: {
             texture: S.devApp.hoverTexture,
@@ -1339,8 +1418,73 @@ export function setupRemoteTabMetrics(
     const modeRaw = root.querySelector('.remote-objects-mode-btn.is-active')?.getAttribute('data-objects-mode');
     const objectsMode: ObjectsMode = modeRaw === 'memory' ? 'memory' : 'count';
 
-    const hasBreakdown = lastObjectRows.length > 0;
-    if (hasBreakdown) {
+    // Thread filter: scope rows + totals to the selected group. A selected thread that stopped
+    // reporting (the Task finished — or was re-run under a new id) keeps the header and shows an
+    // empty state instead of silently snapping back to All.
+    const selThreadId = root.dataset.objectsThreadId || null;
+    const selThreadName = root.dataset.objectsThreadName || selThreadId || '';
+    const selGroup = selThreadId ? (lastObjectGroups.find((g) => g.id === selThreadId) ?? null) : null;
+    const threadGone = selThreadId != null && selGroup == null && lastObjectRows.length > 0;
+    const viewRows = selGroup ? selGroup.rows : lastObjectRows;
+    const viewAll = selGroup ? selGroup.allRows : lastObjectAll;
+    const viewTotal = selGroup ? selGroup.count : (totalLast ?? 0);
+    const viewBytes = selGroup ? selGroup.bytes : lastObjectTotalBytes;
+    syncObjectsThreadChrome(selThreadId ? selThreadName : null);
+    const trendMode = root.dataset.objectsChart === 'trend';
+    const tableMode = root.dataset.objectsTable != null && elObjTable != null;
+    if (objectsViews) syncTypeViewChrome(objectsViews, trendMode, tableMode);
+
+    const hasBreakdown = !threadGone && viewRows.length > 0;
+    if (elObjTable) elObjTable.hidden = !(hasBreakdown && tableMode);
+    if (hasBreakdown && tableMode && elObjTable) {
+      // Same hand-off as the trend view: drop the bars' render signature so switching back
+      // rebuilds rows + footer instead of trusting a DOM this view just replaced.
+      objectsRmSignatures.delete(elObjRm);
+      elObjRm.innerHTML = '';
+      elObjRm.hidden = true;
+      elObjFallback.hidden = true;
+      if (elObjMemHint) {
+        elObjMemHint.hidden = true;
+        elObjMemHint.textContent = '';
+      }
+      if (elObjFooter) {
+        delete elObjFooter.dataset.trendSig;
+        elObjFooter.hidden = true;
+        elObjFooter.innerHTML = '';
+      }
+      renderObjectsTable(elObjTable, viewAll, viewTotal, viewBytes, objectsMode, readSort(root.dataset.objectsSort, OBJ_TABLE_SORT_KEYS, [objectsMode, 'desc']));
+    } else if (hasBreakdown && trendMode) {
+      // Trend lines reuse the total-only SVG. Drop the bars' render signature so switching back
+      // rebuilds rows + footer instead of trusting a DOM this view just replaced.
+      objectsRmSignatures.delete(elObjRm);
+      elObjRm.innerHTML = '';
+      elObjRm.hidden = true;
+      if (elObjMemHint) {
+        elObjMemHint.hidden = true;
+        elObjMemHint.textContent = '';
+      }
+      elObjFallback.hidden = false;
+      const memory = objectsMode === 'memory';
+      const { series, labels, peak } = buildObjectsTrendSeries(viewRows, objectsMode, selThreadId);
+      if (elObjFooter) {
+        elObjFooter.hidden = false;
+        renderTrendLegend(elObjFooter, series, labels);
+      }
+      drawTimeseriesChart(chartObjTotal, {
+        series,
+        yMin: 0,
+        yMax: niceAxisMax(Math.max(1, peak)),
+        yTickCount: 4,
+        yFormat: (n) => formatAxisTick(n, memory),
+        sampleAt: ringSampleAt,
+        historyMs,
+        nowMs,
+        maxSampleGapMs,
+        events: extra.chartEvents(),
+        hover: { seriesLabels: labels }
+      });
+    } else if (hasBreakdown) {
+      delete (elObjFooter ?? root).dataset.trendSig;
       elObjFallback.hidden = true;
       elObjRm.hidden = false;
       if (elObjFooter) elObjFooter.hidden = false;
@@ -1348,14 +1492,14 @@ export function setupRemoteTabMetrics(
         elObjRm,
         elObjFooter,
         elObjMemHint,
-        lastObjectRows,
-        totalLast ?? 0,
-        lastObjectTotalBytes,
+        viewRows,
+        viewTotal,
+        viewBytes,
         lastChanperfMemUsed,
         objectsMode,
-        lastObjectRowsUpdatedAt
+        S.devApp.totalBrightScriptObjects
       );
-    } else if ((totalLast ?? 0) > 0) {
+    } else if (!threadGone && (totalLast ?? 0) > 0) {
       // Hide the rows host, don't just empty it: it is `flex: 1` like the fallback wrap, so left in
       // the flow it kept half the body and the total-only chart drew at half height (seen when the
       // device drops offline and the breakdown goes away while the total ring still has samples).
@@ -1381,17 +1525,21 @@ export function setupRemoteTabMetrics(
         sampleAt: ringSampleAt,
         historyMs,
         nowMs,
-        maxSampleGapMs
+        maxSampleGapMs,
+        events: extra.chartEvents()
       });
     } else {
       elObjFallback.hidden = true;
       elObjRm.hidden = false;
-      const emptyMsg =
-        devAppForeground === false
+      const emptyMsg = threadGone
+        ? S.devApp.objectsThreadGone(selThreadName)
+        : devAppForeground === false
           ? S.devApp.objectsEmptyBackground
           : devAppForeground !== true
             ? S.devApp.objectsEmptyNoForeground
-            : S.devApp.objectsEmptyNoCounts;
+            : objectsMissStreak < 3
+              ? S.devApp.perfWaiting
+              : S.devApp.objectsEmptyNoCounts;
       elObjRm.innerHTML = `<div class="remote-objects-rm-empty">${emptyMsg}</div>`;
       if (elObjFooter) {
         elObjFooter.hidden = true;
@@ -1425,16 +1573,24 @@ export function setupRemoteTabMetrics(
    */
   async function fetchAndApplyMetrics(): Promise<boolean> {
     try {
-      const [cp, aa, gb] = await Promise.all([
-        api.query('/query/chanperf'),
-        api.query(QUERY_ENDPOINTS.ACTIVE_APP),
-        api.query('/query/r2d2-bitmaps')
+      // Only the endpoints whose cards are on this device's layout are fetched; active-app always is
+      // (it drives the foreground state and the object-counts app id).
+      const wantCpu = chartOrder.includes('cpu');
+      const wantMem = chartOrder.includes('memory');
+      const wantObj = chartOrder.includes('objects');
+      const [cp, aaReading, gb] = await Promise.all([
+        wantCpu || wantMem ? api.query('/query/chanperf') : Promise.resolve(null),
+        activeApp.read(Math.max(250, DEVICE_METRICS_SAMPLE_INTERVAL_MS - 250)),
+        wantMem ? api.query('/query/r2d2-bitmaps') : Promise.resolve(null)
       ]);
+      const aa = { success: aaReading.ok, data: aaReading.xml ?? undefined, error: undefined as string | undefined };
 
-      const chanperfXml = cp.success && typeof cp.data === 'string' ? cp.data : '';
+      const chanperfXml = cp?.success && typeof cp.data === 'string' ? cp.data : '';
       const full = chanperfXml ? parseChanperfFull(chanperfXml) : null;
       let chanperfErr: string | null = null;
-      if (!cp.success || typeof cp.data !== 'string') {
+      if (!cp) {
+        /* not on the layout */
+      } else if (!cp.success || typeof cp.data !== 'string') {
         chanperfErr = cp.error || S.devApp.chanperfRequestFailed;
       } else if (!full) {
         // "Channel not running: active UI" (and similar) is Roku's own wording for "not attached
@@ -1447,7 +1603,7 @@ export function setupRemoteTabMetrics(
 
       /* r2d2-bitmaps unsupported/failed is not surfaced as an error — same silent-degrade UX as
        * CPU process mode pre-15.2 (the mode-switch just never appears). */
-      const gfxXml = gb.success && typeof gb.data === 'string' ? gb.data : '';
+      const gfxXml = gb?.success && typeof gb.data === 'string' ? gb.data : '';
       const gfxParsed = gfxXml ? parseR2d2BitmapsFull(gfxXml) : null;
 
       // Only fall back to the dev-package id when the active-app query genuinely succeeded with
@@ -1455,26 +1611,42 @@ export function setupRemoteTabMetrics(
       // substituting a different app's object count in that case plots an unrelated number as
       // if it were a continuation of the same series — exactly the failure mode behind a sharp,
       // spurious spike right at a connection-loss boundary.
+      // The shared poller publishes foreground changes itself, so a Home press pauses the cards on
+      // the next sample rather than on the next device health check.
       const activeAppKnown = aa.success && typeof aa.data === 'string';
       const activeId = aa.success && typeof aa.data === 'string' ? parseActiveAppId(aa.data) : null;
       const objectCountsAppId = activeId || (activeAppKnown ? OBJECT_COUNTS_FALLBACK_APP_ID : null);
-      const oc = objectCountsAppId
-        ? await api.query(`/query/app-object-counts/${encodeURIComponent(objectCountsAppId)}`)
-        : { success: false as const, error: aa.error || S.devApp.deviceMetricsUnavailable };
+      lastObjectCountsAppId = objectCountsAppId;
+      const wantGroups = threadPanel != null || (wrap.dataset.objectsThreadId || null) != null || !threadGroupsProbed;
+      const oc = !wantObj
+        ? null
+        : objectCountsAppId
+          ? await api.query(`/query/app-object-counts/${encodeURIComponent(objectCountsAppId)}${wantGroups ? OBJECT_COUNTS_QUERY_SUFFIX : ''}`)
+          : { success: false as const, error: aa.error || S.devApp.deviceMetricsUnavailable };
 
       let objectOk = false;
-      if (oc.success && typeof oc.data === 'string') {
+      if (oc?.success && typeof oc.data === 'string') {
         const bd = parseObjectCountsBreakdown(oc.data);
         lastObjectRows = bd.rows;
+        lastObjectAll = bd.allRows;
         lastObjectTotalBytes = bd.totalBytes;
-        lastObjectRowsUpdatedAt = Date.now();
+        if (wantGroups) {
+          threadGroupsProbed = true;
+          lastObjectGroups = bd.groups ? (threadIdsReliable ? bd.groups : mergeObjectGroupsByName(bd.groups)) : [];
+          if (lastObjectGroups.length > 0) threadGroupsSeen = true;
+        }
+        // Slots without a groups fetch stay null: a thread picked later has history from then on.
+        pushRing(ringObjectGroups, wantGroups && lastObjectGroups.length > 0 ? lastObjectGroups : null);
         pushRing(ringObjTotal, bd.total >= 0 ? bd.total : null);
         pushRing(ringObjectRows, bd.rows);
         pushRing(ringObjTotalBytes, bd.totalBytes);
         objectOk = true;
       } else {
         lastObjectRows = [];
+        lastObjectAll = [];
         lastObjectTotalBytes = null;
+        if (wantObj) lastObjectGroups = [];
+        pushRing(ringObjectGroups, null);
         pushRing(ringObjTotal, null);
         pushRing(ringObjectRows, null);
         pushRing(ringObjTotalBytes, null);
@@ -1482,6 +1654,7 @@ export function setupRemoteTabMetrics(
 
       const nowMs = Date.now();
       pushRing(ringSampleAt, nowMs);
+      await extra.sample(objectCountsAppId, nowMs);
       if (full) {
         pushRing(ringCpuUser, full.cpuUser);
         pushRing(ringCpuSys, full.cpuSys);
@@ -1523,18 +1696,22 @@ export function setupRemoteTabMetrics(
         pushRing(ringGfxSystem, null);
       }
 
-      const ocErr = oc.success ? null : oc.error || S.devApp.objectCountsFailed;
-      if (!full && !objectOk) {
+      const ocErr = !oc || oc.success ? null : oc.error || S.devApp.objectCountsFailed;
+      objectsMissStreak = lastObjectRows.length > 0 ? 0 : objectsMissStreak + 1;
+      let errMsg: string | null;
+      if ((cp || oc) && !full && !objectOk) {
         failStreak += 1;
         // Both queries fail with the exact same underlying cause once the device is actually
         // unreachable (a timeout, a connection error) — join only distinct messages, otherwise
         // this reads as "Request timed out · Request timed out".
         const distinct = [...new Set([chanperfErr, ocErr].filter(Boolean))];
-        setError(distinct.join(' · ') || S.devApp.deviceMetricsUnavailable);
+        errMsg = distinct.join(' · ') || S.devApp.deviceMetricsUnavailable;
       } else {
         failStreak = 0;
-        setError(chanperfErr ?? ocErr);
+        errMsg = chanperfErr ?? ocErr;
       }
+      errStreak = errMsg ? errStreak + 1 : 0;
+      setError(errStreak >= 2 ? errMsg : null);
 
       renderCharts(wrap);
       return false;
@@ -1617,6 +1794,18 @@ export function setupRemoteTabMetrics(
   let unsubSettings: (() => void) | null = null;
 
   const wrapUiAc = new AbortController();
+  // The line charts size their drawing to the box they render in, so redraw as soon as any chart
+  // box changes (sidebar toggle, window resize, a legend filling in) instead of at the next poll.
+  let chartResizeRaf = 0;
+  const chartResize = new ResizeObserver(() => {
+    if (chartResizeRaf) return;
+    chartResizeRaf = requestAnimationFrame(() => {
+      chartResizeRaf = 0;
+      if (!destroyed) renderCharts(wrap);
+    });
+  });
+  wrap.querySelectorAll('svg.remote-chart-svg').forEach((svg) => chartResize.observe(svg));
+  wrapUiAc.signal.addEventListener('abort', () => chartResize.disconnect());
 
   const perfHeaderBtn = panel.querySelector('[data-device-panel-perf-btn]');
   if (perfHeaderBtn instanceof HTMLButtonElement) {
@@ -1666,7 +1855,7 @@ export function setupRemoteTabMetrics(
     { signal: wrapUiAc.signal }
   );
 
-  type ChartExportKind = 'cpu' | 'memory' | 'objects';
+  type ChartExportKind = PerfChartId;
 
   function exportIsoTs(ms: number): string {
     return new Date(ms).toISOString();
@@ -1840,26 +2029,68 @@ export function setupRemoteTabMetrics(
 
   /** Total-objects ring as a time series, plus the full Top-10 breakdown for every poll that
    *  produced one — i.e. every object type's own trend over time, not just the latest snapshot. */
+  /** [isoTs, threadId, threadName, count, bytes] — per-thread totals per poll (no per-thread type rows:
+   *  that would multiply the export by the thread count; the UI drill-down covers the live case). */
+  type ObjectsThreadExportRow = [string, string, string, number, number | null];
+
   function buildObjectsExportData(snap: MetricsRingSnapshot): {
     totalRows: Array<[string, number | null, number | null]>;
     breakdownRows: Array<[string, number, string, number, number | null]>;
+    threadRows: ObjectsThreadExportRow[];
   } {
     const totalRows: Array<[string, number | null, number | null]> = [];
     const breakdownRows: Array<[string, number, string, number, number | null]> = [];
+    const threadRows: ObjectsThreadExportRow[] = [];
     for (let i = 0; i < snap.ringSampleAt.length; i++) {
       const ts = snap.ringSampleAt[i];
       if (ts == null) continue;
       // `ringObjTotalBytes` sums ALL object types (from the device's own total), not just the
       // Top-10 in `ringObjectRows` — a distinct figure, not derivable by summing the breakdown.
       totalRows.push([exportIsoTs(ts), snap.ringObjTotal[i], snap.ringObjTotalBytes[i]]);
+      const isoTs = exportIsoTs(ts);
+      for (const g of snap.ringObjectGroups[i] ?? []) {
+        threadRows.push([isoTs, g.id, g.name, g.count, g.bytes]);
+      }
       const rows = snap.ringObjectRows[i];
       if (!rows) continue;
-      const isoTs = exportIsoTs(ts);
       rows.forEach((r, rank) => {
         breakdownRows.push([isoTs, rank + 1, r.label, r.count, r.bytes ?? null]);
       });
     }
-    return { totalRows, breakdownRows };
+    return { totalRows, breakdownRows, threadRows };
+  }
+
+  /** Threads × timestamps: one row per thread (name · id), a Count / Memory column pair per poll —
+   *  the same repeated-timestamp header idiom as `objectsBreakdownPivotCsv`. */
+  function objectsThreadsPivotCsv(threadRows: ObjectsThreadExportRow[]): string {
+    const timestamps: string[] = [];
+    const seenTs = new Set<string>();
+    const byKey = new Map<string, { label: string; byTs: Map<string, [number, number | null]> }>();
+    for (const [ts, id, name, count, bytes] of threadRows) {
+      if (!seenTs.has(ts)) {
+        seenTs.add(ts);
+        timestamps.push(ts);
+      }
+      const key = `${name}\u0000${id}`;
+      let entry = byKey.get(key);
+      if (!entry) {
+        entry = { label: id && id !== name ? `${name} · ${id}` : name, byTs: new Map() };
+        byKey.set(key, entry);
+      }
+      entry.byTs.set(ts, [count, bytes]);
+    }
+    const headerGroups = ['Thread', ...timestamps.flatMap((ts) => [ts, ts])];
+    const headerCols = ['', ...timestamps.flatMap(() => ['Count', 'Memory (bytes)'])];
+    const lines = [headerGroups.map(csvCell).join(','), headerCols.map(csvCell).join(',')];
+    for (const { label, byTs } of byKey.values()) {
+      const row: unknown[] = [label];
+      for (const ts of timestamps) {
+        const v = byTs.get(ts);
+        row.push(v ? v[0] : '', v ? (v[1] ?? '') : '');
+      }
+      lines.push(row.map(csvCell).join(','));
+    }
+    return lines.join('\n');
   }
 
   function chartExportHasData(kind: ChartExportKind, snap: MetricsRingSnapshot): boolean {
@@ -1874,7 +2105,80 @@ export function setupRemoteTabMetrics(
         snap.ringGfxSystem.some((v) => v != null)
       );
     }
+    if (isExtraChartId(kind)) {
+      const x = snap.extra;
+      if (kind === 'fps') return x.fps.some((v) => v != null);
+      if (kind === 'registry') return x.regUsed.some((v) => v != null);
+      if (kind === 'rendezvous') return x.rdvCount.some((v) => v != null);
+      if (kind === 'sgnodes') return x.sgTotal.some((v) => v != null) || x.sgRows.length > 0;
+      return x.beacons.length > 0;
+    }
     return snap.ringObjectRows.some((v) => v != null) || snap.ringObjTotal.some((v) => v != null);
+  }
+
+  /** CSV + JSON for the extra Resource Monitor cards: a per-poll time series where there is one,
+   *  plus the latest table (SceneGraph Top 10, beacons) where the card is a snapshot. */
+  function buildExtraExport(
+    kind: 'fps' | 'sgnodes' | 'registry' | 'rendezvous' | 'beacons',
+    snap: MetricsRingSnapshot
+  ): { csv: string; json: unknown } {
+    const x = snap.extra;
+    const series = (cols: string[], pick: (i: number) => Array<number | null>): { rows: unknown[][]; byTs: Record<string, unknown> } => {
+      const rows: unknown[][] = [];
+      const byTs: Record<string, unknown> = {};
+      for (let i = 0; i < snap.ringSampleAt.length; i++) {
+        const ts = snap.ringSampleAt[i];
+        if (ts == null) continue;
+        const vals = pick(i);
+        if (vals.every((v) => v == null)) continue;
+        const iso = exportIsoTs(ts);
+        rows.push([iso, ...vals]);
+        byTs[iso] = Object.fromEntries(cols.map((c, k) => [c, vals[k]]));
+      }
+      return { rows, byTs };
+    };
+    switch (kind) {
+      case 'fps': {
+        const t = series(['fps'], (i) => [x.fps[i]]);
+        return { csv: rowsToCsv(['Timestamp', 'FPS'], t.rows), json: t.byTs };
+      }
+      case 'registry': {
+        const t = series(['usedBytes', 'limitBytes'], (i) => [x.regUsed[i], x.regMax[i]]);
+        return { csv: rowsToCsv(['Timestamp', 'Used (bytes)', 'Limit (bytes)'], t.rows), json: t.byTs };
+      }
+      case 'rendezvous': {
+        const t = series(['count', 'blockedMs'], (i) => [x.rdvCount[i], x.rdvMs[i]]);
+        const sites = x.rdvSites.map((s) => [s.file, s.line ?? '', s.count, s.blockedMs, exportIsoTs(s.lastAt)]);
+        return {
+          csv:
+            `Rendezvous by Snapshot\n${rowsToCsv(['Timestamp', 'Rendezvous', 'Blocked (ms)'], t.rows)}` +
+            `\n\nCall Sites\n${rowsToCsv(['File', 'Line', 'Count', 'Blocked (ms)', 'Last Seen'], sites)}`,
+          json: { tracking: x.tracking.rendezvous, samples: t.byTs, sites: x.rdvSites }
+        };
+      }
+      case 'sgnodes': {
+        const t = series(['nodes', 'staticBytes'], (i) => [x.sgTotal[i], x.sgBytes[i]]);
+        const top = x.sgRows.map((r, i) => [i + 1, r.label, r.count, r.bytes ?? null]);
+        return {
+          csv:
+            `SceneGraph Nodes by Snapshot\n${rowsToCsv(['Timestamp', 'Nodes', 'Static Memory (bytes)'], t.rows)}` +
+            `\n\nLatest Top 10\n${rowsToCsv(['Rank', 'Node Type', 'Count', 'Static Memory (bytes)'], top)}`,
+          json: { samples: t.byTs, latestTop: x.sgRows.map((r, i) => ({ rank: i + 1, type: r.label, count: r.count, bytes: r.bytes ?? null })) }
+        };
+      }
+      default: {
+        const rows = x.beacons.map((b) => [
+          b.label,
+          b.initiate != null ? exportIsoTs(b.initiate) : '',
+          b.complete != null ? exportIsoTs(b.complete) : '',
+          b.initiate != null && b.complete != null ? Math.round((b.complete - b.initiate)) / 1000 : ''
+        ]);
+        return {
+          csv: rowsToCsv(['Beacon', 'Initiated', 'Completed', 'Duration (s)'], rows),
+          json: { tracking: x.tracking.beacons, beacons: x.beacons }
+        };
+      }
+    }
   }
 
   function chartExportFileStem(kind: ChartExportKind): string {
@@ -1885,7 +2189,8 @@ export function setupRemoteTabMetrics(
   function chartExportDialogTitle(kind: ChartExportKind): string {
     if (kind === 'cpu') return S.devApp.exportCpuDialogTitle;
     if (kind === 'memory') return S.devApp.exportMemoryDialogTitle;
-    return S.devApp.exportObjectsDialogTitle;
+    if (kind === 'objects') return S.devApp.exportObjectsDialogTitle;
+    return S.devApp.exportChartDialogTitleFor(perfChartLabel(kind));
   }
 
   async function exportChartAsText(kind: ChartExportKind, format: 'json' | 'csv'): Promise<void> {
@@ -1975,23 +2280,32 @@ export function setupRemoteTabMetrics(
         }
         content = JSON.stringify(byTs, null, 2);
       }
+    } else if (isExtraChartId(kind)) {
+      const built = buildExtraExport(kind, snap);
+      content = format === 'csv' ? built.csv : JSON.stringify(built.json, null, 2);
     } else {
-      const { totalRows, breakdownRows } = buildObjectsExportData(snap);
+      const { totalRows, breakdownRows, threadRows } = buildObjectsExportData(snap);
       if (format === 'csv') {
         content = `Objects by Snapshot\n${objectsBreakdownPivotCsv(totalRows, breakdownRows)}`;
+        if (threadRows.length > 0) content += `\n\nThreads by Snapshot\n${objectsThreadsPivotCsv(threadRows)}`;
       } else {
-        const byTs: Record<string, { totalObjects: number | null; totalBytes: number | null; topObjects: unknown[] }> =
-          {};
+        type ObjectsJsonEntry = {
+          totalObjects: number | null;
+          totalBytes: number | null;
+          topObjects: unknown[];
+          threads: unknown[];
+        };
+        const byTs: Record<string, ObjectsJsonEntry> = {};
+        const entryFor = (ts: string) =>
+          (byTs[ts] ??= { totalObjects: null, totalBytes: null, topObjects: [], threads: [] });
         for (const [ts, total, totalBytes] of totalRows) {
-          byTs[ts] = { totalObjects: total, totalBytes, topObjects: [] };
+          byTs[ts] = { totalObjects: total, totalBytes, topObjects: [], threads: [] };
         }
         for (const [ts, rank, label, count, bytes] of breakdownRows) {
-          (byTs[ts] ??= { totalObjects: null, totalBytes: null, topObjects: [] }).topObjects.push({
-            rank,
-            label,
-            count,
-            bytes
-          });
+          entryFor(ts).topObjects.push({ rank, label, count, bytes });
+        }
+        for (const [ts, id, name, count, bytes] of threadRows) {
+          entryFor(ts).threads.push({ id, name, count, bytes });
         }
         content = JSON.stringify(byTs, null, 2);
       }
@@ -2130,10 +2444,22 @@ export function setupRemoteTabMetrics(
       // is defined on `Element` and works identically for both.
       if (!(t instanceof Element)) return;
 
+      // Chart flip / table / Count-Memory switch / heading sort on the Objects card.
+      if (objectsViews && handleTypeViewClick(objectsViews, t)) {
+        renderCharts(wrap);
+        return;
+      }
+
+      const threadBtnEl = t.closest('[data-objects-thread-btn]');
+      if (threadBtnEl instanceof HTMLButtonElement && wrap.contains(threadBtnEl) && !threadBtnEl.hidden) {
+        openObjectsThreadPanel(threadBtnEl);
+        return;
+      }
+
       const exportBtn = t.closest('[data-chart-export-btn]');
       if (exportBtn instanceof HTMLButtonElement && wrap.contains(exportBtn)) {
         const kind = exportBtn.getAttribute('data-chart-export-btn');
-        if (kind === 'cpu' || kind === 'memory' || kind === 'objects') {
+        if (isPerfChartId(kind)) {
           showExportMenu(exportBtn, kind);
         }
         return;
@@ -2184,22 +2510,51 @@ export function setupRemoteTabMetrics(
         renderCharts(wrap);
         return;
       }
-
-      const btn = t.closest('[data-objects-mode]');
-      if (!btn || !wrap.contains(btn) || !(btn instanceof HTMLButtonElement)) return;
-      const mode = btn.getAttribute('data-objects-mode');
-      if (mode !== 'count' && mode !== 'memory') return;
-      wrap.querySelectorAll('[data-objects-mode]').forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-      renderCharts(wrap);
     },
     { signal: wrapUiAc.signal }
   );
 
   const perfToggle = wrap.querySelector('[data-remote-performance-toggle]');
+  // Device Performance card header: close (= un-press the Show toggle) + chart picker.
+  const perfCloseBtn = wrap.querySelector('[data-remote-perf-close]');
+  const perfChartsBtn = wrap.querySelector('[data-remote-perf-charts-btn]');
+  const perfChartSections = new Map<PerfChartId, HTMLElement>();
+  wrap.querySelectorAll<HTMLElement>('[data-perf-chart]').forEach((el) => {
+    const id = el.dataset.perfChart;
+    if (isPerfChartId(id)) perfChartSections.set(id, el);
+  });
+  /** Visible chart cards in grid order (per-device pref; default: every chart, catalog order). */
+  /** Applies `chartOrder`: hidden cards, CSS `order`, and the two "no empty cell" rules — a single
+   *  card centers in the whole grid, the last card of an odd set centers in its own row. */
+  function applyChartVisibility(): void {
+    const n = chartOrder.length;
+    for (const id of PERF_CHART_IDS) {
+      const el = perfChartSections.get(id);
+      if (!el) continue;
+      const idx = chartOrder.indexOf(id);
+      el.hidden = idx < 0;
+      el.style.order = idx < 0 ? '' : String(idx + 1);
+      el.toggleAttribute('data-perf-last-odd', idx >= 0 && n > 1 && n % 2 === 1 && idx === n - 1);
+    }
+    const grid = wrap.querySelector('.remote-perf-grid');
+    if (grid instanceof HTMLElement) grid.dataset.visibleCount = String(n);
+    const none = wrap.querySelector('[data-perf-grid-empty]');
+    if (none instanceof HTMLElement) none.hidden = n > 0;
+    // A chart that is not on the card is not collected, so its header-strip cell goes too.
+    for (const [attr, id] of [['cpu', 'cpu'], ['mem', 'memory'], ['obj', 'objects']] as const) {
+      const item = panel.querySelector(`[data-strip-${attr}]`)?.closest('.device-panel-perf-item');
+      if (item instanceof HTMLElement) item.hidden = !chartOrder.includes(id);
+    }
+    extra.setEnabled(new Set(chartOrder));
+  }
+  function persistChartLayout(): void {
+    if (!deviceKey) return;
+    void setDevicePerformanceLayoutPref(deviceKey, {
+      shown: [...chartOrder],
+      hidden: PERF_CHART_IDS.filter((id) => !chartOrder.includes(id)),
+      beaconMarkers
+    });
+  }
   const perfWrap = wrap.querySelector('[data-remote-performance-wrap]');
   const pausedNav = panel.querySelector('[data-device-panel-paused-nav]');
   const launchNavBtn = panel.querySelector('[data-paused-launch-dev]');
@@ -2290,6 +2645,7 @@ export function setupRemoteTabMetrics(
     const pressed = isPerfPressed();
     const wantQuad = developerEnabled && pressed;
     wrap.setAttribute('data-remote-layout', wantQuad ? 'quad' : 'solo');
+    extra.setLayoutShown(wantQuad);
     metricsPaused = wantQuad && devAppForeground === false;
     updateDevicePanelPausedNav();
 
@@ -2308,14 +2664,30 @@ export function setupRemoteTabMetrics(
 
     if (!wantQuad) {
       lastMetricsErrorToast = null;
+      errStreak = 0;
+      objectsMissStreak = 0;
       chartSessionStartMs = null;
       lastChanperfMemLimitBytes = null;
     } else if (chartSessionStartMs == null && devAppForeground === true) {
       chartSessionStartMs = Date.now();
     }
 
+    applyChartVisibility();
     renderCharts(wrap);
     reschedule();
+    syncActiveAppSubscription();
+  }
+
+  /** While the card is shown, keep the shared active-app poller at the sampling cadence — the
+   *  sampler itself stops when the Dev App is backgrounded, and this is what notices it coming back. */
+  let activeAppUnsubscribe: (() => void) | null = null;
+  function syncActiveAppSubscription(): void {
+    const want = !destroyed && developerEnabled && isPerfPressed() && !isDeviceKnownOffline();
+    if (want && !activeAppUnsubscribe) activeAppUnsubscribe = activeApp.subscribe(Math.max(2000, DEVICE_METRICS_SAMPLE_INTERVAL_MS));
+    if (!want && activeAppUnsubscribe) {
+      activeAppUnsubscribe();
+      activeAppUnsubscribe = null;
+    }
   }
 
   /** Action Script `devicePerformance`: show the quad when it was off (solo) so capture can run. */
@@ -2367,6 +2739,48 @@ export function setupRemoteTabMetrics(
     );
 
     void applyPersistedQuadPreference();
+    void getDevicePerformanceLayoutPref(deviceKey).then((layout) => {
+      if (destroyed || !layout) return;
+      const shown = layout.shown.filter(isPerfChartId);
+      // Charts this build knows but the saved layout does not mention were added later: show them.
+      // An empty `next` is a real choice (every chart listed as hidden), not a missing entry.
+      chartOrder = [...shown, ...PERF_CHART_IDS.filter((id) => !shown.includes(id) && !layout.hidden.includes(id))];
+      beaconMarkers = layout.beaconMarkers !== false;
+      extra.setBeaconMarkers(beaconMarkers);
+      applyChartVisibility();
+      renderCharts(wrap);
+    });
+
+    if (perfCloseBtn instanceof HTMLButtonElement) {
+      perfCloseBtn.addEventListener(
+        'click',
+        () => {
+          if (isPerfPressed()) perfToggle.click();
+        },
+        { signal: wrapUiAc.signal }
+      );
+    }
+    // Gear in the card header, and the "Choose Charts" shortcut in the all-removed empty state —
+    // the modal grows out of whichever one was clicked.
+    const openLayoutEditor = (opener: HTMLElement): void => {
+      openPerfChartsModal(opener, chartOrder, (next) => {
+        chartOrder = next;
+        applyChartVisibility();
+        renderCharts(wrap);
+        persistChartLayout();
+      }, {
+        beaconMarkers,
+        onBeaconMarkers: (on) => {
+          beaconMarkers = on;
+          extra.setBeaconMarkers(on);
+          renderCharts(wrap);
+          persistChartLayout();
+        }
+      });
+    };
+    for (const btn of [perfChartsBtn, wrap.querySelector('[data-perf-grid-empty-choose]')]) {
+      if (btn instanceof HTMLButtonElement) btn.addEventListener('click', () => openLayoutEditor(btn), { signal: wrapUiAc.signal });
+    }
   } else {
     renderCharts(wrap);
     reschedule();
@@ -2409,6 +2823,7 @@ export function setupRemoteTabMetrics(
       // foreground state so a flaky network tick doesn't pause Device Performance
       // or flip the Launch banner to "paused".
       if (ce.detail.ok === false) return;
+      if (ce.detail.active === devAppForeground) return;
       devAppForeground = ce.detail.active;
       devLog('[Remote metrics] dev-app-active-polled received', {
         deviceKey,
@@ -2452,6 +2867,10 @@ export function setupRemoteTabMetrics(
       ringGfxSystem: c(ringGfxSystem),
       ringObjTotal: c(ringObjTotal),
       ringObjectRows: cRows(ringObjectRows),
+      ringObjectGroups: ringObjectGroups.map(
+        (slot) => slot?.map((g) => ({ ...g, rows: g.rows.map((row) => ({ ...row })) })) ?? null
+      ),
+      extra: extra.snapshot(),
       ringMemLimit: c(ringMemLimit),
       ringObjTotalBytes: c(ringObjTotalBytes),
       ringFaultsMinorPerSec: c(ringFaultsMinorPerSec),
@@ -2478,15 +2897,16 @@ export function setupRemoteTabMetrics(
     charts?: unknown;
     windowSec?: unknown;
     maxSamples?: unknown;
+    /** Thread name (e.g. `ui:Main`, a Task node name) or hex thread id — scopes `o` to that thread. */
+    thread?: unknown;
   };
 
-  function normalizeMcpMetricsCharts(raw: unknown): Array<'cpu' | 'memory' | 'objects'> {
-    const all: Array<'cpu' | 'memory' | 'objects'> = ['cpu', 'memory', 'objects'];
-    if (!Array.isArray(raw) || raw.length === 0) return all;
-    const picked = raw.filter(
-      (v): v is 'cpu' | 'memory' | 'objects' => v === 'cpu' || v === 'memory' || v === 'objects'
-    );
-    return picked.length > 0 ? Array.from(new Set(picked)) : all;
+  /** Default = the original three; the extra Resource Monitor charts are opt-in by id. */
+  function normalizeMcpMetricsCharts(raw: unknown): PerfChartId[] {
+    const defaults: PerfChartId[] = ['cpu', 'memory', 'objects'];
+    if (!Array.isArray(raw) || raw.length === 0) return defaults;
+    const picked = raw.filter(isPerfChartId);
+    return picked.length > 0 ? Array.from(new Set(picked)) : defaults;
   }
 
   /** Builds the `device_performance_metrics` MCP tool response: a time-sliced, optionally
@@ -2498,6 +2918,12 @@ export function setupRemoteTabMetrics(
     const wantCpu = charts.includes('cpu');
     const wantMemory = charts.includes('memory');
     const wantObjects = charts.includes('objects');
+    const wantFps = charts.includes('fps');
+    const wantSg = charts.includes('sgnodes');
+    const wantReg = charts.includes('registry');
+    const wantRdv = charts.includes('rendezvous');
+    const wantBeacons = charts.includes('beacons');
+    const x = snap.extra;
 
     const rawWindowSec =
       typeof args?.windowSec === 'number' && Number.isFinite(args.windowSec)
@@ -2509,6 +2935,21 @@ export function setupRemoteTabMetrics(
         ? Math.round(args.maxSamples)
         : MCP_METRICS_DEFAULT_MAX_SAMPLES;
     const maxSamples = Math.min(MCP_METRICS_HARD_MAX_SAMPLES, Math.max(1, rawMaxSamples));
+
+    const threadQuery = typeof args?.thread === 'string' ? args.thread.trim().toLowerCase() : '';
+    // Exact id first (unambiguous), then name — two same-named Tasks resolve to the first one; the
+    // caller can pass the id from `threads` to pick a specific instance.
+    const matchThread = (groups: ObjectCountGroup[] | null): ObjectCountGroup | null =>
+      groups && threadQuery
+        ? (groups.find((g) => g.id.toLowerCase() === threadQuery) ??
+          groups.find((g) => g.name.toLowerCase() === threadQuery) ??
+          null)
+        : null;
+    let latestGroups: ObjectCountGroup[] | null = null;
+    for (let i = snap.ringObjectGroups.length - 1; i >= 0 && latestGroups == null; i--) {
+      latestGroups = snap.ringObjectGroups[i];
+    }
+    const latestMatch = matchThread(latestGroups);
 
     const cutoffMs = Date.now() - windowSec * 1000;
     const qualifying: number[] = [];
@@ -2561,13 +3002,18 @@ export function setupRemoteTabMetrics(
         };
       }
       if (wantObjects) {
-        const rows = snap.ringObjectRows[i];
+        const scoped = threadQuery ? matchThread(snap.ringObjectGroups[i]) : null;
+        const rows = threadQuery ? (scoped?.rows ?? null) : snap.ringObjectRows[i];
         entry.o = {
-          to: snap.ringObjTotal[i],
-          tb: snap.ringObjTotalBytes[i],
+          to: threadQuery ? (scoped?.count ?? null) : snap.ringObjTotal[i],
+          tb: threadQuery ? (scoped?.bytes ?? null) : snap.ringObjTotalBytes[i],
           top: rows ? rows.map((r, rank) => ({ r: rank + 1, l: r.label, c: r.count, b: r.bytes ?? null })) : []
         };
       }
+      if (wantFps) entry.f = { fps: x.fps[i] };
+      if (wantSg) entry.g = { t: x.sgTotal[i], b: x.sgBytes[i] };
+      if (wantReg) entry.r = { u: x.regUsed[i], l: x.regMax[i] };
+      if (wantRdv) entry.v = { c: x.rdvCount[i], ms: x.rdvMs[i] };
       samples[exportIsoTs(ts)] = entry;
     }
 
@@ -2599,11 +3045,20 @@ export function setupRemoteTabMetrics(
     if (wantObjects) {
       legend.o = {
         name: 'objects',
+        scope: threadQuery
+          ? `thread "${String(args.thread).trim()}" only — null to/tb on polls where it was not running`
+          : 'all threads',
         to: 'Total object count (all types)',
         tb: 'Total object memory in bytes (all types)',
         top: 'Top-10 object types this poll: [{r:rank, l:label, c:count, b:bytes}]'
       };
     }
+
+    if (wantFps) legend.f = { name: 'fps', fps: 'Rendered graphics frames per second' };
+    if (wantSg) legend.g = { name: 'sgnodes', t: 'Total SceneGraph nodes', b: 'Static node memory in bytes', sgTop: 'Top-level `sgTop`: latest Top-10 node types [{r, l, c, b}]' };
+    if (wantReg) legend.r = { name: 'registry', u: 'Registry bytes used', l: 'Registry limit in bytes' };
+    if (wantRdv) legend.v = { name: 'rendezvous', c: 'Rendezvous events since the previous poll', ms: 'Blocked time in that interval (ms)', sites: 'Top-level `rendezvousSites`: call sites within the window [{file, line, count, blockedMs, lastAt}], most blocked first' };
+    if (wantBeacons) legend.b = { name: 'beacons', beacons: 'Top-level `beacons`: latest firmware beacons [{key, label, initiate, complete, durationMs}]' };
 
     const firstTs = selected.length > 0 ? snap.ringSampleAt[selected[0]] : null;
     const lastTs = selected.length > 0 ? snap.ringSampleAt[selected[selected.length - 1]] : null;
@@ -2617,10 +3072,43 @@ export function setupRemoteTabMetrics(
       sampleCount: selected.length,
       downsampled,
       ...(wantMemory ? { units: { memory: 'MB' } } : {}),
+      // Latest per-thread totals (Roku OS 14.6+; empty on older firmware) so callers can discover
+      // thread names/ids to pass as `thread`.
+      ...(wantObjects
+        ? {
+            threads: (latestGroups ?? []).map((g) => ({ i: g.id, n: g.name, c: g.count, b: g.bytes })),
+            ...(threadQuery
+              ? {
+                  threadFilter: {
+                    requested: String(args.thread).trim(),
+                    matched: latestMatch != null,
+                    ...(latestMatch ? { id: latestMatch.id, name: latestMatch.name } : {})
+                  }
+                }
+              : {})
+          }
+        : {}),
       legend,
       samples
     };
+    const uncollected = (charts as string[]).filter((c) => isPerfChartId(c) && !chartOrder.includes(c));
+    if (uncollected.length > 0) {
+      data.uncollected = uncollected;
+      data.uncollectedNote = 'Not on this device\'s Device Performance card, so nothing is collected for them; add them with Choose Charts.';
+    }
     if (wantCpu) data.cpuProcessSnapshot = buildCpuProcessSnapshot(snap);
+    if (wantSg) data.sgTop = x.sgRows.map((r, i) => ({ r: i + 1, l: r.label, c: r.count, b: r.bytes ?? null }));
+    if (wantBeacons) {
+      data.beacons = x.beacons.map((b) => ({
+        key: b.key,
+        label: b.label,
+        initiate: b.initiate,
+        complete: b.complete,
+        durationMs: b.initiate != null && b.complete != null ? b.complete - b.initiate : null
+      }));
+    }
+    if (wantRdv) data.rendezvousSites = x.rdvSites;
+    if (wantRdv || wantBeacons) data.tracking = x.tracking;
     return data;
   }
 
@@ -2657,6 +3145,7 @@ export function setupRemoteTabMetrics(
       getWrap: () => wrap,
       cloneLiveRings: cloneMetricsSnapshotForActionScript,
       forceLiveSample: () => forceMetricsSampleForActionScript(),
+      redrawCharts: () => renderCharts(wrap),
       ensureDevicePerformanceQuadVisible: enableDevicePerformanceQuadForCapture,
       shouldStop: opts?.shouldStop,
       onWaiting: opts?.onWaiting
@@ -2665,6 +3154,10 @@ export function setupRemoteTabMetrics(
 
   const destroy = (): void => {
     destroyed = true;
+    if (activeAppUnsubscribe) {
+      activeAppUnsubscribe();
+      activeAppUnsubscribe = null;
+    }
     clearTimer();
     wrapUiAc.abort();
     document.removeEventListener('visibilitychange', vis);
@@ -2672,6 +3165,7 @@ export function setupRemoteTabMetrics(
     bitmapsModalHandle?.close();
     bitmapsModalHandle = null;
     closeExportMenu();
+    extra.destroy();
     if (unsubSettings) unsubSettings();
     delete (
       panel as DevicePanelRoot & { rokuDevicePerformanceCapture?: typeof runDevicePerformanceCaptureStep }

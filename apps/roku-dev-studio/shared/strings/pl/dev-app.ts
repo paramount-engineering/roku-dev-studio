@@ -78,6 +78,11 @@ export const devApp = {
   captionGraphicsMemory: 'Użycie pamięci (Grafika)',
   captionObjectsCount: 'Obiekty BrightScript (liczba)',
   captionObjectsMemory: 'Obiekty BrightScript (pamięć)',
+  captionFrameRate: 'Frame Rate', // i18n-todo
+  captionSceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
+  captionRegistryUsage: 'Registry Usage', // i18n-todo
+  captionRendezvous: 'SceneGraph Rendezvous', // i18n-todo
+  captionBeacons: 'App Beacons', // i18n-todo
   invalidChartType: 'Nieprawidłowy typ wykresu wydajności urządzenia.',
   developerModeRequired: 'Aby przechwytywać metryki wydajności, na tym urządzeniu musi być włączony Tryb programisty.',
   remoteMetricsRootNotFound: 'Nie znaleziono elementu głównego metryk zdalnych dla tej karty urządzenia.',
@@ -100,6 +105,8 @@ export const devApp = {
     `Pominięto przechwytywanie „${caption}” — urządzenie nie utworzyło jeszcze <proc-stat> (wymaga Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>
     `Pominięto przechwytywanie „${caption}” — urządzenie nie zwróciło danych r2d2-bitmaps.`,
+  skippedNotConfigured: (caption: string): string =>
+    `Skipped "${caption}" capture — this chart is not on the device's Device Performance card.`, // i18n-todo
 
   // ── Device metrics: chart export button (device-metrics.ts) ───────────────
   exportAsJson: 'Eksportuj jako JSON',
@@ -108,6 +115,7 @@ export const devApp = {
   exportCpuDialogTitle: 'Eksportuj Dane Użycia CPU',
   exportMemoryDialogTitle: 'Eksportuj Dane Użycia Pamięci',
   exportObjectsDialogTitle: 'Eksportuj Dane Obiektów BrightScript',
+  exportChartDialogTitleFor: (chart: string): string => `Export ${chart} Data`, // i18n-todo
   nothingToExportYet: 'Nie ma jeszcze nic do wyeksportowania',
   exportedTo: (filePath: string): string => `✓ Wyeksportowano do: ${filePath}`,
   exportFailed: (detail: string): string => `Eksport nie powiódł się: ${detail}`,
@@ -189,6 +197,47 @@ export const devApp = {
     'Brak jeszcze podziału obiektów BrightScript. Gdy połączenie zgłosi aplikację na pierwszym planie, uruchom Dev App, jeśli potrzebujesz liczby obiektów wgranej Dev App.',
   objectsEmptyNoCounts:
     'Brak jeszcze podziału obiektów BrightScript. Upewnij się, że opcja Control by Mobile Apps (Network Access) jest włączona, a aplikacja na pierwszym planie udostępnia liczby obiektów.',
+  objectsThreadGone: (thread: string): string =>
+    `${thread} już nie działa. Wybierz inny wątek lub „Wszystkie” z listy wątków.`,
+  objectsThreadsNeedOs: 'Per-thread objects need Roku OS 14.6 or later on the device.', // i18n-todo
+  objectsThreadsNeedRelay: // i18n-todo
+    'Per-thread objects need an updated RDS Relay at this location. The current relay drops the query parameter that asks the device for them.',
+  objectsThreadsUnavailable: 'This device did not report per-thread objects.', // i18n-todo
+  sgnodesTotal: 'Total SceneGraph Nodes', // i18n-todo
+  perfWaiting: 'Waiting for the first sample…', // i18n-todo
+  perfNotReported: 'Not reported by this device.', // i18n-todo
+  perfDeviceReports: (error: string): string => `Device reports: ${error}`, // i18n-todo
+  perfTrackingStarting: 'Starting tracking on the device…', // i18n-todo
+  perfTrackingDropped: (n: number): string => `Tracking · ${n} dropped`, // i18n-todo
+  perfNotTracking: 'Not tracking', // i18n-todo
+  perfEmptyBackground: 'Paused while the Dev App is in the background. Launch or switch to it on the device to resume.', // i18n-todo
+  beaconsEmpty: // i18n-todo
+    'No beacons since tracking started. The device records them from now on: exit and relaunch the app for the launch, load and splash beacons, or start playback for VOD Start.',
+  beaconColName: 'Beacon', // i18n-todo
+  beaconColDuration: 'Duration', // i18n-todo
+  beaconColWhen: 'Completed', // i18n-todo
+  beaconStartedAt: (time: string): string => `started ${time}`, // i18n-todo
+  rdvColSite: 'Call Site', // i18n-todo
+  rdvColCount: 'Count', // i18n-todo
+  rdvColBlocked: 'Blocked', // i18n-todo
+  rdvColLast: 'Last', // i18n-todo
+  rdvSitesEmpty: 'No rendezvous since tracking started.', // i18n-todo
+  rdvMoreSites: (n: number): string => `+${n} more`, // i18n-todo
+  rdvClickToCopy: 'Click to Copy', // i18n-todo
+  listColType: 'Type', // i18n-todo
+  listColShare: '%', // i18n-todo
+  beaconLabels: {
+    appLaunch: 'App Launch', // i18n-todo
+    appCompile: 'App Compile', // i18n-todo
+    appLoad: 'App Load', // i18n-todo
+    appSplash: 'Splash Screen', // i18n-todo
+    appResume: 'App Resume', // i18n-todo
+    appSuspend: 'App Suspend', // i18n-todo
+    appExit: 'App Exit', // i18n-todo
+    epgLaunch: 'EPG Launch', // i18n-todo
+    vodStart: 'VOD Start', // i18n-todo
+    liveChannelChange: 'Live Channel Change' // i18n-todo
+  },
 
   // ── Device metrics: launch + paused nav ───────────────────────────────────
   launchingProgress: 'Uruchamianie…',

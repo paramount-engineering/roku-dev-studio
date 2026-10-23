@@ -3351,6 +3351,7 @@
       gap: 0;
       padding-top: 4px;
     }
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-perf-card,
     .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-cpu,
     .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-objects,
     .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-mem {
@@ -3458,6 +3459,44 @@
     .remote-chart-info-btn svg {
       stroke-width: 2.5;
     }
+    /* Trend view legend: Top 10 types in bar order and bar colors. One row so the footer keeps the
+       shared 34px band; when the names don't fit it scrolls sideways behind a hidden scrollbar and
+       the arrow buttons at both ends (hidden while everything fits, disabled at each end) page it.
+       Labels carry title tooltips. */
+    .remote-objects-footer-content:has(> .remote-objects-trend-legend-wrap) {
+      padding: 0;
+    }
+    .remote-objects-trend-legend-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: stretch;
+    }
+    .remote-chart-legend.remote-objects-trend-legend {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      flex-wrap: nowrap;
+      justify-content: safe center;
+      gap: 0 14px;
+      padding: 0 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+    }
+    .remote-objects-trend-legend::-webkit-scrollbar { height: 0; width: 0; }
+    .remote-objects-trend-legend .remote-legend-row { flex-shrink: 0; }
+    .remote-objects-legend-scroll-btn[data-dir="1"] {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+    .remote-objects-legend-scroll-btn:disabled {
+      color: var(--text-muted);
+      opacity: 0.4;
+      cursor: default;
+      background: var(--bg-tertiary);
+    }
+    .remote-objects-legend-scroll-btn[hidden] { display: none; }
     /* Edge-flush strips sit against a clipping edge — the card's `overflow: hidden` (quad cards and
        `.card`) or the segmented mode switch's own — so the shared 2px-offset focus ring gets cut off
        on the outer sides. Draw it inset for them instead. Same specificity as the global ring rule in
@@ -3607,9 +3646,11 @@
       gap: 6px;
       padding: 4px 6px 4px;
     }
-    /* CPU / Memory: plot flush with card sides (no horizontal inset). */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-cpu .remote-quad-chart-layout,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-mem .remote-quad-chart-layout {
+    /* Line-chart cards (CPU / Memory / Frame Rate / Registry / Rendezvous): plot flush with the card
+       sides (no horizontal inset). */
+    .remote-tab-metrics-root[data-remote-layout="quad"]
+      :is(.remote-quad-cpu, .remote-quad-mem, .remote-quad-fps, .remote-quad-registry, .remote-quad-rendezvous)
+      .remote-quad-chart-layout {
       padding: 0;
       gap: 0;
     }
@@ -3713,8 +3754,9 @@
       background: rgba(0, 0, 0, 0.2);
       overflow: hidden;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-cpu .remote-chart-svg-wrap,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-mem .remote-chart-svg-wrap {
+    .remote-tab-metrics-root[data-remote-layout="quad"]
+      :is(.remote-quad-cpu, .remote-quad-mem, .remote-quad-fps, .remote-quad-registry, .remote-quad-rendezvous)
+      .remote-chart-svg-wrap {
       border-radius: 0;
       border-left: none;
       border-right: none;
@@ -4161,6 +4203,151 @@
       background: color-mix(in srgb, var(--accent) 15%, transparent);
       border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
     }
+    /* Selected-thread chip: header's right cluster (header is align-items: stretch), just left of
+       the thread-list button. Same pill as the Top 10 badge but normal case — Task names are
+       identifiers — and ellipsized so a long name never crowds the Count/Memory switch. */
+    .remote-objects-thread-chip {
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 1;
+      min-width: 0;
+      max-width: 180px;
+      margin-right: 8px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--accent-purple);
+      background: color-mix(in srgb, var(--accent) 15%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .remote-objects-thread-chip[hidden] {
+      display: none;
+    }
+    /* `.remote-chart-export-btn` sets display, which would beat the `hidden` attribute. */
+    .remote-objects-thread-btn[hidden] {
+      display: none;
+    }
+    .remote-objects-thread-btn.is-active {
+      color: var(--accent-purple);
+    }
+    /* Containing block for the thread panel; `.remote-quad`'s overflow: hidden clips it to the card. */
+    .remote-quad-objects {
+      position: relative;
+    }
+    /* Thread list: slides in from the header's top-right corner and shrinks back on close. */
+    .remote-objects-thread-panel {
+      position: absolute;
+      right: 0;
+      z-index: 20;
+      width: min(320px, 100%);
+      max-height: calc(100% - 40px);
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-right: none;
+      border-radius: 0 0 0 var(--radius-md);
+      box-shadow: var(--shadow-floating);
+      transform-origin: top right;
+      transform: translate(14px, -8px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.18s ease, opacity 0.15s ease;
+    }
+    .remote-objects-thread-panel.is-open {
+      transform: none;
+      opacity: 1;
+    }
+    .remote-objects-thread-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px 6px;
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .remote-objects-thread-panel-count {
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+    .remote-objects-thread-panel-list {
+      overflow-y: auto;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .remote-objects-thread-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto 44px;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      margin: 0;
+      padding: 6px 8px;
+      border: none;
+      border-radius: var(--radius-xs);
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      line-height: 1.2;
+      text-align: left;
+      cursor: pointer;
+      box-sizing: border-box;
+      transition: background 0.12s ease;
+    }
+    /* "All" is the total row: semibold with a faint wash, like the Total rows in the charts. */
+    .remote-objects-thread-item.is-all {
+      font-weight: 600;
+      background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+    }
+    .remote-objects-thread-item:hover,
+    .remote-objects-thread-item:focus-visible {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+    /* Selected: the whole row, not just the name (the value/share spans set their own colors). */
+    .remote-objects-thread-item.is-selected {
+      color: var(--accent-purple);
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+    .remote-objects-thread-item.is-selected :is(.remote-objects-thread-item-val, .remote-objects-thread-item-pct) {
+      color: inherit;
+    }
+    .remote-objects-thread-item-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .remote-objects-thread-item-id {
+      margin-left: 6px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      color: var(--text-muted);
+    }
+    .remote-objects-thread-item-val {
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .remote-objects-thread-item-pct {
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      color: var(--text-muted);
+      text-align: right;
+    }
     .remote-objects-mem-hint {
       font-size: var(--fs-sm);
       line-height: 1.3;
@@ -4336,6 +4523,20 @@
     }
     .remote-objects-fallback-wrap[hidden] {
       display: none !important;
+    }
+    /* Trend lines (Objects / SceneGraph Nodes, each with its own wrap attribute): the plot fills the
+       card body flush with the sides, like the other line charts. The Top 10 bar rows keep the
+       body padding, and one card's mode never restyles the other. */
+    [data-objects-chart="trend"] .remote-quad-objects .remote-objects-body,
+    [data-sgnodes-chart="trend"] .remote-quad-sgnodes .remote-objects-body {
+      padding: 0;
+      gap: 0;
+    }
+    [data-objects-chart="trend"] .remote-quad-objects .remote-objects-fallback-wrap,
+    [data-sgnodes-chart="trend"] .remote-quad-sgnodes .remote-objects-fallback-wrap {
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
     }
     /* Same author-`display:flex` vs `[hidden]` gotcha as the fallback wrap above. */
     .remote-objects-rm[hidden] {
@@ -4614,6 +4815,685 @@
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .send-text-btn .icon-sm {
       font-size: calc(var(--rq) * 0.085);
     }
+
+    /* ── Device Performance layout ("quad" state): remote sidebar + one Device Performance card ──
+       The remote keeps its DOM and handlers; it is restacked vertically (Dev App remote shape) in a
+       fixed-width column. The three chart cards live inside `.remote-perf-card` as a 2-column grid
+       (plain flow — an odd count leaves the last cell empty). Later rules win the --rq-scaled quad
+       rules above at equal specificity, which is why this block sits after them. */
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quadrant-grid {
+      grid-template-columns: 272px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .remote-perf-card-header {
+      display: flex;
+      align-items: stretch;
+      padding: 0;
+    }
+    .remote-perf-card-header-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px 9px;
+    }
+    .remote-perf-card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .remote-perf-card {
+      container-type: inline-size;
+      container-name: perf-card;
+    }
+    /* Cards keep one 16:10 shape instead of stretching to the row/column. The column width is
+       derived from the card's container width (cqw), capped at 900px so a lone wide column does
+       not blow the SVG text up; the row height follows from it. Explicit row heights, not
+       `aspect-ratio` on the items: auto tracks size before the items' ratio height is known and
+       the cards overflowed their rows. The grid scrolls when the rows outgrow the card body. */
+    .remote-perf-grid {
+      --perf-cols: 2;
+      /* A slimmer frame and gutter than the 12px layout gap: the chart cards get the space instead. */
+      --perf-grid-pad: 8px;
+      --perf-grid-gap: 8px;
+      --perf-col-w: min(900px, calc((100cqw - 2 * var(--perf-grid-pad) - (var(--perf-cols) - 1) * var(--perf-grid-gap)) / var(--perf-cols)));
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(var(--perf-cols), minmax(0, 1fr));
+      grid-auto-rows: calc(var(--perf-col-w) / 1.6);
+      /* Rows that fit sit in the middle of the body; once they overflow, `safe` pins them to the
+         top so the grid scrolls normally. */
+      align-content: safe center;
+      justify-items: center;
+      gap: var(--perf-grid-gap);
+      padding: var(--perf-grid-pad);
+      overflow-y: auto;
+    }
+    .remote-perf-grid > .remote-quad {
+      width: var(--perf-col-w);
+      height: 100%;
+    }
+    /* One column while the app sidebar is open — two 530px cards crowd their headers — and in
+       any window where the Device Performance card itself is narrow. */
+    body:not(.sidebar-collapsed) .remote-perf-grid {
+      --perf-cols: 1;
+    }
+    @container perf-card (max-width: 1100px) {
+      .remote-perf-grid {
+        --perf-cols: 1;
+      }
+    }
+    /* `.remote-quad` sets display:flex, which would beat the `hidden` attribute set by the chart picker. */
+    .remote-perf-grid > .remote-quad[hidden] {
+      display: none !important;
+    }
+    /* Sidebar remote — the Floating Remote's stacked look. The body becomes a 2-column grid and
+       the wrapper divs go `display: contents`, so every control is a grid item placed by `order`:
+       Back/Home · D-pad · Options/Replay · media · Vol+/Mute/Vol-/Power · TV inputs · text + Send. */
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-quad-remote-scroll {
+      --rq: 176px;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      /* Spread the groups over the whole column height instead of leaving the bottom empty; the
+         10px gap is the floor, so short windows just scroll. */
+      align-content: space-evenly;
+      gap: 10px;
+      padding: 12px 12px 14px;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-main-col,
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-container,
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-side {
+      display: contents;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn {
+      order: 1;
+      width: auto;
+      max-width: none;
+      min-height: 44px;
+      padding: 8px 12px;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      border-radius: var(--radius-md);
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="Info"],
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="InstantReplay"] {
+      order: 3;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="VolumeUp"],
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="VolumeMute"],
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="VolumeDown"],
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="PowerOff"] {
+      order: 5;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-dpad {
+      order: 2;
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: 204px;
+      height: 204px;
+      gap: 8px;
+      margin: 6px 0;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .dpad-btn {
+      border-radius: var(--radius-md);
+      font-size: 20px;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .dpad-center {
+      font-size: 18px;
+      font-weight: 700;
+      background: var(--accent-cyan);
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-controls {
+      order: 4;
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-btn {
+      min-height: 44px;
+      min-width: 0;
+      padding: 8px 6px;
+      justify-content: center;
+      border-radius: var(--radius-md);
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-btn-label,
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .send-text-btn-label,
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-fps-toggle-btn > span:not(.icon),
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-performance-toggle-btn {
+      display: none;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .send-text-btn-label-short[hidden] {
+      display: inline;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-inputs-panel {
+      order: 6;
+      grid-column: 1 / -1;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-inputs-grid {
+      gap: 8px;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-input-btn {
+      min-width: calc(50% - 4px);
+      min-height: 36px;
+      padding: 6px 8px;
+      font-size: var(--fs-sm);
+      border-radius: var(--radius-md);
+    }
+    /* Text box + full-width Send stacked (Floating Remote), replacing the inline wrap+strip. */
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section {
+      order: 7;
+      grid-column: 1 / -1;
+      width: 100%;
+      max-width: 100%;
+      margin: 4px 0 0;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .text-input-wrap {
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      overflow: visible;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .text-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      box-sizing: border-box;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      font-size: 14px;
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .text-input:focus {
+      border-color: var(--accent-purple);
+    }
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .send-text-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      justify-content: center;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+    }
+    /* Chart picker modal (gear in the Device Performance header). */
+    .perf-charts-modal {
+      width: min(420px, 92vw);
+      max-width: 420px;
+    }
+    .perf-charts-modal-hint {
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+      font-size: var(--fs-sm);
+      line-height: 1.4;
+    }
+    .perf-charts-modal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .perf-charts-modal-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-size: var(--fs-md);
+      cursor: pointer;
+    }
+    .perf-charts-modal-row:has(input:disabled) {
+      cursor: default;
+    }
+    .perf-charts-modal-row input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+    /* Per-device option under the layout editor (beacon markers on the charts): a Settings-style
+       toggle row — text left, switch right. The switch mirrors `.settings-toggle-*` (settings.css). */
+    .perf-charts-modal-option {
+      margin-top: 14px;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .perf-charts-modal-option-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .perf-charts-modal-option-text > strong { font-weight: 600; }
+    .perf-charts-modal-option-text > span {
+      font-size: var(--fs-sm);
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+    .perf-toggle-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+    }
+    .perf-toggle-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      margin: 0;
+    }
+    .perf-toggle-ui {
+      position: relative;
+      display: block;
+      width: 46px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--text-muted) 30%, var(--bg-tertiary));
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: background 0.2s ease;
+    }
+    .perf-toggle-ui::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      box-shadow: var(--shadow-raised);
+      transition: transform 0.2s ease;
+    }
+    .perf-toggle-input:checked + .perf-toggle-ui { background: var(--accent); }
+    .perf-toggle-input:checked + .perf-toggle-ui::after { transform: translateX(20px); }
+    .perf-toggle-input:focus-visible + .perf-toggle-ui {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    /* One "Updated" for every chart, centered on the Device Performance header. */
+    .remote-perf-card-header {
+      position: relative;
+    }
+    .remote-perf-card-updated {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    /* Extra Resource Monitor cards: empty/unsupported state + footer status text. */
+    /* Every chart removed in the layout editor: message + shortcut back to it, in place of the grid. */
+    .remote-perf-grid-empty {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      font-size: var(--fs-sm);
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+    .remote-perf-grid-empty[hidden] { display: none; }
+    /* …and the grid gives up its share of the body so the message is centred in all of it. */
+    .remote-perf-grid[data-visible-count="0"] {
+      flex: 0 0 0;
+      padding: 0;
+    }
+    .remote-perf-grid-empty p { margin: 0; }
+    .remote-perf-empty {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      text-align: center;
+      font-size: var(--fs-sm);
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+    .remote-perf-empty[hidden],
+    .remote-quad-chart-layout[data-perf-body][hidden],
+    .remote-objects-body[data-perf-body][hidden],
+    .remote-beacons-table[data-perf-body][hidden] {
+      display: none !important;
+    }
+    .remote-perf-status {
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .remote-perf-status:empty {
+      display: none;
+    }
+    /* Beacons: a real table look — header rule, row dividers, color dot per beacon, bold
+       durations, dimmed in-flight rows. Rows are oldest first (the sequence as it happened). */
+    .remote-beacons-table {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-rows: auto minmax(0, 1fr);
+      padding: 4px 2px 8px;
+      font-size: var(--fs-sm);
+    }
+    /* The header stays put and only the rows scroll; both share the table's column tracks
+       (subgrid) and both reserve the scrollbar's width so the columns line up. Cells pad
+       themselves instead of a column gap so the row dividers run unbroken. */
+    .remote-beacons-head,
+    .remote-beacons-body {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+      align-content: start;
+      overflow: hidden;
+      scrollbar-gutter: stable;
+    }
+    .remote-beacons-body {
+      min-height: 0;
+      overflow-y: auto;
+    }
+    :is(.remote-beacons-head, .remote-beacons-body, .remote-rdv-row) > span {
+      display: flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 0 10px;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    }
+    .remote-beacons-th {
+      color: var(--text-muted);
+      font-weight: 600;
+      min-height: 28px !important;
+      border-bottom-color: var(--border) !important;
+    }
+    .remote-beacons-name {
+      color: var(--text-primary);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      gap: 8px;
+    }
+    .remote-beacons-val {
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      color: var(--text-secondary);
+      justify-content: flex-end;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .remote-beacons-th:not(:first-child) { justify-content: flex-end; }
+    .remote-beacons-dur { font-weight: 700; color: var(--text-primary); }
+    /* All-types table on the Objects / SceneGraph Nodes cards: Type · Count · % · Memory · %. */
+    .remote-list-table { grid-template-columns: minmax(0, 1fr) auto auto auto auto; }
+    .remote-list-table[hidden] { display: none; }
+    .remote-objects-body > .remote-list-table { padding: 0 0 2px; }
+    .remote-list-sort { cursor: pointer; }
+    .remote-list-sort:hover { color: var(--text-primary); }
+    .remote-list-sort.is-sorted { color: var(--accent-purple); }
+    .remote-list-sort.is-sorted::after { content: ' ▾'; }
+    .remote-list-sort.is-sorted[data-sort-dir="asc"]::after { content: ' ▴'; }
+    .remote-objects-table-btn.is-active {
+      color: var(--accent-purple);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+    /* While the table is up the header's Count / Memory segment and Top 10 badge fold away. */
+    .remote-objects-header-center,
+    .remote-objects-top-badge {
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0s;
+    }
+    .remote-objects-header-center.is-collapsed,
+    .remote-objects-top-badge.is-collapsed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+    }
+    .remote-objects-header-center.is-collapsed { transform: translate(-50%, -50%) scale(0.92); }
+    .remote-objects-top-badge.is-collapsed { transform: scale(0.9); }
+    /* Rendezvous call sites: same table, four columns, mono call-site paths. */
+    .remote-rdv-table { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+    .remote-rdv-table[hidden] { display: none; }
+    /* A call-site row: one more subgrid level so it is a real box (hover, focus ring, click to copy). */
+    .remote-rdv-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+      cursor: pointer;
+      border-radius: var(--radius-xs);
+    }
+    .remote-rdv-row > span { transition: background 0.4s ease; }
+    .remote-rdv-row:hover > span { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .remote-rdv-row:focus-visible { outline-offset: -2px; }
+    /* Copy confirmation: the row lights up at once and fades back after the class drops. */
+    .remote-rdv-row.is-copied > span {
+      background: color-mix(in srgb, var(--accent) 32%, transparent);
+      transition: none;
+    }
+    .remote-rdv-site { font-family: var(--font-mono); font-size: var(--fs-mono); gap: 0; }
+    /* Long call sites cut in the middle: the directory part gives way, the file:line tail stays. */
+    .remote-rdv-site-head {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .remote-rdv-site-tail { flex: 0 0 auto; white-space: nowrap; }
+    .remote-rdv-table-empty {
+      grid-column: 1 / -1;
+      justify-content: center;
+      color: var(--text-muted);
+      border-bottom: none !important;
+    }
+    .remote-beacons-at { color: var(--text-muted); }
+    .remote-beacons-val.is-pending { color: var(--text-muted); font-weight: 500; }
+    .remote-objects-thread-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .remote-beacons-name.is-pending {
+      color: var(--text-muted);
+    }
+    /* No empty cells: the last card of an odd set takes its row alone, centered (same width as
+       every other card); a lone card is centered both ways by the grid's own alignment. */
+    /* Span both columns so `justify-items: center` centers across the whole grid, not column 1. */
+    .remote-perf-grid[data-visible-count="1"] > .remote-quad,
+    .remote-perf-grid > .remote-quad[data-perf-last-odd] {
+      grid-column: 1 / -1;
+    }
+    /* Layout editor (gear): tickets on the left, a mock Device Performance card on the right. */
+    .perf-charts-modal {
+      width: min(820px, 94vw);
+      max-width: 820px;
+    }
+    .perf-layout-editor {
+      display: grid;
+      grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .perf-layout-pane-title {
+      margin: 0 0 8px;
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .perf-tickets {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 120px;
+      padding: 8px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-primary);
+    }
+    .perf-tickets.is-drop-target,
+    .perf-mock-grid.is-drop-target {
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+      background: color-mix(in srgb, var(--accent) 6%, transparent);
+    }
+    .perf-tickets-empty {
+      margin: auto;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .perf-ticket {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      cursor: grab;
+      user-select: none;
+      box-sizing: border-box;
+    }
+    .perf-ticket:hover {
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .perf-ticket.is-dragging {
+      opacity: 0.4;
+    }
+    .perf-ticket--placeholder {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      min-height: 56px;
+    }
+    .perf-ticket-grip {
+      color: var(--text-muted);
+      font-size: 11px;
+      letter-spacing: -2px;
+      flex-shrink: 0;
+    }
+    .perf-ticket-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .perf-ticket-remove {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: var(--radius-xs);
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .perf-ticket-remove:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent-red) 18%, transparent);
+      color: var(--accent-red);
+    }
+    .perf-ticket-remove:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    /* "+" on an available ticket: same control as ×, accent instead of red. */
+    .perf-ticket-add { font-size: 19px; }
+    .perf-ticket-add:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent-purple);
+    }
+    .perf-mock-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      overflow: hidden;
+    }
+    .perf-mock-card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .perf-mock-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      justify-items: center;
+      gap: 10px;
+      min-height: 220px;
+      padding: 10px;
+      border: 1px dashed transparent;
+      box-sizing: border-box;
+    }
+    .perf-mock-grid > .perf-ticket {
+      width: 100%;
+      min-height: 56px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-primary);
+    }
+    .perf-mock-grid[data-visible-count="0"],
+    .perf-mock-grid[data-visible-count="1"] {
+      align-content: center;
+    }
+    .perf-mock-grid > .perf-mock-grid-empty {
+      grid-column: 1 / -1;
+      padding: 0 12px;
+    }
+    .perf-mock-grid > .perf-mock-grid-empty[hidden] { display: none; }
+    /* `data-visible-count` / `data-perf-last-odd` are maintained by syncSpans() over placed tickets
+       AND the drop placeholder, so the preview centres exactly what the drop would. */
+    .perf-mock-grid > .perf-ticket[data-perf-last-odd],
+    .perf-mock-grid[data-visible-count="1"] > .perf-ticket:not(.is-dragging) {
+      grid-column: 1 / -1;
+      width: calc(50% - 5px);
+    }
+    .remote-objects-mode-btn[data-sgnodes-mode="count"].is-active {
+      color: var(--text-primary);
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      box-shadow: inset 0 -2px 0 0 var(--accent-purple-soft);
+    }
+    .remote-objects-mode-btn[data-sgnodes-mode="memory"].is-active {
+      color: var(--text-primary);
+      background: rgba(251, 146, 60, 0.12);
+      box-shadow: inset 0 -2px 0 0 #fb923c;
+    }
+
     @container remote-quad-card (max-width: 380px) {
       .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-container {
         flex-wrap: wrap;
@@ -7420,6 +8300,14 @@
       opacity: 0; visibility: hidden; transition: opacity 0.08s ease; white-space: normal; overflow-wrap: anywhere;
     }
     .rds-tip--visible { opacity: 1; visibility: visible; }
+    /* Second line of a tooltip (e.g. "Click to Copy" under a full path), set off by a thin rule. */
+    .rds-tip-hint {
+      display: block;
+      margin-top: 5px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+    }
     .rds-tip code {
       font-family: var(--font-mono); font-size: var(--fs-mono);
       background: rgba(255, 255, 255, 0.1); padding: 1px 4px; border-radius: var(--radius-xs);
@@ -16383,6 +17271,25 @@
     <symbol id="icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>
     </symbol>
+    <!-- Thread filter: three slider knobs standing on a gear. Few, large parts and a heavier stroke
+         so it still reads at button size. -->
+    <symbol id="icon-thread-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="5.5" cy="6" r="2.2"/><path d="M5.5 8.2V11.5"/>
+      <circle cx="12" cy="3.7" r="2.2"/><path d="M12 5.9V11.5"/>
+      <circle cx="18.5" cy="6.5" r="2.2"/><path d="M18.5 8.7V11.5"/>
+      <path d="M2 11.5h20v0.5a10 10 0 0 1-20 0z"/>
+      <path d="M12 22v1.5M4.9 19.1l-1.2 1.2M19.1 19.1l1.2 1.2M2.5 15H1M23 15h-1.5"/>
+    </symbol>
+    <symbol id="icon-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M12 3v18"/>
+    </symbol>
+    <!-- Horizontal bars: the Top 10 views draw their bars left-to-right. -->
+    <symbol id="icon-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="14" y1="12" y2="12"/><line x1="4" x2="9" y1="18" y2="18"/>
+    </symbol>
+    <symbol id="icon-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+    </symbol>
     <symbol id="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>
     </symbol>
@@ -17196,16 +18103,16 @@
                       </div>
                     </div>
                     <div class="media-controls">
-                      <button class="media-btn" data-key="Rev" data-i18n="app.remoteRewind"><span class="icon icon-md"><svg><use href="#icon-rewind"/></svg></span> Rewind</button>
-                      <button class="media-btn play" data-key="Play" data-i18n="app.remotePlayPause"><span class="icon icon-md"><svg><use href="#icon-play"/></svg></span> Play/Pause</button>
-                      <button class="media-btn" data-key="Fwd" data-i18n="app.remoteForward"><span class="icon icon-md"><svg><use href="#icon-fast-forward"/></svg></span> Forward</button>
+                      <button class="media-btn" data-key="Rev"><span class="icon icon-md"><svg><use href="#icon-rewind"/></svg></span> <span class="media-btn-label" data-i18n="app.remoteRewind">Rewind</span></button>
+                      <button class="media-btn play" data-key="Play"><span class="icon icon-md"><svg><use href="#icon-play"/></svg></span> <span class="media-btn-label" data-i18n="app.remotePlayPause">Play/Pause</span></button>
+                      <button class="media-btn" data-key="Fwd"><span class="icon icon-md"><svg><use href="#icon-fast-forward"/></svg></span> <span class="media-btn-label" data-i18n="app.remoteForward">Forward</span></button>
                     </div>
                     <div class="text-input-section text-input-section--integrated">
                       <div class="text-input-wrap">
                         <input type="text" class="text-input" placeholder="Type Text to send to Roku..." data-i18n-placeholder="app.sendTextPlaceholder">
                         <button type="button" class="btn btn-primary send-text-btn">
                           <span class="icon icon-sm"><svg><use href="#icon-send"/></svg></span>
-                          <span class="send-text-btn-label" data-i18n="app.sendText">Send Text</span>
+                          <span class="send-text-btn-label" data-i18n="app.sendText">Send Text</span><span class="send-text-btn-label-short" data-i18n="app.send" hidden>Send</span>
                         </button>
                       </div>
                     </div>
@@ -17232,7 +18139,25 @@
                 </button>
               </div>
             </section>
-            <section class="remote-quad remote-quad-objects" aria-label="BrightScript Object Counts (Dev)" data-i18n-aria-label="app.sectionObjectCounts">
+            <section class="remote-quad remote-perf-card" aria-label="Device Performance" data-i18n-aria-label="app.devicePerformance">
+              <div class="remote-quad-header remote-perf-card-header">
+                <div class="remote-perf-card-header-content">
+                  <span class="remote-perf-card-title"><span class="icon icon-sm" aria-hidden="true"><svg><use href="#icon-cpu"/></svg></span><span data-i18n="app.devicePerformance">Device Performance</span></span>
+                  <span class="remote-perf-card-updated" data-perf-updated aria-live="off"></span>
+                </div>
+                <button type="button" class="remote-chart-export-btn" data-remote-perf-charts-btn aria-haspopup="dialog" title="Choose Charts" data-i18n-title="app.perfChartsBtnTitle" aria-label="Choose Device Performance Charts" data-i18n-aria-label="app.perfChartsBtnAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-settings"/></svg></span>
+                </button>
+                <button type="button" class="remote-chart-export-btn" data-remote-perf-close title="Hide Device Performance" data-i18n-title="app.hideDevicePerformance" aria-label="Hide Device Performance" data-i18n-aria-label="app.hideDevicePerformance">
+                  <span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-perf-grid-empty" data-perf-grid-empty hidden>
+                <p data-i18n="app.perfNoCharts">No charts on this card.</p>
+                <button type="button" class="btn btn-secondary btn-sm" data-perf-grid-empty-choose data-i18n="app.perfChartsBtnTitle">Choose Charts</button>
+              </div>
+              <div class="remote-perf-grid">
+            <section class="remote-quad remote-quad-objects" data-perf-chart="objects" aria-label="BrightScript Object Counts (Dev)" data-i18n-aria-label="app.sectionObjectCounts">
               <div class="remote-quad-header remote-quad-objects-header">
                 <div class="remote-quad-objects-header-content">
                   <div class="remote-quad-objects-header-left">
@@ -17246,6 +18171,10 @@
                     </div>
                   </div>
                 </div>
+                <span class="remote-objects-thread-chip" data-objects-thread-chip hidden></span>
+                <button type="button" class="remote-chart-export-btn remote-objects-thread-btn" data-objects-thread-btn hidden aria-haspopup="listbox" aria-expanded="false" title="Filter by Thread" data-i18n-title="app.objectsThreadFilterTitle" aria-label="Filter BrightScript Objects by Thread" data-i18n-aria-label="app.objectsThreadFilterAria">
+                  <span class="icon icon-sm"><svg><use href="#icon-thread-filter"/></svg></span>
+                </button>
                 <button type="button" class="remote-chart-export-btn" data-chart-export-btn="objects" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
                   <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
                 </button>
@@ -17256,15 +18185,22 @@
                 <div class="remote-objects-fallback-wrap" data-objects-fallback-wrap hidden>
                   <svg class="remote-chart-svg" data-chart="objects-total" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                 </div>
+                <div class="remote-beacons-table remote-list-table" data-objects-table hidden></div>
               </div>
               <div class="remote-quad-card-footer remote-objects-quad-footer">
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="objects" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>
+                <button type="button" class="remote-chart-info-btn remote-objects-chart-type-btn" data-objects-chart-type-btn title="Show Trend Lines" data-i18n-title="app.objectsChartTrendTitle" aria-label="Show Trend Lines" data-i18n-aria-label="app.objectsChartTrendAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-trend" data-objects-chart-type-icon/></svg></span>
+                </button>
+                <button type="button" class="remote-chart-info-btn remote-objects-table-btn" data-objects-table-btn aria-pressed="false" title="Show All Types" data-i18n-title="app.objectsTableTitle" aria-label="Show All BrightScript Object Types as a Table" data-i18n-aria-label="app.objectsTableAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-table"/></svg></span>
+                </button>
                 <div class="remote-objects-footer-content" data-objects-footer hidden></div>
               </div>
             </section>
-            <section class="remote-quad remote-quad-cpu" aria-label="CPU Usage" data-i18n-aria-label="app.cpuUsage">
+            <section class="remote-quad remote-quad-cpu" data-perf-chart="cpu" aria-label="CPU Usage" data-i18n-aria-label="app.cpuUsage">
               <div class="remote-quad-header remote-quad-cpu-header">
                 <div class="remote-quad-cpu-header-content">
                   <span class="remote-quad-cpu-header-title" data-i18n="app.cpuUsage">CPU Usage</span>
@@ -17296,7 +18232,7 @@
                 </aside>
               </div>
             </section>
-            <section class="remote-quad remote-quad-mem" aria-label="Memory Usage" data-i18n-aria-label="app.sectionMemoryUsage">
+            <section class="remote-quad remote-quad-mem" data-perf-chart="memory" aria-label="Memory Usage" data-i18n-aria-label="app.sectionMemoryUsage">
               <div class="remote-quad-header remote-quad-mem-header">
                 <div class="remote-quad-mem-header-content">
                   <span class="remote-quad-mem-header-title" data-i18n="app.sectionMemoryUsage">Memory Usage</span>
@@ -17337,6 +18273,135 @@
                   <div class="remote-legend-row" data-series="gfx-texture"><span class="remote-legend-swatch" style="background:#2dd4bf"></span><span class="remote-legend-label" data-i18n="app.legendTexture">Texture</span><span class="remote-legend-val">—</span></div>
                   <div class="remote-legend-row" data-series="gfx-system"><span class="remote-legend-swatch" style="background:#f472b6"></span><span class="remote-legend-label" data-i18n="app.legendSystem">System</span><span class="remote-legend-val">—</span></div>
                 </aside>
+              </div>
+            </section>
+            <section class="remote-quad remote-quad-perf-extra remote-quad-fps" data-perf-chart="fps" aria-label="Frame Rate" data-i18n-aria-label="app.frameRate">
+              <div class="remote-quad-header remote-quad-cpu-header">
+                <div class="remote-quad-cpu-header-content">
+                  <span class="remote-quad-cpu-header-title" data-i18n="app.frameRate">Frame Rate</span>
+                </div>
+                <button type="button" class="remote-chart-export-btn" data-chart-export-btn="fps" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-quad-chart-layout" data-perf-body>
+                <div class="remote-chart-svg-wrap">
+                  <svg class="remote-chart-svg" data-chart="fps" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                </div>
+              </div>
+              <div class="remote-perf-empty" data-perf-empty hidden></div>
+              <div class="remote-quad-card-footer remote-chart-quad-footer">
+                <button type="button" class="remote-chart-info-btn" data-chart-info-btn="fps" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                </button>
+                <aside class="remote-chart-legend" data-legend="fps"><div class="remote-legend-row" data-series="fps"><span class="remote-legend-swatch" style="background:#2dd4bf"></span><span class="remote-legend-label" data-i18n="app.legendFps">FPS</span><span class="remote-legend-val">—</span></div><span class="remote-perf-status" data-perf-status></span></aside>
+              </div>
+            </section>
+            <section class="remote-quad remote-quad-perf-extra remote-quad-sgnodes" data-perf-chart="sgnodes" aria-label="SceneGraph Nodes" data-i18n-aria-label="app.sceneGraphNodes">
+              <div class="remote-quad-header remote-quad-objects-header">
+                <div class="remote-quad-objects-header-content">
+                  <div class="remote-quad-objects-header-left">
+                    <span class="remote-quad-objects-header-title" data-i18n="app.sceneGraphNodes">SceneGraph Nodes</span>
+                    <span class="remote-objects-top-badge" data-i18n="app.objectsTop10">Top 10</span>
+                  </div>
+                  <div class="remote-objects-header-center">
+                    <div class="remote-objects-mode-switch" role="tablist" aria-label="SceneGraph Node Metrics Mode" data-i18n-aria-label="app.sgnodesMetricsMode">
+                      <button type="button" class="remote-objects-mode-btn is-active" role="tab" aria-selected="true" data-sgnodes-mode="count" data-i18n="app.objectsModeCount">Count</button>
+                      <button type="button" class="remote-objects-mode-btn" role="tab" aria-selected="false" data-sgnodes-mode="memory" data-i18n="app.objectsModeMemory">Memory</button>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="remote-chart-export-btn" data-chart-export-btn="sgnodes" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-objects-body" data-perf-body>
+                <div class="remote-objects-rm" data-sgnodes-rm></div>
+                <div class="remote-objects-fallback-wrap" data-sgnodes-fallback-wrap hidden>
+                  <svg class="remote-chart-svg" data-chart="sgnodes-trend" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                </div>
+                <div class="remote-beacons-table remote-list-table" data-sgnodes-table hidden></div>
+              </div>
+              <div class="remote-perf-empty" data-perf-empty hidden></div>
+              <div class="remote-quad-card-footer remote-objects-quad-footer">
+                <button type="button" class="remote-chart-info-btn" data-chart-info-btn="sgnodes" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                </button>
+                <button type="button" class="remote-chart-info-btn remote-objects-chart-type-btn" data-sgnodes-chart-type-btn title="Show Trend Lines" data-i18n-title="app.objectsChartTrendTitle" aria-label="Show SceneGraph Node Trend Lines" data-i18n-aria-label="app.sgnodesChartTrendAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-trend" data-sgnodes-chart-type-icon/></svg></span>
+                </button>
+                <button type="button" class="remote-chart-info-btn remote-objects-table-btn" data-sgnodes-table-btn aria-pressed="false" title="Show All Types" data-i18n-title="app.objectsTableTitle" aria-label="Show All SceneGraph Node Types as a Table" data-i18n-aria-label="app.sgnodesTableAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-table"/></svg></span>
+                </button>
+                <div class="remote-objects-footer-content" data-sgnodes-footer></div>
+              </div>
+            </section>
+            <section class="remote-quad remote-quad-perf-extra remote-quad-registry" data-perf-chart="registry" aria-label="Registry Usage" data-i18n-aria-label="app.registryUsage">
+              <div class="remote-quad-header remote-quad-cpu-header">
+                <div class="remote-quad-cpu-header-content">
+                  <span class="remote-quad-cpu-header-title" data-i18n="app.registryUsage">Registry Usage</span>
+                </div>
+                <button type="button" class="remote-chart-export-btn" data-chart-export-btn="registry" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-quad-chart-layout" data-perf-body>
+                <div class="remote-chart-svg-wrap">
+                  <svg class="remote-chart-svg" data-chart="registry" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                </div>
+              </div>
+              <div class="remote-perf-empty" data-perf-empty hidden></div>
+              <div class="remote-quad-card-footer remote-chart-quad-footer">
+                <button type="button" class="remote-chart-info-btn" data-chart-info-btn="registry" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                </button>
+                <aside class="remote-chart-legend" data-legend="registry"><div class="remote-legend-row" data-series="used"><span class="remote-legend-swatch" style="background:#fb923c"></span><span class="remote-legend-label" data-i18n="app.legendUsed">Used</span><span class="remote-legend-val">—</span></div><div class="remote-legend-row" data-series="limit"><span class="remote-legend-swatch" style="background:rgba(226, 232, 240, 0.78)"></span><span class="remote-legend-label" data-i18n="app.legendLimit">Limit</span><span class="remote-legend-val">—</span></div><span class="remote-perf-status" data-perf-status></span></aside>
+              </div>
+            </section>
+            <section class="remote-quad remote-quad-perf-extra remote-quad-rendezvous" data-perf-chart="rendezvous" aria-label="SceneGraph Rendezvous" data-i18n-aria-label="app.sgRendezvous">
+              <div class="remote-quad-header remote-quad-cpu-header">
+                <div class="remote-quad-cpu-header-content">
+                  <span class="remote-quad-cpu-header-title" data-i18n="app.sgRendezvous">SceneGraph Rendezvous</span>
+                </div>
+                <button type="button" class="remote-chart-export-btn" data-chart-export-btn="rendezvous" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-quad-chart-layout" data-perf-body>
+                <div class="remote-chart-svg-wrap">
+                  <svg class="remote-chart-svg" data-chart="rendezvous" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                </div>
+                <div class="remote-beacons-table remote-rdv-table" data-rdv-table hidden></div>
+              </div>
+              <div class="remote-perf-empty" data-perf-empty hidden></div>
+              <div class="remote-quad-card-footer remote-chart-quad-footer">
+                <button type="button" class="remote-chart-info-btn" data-chart-info-btn="rendezvous" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                </button>
+                <button type="button" class="remote-chart-info-btn remote-objects-chart-type-btn" data-rendezvous-chart-type-btn title="Show Call Sites" data-i18n-title="app.rendezvousChartSitesTitle" aria-label="Show Rendezvous Call Sites" data-i18n-aria-label="app.rendezvousChartSitesAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-table" data-rendezvous-chart-type-icon/></svg></span>
+                </button>
+                <aside class="remote-chart-legend" data-legend="rendezvous"><div class="remote-legend-row" data-series="count"><span class="remote-legend-swatch" style="background:#a78bfa"></span><span class="remote-legend-label" data-i18n="app.legendRendezvous">Rendezvous</span><span class="remote-legend-val">—</span></div><div class="remote-legend-row" data-series="ms"><span class="remote-legend-swatch" style="background:#f87171"></span><span class="remote-legend-label" data-i18n="app.legendBlockedMs">Blocked</span><span class="remote-legend-val">—</span></div><span class="remote-perf-status" data-perf-status></span></aside>
+              </div>
+            </section>
+            <section class="remote-quad remote-quad-perf-extra remote-quad-beacons" data-perf-chart="beacons" aria-label="App Beacons" data-i18n-aria-label="app.appBeacons">
+              <div class="remote-quad-header remote-quad-cpu-header">
+                <div class="remote-quad-cpu-header-content">
+                  <span class="remote-quad-cpu-header-title" data-i18n="app.appBeacons">App Beacons</span>
+                </div>
+                <button type="button" class="remote-chart-export-btn" data-chart-export-btn="beacons" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-beacons-table" data-beacons-table data-perf-body></div>
+              <div class="remote-perf-empty" data-perf-empty hidden></div>
+              <div class="remote-quad-card-footer remote-chart-quad-footer">
+                <button type="button" class="remote-chart-info-btn" data-chart-info-btn="beacons" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                </button>
+                <aside class="remote-chart-legend"><span class="remote-perf-status" data-perf-status></span></aside>
+              </div>
+            </section>
               </div>
             </section>
           </div>

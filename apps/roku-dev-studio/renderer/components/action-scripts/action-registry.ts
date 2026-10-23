@@ -20,7 +20,9 @@
  * originally carried via `as const`, so exhaustiveness checks downstream
  * (e.g. device-metrics-performance-step switch) still narrow to `never`.
  */
-type DevicePerformanceChartTuple = readonly ['objects', 'cpu', 'memory', 'aboveAll'];
+type DevicePerformanceChartTuple = readonly [
+  'objects', 'cpu', 'memory', 'fps', 'sgnodes', 'registry', 'rendezvous', 'beacons', 'aboveAll'
+];
 
 type CatalogsShape = {
   STEP_SCHEMA: Record<string, { required: readonly string[]; optional: readonly string[]; label: string; description: string }>;
@@ -38,6 +40,8 @@ type CatalogsShape = {
   ACTIVE_APP_IF_ATTRIBUTES: ReadonlyArray<{ value: string; label: string }>;
   DEVICE_PERFORMANCE_CHART_IDS: DevicePerformanceChartTuple;
 };
+
+import { S } from '@shared/strings/index.js';
 
 declare global {
   interface Window {
@@ -113,6 +117,22 @@ function walkSteps(steps, visitor) {
 /**
  * Whether the script needs an App Connector (RALE) connection for at least one step.
  */
+/** Display label for a Device Performance step's chart id; `fallback` when the id is empty. */
+export function devicePerformanceChartLabel(chart: string, fallback: string): string {
+  switch (chart) {
+    case 'objects': return S.actionScripts.chartObjects;
+    case 'cpu': return S.actionScripts.chartCpu;
+    case 'memory': return S.actionScripts.chartMemory;
+    case 'fps': return S.actionScripts.chartFrameRate;
+    case 'sgnodes': return S.actionScripts.chartSceneGraphNodes;
+    case 'registry': return S.actionScripts.chartRegistryUsage;
+    case 'rendezvous': return S.actionScripts.chartRendezvous;
+    case 'beacons': return S.actionScripts.chartBeacons;
+    case 'aboveAll': return S.actionScripts.chartAboveAll;
+    default: return chart || fallback;
+  }
+}
+
 export function scriptNeedsRaleConnection(script) {
   if (!script || !Array.isArray(script.steps)) return false;
   let need = false;

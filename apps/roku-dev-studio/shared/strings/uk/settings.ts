@@ -253,14 +253,14 @@ export const settings = {
   // з головного процесу через `timingMeta`.
   timingLabels: {
     DEFAULT_RALE_PORT: { title: 'RALE / App Connector Port', hint: 'TCP Port (за замовчуванням 49200).' },
-    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Дебаунс знімка екрана (ms)', hint: 'Затримка після натискання клавіші перед авто-знімком екрана.' }, // i18n-todo
-    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Знімок екрана після запуску (ms)', hint: 'Очікування після запуску Dev App перед знімком екрана.' }, // i18n-todo
-    TELNET_TIMEOUT: { title: 'Тайм-аут підключення Telnet (ms)', hint: 'Консоль налагодження / системний Telnet.' }, // i18n-todo
-    CONNECTION_CHECK_INTERVAL: { title: 'Перевірка активності пристрою (ms)', hint: 'Як часто опитуються підключені пристрої: інформація про пристрій, стан ECP і чи Dev App на передньому плані.' }, // i18n-todo
-    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Частота дискретизації (ms)', hint: 'Частота опитування Chanperf + кількості об’єктів. Менше = свіжіші дані, більше трафіку ECP; потрібні Developer Mode і Control by Mobile Apps.' }, // i18n-todo
-    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Час історії графіка (хвилини)', hint: 'Наскільки далеко в минуле відображають графіки CPU і System Memory' }, // i18n-todo
-    TOAST_DISPLAY_DURATION: { title: 'Тривалість toast (с)', hint: 'Видимість toast успіху/помилки.' }, // i18n-todo
-    STATUS_MESSAGE_DURATION: { title: 'Тривалість повідомлення стану (с)', hint: 'Видимість рядка стану в заголовку.' }, // i18n-todo
+    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Дебаунс знімка екрана', hint: 'Затримка після натискання клавіші перед авто-знімком екрана.' },
+    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Знімок екрана після запуску', hint: 'Очікування після запуску Dev App перед знімком екрана.' },
+    TELNET_TIMEOUT: { title: 'Тайм-аут підключення Telnet', hint: 'Консоль налагодження / системний Telnet.' },
+    CONNECTION_CHECK_INTERVAL: { title: 'Перевірка активності пристрою', hint: 'Як часто опитуються підключені пристрої: інформація про пристрій, стан ECP і чи Dev App на передньому плані.' },
+    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Частота дискретизації', hint: 'Частота опитування Chanperf + кількості об’єктів. Менше = свіжіші дані, більше трафіку ECP; потрібні Developer Mode і Control by Mobile Apps.' },
+    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Час історії графіка', hint: 'Наскільки далеко в минуле відображають графіки CPU і System Memory' },
+    TOAST_DISPLAY_DURATION: { title: 'Тривалість toast', hint: 'Видимість toast успіху/помилки.' },
+    STATUS_MESSAGE_DURATION: { title: 'Тривалість повідомлення стану', hint: 'Видимість рядка стану в заголовку.' },
   },
 
   // Timing bounds + validation
@@ -394,7 +394,7 @@ export const settings = {
   packetLimitDesc:
     'Кадри, що зберігаються на пристрій для експорту PCAP. Більше = більше історії та пам’яті.',
   packetLimitAria: 'Ліміт пакетів на пристрій',
-  maxBodySize: 'Максимальний розмір тіла (KB)', // i18n-todo
+  maxBodySize: 'Максимальний розмір тіла',
   maxBodySizeDesc:
     'Яка частина тіла кожного запиту/відповіді зберігається для перегляду. Понад ліміт показується позначка "Body Truncated" (пристрій не зазнає впливу). Застосовується лише до нового трафіку.',
   maxBodySizeAria: 'Максимальний розмір тіла, що зберігається, у KB',

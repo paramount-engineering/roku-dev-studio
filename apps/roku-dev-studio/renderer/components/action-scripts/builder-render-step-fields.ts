@@ -352,6 +352,11 @@ export function createRenderStepFields(ctx) {
         { value: 'objects', label: S.actionScripts.chartObjects },
         { value: 'cpu', label: S.actionScripts.chartCpu },
         { value: 'memory', label: S.actionScripts.chartMemory },
+        { value: 'fps', label: S.actionScripts.chartFrameRate },
+        { value: 'sgnodes', label: S.actionScripts.chartSceneGraphNodes },
+        { value: 'registry', label: S.actionScripts.chartRegistryUsage },
+        { value: 'rendezvous', label: S.actionScripts.chartRendezvous },
+        { value: 'beacons', label: S.actionScripts.chartBeacons },
         { value: 'aboveAll', label: S.actionScripts.chartAboveAll }
       ]
         .map(

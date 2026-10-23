@@ -244,14 +244,14 @@ export const settings = {
   // from the main process via `timingMeta`.
   timingLabels: {
     DEFAULT_RALE_PORT: { title: 'RALE / App Connector Port', hint: 'TCP Port (padrão 49200).' },
-    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Debounce da captura de tela (ms)', hint: 'Atraso após pressionar a tecla antes da captura automática.' }, // i18n-todo
-    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Captura de tela após iniciar (ms)', hint: 'Espera após iniciar o Dev App antes da captura de tela.' }, // i18n-todo
-    TELNET_TIMEOUT: { title: 'Tempo limite de conexão Telnet (ms)', hint: 'Console de depuração / Telnet do sistema.' }, // i18n-todo
-    CONNECTION_CHECK_INTERVAL: { title: 'Verificação de dispositivo ativo (ms)', hint: 'Com que frequência os dispositivos conectados são consultados: informações do dispositivo, estado ECP e se o Dev App está em primeiro plano.' }, // i18n-todo
-    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Taxa de amostragem (ms)', hint: 'Cadência de consulta do Chanperf + contagem de objetos. Menor = dados mais recentes, mais tráfego ECP; requer o Modo de desenvolvedor e Control by Mobile Apps.' }, // i18n-todo
-    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Tempo de histórico do gráfico (minutos)', hint: 'Até onde os gráficos de CPU e System Memory retrocedem' }, // i18n-todo
-    TOAST_DISPLAY_DURATION: { title: 'Duração do toast (s)', hint: 'Visibilidade do toast de sucesso/erro.' }, // i18n-todo
-    STATUS_MESSAGE_DURATION: { title: 'Duração da mensagem de status (s)', hint: 'Visibilidade da linha de status do cabeçalho.' }, // i18n-todo
+    SCREENSHOT_DEBOUNCE_DELAY: { title: 'Debounce da captura de tela', hint: 'Atraso após pressionar a tecla antes da captura automática.' },
+    SCREENSHOT_AFTER_LAUNCH_DELAY: { title: 'Captura de tela após iniciar', hint: 'Espera após iniciar o Dev App antes da captura de tela.' },
+    TELNET_TIMEOUT: { title: 'Tempo limite de conexão Telnet', hint: 'Console de depuração / Telnet do sistema.' },
+    CONNECTION_CHECK_INTERVAL: { title: 'Verificação de dispositivo ativo', hint: 'Com que frequência os dispositivos conectados são consultados: informações do dispositivo, estado ECP e se o Dev App está em primeiro plano.' },
+    DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Taxa de amostragem', hint: 'Cadência de consulta do Chanperf + contagem de objetos. Menor = dados mais recentes, mais tráfego ECP; requer o Modo de desenvolvedor e Control by Mobile Apps.' },
+    DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Tempo de histórico do gráfico', hint: 'Até onde os gráficos de CPU e System Memory retrocedem' },
+    TOAST_DISPLAY_DURATION: { title: 'Duração do toast', hint: 'Visibilidade do toast de sucesso/erro.' },
+    STATUS_MESSAGE_DURATION: { title: 'Duração da mensagem de status', hint: 'Visibilidade da linha de status do cabeçalho.' },
   },
 
   // Timing bounds + validation
@@ -385,7 +385,7 @@ export const settings = {
   packetLimitDesc:
     'Quadros mantidos por dispositivo para a exportação PCAP. Maior = mais histórico e memória.',
   packetLimitAria: 'Limite de pacotes por dispositivo',
-  maxBodySize: 'Tamanho máximo do corpo (KB)', // i18n-todo
+  maxBodySize: 'Tamanho máximo do corpo',
   maxBodySizeDesc:
     'Quanto de cada corpo de requisição/resposta é mantido para visualização. Acima do limite, um selo "Body Truncated" é exibido (o dispositivo não é afetado). Aplica-se apenas ao novo tráfego.',
   maxBodySizeAria: 'Tamanho máximo do corpo retido em KB',

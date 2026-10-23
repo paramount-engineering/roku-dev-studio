@@ -280,24 +280,36 @@ const OBJECT_COUNT_TAG_EXCLUDE = new Set(
   ].map((s) => s.toLowerCase())
 );
 
-export type ObjectCountsBreakdown = {
+/** One per-thread group from `?format=app-and-group-totals` (Roku OS 14.6+): the render thread
+ *  reports as `ui:Main`, each Task under its node name. `id` is the firmware's hex thread id, which
+ *  changes every time a Task is re-run. */
+export type ObjectCountGroup = {
+  id: string;
+  name: string;
+  count: number;
+  bytes: number | null;
+  /** Top-10 object types within this thread. */
   rows: ObjectCountRow[];
+  /** Every object type within this thread, count descending (the table view). */
+  allRows: ObjectCountRow[];
+};
+
+export type ObjectCountsBreakdown = {
+  /** Top 10 by count. */
+  rows: ObjectCountRow[];
+  /** Every type, count descending (the table view). */
+  allRows: ObjectCountRow[];
   total: number;
   /** Sum or device-reported total bytes when XML includes them; otherwise null. */
   totalBytes: number | null;
+  /** Per-thread groups when the firmware returned them; absent on older OS / plain responses. */
+  groups?: ObjectCountGroup[];
 };
 
-/**
- * Roku OS app-object-counts document: `<object><type>…</type><count>…</count>` plus optional
- * `<subtype>` and `<num-bytes-physical>`.
- */
-function parseAppObjectCountsStructured(xml: string): ObjectCountsBreakdown | null {
-  if (!xml.includes('<object>')) return null;
-  const blocks = Array.from(xml.matchAll(/<object>([\s\S]*?)<\/object>/gi));
-  if (blocks.length === 0) return null;
-
+/** Every `<object>` block in `fragment`, merged by label and sorted by count (desc). */
+function parseObjectRowsMerged(fragment: string): ObjectCountRow[] {
   const rows: ObjectCountRow[] = [];
-  for (const blockMatch of blocks) {
+  for (const blockMatch of fragment.matchAll(/<object>([\s\S]*?)<\/object>/gi)) {
     const block = blockMatch[1];
     const typeM = block.match(/<type>([^<]*)<\/type>/i);
     const subM = block.match(/<subtype>([^<]*)<\/subtype>/i);
@@ -319,8 +331,6 @@ function parseAppObjectCountsStructured(xml: string): ObjectCountsBreakdown | nu
     rows.push({ label, count, bytes });
   }
 
-  if (rows.length === 0) return null;
-
   const byLabel = new Map<string, ObjectCountRow>();
   for (const r of rows) {
     const prev = byLabel.get(r.label);
@@ -337,11 +347,17 @@ function parseAppObjectCountsStructured(xml: string): ObjectCountsBreakdown | nu
       });
     }
   }
-  const merged = [...byLabel.values()].sort((a, b) => b.count - a.count);
-  const top = merged.slice(0, 10);
+  return [...byLabel.values()].sort((a, b) => b.count - a.count);
+}
 
+/** `<objects-count>` / `<objects-num-bytes-*>` totals in `fragment`, sanity-checked against the
+ *  merged rows (a missing or implausibly small total falls back to the row sum). */
+function parseFragmentTotals(
+  fragment: string,
+  merged: ObjectCountRow[]
+): { total: number; totalBytes: number | null } {
   let total = 0;
-  const objectsCountM = xml.match(/<objects-count>(\d+)<\/objects-count>/i);
+  const objectsCountM = fragment.match(/<objects-count>(\d+)<\/objects-count>/i);
   if (objectsCountM) {
     total = parseInt(objectsCountM[1], 10);
   }
@@ -351,7 +367,7 @@ function parseAppObjectCountsStructured(xml: string): ObjectCountsBreakdown | nu
   }
 
   let totalBytes: number | null = null;
-  const physTot = xml.match(
+  const physTot = fragment.match(
     /<objects-num-bytes-physical>(\d+)<\/objects-num-bytes-physical>/i
   );
   if (physTot) {
@@ -359,7 +375,7 @@ function parseAppObjectCountsStructured(xml: string): ObjectCountsBreakdown | nu
     if (!Number.isFinite(totalBytes) || totalBytes < 0) totalBytes = null;
   }
   if (totalBytes == null) {
-    const logTot = xml.match(
+    const logTot = fragment.match(
       /<objects-num-bytes-logical>(\d+)<\/objects-num-bytes-logical>/i
     );
     if (logTot) {
@@ -367,13 +383,90 @@ function parseAppObjectCountsStructured(xml: string): ObjectCountsBreakdown | nu
       if (!Number.isFinite(totalBytes) || totalBytes < 0) totalBytes = null;
     }
   }
+  return { total, totalBytes };
+}
 
-  return { rows: top, total, totalBytes };
+/** Roku OS 14.5 reports per-thread groups without unique ids (one entry per Task *type*), so
+ *  same-named groups are folded into one keyed by name — mirrors Roku Resource Monitor's fallback. */
+export function mergeObjectGroupsByName(groups: ObjectCountGroup[]): ObjectCountGroup[] {
+  const addBytes = (a: number | null, b: number | null): number | null =>
+    a != null && b != null ? a + b : (a ?? b);
+  const byName = new Map<string, ObjectCountGroup>();
+  for (const g of groups) {
+    const prev = byName.get(g.name);
+    if (!prev) {
+      byName.set(g.name, { ...g, id: g.name, rows: g.rows.map((r) => ({ ...r })), allRows: g.allRows.map((r) => ({ ...r })) });
+      continue;
+    }
+    prev.count += g.count;
+    prev.bytes = addBytes(prev.bytes, g.bytes);
+    const rows = new Map(prev.allRows.map((r) => [r.label, { ...r }]));
+    for (const r of g.allRows) {
+      const p = rows.get(r.label);
+      if (p) {
+        p.count += r.count;
+        p.bytes = addBytes(p.bytes ?? null, r.bytes ?? null);
+      } else {
+        rows.set(r.label, { ...r });
+      }
+    }
+    prev.allRows = [...rows.values()].sort((a, b) => b.count - a.count);
+    prev.rows = prev.allRows.slice(0, 10);
+  }
+  return [...byName.values()];
+}
+
+/** True when a `software-version` string ("16.0.4", "14.5.4 build 4164") is known to be below
+ *  `major.minor`. Unknown/unparseable → false (not known to be below). */
+export function softwareVersionBelow(version: string | null | undefined, major: number, minor: number): boolean {
+  const m = typeof version === 'string' ? version.match(/(\d+)\.(\d+)/) : null;
+  if (!m) return false;
+  const maj = Number(m[1]);
+  const min = Number(m[2]);
+  return maj < major || (maj === major && min < minor);
+}
+
+/** `<groups><group>` blocks (one per thread). Name/id/totals live before the group's own
+ *  `<objects>` list, so they are read from that head only. */
+function parseObjectGroups(fragment: string): ObjectCountGroup[] {
+  const out: ObjectCountGroup[] = [];
+  for (const m of fragment.matchAll(/<group>([\s\S]*?)<\/group>/gi)) {
+    const g = m[1];
+    const objectsAt = g.search(/<objects>/i);
+    const head = objectsAt >= 0 ? g.slice(0, objectsAt) : g;
+    const name = head.match(/<name>([^<]*)<\/name>/i)?.[1]?.trim() ?? '';
+    const id = head.match(/<thread-id>([^<]*)<\/thread-id>/i)?.[1]?.trim() ?? '';
+    if (!name && !id) continue;
+    const rows = parseObjectRowsMerged(g);
+    const { total, totalBytes } = parseFragmentTotals(head, rows);
+    out.push({ id: id || name, name: name || id, count: total, bytes: totalBytes, rows: rows.slice(0, 10), allRows: rows });
+  }
+  return out;
+}
+
+/**
+ * Roku OS app-object-counts document: `<object><type>…</type><count>…</count>` plus optional
+ * `<subtype>` and `<num-bytes-physical>`. With `?format=app-and-group-totals` the app-wide list
+ * sits under `<totals>` and every type is repeated per thread under `<groups>` — type rows are
+ * scoped to `<totals>` so the per-type merge does not double-count.
+ */
+function parseAppObjectCountsStructured(xml: string): ObjectCountsBreakdown | null {
+  if (!xml.includes('<object>')) return null;
+  const groupsM = xml.match(/<groups>([\s\S]*?)<\/groups>/i);
+  const totalsM = groupsM ? xml.match(/<totals>([\s\S]*?)<\/totals>/i) : null;
+  const scope = totalsM ? totalsM[1] : groupsM ? xml.replace(groupsM[0], '') : xml;
+
+  const merged = parseObjectRowsMerged(scope);
+  if (merged.length === 0) return null;
+  const { total, totalBytes } = parseFragmentTotals(scope, merged);
+  const groups = groupsM ? parseObjectGroups(groupsM[1]) : [];
+
+  return { rows: merged.slice(0, 10), allRows: merged, total, totalBytes, ...(groups.length > 0 ? { groups } : {}) };
 }
 
 /** Parse per-type counts (and optional bytes) from app-object-counts XML. */
 export function parseObjectCountsBreakdown(xml: string): ObjectCountsBreakdown {
-  if (!xml) return { rows: [], total: 0, totalBytes: null };
+  if (!xml) return { rows: [], allRows: [], total: 0, totalBytes: null };
 
   const structured = parseAppObjectCountsStructured(xml);
   if (structured) return structured;
@@ -478,18 +571,19 @@ export function parseObjectCountsBreakdown(xml: string): ObjectCountsBreakdown {
     if (!Number.isFinite(totalBytes) || totalBytes < 0) totalBytes = null;
   }
 
-  const top = rowsSorted.slice(0, 10).map((r) => ({
+  const allRows = rowsSorted.map((r) => ({
     label: r.label,
     count: r.count,
     bytes: bytesByLabel.has(r.label) ? (bytesByLabel.get(r.label) ?? null) : null
   }));
+  const top = allRows.slice(0, 10);
 
   const sumTopBytes = top.reduce((s, r) => s + (typeof r.bytes === 'number' ? r.bytes : 0), 0);
   if (totalBytes == null && sumTopBytes > 0) {
     totalBytes = sumTopBytes;
   }
 
-  return { rows: top, total, totalBytes };
+  return { rows: top, allRows, total, totalBytes };
 }
 
 export type TsSeries = {
@@ -500,9 +594,15 @@ export type TsSeries = {
   yConstant?: number;
 };
 
+/** A moment to mark on the time axis (e.g. an app beacon): a dashed line across the plot with a
+ *  dot at the top; `label` and `detail` join the hover tooltip when the pointer is on the line. */
+export type TsEvent = { atMs: number; color: string; label: string; detail?: string };
+
 /** Optional hover scrubber (CPU / memory charts): labels keyed by {@link TsSeries.id}. */
 export type TimeseriesHoverOpts = {
   seriesLabels: Record<string, string>;
+  /** Extra tooltip lines for the sample under the pointer (e.g. the call sites behind a poll). */
+  sampleLines?: (sampleIndex: number) => Array<{ text: string; color?: string }>;
 };
 
 function el<K extends keyof SVGElementTagNameMap>(
@@ -625,7 +725,7 @@ function removeChartHover(svg: SVGSVGElement): void {
 /** Persistent structural groups for the full timeseries chart (grid/labels reused across frames). */
 const tsChartState = new WeakMap<
   SVGSVGElement,
-  { gridG: SVGGElement; lineG: SVGGElement; labelG: SVGGElement; axisSig: string }
+  { gridG: SVGGElement; eventG: SVGGElement; lineG: SVGGElement; labelG: SVGGElement; axisSig: string; vbH: number }
 >();
 
 /** Persistent structural nodes for the sparkline (plot bg + clip built once; only lines redraw). */
@@ -649,6 +749,9 @@ type HoverLayout = {
   yFormat: (n: number) => string;
   /** Do not interpolate tooltip values across larger wall-clock gaps between bracket samples. */
   maxSampleGapMs: number;
+  /** Event markers already placed on the plot (x in viewBox units). */
+  events: Array<{ x: number; label: string; color: string; detail?: string }>;
+  sampleLines?: TimeseriesHoverOpts['sampleLines'];
 };
 
 function attachTimeseriesHover(svg: SVGSVGElement, h: HoverLayout): void {
@@ -665,7 +768,9 @@ function attachTimeseriesHover(svg: SVGSVGElement, h: HoverLayout): void {
     series,
     seriesLabels,
     yFormat,
-    maxSampleGapMs
+    maxSampleGapMs,
+    events,
+    sampleLines
   } = h;
 
   const n = Math.min(
@@ -818,7 +923,11 @@ function attachTimeseriesHover(svg: SVGSVGElement, h: HoverLayout): void {
     vline.setAttribute('x2', String(mx));
     vline.setAttribute('visibility', 'visible');
 
-    const lines: string[] = [formatHoverAge(targetAge)];
+    const lines: Array<{ text: string; color?: string; swatch?: string }> = [{ text: formatHoverAge(targetAge) }];
+    // Event markers under (or within a few px of) the scrub line lead the list, each with its colour dot.
+    for (const e of events) {
+      if (Math.abs(e.x - mx) <= 5) lines.push({ text: e.detail ? `${e.label} · ${e.detail}` : e.label, swatch: e.color });
+    }
     for (const s of series) {
       const constY =
         typeof s.yConstant === 'number' && Number.isFinite(s.yConstant)
@@ -831,14 +940,15 @@ function attachTimeseriesHover(svg: SVGSVGElement, h: HoverLayout): void {
             ? null
             : lerpSeriesValue(s.values, i0, i1, alphaUse);
       const label = seriesLabels[s.id] ?? s.id;
-      lines.push(`${label}: ${v != null && Number.isFinite(v) ? yFormat(v) : '—'}`);
+      lines.push({ text: `${label}: ${v != null && Number.isFinite(v) ? yFormat(v) : '—'}` });
     }
+    if (sampleLines && !gapHoverDead) lines.push(...sampleLines(alphaUse < 0.5 ? i0 : i1));
 
     const padX = 8;
     const padY = 6;
     const lineH = 12;
     const fontSize = 9;
-    const maxChars = Math.max(...lines.map((l) => l.length), 8);
+    const maxChars = Math.max(...lines.map((l) => l.text.length + (l.swatch ? 2 : 0)), 8);
     const tw = Math.min(vbW - pl - 4, Math.max(108, maxChars * 5.8 + padX * 2));
     const th = padY * 2 + lines.length * lineH;
 
@@ -859,12 +969,19 @@ function attachTimeseriesHover(svg: SVGSVGElement, h: HoverLayout): void {
       const t = el('text', {
         x: String(tx + padX),
         y: String(ty + padY + fontSize + i * lineH),
-        fill: i === 0 ? 'rgba(148, 163, 184, 0.95)' : 'rgba(241, 245, 249, 0.98)',
+        fill: line.color ?? (i === 0 ? 'rgba(148, 163, 184, 0.95)' : 'rgba(241, 245, 249, 0.98)'),
         'font-size': String(fontSize),
         'font-family': 'JetBrains Mono, ui-monospace, monospace',
         'font-weight': i === 0 ? '500' : '600'
       });
-      t.textContent = line;
+      if (line.swatch) {
+        const dot = el('tspan', { fill: line.swatch });
+        dot.textContent = '● ';
+        t.appendChild(dot);
+        t.appendChild(document.createTextNode(line.text));
+      } else {
+        t.textContent = line.text;
+      }
       tooltipTextG.appendChild(t);
     });
     tooltipTextG.setAttribute('visibility', 'visible');
@@ -936,24 +1053,33 @@ export function drawTimeseriesChart(
     maxSampleGapMs?: number;
     /** Vertical scrub line + tooltip at pointer X (CPU / memory). */
     hover?: TimeseriesHoverOpts;
+    /** Moments to mark across the plot (app beacons); named in the hover tooltip, not on the plot. */
+    events?: TsEvent[];
   }
 ): void {
   // Skip all work when the chart isn't on screen (hidden tab / collapsed panel).
   if (!isSvgRenderable(svg)) return;
 
+  // Fixed width in viewBox units (text sizes are set against it); the height follows the box the
+  // SVG is rendered in, so the plot fills it instead of letterboxing a fixed 2.1:1 drawing. The
+  // scale stays uniform (same aspect as the box), so text does not stretch.
   const vbW = 420;
-  const vbH = 200;
+  const box = svg.getBoundingClientRect();
+  const vbH = box.width > 0 && box.height > 0 ? Math.max(150, Math.min(320, Math.round((vbW * box.height) / box.width))) : 200;
 
-  const pl = 36;
+  const { yMin, yMax, series } = opts;
+  const ySpan = yMax - yMin || 1;
+  const tickCount = Math.max(2, Math.min(8, opts.yTickCount ?? 5));
+  // The left gutter fits the longest y tick label (9px text, ~5.2 units a character) instead of
+  // a fixed width that long numbers spill out of; 36 stays the floor so short axes line up.
+  const tickLabels: string[] = [];
+  for (let i = 0; i <= tickCount; i++) tickLabels.push(opts.yFormat(yMin + (ySpan * i) / tickCount));
+  const pl = Math.max(36, Math.ceil(Math.max(...tickLabels.map((t) => t.length)) * 5.2 + 8));
   const pr = 4;
   const pt = 10;
   const pb = 28;
   const gw = vbW - pl - pr;
   const gh = vbH - pt - pb;
-
-  const { yMin, yMax, series } = opts;
-  const ySpan = yMax - yMin || 1;
-  const tickCount = Math.max(2, Math.min(8, opts.yTickCount ?? 5));
   const historyMs = finitePositiveMs(opts.historyMs, DEFAULT_CHART_HISTORY_MS);
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
   const maxGapMs = finitePositiveMs(opts.maxSampleGapMs, 30_000);
@@ -961,20 +1087,27 @@ export function drawTimeseriesChart(
   // Persist the three structural groups across frames. Grid + axis labels only change when the
   // axis / time-window changes; only the data lines (and hover) are rebuilt each frame.
   let st = tsChartState.get(svg);
+  if (st && st.vbH !== vbH) {
+    st.vbH = vbH;
+    svg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
+  }
   if (!st) {
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     svg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
     const g = el('g', { class: 'remote-ts-grid' });
+    const ev = el('g', { class: 'remote-ts-events' });
     const l = el('g', { class: 'remote-ts-lines' });
     const b = el('g', { class: 'remote-ts-labels' });
-    // Z-order preserved from the original: grid, lines, labels (hover appends on top later).
+    // Z-order: grid, event markers (under the data), lines, labels (hover appends on top later).
     svg.appendChild(g);
+    svg.appendChild(ev);
     svg.appendChild(l);
     svg.appendChild(b);
-    st = { gridG: g, lineG: l, labelG: b, axisSig: '' };
+    st = { gridG: g, eventG: ev, lineG: l, labelG: b, axisSig: '', vbH };
     tsChartState.set(svg, st);
   }
   const gridG = st.gridG;
+  const eventG = st.eventG;
   const lineG = st.lineG;
   const labelG = st.labelG;
 
@@ -987,7 +1120,7 @@ export function drawTimeseriesChart(
   // frame to frame — the bulk of the old per-tick allocation). The active locale is part of the
   // signature so a live language switch rebuilds the axis text (the "now" tick) — otherwise a chart
   // whose numeric bounds never move (e.g. the fixed 0–100% CPU chart) would keep the old language.
-  const axisSig = `${getLocale()}|${yMin}|${yMax}|${tickCount}|${historyMs}`;
+  const axisSig = `${getLocale()}|${yMin}|${yMax}|${tickCount}|${historyMs}|${vbH}|${tickLabels.join('\u0001')}`;
   if (st.axisSig !== axisSig) {
     st.axisSig = axisSig;
     clearNode(gridG);
@@ -1012,7 +1145,7 @@ export function drawTimeseriesChart(
         'font-size': '9',
         'text-anchor': 'end'
       });
-      txt.textContent = opts.yFormat(t);
+      txt.textContent = tickLabels[i];
       labelG.appendChild(txt);
     }
 
@@ -1034,7 +1167,20 @@ export function drawTimeseriesChart(
     }
   }
 
-  // Data lines are rebuilt every frame.
+  // Event markers and data lines are rebuilt every frame.
+  clearNode(eventG);
+  const placedEvents: HoverLayout['events'] = [];
+  for (const e of opts.events ?? []) {
+    const ageMs = nowMs - e.atMs;
+    if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > historyMs) continue;
+    const x = xFromAgeMs(ageMs);
+    eventG.appendChild(el('line', {
+      x1: x.toFixed(2), y1: String(pt), x2: x.toFixed(2), y2: String(pt + gh),
+      stroke: e.color, 'stroke-width': '1', 'stroke-dasharray': '3 3', 'stroke-opacity': '0.7'
+    }));
+    eventG.appendChild(el('circle', { cx: x.toFixed(2), cy: String(pt), r: '2.6', fill: e.color }));
+    placedEvents.push({ x, label: e.label, color: e.color, detail: e.detail });
+  }
   clearNode(lineG);
 
   const hasYConstant = series.some(
@@ -1161,7 +1307,9 @@ export function drawTimeseriesChart(
       series,
       seriesLabels: opts.hover.seriesLabels,
       yFormat: opts.yFormat,
-      maxSampleGapMs: maxGapMs
+      maxSampleGapMs: maxGapMs,
+      events: placedEvents,
+      sampleLines: opts.hover.sampleLines
     });
   }
 }

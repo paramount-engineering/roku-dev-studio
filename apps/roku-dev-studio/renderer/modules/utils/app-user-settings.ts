@@ -32,6 +32,9 @@ export const SETTINGS_KEY_ACTION_SCRIPT_DEFAULT_SAVE_FOLDER = 'action-script-def
  * Value is a plain object: `{ [deviceKey]: boolean }` where `deviceKey` is serial string or `ip:…`.
  */
 export const SETTINGS_KEY_DEVICE_PERFORMANCE_QUAD = 'device-performance-view-quad-v1';
+/** Per-device Device Performance layout: `shown` = visible chart ids in grid order, `hidden` = the
+ *  ids the user turned off. Ids in neither list (charts added in a later release) default to shown. */
+export const SETTINGS_KEY_DEVICE_PERFORMANCE_LAYOUT = 'device-performance-layout-v1';
 
 /** When true, restore Remote Section “Show Device Performance” per device from disk. Default off until enabled in Settings. */
 export const SETTINGS_KEY_DEVICE_PERF_REMEMBER_QUAD = 'devicePerformanceRememberQuadPerDevice';
@@ -118,6 +121,43 @@ export async function setDevicePerformanceQuadPref(deviceKey: string, quad: bool
     await window.roku.setSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_QUAD, prev);
   } catch (e) {
     rendererError('[App settings] Failed to persist Device Performance view:', e);
+  }
+}
+
+/** `beaconMarkers` missing (layout saved before the option existed) reads as on, the default. */
+export type DevicePerfLayout = { shown: string[]; hidden: string[]; beaconMarkers?: boolean };
+type DevicePerfLayoutMap = Record<string, DevicePerfLayout>;
+
+function isStringList(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((x) => typeof x === 'string');
+}
+function isPerfLayoutMap(v: unknown): v is DevicePerfLayoutMap {
+  return v != null && typeof v === 'object' && !Array.isArray(v);
+}
+
+export async function getDevicePerformanceLayoutPref(deviceKey: string): Promise<DevicePerfLayout | null> {
+  if (!deviceKey || !window.roku?.getSetting) return null;
+  try {
+    const res = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_LAYOUT);
+    if (!res || !res.success || res.value == null || !isPerfLayoutMap(res.value)) return null;
+    const entry = res.value[deviceKey] as Partial<DevicePerfLayout> | undefined;
+    if (!entry || !isStringList(entry.shown) || !isStringList(entry.hidden)) return null;
+    return { shown: [...entry.shown], hidden: [...entry.hidden], beaconMarkers: entry.beaconMarkers !== false };
+  } catch {
+    return null;
+  }
+}
+
+export async function setDevicePerformanceLayoutPref(deviceKey: string, layout: DevicePerfLayout): Promise<void> {
+  if (!deviceKey || !window.roku?.getSetting || !window.roku?.setSetting) return;
+  try {
+    const cur = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_LAYOUT);
+    const prev: DevicePerfLayoutMap =
+      cur && cur.success && cur.value != null && isPerfLayoutMap(cur.value) ? { ...cur.value } : {};
+    prev[deviceKey] = { shown: [...layout.shown], hidden: [...layout.hidden], beaconMarkers: layout.beaconMarkers === true };
+    await window.roku.setSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_LAYOUT, prev);
+  } catch (e) {
+    rendererError('[App settings] Failed to persist Device Performance layout:', e);
   }
 }
 

@@ -262,6 +262,11 @@ const DEVICE_PERFORMANCE_CHART_IDS = Object.freeze([
   'objects',
   'cpu',
   'memory',
+  'fps',
+  'sgnodes',
+  'registry',
+  'rendezvous',
+  'beacons',
   'aboveAll'
 ] as const);
 

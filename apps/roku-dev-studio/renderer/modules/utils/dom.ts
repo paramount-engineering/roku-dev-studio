@@ -83,6 +83,20 @@ export function scrollBehavior(): ScrollBehavior {
   return prefersReducedMotion() ? 'auto' : 'smooth';
 }
 
+/** Native tooltip with the full `text` only when it is actually cut short (`text-overflow:
+ *  ellipsis`, on `measure` — default `el` — or one of its child spans); decided on hover so it
+ *  tracks the current width instead of the width at render time. `always` is a second line that
+ *  shows whether or not the text is cut (e.g. "Click to Copy"). */
+export function titleWhenTruncated(el: HTMLElement, text: string, opts?: { measure?: Element; always?: string }): void {
+  el.addEventListener('mouseenter', () => {
+    const m = opts?.measure ?? el;
+    const cut = [m, ...m.children].some((e) => e.scrollWidth > e.clientWidth + 1);
+    const title = cut ? (opts?.always ? `${text}\n${opts.always}` : text) : opts?.always ?? '';
+    if (title && el.title !== title) el.title = title;
+    else if (!title && el.title) el.removeAttribute('title');
+  });
+}
+
 export function animateHeight(
   el: Element | null | undefined,
   mutate: () => void,
