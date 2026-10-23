@@ -9,7 +9,7 @@
 import type { DevAppApi, DevicePanelRoot } from './dev-app-types.js';
 import { QUERY_ENDPOINTS } from '../../modules/utils/constants.js';
 
-export type ActiveAppReading = { ok: boolean; xml: string | null; active: boolean; at: number };
+export type ActiveAppReading = { ok: boolean; xml: string | null; active: boolean; appId: string | null; at: number };
 
 const HEARTBEAT_MS = 30_000;
 
@@ -19,6 +19,7 @@ export class ActiveAppPoller {
   private inFlight: Promise<ActiveAppReading> | null = null;
   private lastDispatchAt = 0;
   private lastDispatchedActive: boolean | null = null;
+  private lastDispatchedAppId: string | null = null;
   last: ActiveAppReading | null = null;
 
   constructor(private readonly panel: DevicePanelRoot, private readonly api: DevAppApi) {}
@@ -47,9 +48,10 @@ export class ActiveAppPoller {
       try {
         const res = await this.api.query(QUERY_ENDPOINTS.ACTIVE_APP);
         const xml = res.success && typeof res.data === 'string' ? res.data : null;
-        reading = { ok: xml != null, xml, active: xml != null && xml.includes('id="dev"'), at: Date.now() };
+        const appId = xml?.match(/<app[^>]*\bid="([^"]+)"/i)?.[1] ?? null;
+        reading = { ok: xml != null, xml, active: appId === 'dev', appId, at: Date.now() };
       } catch {
-        reading = { ok: false, xml: null, active: false, at: Date.now() };
+        reading = { ok: false, xml: null, active: false, appId: null, at: Date.now() };
       }
       this.last = reading;
       this.publish(reading);
@@ -64,12 +66,13 @@ export class ActiveAppPoller {
    *  or after the heartbeat interval, so per-tick polling does not re-run every listener each time. */
   private publish(r: ActiveAppReading): void {
     const now = Date.now();
-    if (r.ok && r.active === this.lastDispatchedActive && now - this.lastDispatchAt < HEARTBEAT_MS) return;
+    if (r.ok && r.active === this.lastDispatchedActive && r.appId === this.lastDispatchedAppId && now - this.lastDispatchAt < HEARTBEAT_MS) return;
     if (r.ok) {
       this.lastDispatchedActive = r.active;
+      this.lastDispatchedAppId = r.appId;
       this.lastDispatchAt = now;
     }
-    this.panel.dispatchEvent(new CustomEvent('dev-app-active-polled', { detail: { active: r.active, ok: r.ok } }));
+    this.panel.dispatchEvent(new CustomEvent('dev-app-active-polled', { detail: { active: r.active, ok: r.ok, appId: r.appId } }));
   }
 
   private interval(): number | null {

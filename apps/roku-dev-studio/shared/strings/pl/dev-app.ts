@@ -105,8 +105,7 @@ export const devApp = {
     `Pominięto przechwytywanie „${caption}” — urządzenie nie utworzyło jeszcze <proc-stat> (wymaga Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>
     `Pominięto przechwytywanie „${caption}” — urządzenie nie zwróciło danych r2d2-bitmaps.`,
-  skippedNotConfigured: (caption: string): string =>
-    `Skipped "${caption}" capture — this chart is not on the device's Device Performance card.`, // i18n-todo
+  skippedNotConfigured: (caption: string): string => `Skipped "${caption}" capture — this chart is not selected for Device Performance on this device.`, // i18n-todo
 
   // ── Device metrics: chart export button (device-metrics.ts) ───────────────
   exportAsJson: 'Eksportuj jako JSON',
@@ -248,6 +247,10 @@ export const devApp = {
   pausedLaunchShort: 'Uruchom, aby wznowić',
   pausedUnknownFull: 'Wydajność urządzenia jest wstrzymana, dopóki Dev App nie będzie na pierwszym planie.',
   pausedUnknownShort: 'Wydajność urządzenia wstrzymana',
+  pausedAppFull: (app: string): string => `Device Performance is paused until ${app} is in the foreground.`, // i18n-todo
+  bringAppToForegroundTitle: (app: string): string => `Bring ${app} to the foreground on the device to enable Device Performance.`, // i18n-todo
+  perfEmptyBackgroundApp: (app: string): string => `Paused while ${app} is in the background. Launch or switch to it on the device to resume.`, // i18n-todo
+  objectsEmptyBackgroundApp: (app: string): string => `No BrightScript object breakdown while ${app} is in the background. Launch or switch to it on the device — counts update only when it is in the foreground.`, // i18n-todo
   bringDevAppToForegroundTitle:
     'Przełącz Dev App na pierwszy plan na urządzeniu, aby włączyć wydajność urządzenia.',
   showDevicePerfAutoOnToast:

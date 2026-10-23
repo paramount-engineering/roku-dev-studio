@@ -125,7 +125,7 @@ export async function setDevicePerformanceQuadPref(deviceKey: string, quad: bool
 }
 
 /** `beaconMarkers` missing (layout saved before the option existed) reads as on, the default. */
-export type DevicePerfLayout = { shown: string[]; hidden: string[]; beaconMarkers?: boolean };
+export type DevicePerfLayout = { shown: string[]; hidden: string[]; beaconMarkers?: boolean; appId?: string };
 type DevicePerfLayoutMap = Record<string, DevicePerfLayout>;
 
 function isStringList(v: unknown): v is string[] {
@@ -142,7 +142,13 @@ export async function getDevicePerformanceLayoutPref(deviceKey: string): Promise
     if (!res || !res.success || res.value == null || !isPerfLayoutMap(res.value)) return null;
     const entry = res.value[deviceKey] as Partial<DevicePerfLayout> | undefined;
     if (!entry || !isStringList(entry.shown) || !isStringList(entry.hidden)) return null;
-    return { shown: [...entry.shown], hidden: [...entry.hidden], beaconMarkers: entry.beaconMarkers !== false };
+    return {
+      shown: [...entry.shown],
+      hidden: [...entry.hidden],
+      beaconMarkers: entry.beaconMarkers !== false,
+      // The app the charts follow; missing (or empty) is the sideloaded Dev App.
+      appId: typeof entry.appId === 'string' && entry.appId.trim() ? entry.appId.trim() : 'dev'
+    };
   } catch {
     return null;
   }
@@ -154,7 +160,7 @@ export async function setDevicePerformanceLayoutPref(deviceKey: string, layout: 
     const cur = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_LAYOUT);
     const prev: DevicePerfLayoutMap =
       cur && cur.success && cur.value != null && isPerfLayoutMap(cur.value) ? { ...cur.value } : {};
-    prev[deviceKey] = { shown: [...layout.shown], hidden: [...layout.hidden], beaconMarkers: layout.beaconMarkers === true };
+    prev[deviceKey] = { shown: [...layout.shown], hidden: [...layout.hidden], beaconMarkers: layout.beaconMarkers === true, appId: layout.appId && layout.appId !== 'dev' ? layout.appId : 'dev' };
     await window.roku.setSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_LAYOUT, prev);
   } catch (e) {
     rendererError('[App settings] Failed to persist Device Performance layout:', e);

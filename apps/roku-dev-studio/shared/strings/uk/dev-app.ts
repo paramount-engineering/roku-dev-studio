@@ -105,8 +105,7 @@ export const devApp = {
     `Пропущено захоплення "${caption}" — пристрій ще не створив <proc-stat> (потрібен Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>
     `Пропущено захоплення "${caption}" — пристрій не повернув дані r2d2-bitmaps.`,
-  skippedNotConfigured: (caption: string): string =>
-    `Skipped "${caption}" capture — this chart is not on the device's Device Performance card.`, // i18n-todo
+  skippedNotConfigured: (caption: string): string => `Skipped "${caption}" capture — this chart is not selected for Device Performance on this device.`, // i18n-todo
 
   // ── Device metrics: chart export button (device-metrics.ts) ───────────────
   exportAsJson: 'Експортувати як JSON',
@@ -248,6 +247,10 @@ export const devApp = {
   pausedLaunchShort: 'Запустіть, щоб відновити',
   pausedUnknownFull: 'Продуктивність пристрою призупинено, доки Dev App не буде на передньому плані.',
   pausedUnknownShort: 'Продуктивність пристрою призупинено',
+  pausedAppFull: (app: string): string => `Device Performance is paused until ${app} is in the foreground.`, // i18n-todo
+  bringAppToForegroundTitle: (app: string): string => `Bring ${app} to the foreground on the device to enable Device Performance.`, // i18n-todo
+  perfEmptyBackgroundApp: (app: string): string => `Paused while ${app} is in the background. Launch or switch to it on the device to resume.`, // i18n-todo
+  objectsEmptyBackgroundApp: (app: string): string => `No BrightScript object breakdown while ${app} is in the background. Launch or switch to it on the device — counts update only when it is in the foreground.`, // i18n-todo
   bringDevAppToForegroundTitle:
     'Виведіть Dev App на передній план на пристрої, щоб увімкнути продуктивність пристрою.',
   showDevicePerfAutoOnToast:

@@ -343,16 +343,24 @@ export const modals = {
   },
 
   perfCharts: {
-    title: 'Device Performance Layout', // i18n-todo
+    title: 'Configure Device Performance', // i18n-todo
+    titleFor: (device: string): string => `Configure Device Performance — ${device}`, // i18n-todo
     available: 'Available Charts', // i18n-todo
-    hintAvailable: 'Drag a chart into the card, or press + to add it at the end.', // i18n-todo
-    hintGrid: 'Drag to reorder. Drag a chart out, or press ×, to remove it.', // i18n-todo
-    allPlaced: 'Every chart is on the card.', // i18n-todo
-    noneOnCard: 'No charts on the card. Drag one in, or click one on the left.', // i18n-todo
+    hintAvailable: 'Drag a chart to view, or press <strong>+</strong> to add it at the end.', // i18n-todo
+    hintGrid: 'Drag to reorder. Drag a chart out, or press <strong>×</strong>, to remove it.', // i18n-todo
+    allPlaced: 'Every chart is added.', // i18n-todo
+    noneOnCard: 'No charts added. Drag one in, or press <strong>+</strong> on the left.', // i18n-todo
     addChart: (chart: string): string => `Add ${chart}`, // i18n-todo
     removeChart: (chart: string): string => `Remove ${chart}`, // i18n-todo
     beaconMarkers: 'Show App Beacons on Charts', // i18n-todo
-    beaconMarkersHint: 'Marks every beacon as a dashed line on the time charts; hover a chart to see the beacon’s name and time. Keeps beacon tracking on even without the App Beacons chart.' // i18n-todo
+    beaconMarkersHint: 'Marks beacons on the time charts; hover one for its name and time. Works without the App Beacons chart.', // i18n-todo
+    monitoredApp: 'Monitored App', // i18n-todo
+    monitoredAppHint: 'The app the charts follow. Store and beta apps need a device keyed with their signing key.', // i18n-todo
+    devAppOption: 'Dev App (sideloaded)', // i18n-todo
+    refreshApps: 'Refresh Installed Apps', // i18n-todo
+    appsLoadFailed: 'Could not load the installed apps.', // i18n-todo
+    chartsRow: 'Charts', // i18n-todo
+    chartsRowHint: 'Pick the charts and their order.' // i18n-todo
   },
 
   chartInfo: {

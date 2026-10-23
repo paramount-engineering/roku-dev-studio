@@ -50,6 +50,8 @@ export interface ExtraChartsFrame {
   maxSampleGapMs: number;
   /** Host's Dev App foreground state: `false` = backgrounded (polling paused), `null` = not known yet. */
   foreground: boolean | null;
+  /** Empty-state text while `foreground` is false (names the monitored app). */
+  pausedText: string;
 }
 /** Deep copy of the extra cards' data for export / MCP / Action Scripts (aligned with `ringSampleAt`). */
 export type ExtraRingsSnapshot = {
@@ -251,7 +253,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
   const deviceStatus = (id: ExtraChartId, frame: ExtraChartsFrame, hasHistory: boolean): string =>
     hasHistory && frame.foreground === true && (fails[id] ?? 0) >= 3 && deviceError[id] ? S.devApp.perfDeviceReports(deviceError[id] as string) : '';
   const emptyText = (id: ExtraChartId, frame: ExtraChartsFrame): string => {
-    if (frame.foreground === false) return S.devApp.perfEmptyBackground;
+    if (frame.foreground === false) return frame.pausedText;
     if (supported[id] === false && (fails[id] ?? 0) >= 3) return notReported(id);
     return S.devApp.perfWaiting;
   };
@@ -671,7 +673,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
         }
       }
       // The table has its own "nothing yet" line, so while tracking it never needs the card-level empty state.
-      showEmpty(rdvCard, !anyData && !(sites && rdvTracking), frame.foreground === false ? S.devApp.perfEmptyBackground : rdvTracking ? S.devApp.perfWaiting : api.post ? S.devApp.perfTrackingStarting : S.devApp.perfNotReported);
+      showEmpty(rdvCard, !anyData && !(sites && rdvTracking), frame.foreground === false ? frame.pausedText : rdvTracking ? S.devApp.perfWaiting : api.post ? S.devApp.perfTrackingStarting : S.devApp.perfNotReported);
       if (svg instanceof SVGSVGElement && anyData && !sites) {
         drawTimeseriesChart(svg, {
           series: [
@@ -701,7 +703,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
       const have = beaconEvents.length > 0;
       // The device queues beacons only while tracking, and only for transitions that happen from
       // now on — so an empty list is normal until the app is relaunched or plays something.
-      showEmpty(bcnCard, unsupported || !have, unsupported ? S.devApp.perfNotReported : frame.foreground === false ? S.devApp.perfEmptyBackground : beaconsTracking ? S.devApp.beaconsEmpty : S.devApp.perfTrackingStarting);
+      showEmpty(bcnCard, unsupported || !have, unsupported ? S.devApp.perfNotReported : frame.foreground === false ? frame.pausedText : beaconsTracking ? S.devApp.beaconsEmpty : S.devApp.perfTrackingStarting);
       if (table instanceof HTMLElement && !unsupported && have) {
         // Default oldest first, so the list reads as the sequence it happened in (compile → splash →
         // launch…); the headings re-sort by name or duration (rows still in flight sort last).

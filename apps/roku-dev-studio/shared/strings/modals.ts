@@ -343,16 +343,24 @@ export const modals = {
 
   // Device Performance chart picker (gear in the Device Performance card header)
   perfCharts: {
-    title: 'Device Performance Layout',
+    title: 'Configure Device Performance',
+    titleFor: (device: string): string => `Configure Device Performance — ${device}`,
     available: 'Available Charts',
-    hintAvailable: 'Drag a chart into the card, or press + to add it at the end.',
-    hintGrid: 'Drag to reorder. Drag a chart out, or press ×, to remove it.',
-    allPlaced: 'Every chart is on the card.',
-    noneOnCard: 'No charts on the card. Drag one in, or click one on the left.',
+    hintAvailable: 'Drag a chart to view, or press <strong>+</strong> to add it at the end.',
+    hintGrid: 'Drag to reorder. Drag a chart out, or press <strong>×</strong>, to remove it.',
+    allPlaced: 'Every chart is added.',
+    noneOnCard: 'No charts added. Drag one in, or press <strong>+</strong> on the left.',
     addChart: (chart: string): string => `Add ${chart}`,
     removeChart: (chart: string): string => `Remove ${chart}`,
     beaconMarkers: 'Show App Beacons on Charts',
-    beaconMarkersHint: 'Marks every beacon as a dashed line on the time charts; hover a chart to see the beacon’s name and time. Keeps beacon tracking on even without the App Beacons chart.'
+    beaconMarkersHint: 'Marks beacons on the time charts; hover one for its name and time. Works without the App Beacons chart.',
+    monitoredApp: 'Monitored App',
+    monitoredAppHint: 'The app the charts follow. Store and beta apps need a device keyed with their signing key.',
+    devAppOption: 'Dev App (sideloaded)',
+    refreshApps: 'Refresh Installed Apps',
+    appsLoadFailed: 'Could not load the installed apps.',
+    chartsRow: 'Charts',
+    chartsRowHint: 'Pick the charts and their order.'
   },
 
   chartInfo: {

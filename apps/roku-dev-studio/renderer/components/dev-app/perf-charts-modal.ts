@@ -4,6 +4,7 @@
  * Common `.modal-overlay` + `.active` convention, opener-origin motion like every other modal.
  */
 import { icon, setSafeHTML } from '../../modules/utils/index.js';
+import { animateHeight } from '../../modules/utils/dom.js';
 import {
   prepareModalOpenOrigin,
   playModalOpenMotion,
@@ -50,7 +51,17 @@ export function openPerfChartsModal(
   opener: HTMLElement | null,
   shown: readonly PerfChartId[],
   onChange: (next: PerfChartId[]) => void,
-  opts?: { beaconMarkers: boolean; onBeaconMarkers: (on: boolean) => void }
+  opts?: {
+    beaconMarkers: boolean;
+    onBeaconMarkers: (on: boolean) => void;
+    /** App id the charts follow (`dev` = the sideloaded app). */
+    appId: string;
+    onAppId: (id: string) => void;
+    /** Installed apps for the picker; `refresh` bypasses the cached list. `null` = could not load. */
+    loadApps: (refresh: boolean) => Promise<Array<{ id: string; name: string }> | null>;
+    /** Named in the title when known. */
+    deviceName?: string;
+  }
 ): void {
   document.querySelectorAll<HTMLElement>('.perf-charts-modal-overlay').forEach((el) => el.remove());
   let layout: Layout = shown.filter(isPerfChartId); // empty is a valid layout (every chart removed)
@@ -61,13 +72,14 @@ export function openPerfChartsModal(
   modal.className = 'modal perf-charts-modal';
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-label', S.modals.perfCharts.title);
+  const titleText = opts?.deviceName ? S.modals.perfCharts.titleFor(opts.deviceName) : S.modals.perfCharts.title;
+  modal.setAttribute('aria-label', titleText);
 
   const header = document.createElement('div');
   header.className = 'modal-header';
   const title = document.createElement('span');
   title.className = 'modal-title';
-  title.textContent = S.modals.perfCharts.title;
+  title.textContent = titleText;
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'modal-close';
@@ -90,7 +102,7 @@ export function openPerfChartsModal(
   available.dataset.drop = 'available';
   const leftHint = document.createElement('p');
   leftHint.className = 'perf-charts-modal-hint';
-  leftHint.textContent = S.modals.perfCharts.hintAvailable;
+  setSafeHTML(leftHint, S.modals.perfCharts.hintAvailable); // catalog text with <strong> glyphs
   leftPane.append(leftTitle, available, leftHint);
 
   const rightPane = document.createElement('div');
@@ -106,15 +118,73 @@ export function openPerfChartsModal(
   mock.append(mockHead, grid);
   const rightHint = document.createElement('p');
   rightHint.className = 'perf-charts-modal-hint';
-  rightHint.textContent = S.modals.perfCharts.hintGrid;
+  setSafeHTML(rightHint, S.modals.perfCharts.hintGrid);
   rightPane.append(mock, rightHint);
 
   editor.append(leftPane, rightPane);
-  body.appendChild(editor);
+  // Every setting sits in one Settings-style group: the per-device options as text-left /
+  // control-right rows, then the chart picker as a full-width row, a rule between each.
+  const options = document.createElement('div');
+  options.className = 'perf-charts-modal-row perf-charts-modal-options';
   if (opts) {
+    // Monitored App: which app the charts follow. The Dev App is always first; the rest is the
+    // device's installed list (store / beta apps answer only when the device is keyed with the
+    // developer key that signed them — the device decides, the hint says so).
+    const appRow = document.createElement('div');
+    appRow.className = 'perf-charts-modal-option perf-app-row';
+    const appText = document.createElement('span');
+    appText.className = 'perf-charts-modal-option-text';
+    const appName = document.createElement('strong');
+    appName.textContent = S.modals.perfCharts.monitoredApp;
+    const appHint = document.createElement('span');
+    appHint.textContent = S.modals.perfCharts.monitoredAppHint;
+    const appNote = document.createElement('span');
+    appNote.className = 'perf-app-note';
+    appText.append(appName, appHint, appNote);
+    const controls = document.createElement('span');
+    controls.className = 'perf-app-controls';
+    const select = document.createElement('select');
+    select.className = 'perf-app-select';
+    select.setAttribute('aria-label', S.modals.perfCharts.monitoredApp);
+    const refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.className = 'perf-app-refresh motion-keep';
+    refresh.title = S.modals.perfCharts.refreshApps;
+    refresh.setAttribute('aria-label', S.modals.perfCharts.refreshApps);
+    setSafeHTML(refresh, icon('refresh', 'icon-xs'));
+    controls.append(select, refresh);
+    appRow.append(appText, controls);
+    let currentApp = opts.appId || 'dev';
+    const fill = (apps: Array<{ id: string; name: string }> | null): void => {
+      select.innerHTML = '';
+      select.add(new Option(S.modals.perfCharts.devAppOption, 'dev'));
+      const list = (apps ?? []).filter((a) => a.id !== 'dev').sort((a, b) => a.name.localeCompare(b.name));
+      for (const a of list) select.add(new Option(`${a.name} (${a.id})`, a.id));
+      // A saved app that is no longer installed stays selectable so the choice is visible.
+      if (currentApp !== 'dev' && !list.some((a) => a.id === currentApp)) select.add(new Option(currentApp, currentApp));
+      select.value = currentApp;
+    };
+    const load = async (force: boolean): Promise<void> => {
+      refresh.disabled = true;
+      refresh.classList.add('is-loading');
+      const apps = await opts.loadApps(force);
+      refresh.disabled = false;
+      refresh.classList.remove('is-loading');
+      appNote.textContent = apps ? '' : S.modals.perfCharts.appsLoadFailed;
+      fill(apps);
+    };
+    fill(null);
+    void load(false);
+    select.addEventListener('change', () => {
+      currentApp = select.value || 'dev';
+      opts.onAppId(currentApp);
+    });
+    refresh.addEventListener('click', () => void load(true));
+    options.appendChild(appRow);
+
     // Same row anatomy as a Settings toggle row: text left, switch right; the whole row is the label.
     const row = document.createElement('label');
-    row.className = 'perf-charts-modal-row perf-charts-modal-option';
+    row.className = 'perf-charts-modal-option';
     const text = document.createElement('span');
     text.className = 'perf-charts-modal-option-text';
     const name = document.createElement('strong');
@@ -140,8 +210,23 @@ export function openPerfChartsModal(
       cb.setAttribute('aria-checked', String(cb.checked));
       opts.onBeaconMarkers(cb.checked);
     });
-    body.appendChild(row);
+    options.appendChild(row);
   }
+  const chartsRow = document.createElement('div');
+  chartsRow.className = 'perf-charts-modal-option perf-charts-row';
+  const chartsText = document.createElement('span');
+  chartsText.className = 'perf-charts-modal-option-text';
+  const chartsName = document.createElement('strong');
+  chartsName.textContent = S.modals.perfCharts.chartsRow;
+  const chartsHint = document.createElement('span');
+  chartsHint.textContent = S.modals.perfCharts.chartsRowHint;
+  chartsText.append(chartsName, chartsHint);
+  // Heading + hint head the left column, so the Device Performance mock on the right starts level
+  // with the heading, the way the dropdown and toggle sit beside theirs.
+  leftPane.prepend(chartsText);
+  chartsRow.appendChild(editor);
+  options.appendChild(chartsRow);
+  body.appendChild(options);
   modal.append(header, body);
   overlay.appendChild(modal);
 
@@ -152,7 +237,8 @@ export function openPerfChartsModal(
 
   function commit(next: Layout): void {
     layout = next;
-    render();
+    // The dialog is content-sized: tween its height through the re-render instead of snapping.
+    animateHeight(modal, () => render());
     onChange([...layout]);
   }
   function add(id: PerfChartId, at?: number): void {
@@ -214,8 +300,10 @@ export function openPerfChartsModal(
     t.addEventListener('dragend', () => {
       dragId = null;
       t.classList.remove('is-dragging');
-      placeholder.remove();
-      syncSpans();
+      animateHeight(modal, () => {
+        placeholder.remove();
+        syncSpans();
+      });
       grid.classList.remove('is-drop-target');
       available.classList.remove('is-drop-target');
     });
@@ -235,7 +323,7 @@ export function openPerfChartsModal(
     for (const id of layout) grid.appendChild(ticket(id, true));
     const none = document.createElement('p');
     none.className = 'perf-tickets-empty perf-mock-grid-empty';
-    none.textContent = S.modals.perfCharts.noneOnCard;
+    setSafeHTML(none, S.modals.perfCharts.noneOnCard);
     grid.appendChild(none);
     syncSpans();
   }
@@ -279,15 +367,22 @@ export function openPerfChartsModal(
     const idx = dropIndex(e.clientX, e.clientY);
     const tickets = [...grid.querySelectorAll<HTMLElement>('.perf-ticket--placed')];
     const before = tickets.find((t) => t.dataset.chart === layout[idx]);
-    if (before) grid.insertBefore(placeholder, before);
-    else grid.appendChild(placeholder);
-    syncSpans();
+    // Only the first placement (or a slot change) moves the placeholder; the tween no-ops otherwise.
+    if (before ? placeholder.nextSibling !== before : placeholder.parentNode !== grid || placeholder !== grid.lastElementChild) {
+      animateHeight(modal, () => {
+        if (before) grid.insertBefore(placeholder, before);
+        else grid.appendChild(placeholder);
+        syncSpans();
+      });
+    }
   });
   grid.addEventListener('dragleave', (e) => {
     if (e.relatedTarget instanceof Node && grid.contains(e.relatedTarget)) return;
     grid.classList.remove('is-drop-target');
-    placeholder.remove();
-    syncSpans();
+    animateHeight(modal, () => {
+      placeholder.remove();
+      syncSpans();
+    });
   });
   grid.addEventListener('drop', (e) => {
     if (!dragId) return;

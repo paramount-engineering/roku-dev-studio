@@ -272,7 +272,9 @@ export function renderObjectsResourceMonitor(
   // Device Performance header shows one "Updated" for every chart.
   let sig = `${mode}|${totalCount}|${totalBytes}|${channelMemBytes}|${totalLabel}`;
   for (const r of rows) sig += `|${r.label}:${r.count}:${r.bytes ?? ''}`;
-  if (objectsRmSignatures.get(rm) === sig) return;
+  // Only trust the memo while the rows it describes are still in the DOM: an empty-state or table
+  // pass may have wiped the host without touching the signature, and identical data must redraw.
+  if (objectsRmSignatures.get(rm) === sig && rm.querySelector('.remote-objects-rm-rows')) return;
   objectsRmSignatures.set(rm, sig);
 
   const hasDevTotalBytes = totalBytes != null && totalBytes > 0;

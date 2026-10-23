@@ -102,8 +102,7 @@ export const devApp = {
     `Skipped "${caption}" capture — device has not produced <proc-stat> yet (requires Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>
     `Skipped "${caption}" capture — device did not return r2d2-bitmaps data.`,
-  skippedNotConfigured: (caption: string): string =>
-    `Skipped "${caption}" capture — this chart is not on the device's Device Performance card.`,
+  skippedNotConfigured: (caption: string): string => `Skipped "${caption}" capture — this chart is not selected for Device Performance on this device.`,
 
   // ── Device metrics: chart export button (device-metrics.ts) ───────────────
   exportAsJson: 'Export as JSON',
@@ -247,6 +246,10 @@ export const devApp = {
   pausedLaunchShort: 'Launch to resume',
   pausedUnknownFull: 'Device Performance is paused until the Dev App is in the foreground.',
   pausedUnknownShort: 'Device Performance Paused',
+  pausedAppFull: (app: string): string => `Device Performance is paused until ${app} is in the foreground.`,
+  bringAppToForegroundTitle: (app: string): string => `Bring ${app} to the foreground on the device to enable Device Performance.`,
+  perfEmptyBackgroundApp: (app: string): string => `Paused while ${app} is in the background. Launch or switch to it on the device to resume.`,
+  objectsEmptyBackgroundApp: (app: string): string => `No BrightScript object breakdown while ${app} is in the background. Launch or switch to it on the device — counts update only when it is in the foreground.`,
   bringDevAppToForegroundTitle:
     'Bring the Dev App to the foreground on the device to enable Device Performance.',
   showDevicePerfAutoOnToast:

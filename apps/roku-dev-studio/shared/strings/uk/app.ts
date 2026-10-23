@@ -412,7 +412,9 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   devicePerformance: 'Device Performance', // i18n-todo
   perfChartsBtnTitle: 'Choose Charts', // i18n-todo
   perfChartsBtnAria: 'Choose Device Performance Charts', // i18n-todo
-  perfNoCharts: 'No charts on this card.', // i18n-todo
+  perfConfigureTitle: 'Configure Device Performance', // i18n-todo
+  perfConfigureAria: 'Configure Device Performance Charts and Options', // i18n-todo
+  perfNoCharts: 'No charts selected.', // i18n-todo
   frameRate: 'Frame Rate', // i18n-todo
   sceneGraphNodes: 'SceneGraph Nodes', // i18n-todo
   sgnodesMetricsMode: 'SceneGraph Node Metrics Mode', // i18n-todo

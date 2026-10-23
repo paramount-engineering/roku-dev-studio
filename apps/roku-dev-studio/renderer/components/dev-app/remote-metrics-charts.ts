@@ -286,6 +286,10 @@ const OBJECT_COUNT_TAG_EXCLUDE = new Set(
 export type ObjectCountGroup = {
   id: string;
   name: string;
+  /** Identity of the group for selection: `id|name`. The firmware can report one thread id for
+   *  several groups (a component whose objects live on the render thread shares `ui:Main`'s id),
+   *  so the id alone does not single a group out. */
+  key: string;
   count: number;
   bytes: number | null;
   /** Top-10 object types within this thread. */
@@ -395,7 +399,7 @@ export function mergeObjectGroupsByName(groups: ObjectCountGroup[]): ObjectCount
   for (const g of groups) {
     const prev = byName.get(g.name);
     if (!prev) {
-      byName.set(g.name, { ...g, id: g.name, rows: g.rows.map((r) => ({ ...r })), allRows: g.allRows.map((r) => ({ ...r })) });
+      byName.set(g.name, { ...g, id: g.name, key: g.name, rows: g.rows.map((r) => ({ ...r })), allRows: g.allRows.map((r) => ({ ...r })) });
       continue;
     }
     prev.count += g.count;
@@ -439,7 +443,7 @@ function parseObjectGroups(fragment: string): ObjectCountGroup[] {
     if (!name && !id) continue;
     const rows = parseObjectRowsMerged(g);
     const { total, totalBytes } = parseFragmentTotals(head, rows);
-    out.push({ id: id || name, name: name || id, count: total, bytes: totalBytes, rows: rows.slice(0, 10), allRows: rows });
+    out.push({ id: id || name, name: name || id, key: `${id || name}|${name || id}`, count: total, bytes: totalBytes, rows: rows.slice(0, 10), allRows: rows });
   }
   return out;
 }

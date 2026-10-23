@@ -66,6 +66,7 @@ import { createPerfExtraCharts, isExtraChartId } from './perf-extra-charts.js';
 import { openPerfChartsModal, PERF_CHART_IDS, isPerfChartId, perfChartLabel, type PerfChartId } from './perf-charts-modal.js';
 import { pollDevAppForegroundAfterLaunch } from './dev-app-foreground-sync.js';
 import { activeAppPollerFor } from './active-app-poller.js';
+import { loadAppsAndInputs } from './apps-and-inputs.js';
 import { rendererWarn } from '../../modules/utils/logger.js';
 import { devLog } from '../../modules/utils/dev-log.js';
 import { registerPanelRetranslate } from '../../modules/ui/retranslate-registry.js';
@@ -288,6 +289,8 @@ export type RemoteTabMetricsContext = {
   softwareVersion?: string | null;
   /** Reached through an RDS Relay (per-thread objects then depend on the relay forwarding query strings). */
   isRemote?: boolean;
+  /** Display name for titles ("Configure Device Performance — <name>"). */
+  deviceName?: string;
 };
 
 /**
@@ -483,7 +486,7 @@ export function setupRemoteTabMetrics(
     return buildTrendSeries(
       rows,
       mode,
-      (i) => (threadId ? (ringObjectGroups[i]?.find((g) => g.id === threadId)?.rows ?? null) : ringObjectRows[i]),
+      (i) => (threadId ? (ringObjectGroups[i]?.find((g) => g.key === threadId)?.rows ?? null) : ringObjectRows[i]),
       ringSampleAt.length
     );
   }
@@ -543,7 +546,7 @@ export function setupRemoteTabMetrics(
     addItem('', S.app.objectsThreadAll, null, allMetric, allMetric > 0 ? '100%' : '—');
     for (const g of groups) {
       const v = threadMetric(mode, g.count, g.bytes);
-      addItem(g.id, g.name, g.id !== g.name ? g.id : null, v, pct(v));
+      addItem(g.key, g.name, g.id !== g.name ? g.id : null, v, pct(v));
     }
   }
 
@@ -758,7 +761,18 @@ export function setupRemoteTabMetrics(
   }
 
   /** `null` until first `dev-app-active-polled` so we do not treat “unknown” as backgrounded. */
+  /** True while the monitored app (`monitorAppId`) is the foreground app — the Dev App by default. */
   let devAppForeground: boolean | null = null;
+  /** The app the charts follow: `dev`, or an installed app id (the device answers for store / beta
+   *  apps only when it is keyed with the developer key that signed them). Per-device setting. */
+  let monitorAppId = 'dev';
+  let installedApps: Array<{ id: string; name: string }> | null = null;
+  const monitoredAppName = (): string =>
+    monitorAppId === 'dev' ? '' : (installedApps?.find((a) => a.id === monitorAppId)?.name ?? monitorAppId);
+  const pausedText = (): string => (monitorAppId === 'dev' ? S.devApp.perfEmptyBackground : S.devApp.perfEmptyBackgroundApp(monitoredAppName()));
+  /** Foreground state of the monitored app from one active-app reading. */
+  const monitoredForeground = (r: { active: boolean; appId?: string | null }): boolean =>
+    monitorAppId === 'dev' ? r.active : (r.appId ?? null) === monitorAppId;
 
   /** `applyConnectionGating` (renderer/app.ts) stamps this once the device-offline banner is
    *  showing — no point retrying (or toasting about) a metrics query against a device the
@@ -1231,7 +1245,7 @@ export function setupRemoteTabMetrics(
     }
 
     const { nowMs, historyMs, maxSampleGapMs } = computeChartFrameTiming();
-    extra.render({ nowMs, historyMs, maxSampleGapMs, foreground: devAppForeground });
+    extra.render({ nowMs, historyMs, maxSampleGapMs, foreground: devAppForeground, pausedText: pausedText() });
 
     const perfUpdated = root.querySelector('[data-perf-updated]');
     if (perfUpdated instanceof HTMLElement) {
@@ -1423,7 +1437,7 @@ export function setupRemoteTabMetrics(
     // empty state instead of silently snapping back to All.
     const selThreadId = root.dataset.objectsThreadId || null;
     const selThreadName = root.dataset.objectsThreadName || selThreadId || '';
-    const selGroup = selThreadId ? (lastObjectGroups.find((g) => g.id === selThreadId) ?? null) : null;
+    const selGroup = selThreadId ? (lastObjectGroups.find((g) => g.key === selThreadId) ?? null) : null;
     const threadGone = selThreadId != null && selGroup == null && lastObjectRows.length > 0;
     const viewRows = selGroup ? selGroup.rows : lastObjectRows;
     const viewAll = selGroup ? selGroup.allRows : lastObjectAll;
@@ -1534,7 +1548,7 @@ export function setupRemoteTabMetrics(
       const emptyMsg = threadGone
         ? S.devApp.objectsThreadGone(selThreadName)
         : devAppForeground === false
-          ? S.devApp.objectsEmptyBackground
+          ? (monitorAppId === 'dev' ? S.devApp.objectsEmptyBackground : S.devApp.objectsEmptyBackgroundApp(monitoredAppName()))
           : devAppForeground !== true
             ? S.devApp.objectsEmptyNoForeground
             : objectsMissStreak < 3
@@ -1579,7 +1593,8 @@ export function setupRemoteTabMetrics(
       const wantMem = chartOrder.includes('memory');
       const wantObj = chartOrder.includes('objects');
       const [cp, aaReading, gb] = await Promise.all([
-        wantCpu || wantMem ? api.query('/query/chanperf') : Promise.resolve(null),
+        // chanperf reports the foreground app; a store app is asked for by id (docs: `channelId`).
+        wantCpu || wantMem ? api.query(monitorAppId === 'dev' ? '/query/chanperf' : `/query/chanperf?channelId=${encodeURIComponent(monitorAppId)}`) : Promise.resolve(null),
         activeApp.read(Math.max(250, DEVICE_METRICS_SAMPLE_INTERVAL_MS - 250)),
         wantMem ? api.query('/query/r2d2-bitmaps') : Promise.resolve(null)
       ]);
@@ -1615,7 +1630,7 @@ export function setupRemoteTabMetrics(
       // the next sample rather than on the next device health check.
       const activeAppKnown = aa.success && typeof aa.data === 'string';
       const activeId = aa.success && typeof aa.data === 'string' ? parseActiveAppId(aa.data) : null;
-      const objectCountsAppId = activeId || (activeAppKnown ? OBJECT_COUNTS_FALLBACK_APP_ID : null);
+      const objectCountsAppId = monitorAppId !== 'dev' ? monitorAppId : activeId || (activeAppKnown ? OBJECT_COUNTS_FALLBACK_APP_ID : null);
       lastObjectCountsAppId = objectCountsAppId;
       const wantGroups = threadPanel != null || (wrap.dataset.objectsThreadId || null) != null || !threadGroupsProbed;
       const oc = !wantObj
@@ -1834,8 +1849,9 @@ export function setupRemoteTabMetrics(
         launchBtn.textContent = S.devApp.launchingProgress;
         void (async () => {
           try {
-            await api.launch('dev');
-            await pollDevAppForegroundAfterLaunch(panel, api);
+            await api.launch(monitorAppId);
+            if (monitorAppId === 'dev') await pollDevAppForegroundAfterLaunch(panel, api);
+            else setTimeout(() => void activeApp.read(0), 1500);
           } catch (e: unknown) {
             showToast(errMessage(e) || S.devApp.launchFailed, 'error', undefined, panel);
           } finally {
@@ -2552,8 +2568,27 @@ export function setupRemoteTabMetrics(
     void setDevicePerformanceLayoutPref(deviceKey, {
       shown: [...chartOrder],
       hidden: PERF_CHART_IDS.filter((id) => !chartOrder.includes(id)),
-      beaconMarkers
+      beaconMarkers,
+      appId: monitorAppId
     });
+  }
+  /** Installed apps for the Monitored App picker — cached per panel, `refresh` refetches. */
+  async function loadInstalledApps(refresh: boolean): Promise<Array<{ id: string; name: string }> | null> {
+    if (!refresh && installedApps) return installedApps;
+    const r = await loadAppsAndInputs(api);
+    if (!r.success) return installedApps;
+    installedApps = r.apps.map((a) => ({ id: a.id, name: a.name }));
+    return installedApps;
+  }
+  /** Switch the app the charts follow; the foreground flag is re-derived from the last reading
+   *  so polling pauses or resumes at once, then a fresh reading is requested. */
+  function setMonitorApp(id: string, persist: boolean): void {
+    monitorAppId = id || 'dev';
+    const last = activeApp.last;
+    devAppForeground = last && last.ok ? monitoredForeground(last) : null;
+    applyPerformanceUiState();
+    if (persist) persistChartLayout();
+    void activeApp.read(0);
   }
   const perfWrap = wrap.querySelector('[data-remote-performance-wrap]');
   const pausedNav = panel.querySelector('[data-device-panel-paused-nav]');
@@ -2569,6 +2604,10 @@ export function setupRemoteTabMetrics(
     short: string;
     title: string;
   } {
+    if (monitorAppId !== 'dev') {
+      const full = S.devApp.pausedAppFull(monitoredAppName());
+      return { full, short: S.devApp.pausedLaunchShort, title: full };
+    }
     if (installed === false) {
       return {
         full: S.devApp.pausedSideloadFull,
@@ -2594,12 +2633,15 @@ export function setupRemoteTabMetrics(
     if (pausedNav instanceof HTMLElement) {
       pausedNav.hidden = !metricsPaused;
     }
-    const ready = metricsPaused && devAppSideloadInstalled !== null;
+    // A store / beta app was picked from the installed list, so it is launchable; the sideload
+    // prompt only ever applies to the Dev App.
+    const storeApp = monitorAppId !== 'dev';
+    const ready = metricsPaused && (storeApp || devAppSideloadInstalled !== null);
     if (launchNavBtn instanceof HTMLButtonElement) {
-      launchNavBtn.hidden = !(ready && devAppSideloadInstalled === true);
+      launchNavBtn.hidden = !(ready && (storeApp || devAppSideloadInstalled === true));
     }
     if (sideloadNavBtn instanceof HTMLButtonElement) {
-      sideloadNavBtn.hidden = !(ready && devAppSideloadInstalled === false);
+      sideloadNavBtn.hidden = !(ready && !storeApp && devAppSideloadInstalled === false);
     }
     const msg = pausedNavMessage(metricsPaused ? devAppSideloadInstalled : null);
     const textWrap = panel.querySelector('.device-panel-paused-nav-text');
@@ -2655,7 +2697,7 @@ export function setupRemoteTabMetrics(
     if (!developerEnabled) {
       perfToggle.removeAttribute('title');
     } else if (devAppForeground !== true && !pressed) {
-      perfToggle.title = S.devApp.bringDevAppToForegroundTitle;
+      perfToggle.title = monitorAppId === 'dev' ? S.devApp.bringDevAppToForegroundTitle : S.devApp.bringAppToForegroundTitle(monitoredAppName());
     } else if (devAppForeground === false && pressed) {
       perfToggle.title = pausedNavMessage(devAppSideloadInstalled).title;
     } else {
@@ -2747,6 +2789,7 @@ export function setupRemoteTabMetrics(
       chartOrder = [...shown, ...PERF_CHART_IDS.filter((id) => !shown.includes(id) && !layout.hidden.includes(id))];
       beaconMarkers = layout.beaconMarkers !== false;
       extra.setBeaconMarkers(beaconMarkers);
+      if (layout.appId && layout.appId !== monitorAppId) setMonitorApp(layout.appId, false);
       applyChartVisibility();
       renderCharts(wrap);
     });
@@ -2775,7 +2818,12 @@ export function setupRemoteTabMetrics(
           extra.setBeaconMarkers(on);
           renderCharts(wrap);
           persistChartLayout();
-        }
+        },
+        appId: monitorAppId,
+        onAppId: (id) => setMonitorApp(id, true),
+        loadApps: loadInstalledApps,
+        // The panel header shows the current display name (renames included); the context name is the fallback.
+        deviceName: panel.querySelector('.panel-device-name-text')?.textContent?.trim() || ctx.deviceName || ''
       });
     };
     for (const btn of [perfChartsBtn, wrap.querySelector('[data-perf-grid-empty-choose]')]) {
@@ -2817,14 +2865,15 @@ export function setupRemoteTabMetrics(
   panel.addEventListener(
     'dev-app-active-polled',
     (e: Event) => {
-      const ce = e as CustomEvent<{ active: boolean; ok?: boolean }>;
+      const ce = e as CustomEvent<{ active: boolean; ok?: boolean; appId?: string | null }>;
       if (!ce.detail || typeof ce.detail.active !== 'boolean') return;
       // When the active-app query errors (ok === false), keep the previous
       // foreground state so a flaky network tick doesn't pause Device Performance
       // or flip the Launch banner to "paused".
       if (ce.detail.ok === false) return;
-      if (ce.detail.active === devAppForeground) return;
-      devAppForeground = ce.detail.active;
+      const fg = monitoredForeground(ce.detail);
+      if (fg === devAppForeground) return;
+      devAppForeground = fg;
       devLog('[Remote metrics] dev-app-active-polled received', {
         deviceKey,
         active: ce.detail.active,
@@ -2937,12 +2986,14 @@ export function setupRemoteTabMetrics(
     const maxSamples = Math.min(MCP_METRICS_HARD_MAX_SAMPLES, Math.max(1, rawMaxSamples));
 
     const threadQuery = typeof args?.thread === 'string' ? args.thread.trim().toLowerCase() : '';
-    // Exact id first (unambiguous), then name — two same-named Tasks resolve to the first one; the
-    // caller can pass the id from `threads` to pick a specific instance.
+    // Exact `id|name` key first (unambiguous), then name, then id — two same-named Tasks resolve to
+    // the first one, and one thread id shared by several groups resolves to the first unless the
+    // caller names the group; `threads` carries both id and name to build the key from.
     const matchThread = (groups: ObjectCountGroup[] | null): ObjectCountGroup | null =>
       groups && threadQuery
-        ? (groups.find((g) => g.id.toLowerCase() === threadQuery) ??
+        ? (groups.find((g) => g.key.toLowerCase() === threadQuery) ??
           groups.find((g) => g.name.toLowerCase() === threadQuery) ??
+          groups.find((g) => g.id.toLowerCase() === threadQuery) ??
           null)
         : null;
     let latestGroups: ObjectCountGroup[] | null = null;

@@ -6538,7 +6538,8 @@ function setupRemoteControls(panel, device, api) {
     developerEnabled: device.developerEnabled === true,
     deviceKey: metricsDeviceKey,
     softwareVersion: typeof device.softwareVersion === 'string' ? device.softwareVersion : null,
-    isRemote: api.isRemote === true
+    isRemote: api.isRemote === true,
+    deviceName: typeof device.name === 'string' ? device.name : ''
   });
   setupFpsDisplayToggle(panel, api as unknown as TelnetSystemRunApi);
 

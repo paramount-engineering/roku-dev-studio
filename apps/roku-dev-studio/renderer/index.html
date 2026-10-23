@@ -5067,24 +5067,140 @@
       height: 16px;
       margin: 0;
     }
-    /* Per-device option under the layout editor (beacon markers on the charts): a Settings-style
-       toggle row — text left, switch right. The switch mirrors `.settings-toggle-*` (settings.css). */
+    /* Monitored App row: app picker + refresh, right of the text like the toggle below. */
+    .perf-app-controls {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .perf-app-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: auto;
+      height: 34px;
+      padding: 0 30px 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--fs-md);
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      /* Same chevron as `.settings-select`. */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+    .perf-app-refresh {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-left: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .perf-app-refresh:hover:not(:disabled) {
+      background: var(--accent-purple-dim);
+      color: var(--accent-purple);
+    }
+    .perf-app-refresh:disabled { opacity: 0.6; cursor: wait; }
+    .perf-app-refresh.is-loading .icon { animation: perf-app-spin 1s linear infinite; }
+    @keyframes perf-app-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .perf-app-note { color: var(--accent-red); }
+    .perf-app-note:empty { display: none; }
+    /* Per-device options under the layout editor, laid out like a Settings section: one box, rows
+       with text left and the control right, a rule between rows. The switch mirrors
+       `.settings-toggle-*` (settings.css). */
+    .perf-charts-modal-options {
+      display: block;
+      margin: 0;
+      padding: 0 14px;
+      cursor: default;
+    }
+    /* The chart picker row: heading + hint on top, the two-pane editor below, full width. */
+    .perf-charts-modal-option.perf-charts-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .perf-charts-row .perf-charts-modal-option-text {
+      flex: none;
+      padding-right: 0;
+      margin-bottom: 12px;
+    }
+    .perf-charts-row .perf-charts-modal-hint {
+      text-align: center;
+      margin-bottom: 0;
+    }
+    .perf-charts-modal-hint strong,
+    .perf-tickets-empty strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
     .perf-charts-modal-option {
-      margin-top: 14px;
+      display: flex;
+      align-items: center;
       justify-content: space-between;
       gap: 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
     }
+    .perf-charts-modal-option:last-child { border-bottom: none; }
+    label.perf-charts-modal-option { cursor: pointer; }
+    /* Same anatomy as a Settings row (settings.css `.settings-row-text` / `.settings-toggle-wrap`):
+       text 4 parts, control 1 part with its content centred — the control column is widened to fit
+       the app picker, and the toggle centres in that same column. */
     .perf-charts-modal-option-text {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+      display: block;
+      flex: 4 1 0;
       min-width: 0;
+      padding-right: 8px;
     }
-    .perf-charts-modal-option-text > strong { font-weight: 600; }
+    .perf-charts-modal-option-text > strong {
+      display: block;
+      font-size: var(--fs-md);
+      font-weight: 500;
+      color: var(--text-primary);
+    }
     .perf-charts-modal-option-text > span {
+      display: block;
+      margin-top: 3px;
       font-size: var(--fs-sm);
       line-height: 1.4;
       color: var(--text-secondary);
+    }
+    .perf-app-controls,
+    .perf-charts-modal-option > .perf-toggle-wrap {
+      flex: 1 1 0;
+      min-width: 260px;
+      justify-content: center;
+    }
+    /* The app picker is one control, select + refresh in a shared frame (the Fiddle device picker). */
+    .perf-app-controls {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .perf-app-controls:hover { border-color: var(--border-hover); }
+    .perf-app-controls:focus-within {
+      border-color: var(--accent-purple);
+      box-shadow: 0 0 0 2px var(--accent-purple-dim);
     }
     .perf-toggle-wrap {
       position: relative;
@@ -17271,6 +17387,10 @@
     <symbol id="icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>
     </symbol>
+    <!-- Configure: three horizontal sliders. -->
+    <symbol id="icon-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>
+    </symbol>
     <!-- Thread filter: three slider knobs standing on a gear. Few, large parts and a heavier stroke
          so it still reads at button size. -->
     <symbol id="icon-thread-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -18145,8 +18265,8 @@
                   <span class="remote-perf-card-title"><span class="icon icon-sm" aria-hidden="true"><svg><use href="#icon-cpu"/></svg></span><span data-i18n="app.devicePerformance">Device Performance</span></span>
                   <span class="remote-perf-card-updated" data-perf-updated aria-live="off"></span>
                 </div>
-                <button type="button" class="remote-chart-export-btn" data-remote-perf-charts-btn aria-haspopup="dialog" title="Choose Charts" data-i18n-title="app.perfChartsBtnTitle" aria-label="Choose Device Performance Charts" data-i18n-aria-label="app.perfChartsBtnAria">
-                  <span class="icon icon-xs"><svg><use href="#icon-settings"/></svg></span>
+                <button type="button" class="remote-chart-export-btn" data-remote-perf-charts-btn aria-haspopup="dialog" title="Configure Device Performance" data-i18n-title="app.perfConfigureTitle" aria-label="Configure Device Performance Charts and Options" data-i18n-aria-label="app.perfConfigureAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-sliders"/></svg></span>
                 </button>
                 <button type="button" class="remote-chart-export-btn" data-remote-perf-close title="Hide Device Performance" data-i18n-title="app.hideDevicePerformance" aria-label="Hide Device Performance" data-i18n-aria-label="app.hideDevicePerformance">
                   <span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span>
