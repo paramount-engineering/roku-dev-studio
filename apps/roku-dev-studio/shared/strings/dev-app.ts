@@ -160,6 +160,8 @@ export const devApp = {
   hoverResident: 'Resident',
   hoverAnonymous: 'Anonymous',
   hoverShared: 'Shared',
+  hoverFile: 'File',
+  hoverSwap: 'Swap',
   hoverLimit: 'Limit',
   hoverTexture: 'Texture',
   hoverGfxSystem: 'System',

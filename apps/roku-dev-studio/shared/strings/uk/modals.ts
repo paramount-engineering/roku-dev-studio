@@ -372,10 +372,13 @@ export const modals = {
     memoryResidentDesc: 'Пам’ять, відображена в адресний простір застосунку: анонімна, файлова та спільна пам’ять разом.',
     memoryAnonymousDesc: 'Пам’ять на кшталт стека й купи; також включає виділення demux під час відтворення медіа.',
     memorySharedDesc: 'Спільна пам’ять, яку використовує процес застосунку, напр. буфери медіаплеєра та канали IPC.',
+    memoryFileDesc: 'File-backed memory: pages mapped from files, such as the app’s compiled code and loaded assets.', // i18n-todo
+    memorySwapDesc: 'Memory the OS has moved out of RAM; normally zero. Used is the sum of Resident and Swap.', // i18n-todo
     memoryLimitDesc: 'Ліміт пам’яті переднього плану пристрою — перевищення його, коли застосунок на передньому плані, може призвести до завершення роботи застосунку.',
     graphicsIntro: 'Режим Graphics — пам’ять графічних ресурсів у домені GPU.',
     graphicsTextureDesc: 'Пам’ять графічних ресурсів (r2d2), уже використана GPU.',
     graphicsSystemDesc: 'Пам’ять графічних ресурсів (r2d2), ще не використана GPU — потенційно змарнована пам’ять.',
+    graphicsLimitDesc: 'The device’s cap on texture memory; the Texture series cannot grow past it.', // i18n-todo
 
     objectsTitle: 'Об’єкти BrightScript — Про графік',
     objectsIntro: 'Активні екземпляри об’єктів BrightScript у запущеному застосунку, згруповані за типом (показано топ-10).',

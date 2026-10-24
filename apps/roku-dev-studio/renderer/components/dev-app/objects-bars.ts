@@ -433,16 +433,55 @@ export function buildTrendSeries(
   return { series, labels, peak };
 }
 
-/** Trend-view legend in the card footer: one scrolling row with arrow buttons at both ends that
- *  appear only while it overflows. Memoized on `footer.dataset.trendSig` (includes the locale so
- *  a retranslate repaint rebuilds the arrow titles); delete it when the footer is reused for bars. */
+/** Keep a `.remote-chart-legend` to one row: it scrolls sideways behind a hidden scrollbar and
+ *  arrow buttons at both ends (hidden while everything fits, disabled at each end) page it. Wraps
+ *  the legend in place (or returns the wrap to mount when the legend is still detached). */
+export function attachLegendScroller(legend: HTMLElement): HTMLElement {
+  legend.classList.add('remote-legend-scroll');
+  const arrow = (dir: -1 | 1, icon: string, key: 'objectsLegendScrollLeft' | 'objectsLegendScrollRight'): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'remote-chart-info-btn remote-legend-scroll-btn';
+    b.dataset.dir = String(dir);
+    b.title = S.app[key];
+    b.setAttribute('aria-label', S.app[key]);
+    // Live locale switches retranslate these through the `data-i18n-*` DOM pass.
+    b.dataset.i18nTitle = `app.${key}`;
+    b.dataset.i18nAriaLabel = `app.${key}`;
+    b.innerHTML = `<span class="icon icon-xs"><svg><use href="#${icon}"/></svg></span>`;
+    b.addEventListener('click', () => {
+      legend.scrollBy({ left: dir * Math.max(80, legend.clientWidth * 0.8), behavior: scrollBehavior() });
+    });
+    return b;
+  };
+  const prev = arrow(-1, 'icon-chevron-left', 'objectsLegendScrollLeft');
+  const next = arrow(1, 'icon-chevron-right', 'objectsLegendScrollRight');
+  const sync = (): void => {
+    const max = legend.scrollWidth - legend.clientWidth;
+    prev.hidden = next.hidden = max <= 1;
+    prev.disabled = legend.scrollLeft <= 0;
+    next.disabled = legend.scrollLeft >= max - 1;
+  };
+  legend.addEventListener('scroll', sync, { passive: true });
+  new ResizeObserver(sync).observe(legend);
+  const wrap = document.createElement('div');
+  wrap.className = 'remote-legend-scroll-wrap';
+  legend.replaceWith(wrap);
+  wrap.append(prev, legend, next);
+  sync();
+  return wrap;
+}
+
+/** Trend-view legend in the card footer: Top 10 types in bar order and bar colours, one scrolling
+ *  row ({@link attachLegendScroller}). Memoized on `footer.dataset.trendSig`; delete it when the
+ *  footer is reused for bars. */
 export function renderTrendLegend(footer: HTMLElement, series: TsSeries[], labels: Record<string, string>): void {
-  const sig = series.map((s) => `${s.color}:${labels[s.id]}`).join('|') + `|${S.app.objectsLegendScrollLeft}`;
+  const sig = series.map((s) => `${s.color}:${labels[s.id]}`).join('|');
   if (footer.dataset.trendSig === sig) return;
   footer.dataset.trendSig = sig;
   footer.innerHTML = '';
   const legend = document.createElement('aside');
-  legend.className = 'remote-chart-legend remote-objects-trend-legend';
+  legend.className = 'remote-chart-legend';
   for (const s of series) {
     const row = document.createElement('div');
     row.className = 'remote-legend-row';
@@ -455,32 +494,5 @@ export function renderTrendLegend(footer: HTMLElement, series: TsSeries[], label
     row.append(sw, lab);
     legend.appendChild(row);
   }
-  const arrow = (dir: -1 | 1, icon: string, label: string): HTMLButtonElement => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'remote-chart-info-btn remote-objects-legend-scroll-btn';
-    b.dataset.dir = String(dir);
-    b.title = label;
-    b.setAttribute('aria-label', label);
-    b.innerHTML = `<span class="icon icon-xs"><svg><use href="#${icon}"/></svg></span>`;
-    b.addEventListener('click', () => {
-      legend.scrollBy({ left: dir * Math.max(80, legend.clientWidth * 0.8), behavior: scrollBehavior() });
-    });
-    return b;
-  };
-  const prev = arrow(-1, 'icon-chevron-left', S.app.objectsLegendScrollLeft);
-  const next = arrow(1, 'icon-chevron-right', S.app.objectsLegendScrollRight);
-  const sync = (): void => {
-    const max = legend.scrollWidth - legend.clientWidth;
-    prev.hidden = next.hidden = max <= 1;
-    prev.disabled = legend.scrollLeft <= 0;
-    next.disabled = legend.scrollLeft >= max - 1;
-  };
-  legend.addEventListener('scroll', sync, { passive: true });
-  new ResizeObserver(sync).observe(legend);
-  const wrap = document.createElement('div');
-  wrap.className = 'remote-objects-trend-legend-wrap';
-  wrap.append(prev, legend, next);
-  footer.appendChild(wrap);
-  sync();
+  footer.appendChild(attachLegendScroller(legend));
 }

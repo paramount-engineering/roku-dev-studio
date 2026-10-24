@@ -148,6 +148,8 @@ export type R2d2Bitmap = {
 export type R2d2BitmapsParsed = {
   textureUsedBytes: number;
   systemUsedBytes: number;
+  /** Texture-memory cap (`<texture-memory><max>`), the largest across instances; null when absent. */
+  textureMaxBytes: number | null;
   /** Every `<bitmap>` entry across all `<rographics>` instances, in wire order. */
   bitmaps: R2d2Bitmap[];
 };
@@ -190,6 +192,7 @@ export function parseR2d2BitmapsFull(xml: string): R2d2BitmapsParsed | null {
 
   let textureUsedBytes = 0;
   let systemUsedBytes = 0;
+  let textureMaxBytes: number | null = null;
 
   for (const block of blocks) {
     /* Note: `<sytem-memory>` is Roku's own wire-format spelling, not a typo of ours to fix. */
@@ -198,10 +201,12 @@ export function parseR2d2BitmapsFull(xml: string): R2d2BitmapsParsed | null {
     if (sysMatch) systemUsedBytes += firstMatchInt(sysMatch[0], 'used') ?? 0;
     if (texMatch) {
       textureUsedBytes += firstMatchInt(texMatch[0], 'used') ?? 0;
+      const max = firstMatchInt(texMatch[0], 'max');
+      if (max != null && max > 0) textureMaxBytes = Math.max(textureMaxBytes ?? 0, max);
     }
   }
 
-  return { textureUsedBytes, systemUsedBytes, bitmaps: parseBitmapEntries(xml) };
+  return { textureUsedBytes, systemUsedBytes, textureMaxBytes, bitmaps: parseBitmapEntries(xml) };
 }
 
 /**
@@ -944,7 +949,7 @@ function attachTimeseriesHover(svg: SVGSVGElement, h: HoverLayout): void {
             ? null
             : lerpSeriesValue(s.values, i0, i1, alphaUse);
       const label = seriesLabels[s.id] ?? s.id;
-      lines.push({ text: `${label}: ${v != null && Number.isFinite(v) ? yFormat(v) : '—'}` });
+      lines.push({ text: `${label}: ${v != null && Number.isFinite(v) ? yFormat(v) : '—'}`, swatch: s.color });
     }
     if (sampleLines && !gapHoverDead) lines.push(...sampleLines(alphaUse < 0.5 ? i0 : i1));
 

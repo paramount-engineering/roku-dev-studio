@@ -372,10 +372,13 @@ export const modals = {
     memoryResidentDesc: 'Memorie mapată în spațiul de adrese al aplicației: memorie anonimă, susținută de fișiere și partajată, combinate.',
     memoryAnonymousDesc: 'Memorie precum stiva și heap-ul; include și alocarea demux în timpul redării media.',
     memorySharedDesc: 'Memorie partajată utilizată de procesul aplicației, de ex. buffere ale playerului media și canale IPC.',
+    memoryFileDesc: 'File-backed memory: pages mapped from files, such as the app’s compiled code and loaded assets.', // i18n-todo
+    memorySwapDesc: 'Memory the OS has moved out of RAM; normally zero. Used is the sum of Resident and Swap.', // i18n-todo
     memoryLimitDesc: 'Limita de memorie pentru prim-plan a dispozitivului — depășirea ei cât timp aplicația este în prim-plan poate duce la închiderea aplicației.',
     graphicsIntro: 'Vizualizarea Graphics — memoria resurselor grafice în domeniul GPU.',
     graphicsTextureDesc: 'Memorie de resurse grafice (r2d2) deja utilizată de GPU.',
     graphicsSystemDesc: 'Memorie de resurse grafice (r2d2) neutilizată încă de GPU — memorie posibil irosită.',
+    graphicsLimitDesc: 'The device’s cap on texture memory; the Texture series cannot grow past it.', // i18n-todo
 
     objectsTitle: 'Obiecte BrightScript — Informații despre Grafic',
     objectsIntro: 'Instanțe active de obiecte BrightScript în aplicația în execuție, grupate pe tip (se afișează top 10).',

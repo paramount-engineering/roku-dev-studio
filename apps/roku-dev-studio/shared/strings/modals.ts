@@ -376,10 +376,13 @@ export const modals = {
     memoryResidentDesc: 'Memory mapped into the app’s address space: anonymous, file-backed, and shared memory combined.',
     memoryAnonymousDesc: 'Memory such as the stack and heap; also includes the demux allocation during media playback.',
     memorySharedDesc: 'Shared memory used by the app process, e.g. media player buffers and IPC channels.',
+    memoryFileDesc: 'File-backed memory: pages mapped from files, such as the app’s compiled code and loaded assets.',
+    memorySwapDesc: 'Memory the OS has moved out of RAM; normally zero. Used is the sum of Resident and Swap.',
     memoryLimitDesc: 'The device’s foreground memory limit — exceeding it while the app is in the foreground can get the app terminated.',
     graphicsIntro: 'Graphics view — Graphical assets memory in the GPU domain.',
     graphicsTextureDesc: 'Graphical asset (r2d2) memory already used by the GPU.',
     graphicsSystemDesc: 'Graphical asset (r2d2) memory not yet used by the GPU — potentially wasted memory.',
+    graphicsLimitDesc: 'The device’s cap on texture memory; the Texture series cannot grow past it.',
 
     objectsTitle: 'BrightScript Objects — Chart Info',
     objectsIntro: 'Live BrightScript object instances in the running app, grouped by type (Top 10 shown).',

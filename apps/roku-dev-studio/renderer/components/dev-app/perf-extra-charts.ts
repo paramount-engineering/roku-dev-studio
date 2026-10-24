@@ -27,6 +27,7 @@ import {
 } from './objects-bars.js';
 import { rendererWarn } from '../../modules/utils/logger.js';
 import { escapeHtml } from '../../modules/utils/dom.js';
+import { formatClockTime } from '../../modules/utils/clock-format.js';
 import { DEVICE_METRICS_CHART_HISTORY_MS } from '../../modules/utils/constants.js';
 import { S } from '@shared/strings/index.js';
 
@@ -114,9 +115,6 @@ function num(xml: string, tag: string): number | null {
 }
 function fmtKb(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
-}
-function fmtClock(ms: number): string {
-  return new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 /** `<node><type>…</type><count>…</count><num-bytes-static>…</num-bytes-static></node>` census. */
@@ -512,7 +510,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
     return beaconEvents.map((b) => {
       const at = (b.complete ?? b.initiate ?? b.seenAt) + (b.complete != null || b.initiate != null ? beaconClockSkewMs : 0);
       const dur = b.initiate != null && b.complete != null && b.complete >= b.initiate ? ` · ${((b.complete - b.initiate) / 1000).toFixed(2)} s` : '';
-      return { atMs: at, color: beaconColor(b.key), label: beaconLabel(b.key), detail: `${fmtClock(at)}${dur}` };
+      return { atMs: at, color: beaconColor(b.key), label: beaconLabel(b.key), detail: `${formatClockTime(at)}${dur}` };
     });
   }
 
@@ -652,7 +650,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
             // Directory part shrinks (ellipsis mid-path), file:line stays whole at the end.
             const cut = where.lastIndexOf('/') + 1;
             // The row is a button: click (or Enter) copies the call site.
-            return `<div class="remote-rdv-row" role="button" tabindex="0" data-copy="${where}" data-tip-html="${escapeHtml(S.devApp.rdvClickToCopy)}"><span class="remote-beacons-name remote-rdv-site"><span class="remote-rdv-site-head">${where.slice(0, cut)}</span><span class="remote-rdv-site-tail">${where.slice(cut)}</span></span><span class="remote-beacons-val remote-beacons-dur">${s.count}</span><span class="remote-beacons-val remote-beacons-dur">${s.blockedMs} ms</span><span class="remote-beacons-val remote-beacons-at">${fmtClock(s.lastAt)}</span></div>`;
+            return `<div class="remote-rdv-row" role="button" tabindex="0" data-copy="${where}" data-tip-html="${escapeHtml(S.devApp.rdvClickToCopy)}"><span class="remote-beacons-name remote-rdv-site"><span class="remote-rdv-site-head">${where.slice(0, cut)}</span><span class="remote-rdv-site-tail">${where.slice(cut)}</span></span><span class="remote-beacons-val remote-beacons-dur">${s.count}</span><span class="remote-beacons-val remote-beacons-dur">${s.blockedMs} ms</span><span class="remote-beacons-val remote-beacons-at">${formatClockTime(s.lastAt)}</span></div>`;
           });
           const changed = setTableHtml(table, [sortTh(S.devApp.rdvColSite, 'site', sort), sortTh(S.devApp.rdvColCount, 'count', sort), sortTh(S.devApp.rdvColBlocked, 'blocked', sort), sortTh(S.devApp.rdvColLast, 'last', sort)],
             rows.length > 0 ? rows.join('') : `<span class="remote-rdv-table-empty">${S.devApp.rdvSitesEmpty}</span>`);
@@ -726,7 +724,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
           const done = b.initiate != null && b.complete != null && b.complete >= b.initiate;
           const color = beaconColor(key);
           const dur = done ? `${((b.complete as number) - (b.initiate as number)) / 1000 < 0.01 ? '<0.01' : (((b.complete as number) - (b.initiate as number)) / 1000).toFixed(2)} s` : '…';
-          const when = done ? fmtClock(b.complete as number) : b.initiate != null ? S.devApp.beaconStartedAt(fmtClock(b.initiate)) : '—';
+          const when = done ? formatClockTime(b.complete as number) : b.initiate != null ? S.devApp.beaconStartedAt(formatClockTime(b.initiate)) : '—';
           const cls = done ? '' : ' is-pending';
           return `<span class="remote-beacons-name${cls}"><span class="remote-legend-swatch" style="background:${color}"></span>${beaconLabel(key)}</span><span class="remote-beacons-val remote-beacons-dur${cls}">${dur}</span><span class="remote-beacons-val remote-beacons-at${cls}">${when}</span>`;
         });

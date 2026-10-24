@@ -159,6 +159,8 @@ export const devApp = {
   hoverResident: 'Residente',
   hoverAnonymous: 'Anônima',
   hoverShared: 'Compartilhada',
+  hoverFile: 'File', // i18n-todo
+  hoverSwap: 'Swap', // i18n-todo
   hoverLimit: 'Limite',
   hoverTexture: 'Textura',
   hoverGfxSystem: 'Sistema',

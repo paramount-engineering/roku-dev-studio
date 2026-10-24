@@ -146,8 +146,12 @@ export type MetricsRingSnapshot = {
   ringMemRes: Array<number | null>;
   ringMemAnon: Array<number | null>;
   ringMemShared: Array<number | null>;
+  ringMemFile: Array<number | null>;
+  ringMemSwap: Array<number | null>;
   ringGfxTexture: Array<number | null>;
   ringGfxSystem: Array<number | null>;
+  /** Texture-memory cap (r2d2-bitmaps) per poll — carried forward like `ringMemLimit`. */
+  ringGfxLimit: Array<number | null>;
   ringObjTotal: Array<number | null>;
   /** Full Top-10 breakdown per poll, aligned with `ringSampleAt` — every object type's trend over
    *  time, not just the latest snapshot (`lastObjectRows`). */

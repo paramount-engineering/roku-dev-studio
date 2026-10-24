@@ -372,10 +372,13 @@ export const modals = {
     memoryResidentDesc: 'Pamięć zmapowana w przestrzeni adresowej aplikacji: pamięć anonimowa, wspierana plikami i współdzielona łącznie.',
     memoryAnonymousDesc: 'Pamięć taka jak stos i sterta; obejmuje też alokację demux podczas odtwarzania mediów.',
     memorySharedDesc: 'Pamięć współdzielona używana przez proces aplikacji, np. bufory odtwarzacza multimedialnego i kanały IPC.',
+    memoryFileDesc: 'File-backed memory: pages mapped from files, such as the app’s compiled code and loaded assets.', // i18n-todo
+    memorySwapDesc: 'Memory the OS has moved out of RAM; normally zero. Used is the sum of Resident and Swap.', // i18n-todo
     memoryLimitDesc: 'Limit pamięci pierwszego planu urządzenia — przekroczenie go, gdy aplikacja jest na pierwszym planie, może spowodować jej zamknięcie.',
     graphicsIntro: 'Widok Graphics — pamięć zasobów graficznych w domenie GPU.',
     graphicsTextureDesc: 'Pamięć zasobów graficznych (r2d2) już wykorzystana przez GPU.',
     graphicsSystemDesc: 'Pamięć zasobów graficznych (r2d2) jeszcze niewykorzystana przez GPU — potencjalnie zmarnowana pamięć.',
+    graphicsLimitDesc: 'The device’s cap on texture memory; the Texture series cannot grow past it.', // i18n-todo
 
     objectsTitle: 'Obiekty BrightScript — Informacje o Wykresie',
     objectsIntro: 'Aktywne instancje obiektów BrightScript w uruchomionej aplikacji, pogrupowane według typu (pokazano 10 najczęstszych).',

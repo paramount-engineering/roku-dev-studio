@@ -13,6 +13,7 @@ import {
 } from '../../modules/utils/app-user-settings.js';
 import { onAppSettingsChanged } from '../../modules/utils/app-settings-change-bus.js';
 import { showToast } from '../../modules/utils/ui.js';
+import { formatClockTime } from '../../modules/utils/clock-format.js';
 import { attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import {
   DEVICE_METRICS_SAMPLE_INTERVAL_MS,
@@ -60,6 +61,7 @@ import {
   renderObjectsResourceMonitor,
   renderObjectsTable,
   renderTrendLegend,
+  attachLegendScroller,
   syncTypeViewChrome
 } from './objects-bars.js';
 import { createPerfExtraCharts, isExtraChartId } from './perf-extra-charts.js';
@@ -92,6 +94,8 @@ const COL_MEM_USED = '#f87171';
 const COL_MEM_RES = '#60a5fa';
 const COL_MEM_ANON = '#c084fc';
 const COL_MEM_SHARED = '#fb923c';
+const COL_MEM_FILE = '#4ade80';
+const COL_MEM_SWAP = '#94a3b8';
 const COL_FAULTS_MINOR = '#60a5fa';
 const COL_FAULTS_MAJOR = '#f87171';
 const COL_GFX_TEXTURE = '#2dd4bf';
@@ -304,6 +308,8 @@ export function setupRemoteTabMetrics(
   const wrapRaw = panel.querySelector('.remote-tab-metrics-root');
   if (!(wrapRaw instanceof HTMLElement)) return;
   const wrap: HTMLElement = wrapRaw;
+  // Every static chart legend keeps to one footer row; overflow scrolls behind arrow buttons.
+  wrap.querySelectorAll<HTMLElement>('.remote-chart-legend').forEach((legend) => attachLegendScroller(legend));
   const { deviceKey } = ctx;
   /** Roku OS 14.5 reports per-thread object groups without unique ids (same-named Tasks collide);
    *  from 14.6 each thread carries a stable hex id. Below 14.6 same-named groups are merged. */
@@ -368,8 +374,12 @@ export function setupRemoteTabMetrics(
   let ringMemRes: Array<number | null> = makeRing(ringSlotCount());
   let ringMemAnon: Array<number | null> = makeRing(ringSlotCount());
   let ringMemShared: Array<number | null> = makeRing(ringSlotCount());
+  let ringMemFile: Array<number | null> = makeRing(ringSlotCount());
+  let ringMemSwap: Array<number | null> = makeRing(ringSlotCount());
   let ringGfxTexture: Array<number | null> = makeRing(ringSlotCount());
   let ringGfxSystem: Array<number | null> = makeRing(ringSlotCount());
+  /** Texture-memory cap (r2d2-bitmaps `max`) per poll — carried forward like `ringMemLimit`. */
+  let ringGfxLimit: Array<number | null> = makeRing(ringSlotCount());
   let ringObjTotal: Array<number | null> = makeRing(ringSlotCount());
   /** Roku OS 15.2+ proc-stat-derived rates (faults per second between samples). */
   let ringFaultsMinorPerSec: Array<number | null> = makeRing(ringSlotCount());
@@ -405,8 +415,11 @@ export function setupRemoteTabMetrics(
     ringMemRes = resizeRingPreserve(ringMemRes, n);
     ringMemAnon = resizeRingPreserve(ringMemAnon, n);
     ringMemShared = resizeRingPreserve(ringMemShared, n);
+    ringMemFile = resizeRingPreserve(ringMemFile, n);
+    ringMemSwap = resizeRingPreserve(ringMemSwap, n);
     ringGfxTexture = resizeRingPreserve(ringGfxTexture, n);
     ringGfxSystem = resizeRingPreserve(ringGfxSystem, n);
+    ringGfxLimit = resizeRingPreserve(ringGfxLimit, n);
     ringObjTotal = resizeRingPreserve(ringObjTotal, n);
     ringFaultsMinorPerSec = resizeRingPreserve(ringFaultsMinorPerSec, n);
     ringFaultsMajorPerSec = resizeRingPreserve(ringFaultsMajorPerSec, n);
@@ -656,6 +669,8 @@ export function setupRemoteTabMetrics(
   let lastChanperfMemUsed = 0;
   /** Last chanperf-reported plugin memory cap (`total` / `limit`); keeps axis scale stable between polls. */
   let lastChanperfMemLimitBytes: number | null = null;
+  /** Last r2d2-bitmaps texture-memory cap (`max`); the Graphics view's reference line and axis top. */
+  let lastGfxTextureMaxBytes: number | null = null;
   /** Latched: once a single r2d2-bitmaps query succeeds, reveal the Memory mode-switch and never re-hide it. */
   let graphicsSeen = false;
   /** Most recent r2d2-bitmaps inventory (Bitmaps modal); kept across a transient poll gap rather
@@ -946,27 +961,25 @@ export function setupRemoteTabMetrics(
         });
       }
 
+      const sparkLimitBytes = memMode === 'graphics' ? lastGfxTextureMaxBytes : lastChanperfMemLimitBytes;
       const memLimitLineForSpark =
-        memMode === 'system' &&
-        lastChanperfMemLimitBytes != null &&
-        Number.isFinite(lastChanperfMemLimitBytes) &&
-        lastChanperfMemLimitBytes > 0
+        sparkLimitBytes != null && Number.isFinite(sparkLimitBytes) && sparkLimitBytes > 0
           ? [
               {
                 id: 'lim',
                 color: 'rgba(226, 232, 240, 0.72)',
                 values: [] as Array<number | null>,
-                yConstant: lastChanperfMemLimitBytes
+                yConstant: sparkLimitBytes
               }
             ]
           : [];
       const peakMemH =
         memMode === 'graphics'
           ? maxFiniteAcross(ringGfxTexture, ringGfxSystem)
-          : maxFiniteAcross(ringMemUsed, ringMemRes, ringMemAnon, ringMemShared);
+          : maxFiniteAcross(ringMemUsed, ringMemRes, ringMemAnon, ringMemShared, ringMemFile, ringMemSwap);
       const memYMaxH = memChartYAxisMaxBytes({
         peakSampleBytes: peakMemH,
-        chanperfLimitBytes: memMode === 'system' ? lastChanperfMemLimitBytes : null
+        chanperfLimitBytes: sparkLimitBytes
       });
       const memSeriesForSpark =
         memMode === 'graphics'
@@ -1252,9 +1265,7 @@ export function setupRemoteTabMetrics(
       const lastAt = lastNonNull(ringSampleAt);
       const text =
         lastAt != null
-          ? S.devApp.updatedAt(
-              new Date(lastAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-            )
+          ? S.devApp.updatedAt(formatClockTime(lastAt))
           : '';
       if (perfUpdated.textContent !== text) perfUpdated.textContent = text;
     }
@@ -1335,12 +1346,16 @@ export function setupRemoteTabMetrics(
       const lastRes = lastNonNull(ringMemRes);
       const lastAnon = lastNonNull(ringMemAnon);
       const lastShared = lastNonNull(ringMemShared);
+      const lastFile = lastNonNull(ringMemFile);
+      const lastSwap = lastNonNull(ringMemSwap);
       setLegendMetric(root, '[data-legend="mem"]', 'mem-used', lastUsed != null ? fmtMb(lastUsed) : '—');
       setLegendMetric(root, '[data-legend="mem"]', 'mem-res', lastRes != null ? fmtMb(lastRes) : '—');
       setLegendMetric(root, '[data-legend="mem"]', 'mem-anon', lastAnon != null ? fmtMb(lastAnon) : '—');
       setLegendMetric(root, '[data-legend="mem"]', 'mem-shared', lastShared != null ? fmtMb(lastShared) : '—');
+      setLegendMetric(root, '[data-legend="mem"]', 'mem-file', lastFile != null ? fmtMb(lastFile) : '—');
+      setLegendMetric(root, '[data-legend="mem"]', 'mem-swap', lastSwap != null ? fmtMb(lastSwap) : '—');
 
-      const peakMem = maxFiniteAcross(ringMemUsed, ringMemRes, ringMemAnon, ringMemShared);
+      const peakMem = maxFiniteAcross(ringMemUsed, ringMemRes, ringMemAnon, ringMemShared, ringMemFile, ringMemSwap);
       const memYMax = memChartYAxisMaxBytes({
         peakSampleBytes: peakMem,
         chanperfLimitBytes: lastChanperfMemLimitBytes
@@ -1361,7 +1376,9 @@ export function setupRemoteTabMetrics(
         { id: 'used', color: COL_MEM_USED, values: ringMemUsed },
         { id: 'res', color: COL_MEM_RES, values: ringMemRes },
         { id: 'anon', color: COL_MEM_ANON, values: ringMemAnon },
-        { id: 'sh', color: COL_MEM_SHARED, values: ringMemShared }
+        { id: 'sh', color: COL_MEM_SHARED, values: ringMemShared },
+        { id: 'file', color: COL_MEM_FILE, values: ringMemFile },
+        { id: 'swap', color: COL_MEM_SWAP, values: ringMemSwap }
       ];
       const memSeriesForChart =
         memLimitBytes != null
@@ -1392,6 +1409,8 @@ export function setupRemoteTabMetrics(
             res: S.devApp.hoverResident,
             anon: S.devApp.hoverAnonymous,
             sh: S.devApp.hoverShared,
+            file: S.devApp.hoverFile,
+            swap: S.devApp.hoverSwap,
             lim: S.devApp.hoverLimit
           }
         }
@@ -1399,16 +1418,33 @@ export function setupRemoteTabMetrics(
     } else {
       const lastTexture = lastNonNull(ringGfxTexture);
       const lastGfxSystem = lastNonNull(ringGfxSystem);
+      const gfxLimitBytes =
+        lastGfxTextureMaxBytes != null && Number.isFinite(lastGfxTextureMaxBytes) && lastGfxTextureMaxBytes > 0
+          ? lastGfxTextureMaxBytes
+          : null;
       setLegendMetric(root, '[data-legend="gfx"]', 'gfx-texture', lastTexture != null ? fmtMb(lastTexture) : '—');
       setLegendMetric(root, '[data-legend="gfx"]', 'gfx-system', lastGfxSystem != null ? fmtMb(lastGfxSystem) : '—');
+      setLegendMetric(root, '[data-legend="gfx"]', 'gfx-limit', gfxLimitBytes != null ? fmtMb(gfxLimitBytes) : '—');
 
       const peakGfx = maxFiniteAcross(ringGfxTexture, ringGfxSystem);
-      const gfxYMax = memChartYAxisMaxBytes({ peakSampleBytes: peakGfx, chanperfLimitBytes: null });
+      const gfxYMax = memChartYAxisMaxBytes({ peakSampleBytes: peakGfx, chanperfLimitBytes: gfxLimitBytes });
+      const gfxSeriesBase = [
+        { id: 'texture', color: COL_GFX_TEXTURE, values: ringGfxTexture },
+        { id: 'system', color: COL_GFX_SYSTEM, values: ringGfxSystem }
+      ];
       drawTimeseriesChart(chartGfx, {
-        series: [
-          { id: 'texture', color: COL_GFX_TEXTURE, values: ringGfxTexture },
-          { id: 'system', color: COL_GFX_SYSTEM, values: ringGfxSystem }
-        ],
+        series:
+          gfxLimitBytes != null
+            ? [
+                ...gfxSeriesBase,
+                {
+                  id: 'lim',
+                  color: 'rgba(226, 232, 240, 0.82)',
+                  values: [] as Array<number | null>,
+                  yConstant: gfxLimitBytes
+                }
+              ]
+            : gfxSeriesBase,
         yMin: 0,
         yMax: gfxYMax,
         yTickCount: 5,
@@ -1421,7 +1457,8 @@ export function setupRemoteTabMetrics(
         hover: {
           seriesLabels: {
             texture: S.devApp.hoverTexture,
-            system: S.devApp.hoverGfxSystem
+            system: S.devApp.hoverGfxSystem,
+            lim: S.devApp.hoverLimit
           }
         }
       });
@@ -1677,6 +1714,8 @@ export function setupRemoteTabMetrics(
         pushRing(ringMemRes, full.memRes);
         pushRing(ringMemAnon, full.memAnon);
         pushRing(ringMemShared, full.memShared);
+        pushRing(ringMemFile, full.memFile);
+        pushRing(ringMemSwap, full.memSwap);
         lastChanperfMemUsed = full.memUsed;
         if (full.memLimitBytes != null && full.memLimitBytes > 0) {
           lastChanperfMemLimitBytes = full.memLimitBytes;
@@ -1690,6 +1729,8 @@ export function setupRemoteTabMetrics(
         pushRing(ringMemRes, null);
         pushRing(ringMemAnon, null);
         pushRing(ringMemShared, null);
+        pushRing(ringMemFile, null);
+        pushRing(ringMemSwap, null);
         lastChanperfMemUsed = 0;
         /* Keep lastChanperfMemLimitBytes so axis scale stays stable during chanperf gaps. */
         pushRing(ringFaultsMinorPerSec, null);
@@ -1702,6 +1743,7 @@ export function setupRemoteTabMetrics(
       if (gfxParsed) {
         pushRing(ringGfxTexture, gfxParsed.textureUsedBytes);
         pushRing(ringGfxSystem, gfxParsed.systemUsedBytes);
+        if (gfxParsed.textureMaxBytes != null) lastGfxTextureMaxBytes = gfxParsed.textureMaxBytes;
         graphicsSeen = true;
         lastBitmaps = gfxParsed.bitmaps;
         lastBitmapsUpdatedAt = nowMs;
@@ -1710,6 +1752,7 @@ export function setupRemoteTabMetrics(
         pushRing(ringGfxTexture, null);
         pushRing(ringGfxSystem, null);
       }
+      pushRing(ringGfxLimit, lastGfxTextureMaxBytes);
 
       const ocErr = !oc || oc.success ? null : oc.error || S.devApp.objectCountsFailed;
       objectsMissStreak = lastObjectRows.length > 0 ? 0 : objectsMissStreak + 1;
@@ -2000,32 +2043,12 @@ export function setupRemoteTabMetrics(
     };
   }
 
-  /** [timestamp, used, resident, anonymous, shared, texture, system] MB — System + Graphics rings
-   *  are both always collected regardless of which mode is toggled on screen, so one export covers both. */
-  function buildMemExportRows(snap: MetricsRingSnapshot): Array<
-    [
-      string,
-      number | null,
-      number | null,
-      number | null,
-      number | null,
-      number | null,
-      number | null,
-      number | null
-    ]
-  > {
-    const rows: Array<
-      [
-        string,
-        number | null,
-        number | null,
-        number | null,
-        number | null,
-        number | null,
-        number | null,
-        number | null
-      ]
-    > = [];
+  /** [timestamp, used, resident, anonymous, shared, file, swap, limit, texture, system, textureLimit] MB —
+   *  System + Graphics rings are both always collected regardless of which mode is toggled on screen,
+   *  so one export covers both. */
+  type MemExportRow = [string, ...Array<number | null>];
+  function buildMemExportRows(snap: MetricsRingSnapshot): MemExportRow[] {
+    const rows: MemExportRow[] = [];
     for (let i = 0; i < snap.ringSampleAt.length; i++) {
       const ts = snap.ringSampleAt[i];
       if (ts == null) continue;
@@ -2035,9 +2058,12 @@ export function setupRemoteTabMetrics(
         exportBytesToMb(snap.ringMemRes[i]),
         exportBytesToMb(snap.ringMemAnon[i]),
         exportBytesToMb(snap.ringMemShared[i]),
+        exportBytesToMb(snap.ringMemFile[i]),
+        exportBytesToMb(snap.ringMemSwap[i]),
         exportBytesToMb(snap.ringMemLimit[i]),
         exportBytesToMb(snap.ringGfxTexture[i]),
-        exportBytesToMb(snap.ringGfxSystem[i])
+        exportBytesToMb(snap.ringGfxSystem[i]),
+        exportBytesToMb(snap.ringGfxLimit[i])
       ]);
     }
     return rows;
@@ -2268,30 +2294,37 @@ export function setupRemoteTabMetrics(
         // matching the JSON's `system`/`graphics` grouping — rather than two separate stacked tables.
         // Plain CSV has no merged-cell/colspan concept, so the group label is repeated across every
         // column in its span (not left blank after the first) — unambiguous in any CSV viewer.
-        const headerGroups = ['Timestamp', 'System', 'System', 'System', 'System', 'System', 'Graphics', 'Graphics'];
+        const headerGroups = [
+          'Timestamp',
+          ...Array<string>(7).fill('System'),
+          ...Array<string>(3).fill('Graphics')
+        ];
         const headerCols = [
           '',
           'Used (MB)',
           'Resident (MB)',
           'Anonymous (MB)',
           'Shared (MB)',
+          'File (MB)',
+          'Swap (MB)',
           'Limit (MB)',
           'Texture (MB)',
-          'System (MB)'
+          'System (MB)',
+          'Limit (MB)'
         ];
         const lines = [headerGroups.map(csvCell).join(','), headerCols.map(csvCell).join(',')];
         for (const row of rows) lines.push(row.map(csvCell).join(','));
         content = lines.join('\n');
       } else {
-        // `system` (chanperf: Used/Resident/Anonymous/Shared/Limit) and `graphics` (r2d2-bitmaps:
-        // Texture/System) grouped separately, mirroring the card's own System/Graphics view
-        // toggle — rather than same-level fields from two unrelated ECP queries.
+        // `system` (chanperf: Used/Resident/Anonymous/Shared/File/Swap/Limit) and `graphics`
+        // (r2d2-bitmaps: Texture/System/Limit) grouped separately, mirroring the card's own
+        // System/Graphics view toggle — rather than same-level fields from two unrelated ECP queries.
         const byTs: Record<string, unknown> = {};
-        for (const [ts, used, resident, anonymous, shared, limit, texture, system] of rows) {
+        for (const [ts, used, resident, anonymous, shared, file, swap, limit, texture, system, textureLimit] of rows) {
           byTs[ts] = {
             units: 'MB',
-            system: { used, resident, anonymous, shared, limit },
-            graphics: { texture, system }
+            system: { used, resident, anonymous, shared, file, swap, limit },
+            graphics: { texture, system, limit: textureLimit }
           };
         }
         content = JSON.stringify(byTs, null, 2);
@@ -2710,6 +2743,7 @@ export function setupRemoteTabMetrics(
       objectsMissStreak = 0;
       chartSessionStartMs = null;
       lastChanperfMemLimitBytes = null;
+      lastGfxTextureMaxBytes = null;
     } else if (chartSessionStartMs == null && devAppForeground === true) {
       chartSessionStartMs = Date.now();
     }
@@ -2912,8 +2946,11 @@ export function setupRemoteTabMetrics(
       ringMemRes: c(ringMemRes),
       ringMemAnon: c(ringMemAnon),
       ringMemShared: c(ringMemShared),
+      ringMemFile: c(ringMemFile),
+      ringMemSwap: c(ringMemSwap),
       ringGfxTexture: c(ringGfxTexture),
       ringGfxSystem: c(ringGfxSystem),
+      ringGfxLimit: c(ringGfxLimit),
       ringObjTotal: c(ringObjTotal),
       ringObjectRows: cRows(ringObjectRows),
       ringObjectGroups: ringObjectGroups.map(
@@ -3044,11 +3081,14 @@ export function setupRemoteTabMetrics(
             r: exportBytesToMb(snap.ringMemRes[i]),
             a: exportBytesToMb(snap.ringMemAnon[i]),
             sh: exportBytesToMb(snap.ringMemShared[i]),
+            f: exportBytesToMb(snap.ringMemFile[i]),
+            sw: exportBytesToMb(snap.ringMemSwap[i]),
             l: exportBytesToMb(snap.ringMemLimit[i])
           },
           gfx: {
             tx: exportBytesToMb(snap.ringGfxTexture[i]),
-            gs: exportBytesToMb(snap.ringGfxSystem[i])
+            gs: exportBytesToMb(snap.ringGfxSystem[i]),
+            l: exportBytesToMb(snap.ringGfxLimit[i])
           }
         };
       }
@@ -3088,9 +3128,12 @@ export function setupRemoteTabMetrics(
         'sys.r': 'Resident',
         'sys.a': 'Anonymous',
         'sys.sh': 'Shared',
+        'sys.f': 'File-backed',
+        'sys.sw': 'Swap',
         'sys.l': 'Limit (cap)',
         'gfx.tx': 'Texture',
-        'gfx.gs': 'System (graphics-domain memory)'
+        'gfx.gs': 'System (graphics-domain memory)',
+        'gfx.l': 'Texture limit (cap)'
       };
     }
     if (wantObjects) {

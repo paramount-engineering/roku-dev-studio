@@ -488,6 +488,8 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   legendResident: 'Резидентна',
   legendAnonymous: 'Анонімна',
   legendShared: 'Спільна',
+  legendFile: 'File', // i18n-todo
+  legendSwap: 'Swap', // i18n-todo
   legendLimit: 'Ліміт',
   legendTexture: 'Текстура',
   legendSystem: 'Система',

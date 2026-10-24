@@ -3459,20 +3459,24 @@
     .remote-chart-info-btn svg {
       stroke-width: 2.5;
     }
-    /* Trend view legend: Top 10 types in bar order and bar colors. One row so the footer keeps the
-       shared 34px band; when the names don't fit it scrolls sideways behind a hidden scrollbar and
-       the arrow buttons at both ends (hidden while everything fits, disabled at each end) page it.
-       Labels carry title tooltips. */
-    .remote-objects-footer-content:has(> .remote-objects-trend-legend-wrap) {
+    /* One-row legends (every chart footer; the Objects / SG Nodes trend view builds its own, see
+       attachLegendScroller). One row so the footer keeps the shared 34px band; when the entries don't
+       fit it scrolls sideways behind a hidden scrollbar and the arrow buttons at both ends (hidden
+       while everything fits, disabled at each end) page it. */
+    .remote-objects-footer-content:has(> .remote-legend-scroll-wrap) {
       padding: 0;
     }
-    .remote-objects-trend-legend-wrap {
+    .remote-legend-scroll-wrap {
       flex: 1;
       min-width: 0;
       display: flex;
       align-items: stretch;
     }
-    .remote-chart-legend.remote-objects-trend-legend {
+    /* A mode-hidden legend (Memory System vs. Graphics, CPU legend vs. process table) takes its
+       wrap and arrows with it. */
+    .remote-legend-scroll-wrap:has(> .remote-chart-legend[hidden]) { display: none; }
+    .remote-chart-legend.remote-legend-scroll,
+    .remote-chart-quad-footer .remote-chart-legend.remote-legend-scroll {
       flex: 1 1 0;
       width: auto;
       min-width: 0;
@@ -3484,19 +3488,19 @@
       overflow-y: hidden;
       scrollbar-width: none;
     }
-    .remote-objects-trend-legend::-webkit-scrollbar { height: 0; width: 0; }
-    .remote-objects-trend-legend .remote-legend-row { flex-shrink: 0; }
-    .remote-objects-legend-scroll-btn[data-dir="1"] {
+    .remote-legend-scroll::-webkit-scrollbar { height: 0; width: 0; }
+    .remote-legend-scroll .remote-legend-row { flex-shrink: 0; }
+    .remote-legend-scroll-btn[data-dir="1"] {
       border-right: none;
       border-left: 1px solid var(--border);
     }
-    .remote-objects-legend-scroll-btn:disabled {
+    .remote-legend-scroll-btn:disabled {
       color: var(--text-muted);
       opacity: 0.4;
       cursor: default;
       background: var(--bg-tertiary);
     }
-    .remote-objects-legend-scroll-btn[hidden] { display: none; }
+    .remote-legend-scroll-btn[hidden] { display: none; }
     /* Edge-flush strips sit against a clipping edge — the card's `overflow: hidden` (quad cards and
        `.card`) or the segmented mode switch's own — so the shared 2px-offset focus ring gets cut off
        on the outer sides. Draw it inset for them instead. Same specificity as the global ring rule in
@@ -18387,11 +18391,14 @@
                   <div class="remote-legend-row" data-series="mem-res"><span class="remote-legend-swatch" style="background:#60a5fa"></span><span class="remote-legend-label" data-i18n="app.legendResident">Resident</span><span class="remote-legend-val">—</span></div>
                   <div class="remote-legend-row" data-series="mem-anon"><span class="remote-legend-swatch" style="background:var(--accent-purple-soft)"></span><span class="remote-legend-label" data-i18n="app.legendAnonymous">Anonymous</span><span class="remote-legend-val">—</span></div>
                   <div class="remote-legend-row" data-series="mem-shared"><span class="remote-legend-swatch" style="background:#fb923c"></span><span class="remote-legend-label" data-i18n="app.legendShared">Shared</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="mem-file"><span class="remote-legend-swatch" style="background:#4ade80"></span><span class="remote-legend-label" data-i18n="app.legendFile">File</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="mem-swap"><span class="remote-legend-swatch" style="background:#94a3b8"></span><span class="remote-legend-label" data-i18n="app.legendSwap">Swap</span><span class="remote-legend-val">—</span></div>
                   <div class="remote-legend-row" data-series="mem-limit"><span class="remote-legend-swatch remote-legend-swatch--mem-limit" aria-hidden="true"></span><span class="remote-legend-label" data-i18n="app.legendLimit">Limit</span><span class="remote-legend-val">—</span></div>
                 </aside>
                 <aside class="remote-chart-legend" data-legend="gfx" hidden>
                   <div class="remote-legend-row" data-series="gfx-texture"><span class="remote-legend-swatch" style="background:#2dd4bf"></span><span class="remote-legend-label" data-i18n="app.legendTexture">Texture</span><span class="remote-legend-val">—</span></div>
                   <div class="remote-legend-row" data-series="gfx-system"><span class="remote-legend-swatch" style="background:#f472b6"></span><span class="remote-legend-label" data-i18n="app.legendSystem">System</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="gfx-limit"><span class="remote-legend-swatch remote-legend-swatch--mem-limit" aria-hidden="true"></span><span class="remote-legend-label" data-i18n="app.legendLimit">Limit</span><span class="remote-legend-val">—</span></div>
                 </aside>
               </div>
             </section>

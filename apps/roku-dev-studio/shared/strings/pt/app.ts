@@ -468,6 +468,8 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   legendResident: 'Residente',
   legendAnonymous: 'Anônima',
   legendShared: 'Compartilhada',
+  legendFile: 'File', // i18n-todo
+  legendSwap: 'Swap', // i18n-todo
   legendLimit: 'Limite',
   legendTexture: 'Textura',
   legendSystem: 'Sistema',

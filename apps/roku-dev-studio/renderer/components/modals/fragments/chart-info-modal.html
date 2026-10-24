@@ -33,6 +33,8 @@
             <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#60a5fa"></span><span data-i18n="app.legendResident">Resident</span></span></th><td data-i18n="modals.chartInfo.memoryResidentDesc">Memory mapped into the app’s address space: anonymous, file-backed, and shared memory combined.</td></tr>
             <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#c084fc"></span><span data-i18n="app.legendAnonymous">Anonymous</span></span></th><td data-i18n="modals.chartInfo.memoryAnonymousDesc">Memory such as the stack and heap; also includes the demux allocation during media playback.</td></tr>
             <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#fb923c"></span><span data-i18n="app.legendShared">Shared</span></span></th><td data-i18n="modals.chartInfo.memorySharedDesc">Shared memory used by the app process, e.g. media player buffers and IPC channels.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#4ade80"></span><span data-i18n="app.legendFile">File</span></span></th><td data-i18n="modals.chartInfo.memoryFileDesc">File-backed memory: pages mapped from files, such as the app’s compiled code and loaded assets.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#94a3b8"></span><span data-i18n="app.legendSwap">Swap</span></span></th><td data-i18n="modals.chartInfo.memorySwapDesc">Memory the OS has moved out of RAM; normally zero. Used is the sum of Resident and Swap.</td></tr>
             <tr><th><span class="chart-info-term"><span class="remote-legend-swatch remote-legend-swatch--mem-limit"></span><span data-i18n="app.legendLimit">Limit</span></span></th><td data-i18n="modals.chartInfo.memoryLimitDesc">The device’s foreground memory limit — exceeding it while the app is in the foreground can get the app terminated.</td></tr>
           </tbody>
         </table>
@@ -41,6 +43,7 @@
           <tbody>
             <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#2dd4bf"></span><span data-i18n="app.legendTexture">Texture</span></span></th><td data-i18n="modals.chartInfo.graphicsTextureDesc">Graphical asset (r2d2) memory already used by the GPU.</td></tr>
             <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#f472b6"></span><span data-i18n="app.legendSystem">System</span></span></th><td data-i18n="modals.chartInfo.graphicsSystemDesc">Graphical asset (r2d2) memory not yet used by the GPU — potentially wasted memory.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch remote-legend-swatch--mem-limit"></span><span data-i18n="app.legendLimit">Limit</span></span></th><td data-i18n="modals.chartInfo.graphicsLimitDesc">The device’s cap on texture memory; the Texture series cannot grow past it.</td></tr>
           </tbody>
         </table>
       </div>
