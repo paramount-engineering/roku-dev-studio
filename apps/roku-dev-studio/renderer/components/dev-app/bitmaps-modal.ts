@@ -15,6 +15,7 @@ import {
 import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { rendererWarn } from '../../modules/utils/logger.js';
 import { S } from '@shared/strings/index.js';
+import { formatClockTime } from '../../modules/utils/clock-format.js';
 
 export interface BitmapsModalHandle {
   close: () => void;
@@ -33,11 +34,7 @@ function fmtBitmapSize(bytes: number): string {
 function fmtUpdatedLabel(ts: number | null): string {
   if (ts == null) return S.devApp.bitmapsUpdatedNever;
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  const timeStr = new Date(ts).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  });
+  const timeStr = formatClockTime(ts);
   if (diffSec < 10) return S.devApp.bitmapsUpdatedAtPlain(timeStr);
   const ago =
     diffSec < 60 ? S.devApp.bitmapsAgoSeconds(diffSec) : S.devApp.bitmapsAgoMinutes(Math.floor(diffSec / 60));

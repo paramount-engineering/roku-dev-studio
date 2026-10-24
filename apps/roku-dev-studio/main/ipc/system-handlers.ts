@@ -1,6 +1,7 @@
 import type { App, BrowserWindow, Clipboard, Dialog, IpcMainInvokeEvent, Rectangle } from 'electron';
 import { broadcastPrivacyModeToAllWindows } from '../privacy-broadcast';
 import { openExternalUrl } from '../open-external-url';
+import { systemHourCycle } from '../system-hour-cycle';
 import { IPC } from '../../shared/ipc/channels';
 import { mainLog, mainError } from '../log.js';
 import type {
@@ -128,9 +129,10 @@ function setupSystemHandlers(
     }
   });
 
-  // App version + OS platform/release, for the crash-report modal's Environment section.
+  // App version + OS platform/release (crash-report modal's Environment section) and the OS
+  // 12-/24-hour clock preference (clock-time formatting in renderers).
   ipcMain.handle(IPC.GetAppInfo, async () => {
-    return { version: app.getVersion(), platform: process.platform, osRelease: os.release() };
+    return { version: app.getVersion(), platform: process.platform, osRelease: os.release(), hourCycle: await systemHourCycle() };
   });
 
   // Save arbitrary text content (console logs, ECP / App Connector responses, …) to a file.
