@@ -42,6 +42,7 @@ type CatalogsShape = {
 };
 
 import { S } from '@shared/strings/index.js';
+import { isPerfChartId, perfChartLabel } from '../dev-app/perf-chart-ids.js';
 
 declare global {
   interface Window {
@@ -114,25 +115,16 @@ function walkSteps(steps, visitor) {
   }
 }
 
+/** Display label for a Device Performance step's chart id (the chart cards' own names, plus
+ *  "Above All"); `fallback` when the id is empty. */
+export function devicePerformanceChartLabel(chart: string, fallback: string): string {
+  if (chart === 'aboveAll') return S.actionScripts.chartAboveAll;
+  return isPerfChartId(chart) ? perfChartLabel(chart) : chart || fallback;
+}
+
 /**
  * Whether the script needs an App Connector (RALE) connection for at least one step.
  */
-/** Display label for a Device Performance step's chart id; `fallback` when the id is empty. */
-export function devicePerformanceChartLabel(chart: string, fallback: string): string {
-  switch (chart) {
-    case 'objects': return S.actionScripts.chartObjects;
-    case 'cpu': return S.actionScripts.chartCpu;
-    case 'memory': return S.actionScripts.chartMemory;
-    case 'fps': return S.actionScripts.chartFrameRate;
-    case 'sgnodes': return S.actionScripts.chartSceneGraphNodes;
-    case 'registry': return S.actionScripts.chartRegistryUsage;
-    case 'rendezvous': return S.actionScripts.chartRendezvous;
-    case 'beacons': return S.actionScripts.chartBeacons;
-    case 'aboveAll': return S.actionScripts.chartAboveAll;
-    default: return chart || fallback;
-  }
-}
-
 export function scriptNeedsRaleConnection(script) {
   if (!script || !Array.isArray(script.steps)) return false;
   let need = false;

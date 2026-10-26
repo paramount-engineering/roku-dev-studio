@@ -78,14 +78,6 @@ export const actionScripts = {
   noExtraFields: 'Немає додаткових полів для цього типу.',
 
   // Chart option labels (shared: Builder dropdown, list Details, Executor descriptions)
-  chartObjects: 'Об’єкти BrightScript',
-  chartCpu: 'Використання CPU',
-  chartMemory: 'Використання пам’яті',
-  chartFrameRate: 'Частота кадрів',
-  chartSceneGraphNodes: 'Вузли SceneGraph',
-  chartRegistryUsage: 'Використання реєстру',
-  chartRendezvous: 'Рандеву SceneGraph',
-  chartBeacons: 'Маяки застосунку',
   chartAboveAll: 'Усе разом',
 
   // Condition / wait source labels (shared)

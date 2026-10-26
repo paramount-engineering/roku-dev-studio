@@ -227,11 +227,10 @@ function sleep(ms: number, shouldStop?: () => boolean): Promise<boolean> {
 }
 
 function getObjectsModeFromWrap(wrap: HTMLElement): 'count' | 'memory' {
-  const raw = wrap.querySelector('.remote-objects-mode-btn.is-active')?.getAttribute('data-objects-mode');
+  const raw = wrap.querySelector('[data-objects-mode].is-active')?.getAttribute('data-objects-mode');
   return raw === 'memory' ? 'memory' : 'count';
 }
 
-/** Match `device-metrics` click handler so `renderCharts` sees the intended mode after `forceLiveSample`. */
 /** The Objects thread filter lives on the wrap as data attributes (see device-metrics.ts). Captures
  *  always show All threads; the user's pick is restored afterwards. */
 function getObjectsThreadFromWrap(wrap: HTMLElement): { id: string; name: string } | null {
@@ -249,6 +248,7 @@ function setObjectsThreadUi(wrap: HTMLElement, sel: { id: string; name: string }
   }
 }
 
+/** Match the card's own mode switch so `redrawCharts` draws the intended metric. */
 function setObjectsModeUi(wrap: HTMLElement, mode: 'count' | 'memory'): void {
   wrap.querySelectorAll('[data-objects-mode]').forEach((b) => {
     if (!(b instanceof HTMLElement)) return;

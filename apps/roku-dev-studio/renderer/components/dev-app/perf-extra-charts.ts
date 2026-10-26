@@ -9,22 +9,25 @@ import { drawTimeseriesChart, type ObjectCountRow, type TsEvent, type TsSeries }
 import {
   OBJ_BAR_COLORS,
   buildTrendSeries,
+  clearTypeViews,
   handleTypeViewClick,
   nextSort,
   OBJ_TABLE_SORT_KEYS,
   readSort,
-  renderObjectsTable,
+  renderTypeView,
+  setLegendValue,
   setTableHtml,
   sortTh,
   syncTypeViewChrome,
+  typeViewMode,
+  type TypeView,
+  type TypeViewEls,
   type TypeViewSpec,
   formatAxisTick,
   niceAxisMax,
-  objectsRmSignatures,
-  renderObjectsResourceMonitor,
-  renderTrendLegend,
-  type ObjectsMode
+  renderTrendLegend
 } from './objects-bars.js';
+import { lastNonNull, makeRing, maxFiniteAcross, pushRing, resizeRingPreserve } from './metrics-rings.js';
 import { rendererWarn } from '../../modules/utils/logger.js';
 import { escapeHtml } from '../../modules/utils/dom.js';
 import { formatClockTime } from '../../modules/utils/clock-format.js';
@@ -85,28 +88,6 @@ const BEACON_KEYS = [
 ] as const;
 type BeaconKey = (typeof BEACON_KEYS)[number];
 
-function makeRing(len: number): Array<number | null> {
-  return Array.from({ length: len }, () => null);
-}
-function resizeRing<T>(old: Array<T | null>, n: number): Array<T | null> {
-  const next: Array<T | null> = Array.from({ length: n }, () => null);
-  const take = Math.min(old.length, n);
-  for (let i = 0; i < take; i++) next[n - take + i] = old[old.length - take + i];
-  return next;
-}
-function push(ring: Array<number | null>, v: number | null): void {
-  ring.shift();
-  ring.push(v);
-}
-function lastNonNull(ring: Array<number | null>): number | null {
-  for (let i = ring.length - 1; i >= 0; i--) if (ring[i] != null) return ring[i];
-  return null;
-}
-function peak(...rings: Array<Array<number | null>>): number {
-  let m = 0;
-  for (const r of rings) for (const v of r) if (v != null && v > m) m = v;
-  return m;
-}
 function num(xml: string, tag: string): number | null {
   const m = xml.match(new RegExp(`<${tag}>\\s*([-\\d.]+)\\s*</${tag}>`, 'i'));
   if (!m) return null;
@@ -198,19 +179,19 @@ function beaconLabel(key: BeaconKey): string {
 export function createPerfExtraCharts(host: ExtraChartsHost) {
   const { api, wrap } = host;
   let n = host.ringSlotCount();
-  let ringFps = makeRing(n);
-  let ringRegUsed = makeRing(n);
-  let ringRegMax = makeRing(n);
+  let ringFps = makeRing<number>(n);
+  let ringRegUsed = makeRing<number>(n);
+  let ringRegMax = makeRing<number>(n);
   /** Registry usage changes only when the app writes to it, and the query returns the whole registry
    *  (~18 KB) — poll it every 15 s, hold the last value in between, refetch on an app change or failure. */
   const REGISTRY_POLL_MS = 15_000;
   let lastRegistryAt = 0;
   let heldRegUsed: number | null = null;
   let heldRegMax: number | null = null;
-  let ringRdvCount = makeRing(n);
-  let ringRdvMs = makeRing(n);
-  let ringSgTotal = makeRing(n);
-  let ringSgBytes = makeRing(n);
+  let ringRdvCount = makeRing<number>(n);
+  let ringRdvMs = makeRing<number>(n);
+  let ringSgTotal = makeRing<number>(n);
+  let ringSgBytes = makeRing<number>(n);
   /** SceneGraph Top 10 per poll (null = failed/skipped poll) — history for the trend-line view. */
   let ringSgRows: Array<ObjectCountRow[] | null> = Array.from({ length: n }, () => null);
   let lastSg: { rows: ObjectCountRow[]; allRows: ObjectCountRow[]; total: number; bytes: number | null } | null = null;
@@ -243,13 +224,13 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
     else if (supported[id] !== true) supported[id] = false;
     fails[id] = ok ? 0 : (fails[id] ?? 0) + 1;
   };
-  /** Empty-state text for a card with no history yet: background pause first, then "waiting" until
-   *  the device has refused a few polls in a row, and only then the device's own message. */
   /** Footer note under a chart that still has history: the device's own refusal, but only while the
    *  Dev App is in front (a backgrounded app explains itself via the paused banner) and only once it
    *  has persisted for a few polls — the poll that notices an exit always fails once. */
   const deviceStatus = (id: ExtraChartId, frame: ExtraChartsFrame, hasHistory: boolean): string =>
     hasHistory && frame.foreground === true && (fails[id] ?? 0) >= 3 && deviceError[id] ? S.devApp.perfDeviceReports(deviceError[id] as string) : '';
+  /** Empty-state text for a card with no history yet: background pause first, then "waiting" until
+   *  the device has refused a few polls in a row, and only then the device's own message. */
   const emptyText = (id: ExtraChartId, frame: ExtraChartsFrame): string => {
     if (frame.foreground === false) return frame.pausedText;
     if (supported[id] === false && (fails[id] ?? 0) >= 3) return notReported(id);
@@ -297,11 +278,14 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
     const wantR = appId != null && wants('rendezvous');
     const wantB = appId != null && wantsBeacons();
     const appChanged = trackedAppId !== appId;
-    if (wantR && (!rdvTracking || appChanged) && nowMs - lastTrackPost.rendezvous > TRACK_RETRY_MS) {
+    // An app change always posts (the device may still be tracking the previous app); the throttle
+    // only paces retries while the device keeps reporting tracking off.
+    const due = (lastPostMs: number): boolean => appChanged || nowMs - lastPostMs > TRACK_RETRY_MS;
+    if (wantR && (!rdvTracking || appChanged) && due(lastTrackPost.rendezvous)) {
       lastTrackPost.rendezvous = nowMs;
       await post(`/sgrendezvous/track/${encodeURIComponent(appId as string)}`);
     }
-    if (wantB && (!beaconsTracking || appChanged) && nowMs - lastTrackPost.beacons > TRACK_RETRY_MS) {
+    if (wantB && (!beaconsTracking || appChanged) && due(lastTrackPost.beacons)) {
       lastTrackPost.beacons = nowMs;
       await post(`/fwbeacons/track/${encodeURIComponent(appId as string)}`);
     }
@@ -343,7 +327,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
     if (destroyed) return;
 
     const fps = fpsXml ? num(fpsXml, 'fps') : null;
-    push(ringFps, fps);
+    pushRing(ringFps, fps);
     if (fpsXml) {
       deviceError.fps = failedError(fpsXml) ?? undefined;
       noteResult('fps', fps != null);
@@ -358,8 +342,8 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
     } else if (!wants('sgnodes')) {
       lastSg = null;
     }
-    push(ringSgTotal, sgParsed ? sgParsed.total : null);
-    push(ringSgBytes, sgParsed ? sgParsed.bytes : null);
+    pushRing(ringSgTotal, sgParsed ? sgParsed.total : null);
+    pushRing(ringSgBytes, sgParsed ? sgParsed.bytes : null);
     ringSgRows.shift();
     ringSgRows.push(sgParsed ? sgParsed.rows : null);
 
@@ -375,19 +359,19 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
       }
       noteResult('registry', ok);
     }
-    push(ringRegUsed, wants('registry') ? heldRegUsed : null);
-    push(ringRegMax, wants('registry') ? heldRegMax : null);
+    pushRing(ringRegUsed, wants('registry') ? heldRegUsed : null);
+    pushRing(ringRegMax, wants('registry') ? heldRegMax : null);
 
     if (rdvXml) {
       const r = parseRendezvous(rdvXml);
       rdvTracking = r.tracking;
       rdvDropped = r.dropped;
       for (const it of r.items) rdvEvents.push({ ...it, seenAt: nowMs });
-      push(ringRdvCount, r.tracking ? r.count : null);
-      push(ringRdvMs, r.tracking ? r.blockedMs : null);
+      pushRing(ringRdvCount, r.tracking ? r.count : null);
+      pushRing(ringRdvMs, r.tracking ? r.blockedMs : null);
     } else {
-      push(ringRdvCount, null);
-      push(ringRdvMs, null);
+      pushRing(ringRdvCount, null);
+      pushRing(ringRdvMs, null);
     }
 
     beaconEvents = beaconEvents.filter((e) => nowMs - e.seenAt <= keepMs());
@@ -409,10 +393,6 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
     }
   }
 
-  function setLegendVal(el: HTMLElement, series: string, text: string): void {
-    const cell = el.querySelector(`.remote-legend-row[data-series="${series}"] .remote-legend-val`);
-    if (cell && cell.textContent !== text) cell.textContent = text;
-  }
   function setStatus(el: HTMLElement, text: string): void {
     const s = el.querySelector('[data-perf-status]');
     if (s && s.textContent !== text) s.textContent = text;
@@ -531,74 +511,68 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
         drawTimeseriesChart(svg, {
           series: [{ id: 'fps', color: COL_FPS, values: ringFps }],
           yMin: 0,
-          yMax: Math.max(60, Math.ceil(peak(ringFps) * 1.1)),
+          yMax: Math.max(60, Math.ceil(maxFiniteAcross(ringFps) * 1.1)),
           yTickCount: 4,
           yFormat: (v) => `${Math.round(v)}`,
           ...common,
           hover: { seriesLabels: { fps: S.app.legendFps } }
         });
       }
-      setLegendVal(fpsCard, 'fps', last != null ? last.toFixed(1) : '—');
+      setLegendValue(fpsCard, 'fps', last != null ? last.toFixed(1) : '—');
     }
 
     const sgCard = card('sgnodes');
     if (sgCard && !sgCard.hidden) {
       const rm = sgCard.querySelector('[data-sgnodes-rm]');
       const footer = sgCard.querySelector('[data-sgnodes-footer]');
-      const modeRaw = sgCard.querySelector('.remote-objects-mode-btn.is-active')?.getAttribute('data-sgnodes-mode');
-      const mode: ObjectsMode = modeRaw === 'memory' ? 'memory' : 'count';
+      const spec = sgViewSpec(sgCard);
+      const mode = typeViewMode(spec);
       const trend = wrap.dataset.sgnodesChart === 'trend';
       const table = wrap.dataset.sgnodesTable != null;
-      syncTypeViewChrome(sgViewSpec(sgCard), trend, table);
+      syncTypeViewChrome(spec, trend, table);
       const fallback = sgCard.querySelector('[data-sgnodes-fallback-wrap]');
       const tableEl = sgCard.querySelector('[data-sgnodes-table]');
       const svg = sgCard.querySelector('svg.remote-chart-svg');
       if (rm instanceof HTMLElement) {
-        const showTable = table && tableEl instanceof HTMLElement && lastSg != null && lastSg.allRows.length > 0;
-        if (tableEl instanceof HTMLElement) tableEl.hidden = !showTable;
-        if (showTable && lastSg) {
+        const els: TypeViewEls = {
+          rm,
+          footer: footer instanceof HTMLElement ? footer : null,
+          fallback: fallback instanceof HTMLElement ? fallback : null,
+          table: tableEl instanceof HTMLElement ? tableEl : null
+        };
+        const sg = lastSg;
+        if (sg && sg.rows.length > 0) {
           showEmpty(sgCard, false);
-          objectsRmSignatures.delete(rm);
-          rm.innerHTML = '';
-          rm.hidden = true;
-          if (fallback instanceof HTMLElement) fallback.hidden = true;
-          if (footer instanceof HTMLElement) {
-            delete footer.dataset.trendSig;
-            footer.innerHTML = '';
-          }
-          renderObjectsTable(tableEl as HTMLElement, lastSg.allRows, lastSg.total, lastSg.bytes, mode, readSort(wrap.dataset.sgnodesSort, OBJ_TABLE_SORT_KEYS, [mode, 'desc']));
-        } else if (lastSg && lastSg.rows.length > 0 && trend && svg instanceof SVGSVGElement) {
-          showEmpty(sgCard, false);
-          // Same hand-off as the Objects card: drop the bars' render signature so switching back
-          // rebuilds rows + footer instead of trusting a DOM this view just replaced.
-          objectsRmSignatures.delete(rm);
-          rm.innerHTML = '';
-          rm.hidden = true;
-          if (fallback instanceof HTMLElement) fallback.hidden = false;
-          const { series, labels, peak: top } = buildTrendSeries(lastSg.rows, mode, (i) => ringSgRows[i], sampleAt.length);
-          if (footer instanceof HTMLElement) renderTrendLegend(footer, series, labels);
-          drawTimeseriesChart(svg, {
-            series,
-            yMin: 0,
-            yMax: niceAxisMax(Math.max(1, top)),
-            yTickCount: 4,
-            yFormat: (v) => formatAxisTick(v, mode === 'memory'),
-            ...common,
-            hover: { seriesLabels: labels }
-          });
-        } else if (lastSg && lastSg.rows.length > 0) {
-          showEmpty(sgCard, false);
-          if (footer instanceof HTMLElement) delete footer.dataset.trendSig;
-          if (fallback instanceof HTMLElement) fallback.hidden = true;
-          rm.hidden = false;
-          renderObjectsResourceMonitor(rm, footer instanceof HTMLElement ? footer : null, null, lastSg.rows, lastSg.total, lastSg.bytes, 0, mode, S.devApp.sgnodesTotal);
+          const view: TypeView = table && els.table ? 'table' : trend && svg instanceof SVGSVGElement ? 'trend' : 'bars';
+          renderTypeView(
+            view,
+            els,
+            {
+              rows: sg.rows,
+              allRows: sg.allRows,
+              total: sg.total,
+              bytes: sg.bytes,
+              channelMemBytes: 0,
+              mode,
+              sort: readSort(wrap.dataset.sgnodesSort, OBJ_TABLE_SORT_KEYS, [mode, 'desc']),
+              totalLabel: S.devApp.sgnodesTotal
+            },
+            () => {
+              const { series, labels, peak: top } = buildTrendSeries(sg.rows, mode, (i) => ringSgRows[i], sampleAt.length);
+              if (els.footer) renderTrendLegend(els.footer, series, labels);
+              drawTimeseriesChart(svg as SVGSVGElement, {
+                series,
+                yMin: 0,
+                yMax: niceAxisMax(Math.max(1, top)),
+                yTickCount: 4,
+                yFormat: (v) => formatAxisTick(v, mode === 'memory'),
+                ...common,
+                hover: { seriesLabels: labels }
+              });
+            }
+          );
         } else {
-          rm.innerHTML = '';
-          if (footer instanceof HTMLElement) {
-            delete footer.dataset.trendSig;
-            footer.innerHTML = '';
-          }
-          if (fallback instanceof HTMLElement) fallback.hidden = true;
+          clearTypeViews(els);
           showEmpty(sgCard, true, emptyText('sgnodes', frame));
         }
       }
@@ -613,7 +587,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
       showEmpty(regCard, !hasHistory, emptyText('registry', frame));
       setStatus(regCard, deviceStatus('registry', frame, hasHistory));
       if (svg instanceof SVGSVGElement && hasHistory) {
-        const top = Math.max(max ?? 0, peak(ringRegUsed) * 1.1, 1024);
+        const top = Math.max(max ?? 0, maxFiniteAcross(ringRegUsed) * 1.1, 1024);
         drawTimeseriesChart(svg, {
           series: [
             { id: 'used', color: COL_REG_USED, values: ringRegUsed },
@@ -627,8 +601,8 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
           hover: { seriesLabels: { used: S.app.legendUsed, limit: S.app.legendLimit } }
         });
       }
-      setLegendVal(regCard, 'used', used != null ? fmtKb(used) : '—');
-      setLegendVal(regCard, 'limit', max != null ? fmtKb(max) : '—');
+      setLegendValue(regCard, 'used', used != null ? fmtKb(used) : '—');
+      setLegendValue(regCard, 'limit', max != null ? fmtKb(max) : '—');
     }
 
     const rdvCard = card('rendezvous');
@@ -679,7 +653,7 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
             { id: 'ms', color: COL_RDV_MS, values: ringRdvMs }
           ],
           yMin: 0,
-          yMax: Math.max(10, Math.ceil(peak(ringRdvCount, ringRdvMs) * 1.15)),
+          yMax: Math.max(10, Math.ceil(maxFiniteAcross(ringRdvCount, ringRdvMs) * 1.15)),
           yTickCount: 4,
           yFormat: compactTick,
           ...common,
@@ -688,8 +662,8 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
       }
       const c = lastNonNull(ringRdvCount);
       const ms = lastNonNull(ringRdvMs);
-      setLegendVal(rdvCard, 'count', c != null ? String(c) : '—');
-      setLegendVal(rdvCard, 'ms', ms != null ? `${Math.round(ms)} ms` : '—');
+      setLegendValue(rdvCard, 'count', c != null ? String(c) : '—');
+      setLegendValue(rdvCard, 'ms', ms != null ? `${Math.round(ms)} ms` : '—');
       // Tracking is automatic while the card is shown, so the footer only speaks up when it is not on.
       setStatus(rdvCard, rdvTracking ? (rdvDropped > 0 ? S.devApp.perfTrackingDropped(rdvDropped) : '') : api.post ? S.devApp.perfTrackingStarting : S.devApp.perfNotTracking);
     }
@@ -735,8 +709,6 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
     }
   }
 
-  // SceneGraph Nodes chart type + Count / Memory switch (own attributes so the Objects handler
-  // never sees them).
   /** Click / Enter on a call-site row copies it (the row carries the full `file:line`); the row
    *  flashes as the confirmation. */
   const copyFlash = new WeakMap<HTMLElement, number>();
@@ -793,14 +765,14 @@ export function createPerfExtraCharts(host: ExtraChartsHost) {
     render,
     resize(next: number): void {
       n = next;
-      ringFps = resizeRing(ringFps, n);
-      ringRegUsed = resizeRing(ringRegUsed, n);
-      ringRegMax = resizeRing(ringRegMax, n);
-      ringRdvCount = resizeRing(ringRdvCount, n);
-      ringRdvMs = resizeRing(ringRdvMs, n);
-      ringSgTotal = resizeRing(ringSgTotal, n);
-      ringSgBytes = resizeRing(ringSgBytes, n);
-      ringSgRows = resizeRing(ringSgRows, n);
+      ringFps = resizeRingPreserve(ringFps, n);
+      ringRegUsed = resizeRingPreserve(ringRegUsed, n);
+      ringRegMax = resizeRingPreserve(ringRegMax, n);
+      ringRdvCount = resizeRingPreserve(ringRdvCount, n);
+      ringRdvMs = resizeRingPreserve(ringRdvMs, n);
+      ringSgTotal = resizeRingPreserve(ringSgTotal, n);
+      ringSgBytes = resizeRingPreserve(ringSgBytes, n);
+      ringSgRows = resizeRingPreserve(ringSgRows, n);
     },
     setEnabled(ids: ReadonlySet<string>): void {
       enabled = new Set(EXTRA_CHART_IDS.filter((id) => ids.has(id)));

@@ -78,14 +78,6 @@ export const actionScripts = {
   noExtraFields: 'Nenhum campo extra para este tipo.',
 
   // Chart option labels (shared: Builder dropdown, list Details, Executor descriptions)
-  chartObjects: 'Objetos BrightScript',
-  chartCpu: 'Uso de CPU',
-  chartMemory: 'Uso de memória',
-  chartFrameRate: 'Taxa de quadros',
-  chartSceneGraphNodes: 'Nós do SceneGraph',
-  chartRegistryUsage: 'Uso do registro',
-  chartRendezvous: 'Rendezvous do SceneGraph',
-  chartBeacons: 'Beacons do app',
   chartAboveAll: 'Tudo combinado',
 
   // Condition / wait source labels (shared)

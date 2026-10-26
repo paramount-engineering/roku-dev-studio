@@ -83,7 +83,7 @@ import {
 } from './components/network-inspector/network-tab.js';
 import { setupRemoteTabMetrics } from './components/dev-app/device-metrics.js';
 import { requestActiveAppNow } from './components/dev-app/active-app-poller.js';
-import { isPerfChartId } from './components/dev-app/perf-charts-modal.js';
+import { isPerfChartId } from './components/dev-app/perf-chart-ids.js';
 import { wireRemoteTabSendText, wireRemoteTabKeyButtons } from './components/dev-app/quick-remote.js';
 import { openRceStartDeviceModal } from './modules/rce/rce-start-device-modal.js';
 import { parseRceUtcTimestamp, bucketRceUsageByLocalDay } from './modules/rce/rce-time.js';

@@ -50,22 +50,27 @@ import {
   OBJ_BAR_COLORS,
   OBJ_TABLE_SORT_KEYS,
   type ObjectsMode,
+  type TypeView,
+  type TypeViewEls,
   type TypeViewSpec,
   buildTrendSeries,
+  clearTypeViews,
   fmtMemCell,
   formatAxisTick,
   handleTypeViewClick,
   niceAxisMax,
-  objectsRmSignatures,
   readSort,
-  renderObjectsResourceMonitor,
-  renderObjectsTable,
   renderTrendLegend,
+  renderTypeView,
   attachLegendScroller,
-  syncTypeViewChrome
+  setLegendValue,
+  syncTypeViewChrome,
+  typeViewMode
 } from './objects-bars.js';
+import { lastNonNull, makeRing, maxFiniteAcross, pushRing, resizeRingPreserve } from './metrics-rings.js';
 import { createPerfExtraCharts, isExtraChartId } from './perf-extra-charts.js';
-import { openPerfChartsModal, PERF_CHART_IDS, isPerfChartId, perfChartLabel, type PerfChartId } from './perf-charts-modal.js';
+import { openPerfChartsModal } from './perf-charts-modal.js';
+import { PERF_CHART_IDS, isPerfChartId, perfChartLabel, type PerfChartId } from './perf-chart-ids.js';
 import { pollDevAppForegroundAfterLaunch } from './dev-app-foreground-sync.js';
 import { activeAppPollerFor } from './active-app-poller.js';
 import { loadAppsAndInputs } from './apps-and-inputs.js';
@@ -73,7 +78,7 @@ import { rendererWarn } from '../../modules/utils/logger.js';
 import { devLog } from '../../modules/utils/dev-log.js';
 import { registerPanelRetranslate } from '../../modules/ui/retranslate-registry.js';
 import { S } from '@shared/strings/index.js';
-import { titleWhenTruncated } from '../../modules/utils/dom.js';
+import { prefersReducedMotion, titleWhenTruncated } from '../../modules/utils/dom.js';
 
 /** When active-app has no id, still query sideloaded dev package (often zero if another app is foreground). */
 const OBJECT_COUNTS_FALLBACK_APP_ID = 'dev';
@@ -178,56 +183,6 @@ function ringSlotCount(): number {
 }
 
 /**
- * Last non-null value in a ring, scanning from the end. Replaces the hot-path
- * `[...ring].reverse().find(...)` which copied the whole ring (up to 7200 slots) and
- * reversed it on every metrics frame, several times per frame.
- */
-function lastNonNull(ring: Array<number | null>): number | null {
-  for (let i = ring.length - 1; i >= 0; i--) {
-    const v = ring[i];
-    if (v != null) return v;
-  }
-  return null;
-}
-
-/**
- * Max finite value across one or more rings. Replaces `Math.max(0, ...[...a,...b].filter(...))`
- * which both allocated a merged+filtered array and spread up to ~28k elements into a variadic
- * call (a stack-overflow risk at large history) on every frame.
- */
-function maxFiniteAcross(...rings: Array<Array<number | null>>): number {
-  let max = 0;
-  for (const ring of rings) {
-    for (const v of ring) {
-      if (v != null && Number.isFinite(v) && v > max) max = v;
-    }
-  }
-  return max;
-}
-
-/** Generic over `T` so the same ring machinery covers numeric metric rings and the per-poll
- *  object-breakdown ring (`Array<ObjectCountRow[] | null>`) below. */
-function makeRing<T>(len: number): Array<T | null> {
-  return Array.from({ length: len }, () => null);
-}
-
-function resizeRingPreserve<T>(old: Array<T | null>, newLen: number): Array<T | null> {
-  const next = makeRing<T>(newLen);
-  const take = Math.min(old.length, newLen);
-  const srcStart = old.length - take;
-  const dstStart = newLen - take;
-  for (let i = 0; i < take; i++) {
-    next[dstStart + i] = old[srcStart + i];
-  }
-  return next;
-}
-
-function pushRing<T>(ring: Array<T | null>, value: T | null): void {
-  ring.shift();
-  ring.push(value);
-}
-
-/**
  * Visible time span for CPU / memory / object charts: at least {@link MIN_CHART_DISPLAY_HISTORY_MS}
  * (full width on the axis even when data is sparse), at most `configuredHistoryMs`. When configured
  * is greater than the minimum, the span grows with wall time since `chartSessionStartMs` until it
@@ -274,9 +229,7 @@ function setLegendMetric(
   text: string
 ): void {
   const host = wrap.querySelector(legendSelector);
-  if (!(host instanceof HTMLElement)) return;
-  const cell = host.querySelector(`.remote-legend-row[data-series="${series}"] .remote-legend-val`);
-  if (cell) cell.textContent = text;
+  if (host instanceof HTMLElement) setLegendValue(host, series, text);
 }
 
 function fmtMb(bytes: number): string {
@@ -454,9 +407,17 @@ export function setupRemoteTabMetrics(
   const threadChip = wrap.querySelector('[data-objects-thread-chip]');
   let threadPanel: { el: HTMLElement; cleanup: () => void } | null = null;
 
+  // ── Objects views: Top 10 bars ↔ trend lines ↔ all-types table, the Count / Memory switch and
+  // the table's heading sort — shared with the SceneGraph Nodes card (objects-bars.ts); the state
+  // lives on the wrap as `data-objects-chart` / `data-objects-table` / `data-objects-sort`.
+  const objectsCardEl = wrap.querySelector('[data-perf-chart="objects"]');
+  const objectsViews: TypeViewSpec | null = objectsCardEl instanceof HTMLElement
+    ? { prefix: 'objects', card: objectsCardEl, wrap, trendAria: S.app.objectsChartTrendAria, barsAria: S.app.objectsChartBarsAria }
+    : null;
+
+  /** The Objects header switch's current metric (Count / Memory). */
   function currentObjectsMode(): ObjectsMode {
-    const raw = wrap.querySelector('.remote-objects-mode-btn.is-active')?.getAttribute('data-objects-mode');
-    return raw === 'memory' ? 'memory' : 'count';
+    return objectsViews ? typeViewMode(objectsViews) : 'count';
   }
 
   function syncObjectsThreadChrome(threadName: string | null): void {
@@ -485,14 +446,6 @@ export function setupRemoteTabMetrics(
     }
     if (threadPanel) renderObjectsThreadPanel(threadPanel.el);
   }
-
-  // ── Objects views: Top 10 bars ↔ trend lines ↔ all-types table, the Count / Memory switch and
-  // the table's heading sort — shared with the SceneGraph Nodes card (objects-bars.ts); the state
-  // lives on the wrap as `data-objects-chart` / `data-objects-table` / `data-objects-sort`.
-  const objectsCardEl = wrap.querySelector('[data-perf-chart="objects"]');
-  const objectsViews: TypeViewSpec | null = objectsCardEl instanceof HTMLElement
-    ? { prefix: 'objects', card: objectsCardEl, wrap, trendAria: S.app.objectsChartTrendAria, barsAria: S.app.objectsChartBarsAria }
-    : null;
 
   /** Objects trend series: Top-10-per-poll ring, scoped to the selected thread's group when set. */
   function buildObjectsTrendSeries(rows: ObjectCountRow[], mode: ObjectsMode, threadId: string | null) {
@@ -922,10 +875,7 @@ export function setupRemoteTabMetrics(
       const lastUsed = memMode === 'graphics' ? lastNonNull(ringGfxTexture) : lastNonNull(ringMemUsed);
 
       const totalLast = lastNonNull(ringObjTotal);
-      const modeRaw = wrap
-        .querySelector('.remote-objects-mode-btn.is-active')
-        ?.getAttribute('data-objects-mode');
-      const objectsMode: ObjectsMode = modeRaw === 'memory' ? 'memory' : 'count';
+      const objectsMode = currentObjectsMode();
       let objStr = '—';
       if (objectsMode === 'memory' && lastObjectTotalBytes != null && lastObjectTotalBytes > 0) {
         objStr = fmtMemCell(lastObjectTotalBytes);
@@ -1466,8 +1416,7 @@ export function setupRemoteTabMetrics(
 
     const totalLast = lastNonNull(ringObjTotal);
 
-    const modeRaw = root.querySelector('.remote-objects-mode-btn.is-active')?.getAttribute('data-objects-mode');
-    const objectsMode: ObjectsMode = modeRaw === 'memory' ? 'memory' : 'count';
+    const objectsMode = currentObjectsMode();
 
     // Thread filter: scope rows + totals to the selected group. A selected thread that stopped
     // reporting (the Task finished — or was re-run under a new id) keeps the header and shows an
@@ -1486,84 +1435,48 @@ export function setupRemoteTabMetrics(
     if (objectsViews) syncTypeViewChrome(objectsViews, trendMode, tableMode);
 
     const hasBreakdown = !threadGone && viewRows.length > 0;
-    if (elObjTable) elObjTable.hidden = !(hasBreakdown && tableMode);
-    if (hasBreakdown && tableMode && elObjTable) {
-      // Same hand-off as the trend view: drop the bars' render signature so switching back
-      // rebuilds rows + footer instead of trusting a DOM this view just replaced.
-      objectsRmSignatures.delete(elObjRm);
-      elObjRm.innerHTML = '';
-      elObjRm.hidden = true;
-      elObjFallback.hidden = true;
-      if (elObjMemHint) {
-        elObjMemHint.hidden = true;
-        elObjMemHint.textContent = '';
-      }
-      if (elObjFooter) {
-        delete elObjFooter.dataset.trendSig;
-        elObjFooter.hidden = true;
-        elObjFooter.innerHTML = '';
-      }
-      renderObjectsTable(elObjTable, viewAll, viewTotal, viewBytes, objectsMode, readSort(root.dataset.objectsSort, OBJ_TABLE_SORT_KEYS, [objectsMode, 'desc']));
-    } else if (hasBreakdown && trendMode) {
-      // Trend lines reuse the total-only SVG. Drop the bars' render signature so switching back
-      // rebuilds rows + footer instead of trusting a DOM this view just replaced.
-      objectsRmSignatures.delete(elObjRm);
-      elObjRm.innerHTML = '';
-      elObjRm.hidden = true;
-      if (elObjMemHint) {
-        elObjMemHint.hidden = true;
-        elObjMemHint.textContent = '';
-      }
-      elObjFallback.hidden = false;
-      const memory = objectsMode === 'memory';
-      const { series, labels, peak } = buildObjectsTrendSeries(viewRows, objectsMode, selThreadId);
-      if (elObjFooter) {
-        elObjFooter.hidden = false;
-        renderTrendLegend(elObjFooter, series, labels);
-      }
-      drawTimeseriesChart(chartObjTotal, {
-        series,
-        yMin: 0,
-        yMax: niceAxisMax(Math.max(1, peak)),
-        yTickCount: 4,
-        yFormat: (n) => formatAxisTick(n, memory),
-        sampleAt: ringSampleAt,
-        historyMs,
-        nowMs,
-        maxSampleGapMs,
-        events: extra.chartEvents(),
-        hover: { seriesLabels: labels }
-      });
-    } else if (hasBreakdown) {
-      delete (elObjFooter ?? root).dataset.trendSig;
-      elObjFallback.hidden = true;
-      elObjRm.hidden = false;
-      if (elObjFooter) elObjFooter.hidden = false;
-      renderObjectsResourceMonitor(
-        elObjRm,
-        elObjFooter,
-        elObjMemHint,
-        viewRows,
-        viewTotal,
-        viewBytes,
-        lastChanperfMemUsed,
-        objectsMode,
-        S.devApp.totalBrightScriptObjects
+    const objEls: TypeViewEls = { rm: elObjRm, footer: elObjFooter, fallback: elObjFallback, table: elObjTable, memHint: elObjMemHint };
+    if (hasBreakdown) {
+      const view: TypeView = tableMode ? 'table' : trendMode ? 'trend' : 'bars';
+      renderTypeView(
+        view,
+        objEls,
+        {
+          rows: viewRows,
+          allRows: viewAll,
+          total: viewTotal,
+          bytes: viewBytes,
+          channelMemBytes: lastChanperfMemUsed,
+          mode: objectsMode,
+          sort: readSort(root.dataset.objectsSort, OBJ_TABLE_SORT_KEYS, [objectsMode, 'desc']),
+          totalLabel: S.devApp.totalBrightScriptObjects
+        },
+        () => {
+          // Trend lines reuse the total-only SVG.
+          const memory = objectsMode === 'memory';
+          const { series, labels, peak } = buildObjectsTrendSeries(viewRows, objectsMode, selThreadId);
+          if (elObjFooter) renderTrendLegend(elObjFooter, series, labels);
+          drawTimeseriesChart(chartObjTotal, {
+            series,
+            yMin: 0,
+            yMax: niceAxisMax(Math.max(1, peak)),
+            yTickCount: 4,
+            yFormat: (n) => formatAxisTick(n, memory),
+            sampleAt: ringSampleAt,
+            historyMs,
+            nowMs,
+            maxSampleGapMs,
+            events: extra.chartEvents(),
+            hover: { seriesLabels: labels }
+          });
+        }
       );
     } else if (!threadGone && (totalLast ?? 0) > 0) {
       // Hide the rows host, don't just empty it: it is `flex: 1` like the fallback wrap, so left in
       // the flow it kept half the body and the total-only chart drew at half height (seen when the
       // device drops offline and the breakdown goes away while the total ring still has samples).
-      elObjRm.innerHTML = '';
+      clearTypeViews(objEls);
       elObjRm.hidden = true;
-      if (elObjFooter) {
-        elObjFooter.hidden = true;
-        elObjFooter.innerHTML = '';
-      }
-      if (elObjMemHint) {
-        elObjMemHint.hidden = true;
-        elObjMemHint.textContent = '';
-      }
       elObjFallback.hidden = false;
       const maxO = ringObjTotal.reduce<number>((m, v) => (v != null && v > m ? v : m), 0);
       const yMaxObj = Math.max(100, Math.ceil((maxO * 1.12 + 50) / 100) * 100);
@@ -1580,7 +1493,7 @@ export function setupRemoteTabMetrics(
         events: extra.chartEvents()
       });
     } else {
-      elObjFallback.hidden = true;
+      clearTypeViews(objEls);
       elObjRm.hidden = false;
       const emptyMsg = threadGone
         ? S.devApp.objectsThreadGone(selThreadName)
@@ -1592,14 +1505,6 @@ export function setupRemoteTabMetrics(
               ? S.devApp.perfWaiting
               : S.devApp.objectsEmptyNoCounts;
       elObjRm.innerHTML = `<div class="remote-objects-rm-empty">${emptyMsg}</div>`;
-      if (elObjFooter) {
-        elObjFooter.hidden = true;
-        elObjFooter.innerHTML = '';
-      }
-      if (elObjMemHint) {
-        elObjMemHint.hidden = true;
-        elObjMemHint.textContent = '';
-      }
     }
 
     syncDevicePanelPerfStrip();
@@ -2572,7 +2477,129 @@ export function setupRemoteTabMetrics(
     const id = el.dataset.perfChart;
     if (isPerfChartId(id)) perfChartSections.set(id, el);
   });
-  /** Visible chart cards in grid order (per-device pref; default: every chart, catalog order). */
+  // The cards reflow when the grid changes column count (sidebar open / close, a window resize across
+  // the one-column threshold) or the layout editor reorders them. FLIP them from where they were to
+  // where they land instead of snapping. Boxes are in grid coordinates (x from the grid's horizontal
+  // centre, y from its content top), so neither scrolling the grid nor the sidebar's own slide reads
+  // as a move. The sidebar keeps sliding for 360 ms after the column count flips, so the flip is
+  // stepped by hand each frame against the slot's live layout box rather than handed to a fixed
+  // keyframe animation (re-aiming WAAPI keyframes every frame stalls it). Reduce Motion: no animation.
+  const perfGrid = wrap.querySelector('.remote-perf-grid');
+  const gridEl = perfGrid instanceof HTMLElement ? perfGrid : null;
+  type CardBox = { cx: number; cy: number; width: number; height: number };
+  type CardFlip = { from: CardBox; start: number; moved: boolean; resized: boolean; duration: number };
+  /** Last seen visual boxes (resting, or mid-flight while a flip runs). */
+  const cardBoxes = new Map<HTMLElement, CardBox>();
+  const cardFlips = new Map<HTMLElement, CardFlip>();
+  let flipRaf = 0;
+  /** Where the card is drawn right now (transforms included). */
+  const visualBox = (el: HTMLElement): CardBox => {
+    const r = el.getBoundingClientRect();
+    const g = gridEl ? gridEl.getBoundingClientRect() : { left: 0, top: 0, width: 0 };
+    return { cx: r.left + r.width / 2 - (g.left + g.width / 2), cy: r.top + r.height / 2 - g.top + (gridEl?.scrollTop ?? 0), width: r.width, height: r.height };
+  };
+  /** Where layout puts the card (transforms ignored), same coordinates. */
+  const layoutBox = (el: HTMLElement): CardBox => {
+    const gl = gridEl?.offsetLeft ?? 0;
+    const gt = gridEl?.offsetTop ?? 0;
+    const gw = gridEl?.offsetWidth ?? 0;
+    return { cx: el.offsetLeft + el.offsetWidth / 2 - (gl + gw / 2), cy: el.offsetTop + el.offsetHeight / 2 - gt, width: el.offsetWidth, height: el.offsetHeight };
+  };
+  const snapshotCards = (): void => {
+    cardBoxes.clear();
+    for (const el of perfChartSections.values()) if (!el.hidden) cardBoxes.set(el, visualBox(el));
+  };
+  // Two overlapping beats rather than one blur: the move leads (320 ms) and the resize (300 ms)
+  // joins in while it is under way — halfway through for a card that is growing (two columns → one),
+  // almost at once for a card that is shrinking (one → two), so it has mostly shrunk by the time it
+  // reaches a slot that is narrower than it was. A move-only or resize-only flip takes 260 ms.
+  const FLIP_TRAVEL_MS = 320;
+  const FLIP_RESIZE_AT_GROW_MS = 160;
+  const FLIP_RESIZE_AT_SHRINK_MS = 60;
+  const FLIP_RESIZE_MS = 300;
+  const FLIP_SOLO_MS = 260;
+  const flipResizeAt = (from: CardBox, to: CardBox): number => (from.width * from.height < to.width * to.height ? FLIP_RESIZE_AT_GROW_MS : FLIP_RESIZE_AT_SHRINK_MS);
+  const easeOut = (t: number): number => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+  /** The transform that draws a card between `from` and `to` (its live layout box) at time `t`. */
+  const flipTransformAt = (from: CardBox, to: CardBox, moved: boolean, resized: boolean, t: number): string => {
+    const pm = !moved ? 1 : easeOut(t / (resized ? FLIP_TRAVEL_MS : FLIP_SOLO_MS));
+    const ps = !resized ? 1 : moved ? easeOut((t - flipResizeAt(from, to)) / FLIP_RESIZE_MS) : easeOut(t / FLIP_SOLO_MS);
+    const tx = (from.cx - to.cx) * (1 - pm);
+    const ty = (from.cy - to.cy) * (1 - pm);
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    return `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${(sx + (1 - sx) * ps).toFixed(4)}, ${(sy + (1 - sy) * ps).toFixed(4)})`;
+  };
+  const stepFlips = (now: number): void => {
+    flipRaf = 0;
+    for (const [el, flip] of cardFlips) {
+      const t = now - flip.start;
+      const to = layoutBox(el);
+      if (t >= flip.duration || el.hidden || to.width === 0 || to.height === 0) {
+        el.style.transform = '';
+        el.style.transformOrigin = '';
+        cardFlips.delete(el);
+        continue;
+      }
+      el.style.transform = flipTransformAt(flip.from, to, flip.moved, flip.resized, t);
+    }
+    if (cardFlips.size > 0) flipRaf = requestAnimationFrame(stepFlips);
+    // Resting boxes once everything has landed, so the next flip starts from where the cards are.
+    else snapshotCards();
+  };
+  const flipCards = (): void => {
+    if (!prefersReducedMotion()) {
+      const now = performance.now();
+      for (const el of perfChartSections.values()) {
+        const prev = cardBoxes.get(el);
+        if (el.hidden || !prev || prev.width === 0 || prev.height === 0) continue;
+        // A flip still running is measured at its visual position (`prev`) and restarted from there.
+        cardFlips.delete(el);
+        el.style.transform = '';
+        el.style.transformOrigin = '';
+        const to = layoutBox(el);
+        if (to.width === 0 || to.height === 0) continue;
+        const moved = Math.abs(prev.cx - to.cx) >= 1 || Math.abs(prev.cy - to.cy) >= 1;
+        const resized = Math.abs(prev.width / to.width - 1) >= 0.01 || Math.abs(prev.height / to.height - 1) >= 0.01;
+        if (!moved && !resized) continue;
+        const duration = moved && resized ? Math.max(FLIP_TRAVEL_MS, flipResizeAt(prev, to) + FLIP_RESIZE_MS) : FLIP_SOLO_MS;
+        // The entrance animation pins these cards' origin to top centre; the flip maths is about the centre.
+        el.style.transformOrigin = '50% 50%';
+        el.style.transform = flipTransformAt(prev, to, moved, resized, 0);
+        cardFlips.set(el, { from: prev, start: now, moved, resized, duration });
+      }
+      if (cardFlips.size > 0 && !flipRaf) flipRaf = requestAnimationFrame(stepFlips);
+    }
+    snapshotCards();
+  };
+  wrapUiAc.signal.addEventListener('abort', () => {
+    if (flipRaf) cancelAnimationFrame(flipRaf);
+    flipRaf = 0;
+    for (const el of cardFlips.keys()) {
+      el.style.transform = '';
+      el.style.transformOrigin = '';
+    }
+    cardFlips.clear();
+  });
+  // The column count is read off the computed track list; a resize that keeps it only refreshes the
+  // boxes (the step loop already follows the slot), so the flip animates the reflow, not the slide.
+  // The cards are observed too: when the sidebar toggles, the columns flip a frame before the grid's
+  // own size moves, and the cards' sizes change on that first frame.
+  if (gridEl) {
+    let perfGridTracks = 0;
+    const gridResize = new ResizeObserver(() => {
+      const tracks = getComputedStyle(gridEl).gridTemplateColumns.split(' ').length;
+      if (tracks !== perfGridTracks) {
+        perfGridTracks = tracks;
+        flipCards();
+      } else {
+        snapshotCards();
+      }
+    });
+    gridResize.observe(gridEl);
+    for (const el of perfChartSections.values()) gridResize.observe(el);
+    wrapUiAc.signal.addEventListener('abort', () => gridResize.disconnect());
+  }
   /** Applies `chartOrder`: hidden cards, CSS `order`, and the two "no empty cell" rules — a single
    *  card centers in the whole grid, the last card of an odd set centers in its own row. */
   function applyChartVisibility(): void {
@@ -2585,8 +2612,7 @@ export function setupRemoteTabMetrics(
       el.style.order = idx < 0 ? '' : String(idx + 1);
       el.toggleAttribute('data-perf-last-odd', idx >= 0 && n > 1 && n % 2 === 1 && idx === n - 1);
     }
-    const grid = wrap.querySelector('.remote-perf-grid');
-    if (grid instanceof HTMLElement) grid.dataset.visibleCount = String(n);
+    if (perfGrid instanceof HTMLElement) perfGrid.dataset.visibleCount = String(n);
     const none = wrap.querySelector('[data-perf-grid-empty]');
     if (none instanceof HTMLElement) none.hidden = n > 0;
     // A chart that is not on the card is not collected, so its header-strip cell goes too.
@@ -2595,6 +2621,7 @@ export function setupRemoteTabMetrics(
       if (item instanceof HTMLElement) item.hidden = !chartOrder.includes(id);
     }
     extra.setEnabled(new Set(chartOrder));
+    flipCards();
   }
   function persistChartLayout(): void {
     if (!deviceKey) return;

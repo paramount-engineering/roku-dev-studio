@@ -101,8 +101,6 @@ const STEP_REQUIRED = {
   if: ['condition', 'then', 'else']
 };
 
-const DEVICE_PERFORMANCE_CHART_IDS = ['objects', 'cpu', 'memory', 'fps', 'sgnodes', 'registry', 'rendezvous', 'beacons', 'aboveAll'];
-
 const SUPPORTED_TYPES = Object.keys(STEP_REQUIRED);
 
 function getScriptVersion(script: unknown): string {

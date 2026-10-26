@@ -53,6 +53,12 @@ export function setTableHtml(table: HTMLElement, heads: string[], rowsHtml: stri
   return true;
 }
 
+/** The value cell of `series` inside a chart legend, written only when it changed. */
+export function setLegendValue(legend: HTMLElement, series: string, text: string): void {
+  const cell = legend.querySelector(`.remote-legend-row[data-series="${series}"] .remote-legend-val`);
+  if (cell && cell.textContent !== text) cell.textContent = text;
+}
+
 // ── Sortable table headings: `"<key>:<dir>"` kept on the card wrap's dataset, like the view flags.
 export type SortDir = 'asc' | 'desc';
 export type SortState<K extends string> = [K, SortDir];
@@ -431,6 +437,82 @@ export function buildTrendSeries(
     labels[id] = row.label;
   });
   return { series, labels, peak };
+}
+
+export type TypeView = 'table' | 'trend' | 'bars';
+/** The card body's view hosts: the Top 10 rows (`rm`), the axis / legend footer, the trend SVG wrap
+ *  (`fallback`), the all-types table and, on the Objects card, the estimated-memory hint. */
+export type TypeViewEls = {
+  rm: HTMLElement;
+  footer: HTMLElement | null;
+  fallback: HTMLElement | null;
+  table: HTMLElement | null;
+  memHint?: HTMLElement | null;
+};
+export type TypeViewData = {
+  /** Top 10 (bars / trend) and every type (table). */
+  rows: ObjectCountRow[];
+  allRows: ObjectCountRow[];
+  total: number;
+  bytes: number | null;
+  /** Fallback base for estimated per-type memory (0 when the device reports real bytes). */
+  channelMemBytes: number;
+  mode: ObjectsMode;
+  sort: SortState<ObjTableSortKey>;
+  totalLabel: string;
+};
+
+/** Empties every view (bars memo and trend-legend signature dropped, table and trend wrap hidden,
+ *  footer and hint cleared). The caller decides what the body shows next. */
+export function clearTypeViews(els: TypeViewEls): void {
+  objectsRmSignatures.delete(els.rm);
+  els.rm.innerHTML = '';
+  if (els.table) els.table.hidden = true;
+  if (els.fallback) els.fallback.hidden = true;
+  if (els.footer) {
+    delete els.footer.dataset.trendSig;
+    els.footer.hidden = true;
+    els.footer.innerHTML = '';
+  }
+  if (els.memHint) {
+    els.memHint.hidden = true;
+    els.memHint.textContent = '';
+  }
+}
+
+/** Shows one of the three views of a types card and clears the others, so switching back rebuilds
+ *  from scratch instead of trusting a DOM another view replaced (the bars' render signature and the
+ *  trend legend's signature are dropped). `drawTrend` plots the series the caller derives from its
+ *  own per-poll ring (and renders the trend legend into `els.footer`). */
+export function renderTypeView(view: TypeView, els: TypeViewEls, data: TypeViewData, drawTrend: () => void): void {
+  const { rm, footer, fallback, table, memHint } = els;
+  if (table) table.hidden = view !== 'table';
+  if (fallback) fallback.hidden = view !== 'trend';
+  rm.hidden = view !== 'bars';
+  if (view !== 'bars') {
+    objectsRmSignatures.delete(rm);
+    rm.innerHTML = '';
+    if (memHint) {
+      memHint.hidden = true;
+      memHint.textContent = '';
+    }
+  }
+  if (view === 'table') {
+    if (footer) {
+      delete footer.dataset.trendSig;
+      footer.hidden = true;
+      footer.innerHTML = '';
+    }
+    if (table) renderObjectsTable(table, data.allRows, data.total, data.bytes, data.mode, data.sort);
+    return;
+  }
+  if (footer) footer.hidden = false;
+  if (view === 'trend') {
+    drawTrend();
+    return;
+  }
+  if (footer) delete footer.dataset.trendSig;
+  renderObjectsResourceMonitor(rm, footer, memHint ?? null, data.rows, data.total, data.bytes, data.channelMemBytes, data.mode, data.totalLabel);
 }
 
 /** Keep a `.remote-chart-legend` to one row: it scrolls sideways behind a hidden scrollbar and

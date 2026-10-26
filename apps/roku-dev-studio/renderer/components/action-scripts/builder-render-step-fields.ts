@@ -3,6 +3,8 @@
  */
 
 import {
+  DEVICE_PERFORMANCE_CHART_IDS,
+  devicePerformanceChartLabel,
   QUERY_PRESETS,
   POST_PRESETS,
   KEYPRESS_GROUPS,
@@ -349,15 +351,7 @@ export function createRenderStepFields(ctx) {
     if (type === 'devicePerformance') {
       const chartOpts = [
         { value: '', label: S.actionScripts.optionChooseChart },
-        { value: 'objects', label: S.actionScripts.chartObjects },
-        { value: 'cpu', label: S.actionScripts.chartCpu },
-        { value: 'memory', label: S.actionScripts.chartMemory },
-        { value: 'fps', label: S.actionScripts.chartFrameRate },
-        { value: 'sgnodes', label: S.actionScripts.chartSceneGraphNodes },
-        { value: 'registry', label: S.actionScripts.chartRegistryUsage },
-        { value: 'rendezvous', label: S.actionScripts.chartRendezvous },
-        { value: 'beacons', label: S.actionScripts.chartBeacons },
-        { value: 'aboveAll', label: S.actionScripts.chartAboveAll }
+        ...DEVICE_PERFORMANCE_CHART_IDS.map((id) => ({ value: id, label: devicePerformanceChartLabel(id, id) }))
       ]
         .map(
           (o) =>

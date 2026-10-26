@@ -3378,7 +3378,9 @@
         filter: none;
       }
     }
-    /* Scale-from-center on the whole card could leave subpixel gaps vs overflow:hidden; pin top edge. */
+    /* Scale-from-center on the whole card could leave subpixel gaps vs overflow:hidden; pin top edge.
+       The entrance fills `backwards`, not `both`: a held end keyframe would sit above inline styles
+       for good and silently cancel the reflow flip's transforms (device-metrics.ts). */
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote,
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-cpu,
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-objects,
@@ -3386,18 +3388,18 @@
       transform-origin: top center;
     }
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote {
-      animation: remote-perf-quad-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: remote-perf-quad-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-cpu {
-      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
       animation-delay: 0.04s;
     }
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-objects {
-      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
       animation-delay: 0.1s;
     }
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-mem {
-      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
       animation-delay: 0.16s;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -3773,7 +3775,7 @@
       vertical-align: top;
     }
     .remote-chart-svg .remote-ts-hit-area {
-      cursor: crosshair;
+      cursor: default;
     }
     /* Objects: Resource Monitor–style chart + Count/Memory switch */
     .remote-objects-body {
@@ -4727,85 +4729,29 @@
     .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-container {
       align-items: center;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-container {
-      flex-wrap: nowrap;
-      width: 100%;
-      max-width: 100%;
-      box-sizing: border-box;
-      gap: calc(var(--rq) * 0.09);
-      padding: calc(var(--rq) * 0.028) 0;
-    }
     .remote-quad-remote .media-controls {
       margin-top: 4px;
     }
     .remote-quad-remote .text-input-section {
       margin-top: 8px;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-controls {
-      margin-top: 0;
-    }
+    /* Quad-layout remote: the sidebar block further down restacks it (`display: contents` wrappers,
+       a fixed 204px D-pad, 44px buttons) and wins at equal specificity, so only what that block
+       leaves alone lives here — the --rq-scaled icon sizes, the media button's text metrics, the
+       text section's gap and the box sizing. */
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section {
-      margin-top: 0;
-      width: 100%;
-      max-width: min(420px, 100%);
       box-sizing: border-box;
       gap: calc(var(--rq) * 0.045);
     }
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated {
       gap: 0;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-dpad {
-      width: var(--rq);
-      height: var(--rq);
-      gap: calc(var(--rq) * 0.034);
+    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote :is(.remote-dpad, .side-btn, .media-btn) {
       box-sizing: border-box;
-    }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .dpad-btn {
-      font-size: calc(var(--rq) * 0.095);
-      border-radius: calc(var(--rq) * 0.055);
-    }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .dpad-center {
-      font-size: calc(var(--rq) * 0.082);
-    }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-side {
-      align-self: stretch;
-      min-height: var(--rq);
-      justify-content: center;
-      gap: calc(var(--rq) * 0.038);
-    }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn {
-      justify-content: center;
-      width: 100%;
-      max-width: calc(var(--rq) * 0.52);
-      min-height: calc(var(--rq) * 0.19);
-      padding: calc(var(--rq) * 0.05) calc(var(--rq) * 0.06);
-      font-size: calc(var(--rq) * 0.074);
-      gap: calc(var(--rq) * 0.03);
-      border-radius: calc(var(--rq) * 0.045);
-      box-sizing: border-box;
-    }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-controls {
-      gap: calc(var(--rq) * 0.048);
     }
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-btn {
-      min-height: calc(var(--rq) * 0.2);
-      padding: calc(var(--rq) * 0.052) calc(var(--rq) * 0.085);
       font-size: calc(var(--rq) * 0.076);
       gap: calc(var(--rq) * 0.03);
-      border-radius: calc(var(--rq) * 0.045);
-      box-sizing: border-box;
-    }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .text-input-wrap {
-      border-radius: calc(var(--rq) * 0.045);
-      min-height: calc(var(--rq) * 0.22);
-    }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .text-input {
-      padding: calc(var(--rq) * 0.052) calc(var(--rq) * 0.065);
-      font-size: calc(var(--rq) * 0.076);
-    }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .send-text-btn {
-      padding: calc(var(--rq) * 0.052) calc(var(--rq) * 0.08);
-      font-size: calc(var(--rq) * 0.074);
     }
     .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn .icon-sm {
       font-size: calc(var(--rq) * 0.09);
@@ -4879,6 +4825,8 @@
       gap: var(--perf-grid-gap);
       padding: var(--perf-grid-pad);
       overflow-y: auto;
+      /* A card mid-flip (scaled transform, see device-metrics.ts) must not grow a horizontal scrollbar. */
+      overflow-x: hidden;
     }
     .remote-perf-grid > .remote-quad {
       width: var(--perf-col-w);
@@ -5035,20 +4983,11 @@
       font-size: 14px;
     }
     /* Chart picker modal (gear in the Device Performance header). */
-    .perf-charts-modal {
-      width: min(420px, 92vw);
-      max-width: 420px;
-    }
     .perf-charts-modal-hint {
       margin: 0 0 12px;
       color: var(--text-secondary);
       font-size: var(--fs-sm);
       line-height: 1.4;
-    }
-    .perf-charts-modal-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
     }
     .perf-charts-modal-row {
       display: flex;
@@ -5061,15 +5000,6 @@
       color: var(--text-primary);
       font-size: var(--fs-md);
       cursor: pointer;
-    }
-    .perf-charts-modal-row:has(input:disabled) {
-      cursor: default;
-    }
-    .perf-charts-modal-row input {
-      accent-color: var(--accent);
-      width: 16px;
-      height: 16px;
-      margin: 0;
     }
     /* Monitored App row: app picker + refresh, right of the text like the toggle below. */
     .perf-app-controls {
@@ -18277,7 +18207,7 @@
                 </button>
               </div>
               <div class="remote-perf-grid-empty" data-perf-grid-empty hidden>
-                <p data-i18n="app.perfNoCharts">No charts on this card.</p>
+                <p data-i18n="app.perfNoCharts">No charts selected.</p>
                 <button type="button" class="btn btn-secondary btn-sm" data-perf-grid-empty-choose data-i18n="app.perfChartsBtnTitle">Choose Charts</button>
               </div>
               <div class="remote-perf-grid">

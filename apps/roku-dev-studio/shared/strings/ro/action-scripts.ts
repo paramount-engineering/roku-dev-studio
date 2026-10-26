@@ -78,14 +78,6 @@ export const actionScripts = {
   noExtraFields: 'Fără câmpuri suplimentare pentru acest tip.',
 
   // Chart option labels (shared: Builder dropdown, list Details, Executor descriptions)
-  chartObjects: 'Obiecte BrightScript',
-  chartCpu: 'Utilizare CPU',
-  chartMemory: 'Utilizare memorie',
-  chartFrameRate: 'Rată de cadre',
-  chartSceneGraphNodes: 'Noduri SceneGraph',
-  chartRegistryUsage: 'Utilizare registru',
-  chartRendezvous: 'Rendezvous SceneGraph',
-  chartBeacons: 'Beacon-uri aplicație',
   chartAboveAll: 'Toate împreună',
 
   // Condition / wait source labels (shared)
