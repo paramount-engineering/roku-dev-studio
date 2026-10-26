@@ -437,7 +437,9 @@ export function ensureBannerStyles(): void {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      width: 380px;
+      /* Shared by every banner (updater states, Agent Tool Requests): wide enough for the three-button
+         "update available" row, no wider, so short notices do not float in empty space. */
+      width: 330px;
       max-width: calc(100vw - 40px);
       pointer-events: none;
     }
