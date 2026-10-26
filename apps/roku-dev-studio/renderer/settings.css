@@ -1140,6 +1140,41 @@ ul.help-blurb li {
 .mcp-client-row.disabled .settings-toggle-ui {
   opacity: 0.45;
 }
+/* Claude's two hosts (Desktop app, Code CLI) share one heading row; their sub-rows keep the
+ * shared 40/30/30 columns and hang off a left rule drawn per row so it reads as one line. */
+.mcp-client-row.mcp-client-group-head {
+  padding-bottom: 6px;
+  border-bottom: none;
+}
+.mcp-client-group-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.mcp-client-row.mcp-client-sub {
+  position: relative;
+  padding: 8px 0;
+  border-bottom: none;
+}
+.mcp-client-row.mcp-client-sub .mcp-client-info {
+  padding-left: 22px;
+}
+.mcp-client-row.mcp-client-sub::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.mcp-client-row.mcp-client-sub-last {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.mcp-client-row.mcp-client-sub-last::before {
+  bottom: 12px;
+}
 .mcp-client-info {
   flex: 0 0 40%;
   max-width: 40%;

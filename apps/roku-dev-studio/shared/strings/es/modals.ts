@@ -372,13 +372,13 @@ export const modals = {
     memoryResidentDesc: 'Memoria asignada en el espacio de direcciones de la app: memoria anónima, respaldada por archivos y compartida combinadas.',
     memoryAnonymousDesc: 'Memoria como la pila y el heap; también incluye la asignación de demux durante la reproducción de medios.',
     memorySharedDesc: 'Memoria compartida usada por el proceso de la app, p. ej. búferes del reproductor multimedia y canales IPC.',
-    memoryFileDesc: 'File-backed memory: pages mapped from files, such as the app’s compiled code and loaded assets.', // i18n-todo
-    memorySwapDesc: 'Memory the OS has moved out of RAM; normally zero. Used is the sum of Resident and Swap.', // i18n-todo
+    memoryFileDesc: 'Memoria respaldada por archivos: páginas asignadas desde archivos, como el código compilado de la app y los recursos cargados.',
+    memorySwapDesc: 'Memoria que el SO ha sacado de la RAM; normalmente es cero. Usada es la suma de Residente y Swap.',
     memoryLimitDesc: 'El límite de memoria en primer plano del dispositivo — superarlo mientras la app está en primer plano puede provocar su cierre.',
     graphicsIntro: 'Vista Gráficos — Memoria de recursos gráficos en el dominio de la GPU.',
     graphicsTextureDesc: 'Memoria de recursos gráficos (r2d2) ya utilizada por la GPU.',
     graphicsSystemDesc: 'Memoria de recursos gráficos (r2d2) aún no utilizada por la GPU — memoria potencialmente desperdiciada.',
-    graphicsLimitDesc: 'The device’s cap on texture memory; the Texture series cannot grow past it.', // i18n-todo
+    graphicsLimitDesc: 'El tope de memoria de texturas del dispositivo; la serie Textura no puede superarlo.',
 
     objectsTitle: 'Objetos de BrightScript — Información del Gráfico',
     objectsIntro: 'Instancias activas de objetos de BrightScript en la app en ejecución, agrupadas por tipo (se muestran los 10 principales).',

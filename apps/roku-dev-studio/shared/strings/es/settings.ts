@@ -6,6 +6,8 @@
  * Parametrized strings are functions returning the composed text. Only literal
  * display text is translated; product/feature names and tech tokens are verbatim.
  */
+import { settings as en } from '../settings.js';
+
 export const settings = {
   // Bootstrap / fatal
   apiUnavailable: 'API de configuración no disponible.',
@@ -31,15 +33,8 @@ export const settings = {
   // MCP Server section
   // Client row labels (product/brand names — same across locales, but sourced here so the
   // catalog is the single place UI text lives). Keys match main's McpClientId union.
-  mcpClientLabels: {
-    chatgpt: 'ChatGPT Desktop',
-    claude: 'Claude Desktop',
-    cursor: 'Cursor',
-    vscode: 'Visual Studio Code',
-    'vscode-insiders': 'VS Code Insiders',
-    vscodium: 'VSCodium',
-    windsurf: 'Windsurf',
-  },
+  // Product names never translate: share the English map so a new client needs no locale edit.
+  mcpClientLabels: en.mcpClientLabels,
   // MCP panel help blurb — contains <a>/<code>, rendered via data-i18n-html.
   mcpServerBlurbHtml: `Exponga Roku Dev Studio a agentes de IA mediante el <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer" class="mcp-link">Model Context Protocol</a>. Active o desactive un cliente para agregar o quitar su entrada de servidor MCP <code class="mcp-inline-code">roku-dev-studio</code>; las demás entradas permanecen intactas.`,
   mcpNoClients: 'No se detectaron clientes MCP compatibles en este sistema.',
@@ -50,6 +45,17 @@ export const settings = {
   mcpOpenConfigFile: 'Abrir archivo de configuración',
   mcpInstallToEnable: (label: string): string => `Instale ${label} para habilitar.`,
   mcpEnableAria: (label: string): string => `Habilitar MCP para ${label}`,
+  mcpClientGroups: {
+    claude: 'Claude',
+    gemini: 'Gemini',
+  },
+  mcpClientSubLabels: {
+    claude: 'Desktop',
+    'claude-code': 'Code',
+    'gemini-cli': 'CLI',
+    antigravity: 'Antigravity',
+  },
+  mcpConfigUnreadable: (path: string): string => `No se pudo analizar ${path}; se dejó sin cambios.`,
   // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
   toolRequestsRowTitle: 'Solicitudes de herramientas de agentes',
   toolRequestsRowDesc: 'Permita que los agentes de IA sugieran nuevas herramientas que harían su trabajo más rápido o eficiente. Usted revisa cada sugerencia y decide si registrarla como una incidencia de GitHub.',

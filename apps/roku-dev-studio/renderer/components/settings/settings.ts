@@ -145,7 +145,12 @@ function niBodyKbToBytes(kb: any) {
 
 let folderPath = '';
 let compileDefaults: Record<string, any> = {};
-const MCP_CLIENT_IDS = ['chatgpt', 'claude', 'cursor', 'vscode', 'vscode-insiders', 'vscodium', 'windsurf'];
+const MCP_CLIENT_IDS = ['chatgpt', 'claude', 'claude-code', 'cursor', 'gemini-cli', 'antigravity', 'vscode', 'vscode-insiders', 'vscodium', 'windsurf'];
+// Vendors with two hosts render under one heading as sub-rows (Claude: Desktop / Code; Gemini: CLI / Antigravity).
+const MCP_CLIENT_GROUPS: { key: 'claude' | 'gemini'; ids: string[] }[] = [
+  { key: 'claude', ids: ['claude', 'claude-code'] },
+  { key: 'gemini', ids: ['gemini-cli', 'antigravity'] }
+];
 let mcpClientsState: Record<string, boolean> = {};
 MCP_CLIENT_IDS.forEach(function (id) { mcpClientsState[id] = false; });
 let mcpClientDetections: any[] = [];
@@ -384,91 +389,122 @@ function renderMcpClients() {
     container.appendChild(empty);
     return;
   }
+  var byId: Record<string, any> = {};
   mcpClientDetections.forEach(function (det) {
-    var id = det && det.id;
-    if (!id || MCP_CLIENT_IDS.indexOf(id) === -1) return;
-    var installed = !!(det && det.installed);
-    var row = document.createElement('div');
-    row.className = 'mcp-client-row' + (installed ? '' : ' disabled');
-    row.setAttribute('data-mcp-id', id);
-
-    var info = document.createElement('div');
-    info.className = 'mcp-client-info';
-    var nameLine = document.createElement('strong');
-    nameLine.appendChild(document.createTextNode(String(det.label || id)));
-    var statusIcon = document.createElement('span');
-    statusIcon.className = 'mcp-client-status-icon ' + (installed ? 'installed' : 'not-installed');
-    statusIcon.title = installed ? S.settings.mcpInstalled : S.settings.mcpNotDetected;
-    statusIcon.setAttribute('role', 'img');
-    statusIcon.setAttribute('aria-label', installed ? S.settings.mcpInstalled : S.settings.mcpNotDetected);
-    statusIcon.innerHTML = installed
-      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-          '<circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.18"/>' +
-          '<path d="M7.5 12.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '</svg>'
-      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-          '<circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.5"/>' +
-          '<path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>' +
-        '</svg>';
-    nameLine.appendChild(statusIcon);
-    info.appendChild(nameLine);
-    row.appendChild(info);
-
-    var actionCol = document.createElement('div');
-    actionCol.className = 'mcp-client-action';
-    if (installed && det.configPath) {
-      var openBtn = document.createElement('button') as HTMLButtonElement;
-      openBtn.type = 'button';
-      openBtn.className = 'mcp-client-config-btn';
-      openBtn.title = S.settings.mcpOpenConfigTitle(String(det.configPath));
-      openBtn.setAttribute('aria-label', S.settings.mcpOpenConfigAria(String(det.label || id)));
-      openBtn.innerHTML =
-        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-          '<path d="M14 3h7v7M21 3l-9 9M5 5h5M5 12h7M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '</svg>' +
-        '<span>' + S.settings.mcpOpenConfigFile + '</span>';
-      openBtn.addEventListener('click', function () {
-        if (!api.openMcpConfig) return;
-        openBtn.disabled = true;
-        api.openMcpConfig(id).catch(function () {}).then(function () {
-          openBtn.disabled = false;
-        });
-      });
-      actionCol.appendChild(openBtn);
-    } else {
-      var hint = document.createElement('span');
-      hint.className = 'mcp-client-hint';
-      hint.textContent = S.settings.mcpInstallToEnable(String(det.label || id));
-      actionCol.appendChild(hint);
-    }
-    row.appendChild(actionCol);
-
-    var label = document.createElement('label');
-    label.className = 'settings-toggle-wrap';
-    label.setAttribute('for', 'mcpToggle_' + id);
-    var input = document.createElement('input') as HTMLInputElement;
-    input.type = 'checkbox';
-    input.id = 'mcpToggle_' + id;
-    input.className = 'settings-toggle-input';
-    input.setAttribute('role', 'switch');
-    input.setAttribute('aria-label', S.settings.mcpEnableAria(String(det.label || id)));
-    input.checked = !!mcpClientsState[id];
-    input.disabled = !installed;
-    input.setAttribute('aria-checked', input.checked ? 'true' : 'false');
-    input.addEventListener('change', function () {
-      mcpClientsState[id] = !!input.checked;
-      input.setAttribute('aria-checked', input.checked ? 'true' : 'false');
-      syncAgentRunGate();
-    });
-    var ui = document.createElement('span');
-    ui.className = 'settings-toggle-ui';
-    ui.setAttribute('aria-hidden', 'true');
-    label.appendChild(input);
-    label.appendChild(ui);
-    row.appendChild(label);
-
-    container.appendChild(row);
+    if (det && typeof det.id === 'string') byId[det.id] = det;
   });
+  var rendered: Record<string, boolean> = {};
+  var subLabels = S.settings.mcpClientSubLabels as Record<string, string>;
+  MCP_CLIENT_IDS.forEach(function (id) {
+    var det = byId[id];
+    if (!det || rendered[id]) return;
+    var group = MCP_CLIENT_GROUPS.filter(function (g) { return g.ids.indexOf(id) !== -1; })[0];
+    if (!group) {
+      rendered[id] = true;
+      container.appendChild(buildMcpClientRow(det, String(det.label || id), ''));
+      return;
+    }
+    var head = document.createElement('div');
+    head.className = 'mcp-client-row mcp-client-group-head';
+    var title = document.createElement('strong');
+    title.className = 'mcp-client-group-title';
+    title.textContent = S.settings.mcpClientGroups[group.key];
+    head.appendChild(title);
+    container.appendChild(head);
+    group.ids.forEach(function (gid, i) {
+      rendered[gid] = true;
+      var gdet = byId[gid];
+      if (!gdet) return;
+      var last = i === group.ids.length - 1;
+      container.appendChild(buildMcpClientRow(gdet, subLabels[gid] || String(gdet.label || gid), 'mcp-client-sub' + (last ? ' mcp-client-sub-last' : '')));
+    });
+  });
+}
+
+/** One client row: name + install state, Open Config File (or install hint), enable toggle. */
+function buildMcpClientRow(det: any, displayLabel: string, extraClass: string): HTMLElement {
+  var id = det.id;
+  var installed = !!det.installed;
+  var row = document.createElement('div');
+  row.className = 'mcp-client-row' + (installed ? '' : ' disabled') + (extraClass ? ' ' + extraClass : '');
+  row.setAttribute('data-mcp-id', id);
+
+  var info = document.createElement('div');
+  info.className = 'mcp-client-info';
+  var nameLine = document.createElement('strong');
+  nameLine.appendChild(document.createTextNode(displayLabel));
+  var statusIcon = document.createElement('span');
+  statusIcon.className = 'mcp-client-status-icon ' + (installed ? 'installed' : 'not-installed');
+  statusIcon.title = installed ? S.settings.mcpInstalled : S.settings.mcpNotDetected;
+  statusIcon.setAttribute('role', 'img');
+  statusIcon.setAttribute('aria-label', installed ? S.settings.mcpInstalled : S.settings.mcpNotDetected);
+  statusIcon.innerHTML = installed
+    ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.18"/>' +
+        '<path d="M7.5 12.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>'
+    : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.5"/>' +
+        '<path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>' +
+      '</svg>';
+  nameLine.appendChild(statusIcon);
+  info.appendChild(nameLine);
+  row.appendChild(info);
+
+  var actionCol = document.createElement('div');
+  actionCol.className = 'mcp-client-action';
+  if (installed && det.configPath) {
+    var openBtn = document.createElement('button') as HTMLButtonElement;
+    openBtn.type = 'button';
+    openBtn.className = 'mcp-client-config-btn';
+    openBtn.title = S.settings.mcpOpenConfigTitle(String(det.configPath));
+    openBtn.setAttribute('aria-label', S.settings.mcpOpenConfigAria(String(det.label || id)));
+    openBtn.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<path d="M14 3h7v7M21 3l-9 9M5 5h5M5 12h7M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>' +
+      '<span>' + S.settings.mcpOpenConfigFile + '</span>';
+    openBtn.addEventListener('click', function () {
+      if (!api.openMcpConfig) return;
+      openBtn.disabled = true;
+      api.openMcpConfig(id).catch(function () {}).then(function () {
+        openBtn.disabled = false;
+      });
+    });
+    actionCol.appendChild(openBtn);
+  } else {
+    var hint = document.createElement('span');
+    hint.className = 'mcp-client-hint';
+    hint.textContent = S.settings.mcpInstallToEnable(String(det.label || id));
+    actionCol.appendChild(hint);
+  }
+  row.appendChild(actionCol);
+
+  var label = document.createElement('label');
+  label.className = 'settings-toggle-wrap';
+  label.setAttribute('for', 'mcpToggle_' + id);
+  var input = document.createElement('input') as HTMLInputElement;
+  input.type = 'checkbox';
+  input.id = 'mcpToggle_' + id;
+  input.className = 'settings-toggle-input';
+  input.setAttribute('role', 'switch');
+  input.setAttribute('aria-label', S.settings.mcpEnableAria(String(det.label || id)));
+  input.checked = !!mcpClientsState[id];
+  input.disabled = !installed;
+  input.setAttribute('aria-checked', input.checked ? 'true' : 'false');
+  input.addEventListener('change', function () {
+    mcpClientsState[id] = !!input.checked;
+    input.setAttribute('aria-checked', input.checked ? 'true' : 'false');
+    syncAgentRunGate();
+  });
+  var ui = document.createElement('span');
+  ui.className = 'settings-toggle-ui';
+  ui.setAttribute('aria-hidden', 'true');
+  label.appendChild(input);
+  label.appendChild(ui);
+  row.appendChild(label);
+
+  return row;
 }
 
 function setFolderDisplay(path: string) {
@@ -1621,6 +1657,7 @@ if (api && typeof api.onLocaleChanged === 'function') {
       setLanguageSelect(pref);
       populateNiBoundLabels();
       populateNiSetupModal();
+      renderMcpClients(); // group/sub-row labels and status-icon titles are S.* built at render time
       refreshToolRequestsBadges(); // badge aria-label follows the locale
       requestAnimationFrame(syncSettingsHelpTooltips); // re-derive clamp/tooltip for the new locale's text
     });

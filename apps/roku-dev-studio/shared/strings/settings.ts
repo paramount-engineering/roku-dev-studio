@@ -33,7 +33,10 @@ export const settings = {
   mcpClientLabels: {
     chatgpt: 'ChatGPT Desktop',
     claude: 'Claude Desktop',
+    'claude-code': 'Claude Code',
     cursor: 'Cursor',
+    'gemini-cli': 'Gemini CLI',
+    antigravity: 'Antigravity',
     vscode: 'Visual Studio Code',
     'vscode-insiders': 'VS Code Insiders',
     vscodium: 'VSCodium',
@@ -49,6 +52,20 @@ export const settings = {
   mcpOpenConfigFile: 'Open Config File',
   mcpInstallToEnable: (label: string): string => `Install ${label} to enable.`,
   mcpEnableAria: (label: string): string => `Enable MCP for ${label}`,
+  // Vendors with two MCP hosts show under one heading with a sub-row each (Claude: Desktop / Code;
+  // Gemini: CLI / Antigravity). The full names in mcpClientLabels still feed aria labels, hints
+  // and save errors.
+  mcpClientGroups: {
+    claude: 'Claude',
+    gemini: 'Gemini',
+  },
+  mcpClientSubLabels: {
+    claude: 'Desktop',
+    'claude-code': 'Code',
+    'gemini-cli': 'CLI',
+    antigravity: 'Antigravity',
+  },
+  mcpConfigUnreadable: (path: string): string => `Could not parse ${path}; it was left untouched.`,
   // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
   toolRequestsRowTitle: 'Agent Tool Requests',
   toolRequestsRowDesc: 'Allow AI agents to suggest new tools that would make their work faster or more efficient. You review each suggestion and decide whether to file it as a GitHub issue.',

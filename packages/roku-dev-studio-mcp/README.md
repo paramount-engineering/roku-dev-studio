@@ -6,7 +6,7 @@ Model Context Protocol (MCP) server that lets AI agents (Cursor, Claude Desktop,
 
 ![Settings → MCP Server panel](../../docs/images/SETTINGS_MCP_SERVER.png)
 
-Each row is one supported host (Cursor, Claude Desktop, VS Code, Visual Studio Code Insiders, VSCodium, ChatGPT Desktop, Windsurf). Toggling a row writes / removes only the `roku-dev-studio` entry in that client's MCP config — other entries in the same file are left untouched. **Open Config File** opens the rendered JSON for inspection. Hosts that aren't installed are disabled with an inline hint.
+Each row is one supported host (Cursor, Claude Desktop, Claude Code, Gemini CLI, Antigravity, VS Code, Visual Studio Code Insiders, VSCodium, ChatGPT Desktop, Windsurf; the Claude and Gemini pairs each sit under one heading). The Gemini CLI row also serves Gemini Code Assist agent mode, which reads the same `~/.gemini/settings.json`. Toggling a row writes / removes only the `roku-dev-studio` entry in that client's MCP config — other entries in the same file are left untouched. **Open Config File** opens the rendered JSON for inspection. Hosts that aren't installed are disabled with an inline hint.
 
 ## What an agent actually gets
 
@@ -309,7 +309,7 @@ Most hosts expect a JSON config block like:
 }
 ```
 
-Dev Studio's **Settings → MCP Server** writes this for you into each supported host's config file — ChatGPT Desktop, Claude Desktop, Cursor, VS Code, VS Code Insiders, VSCodium, Windsurf (`MCP_CLIENT_IDS` in `apps/roku-dev-studio/main/mcp-clients.ts`). The written entry differs from the snippet above: `command` is the bundled Electron binary (not `node`), `args` is the absolute path to `dist/index.cjs`, and `env` sets `ELECTRON_RUN_AS_NODE=1` so the app's own runtime runs the server with no separate Node install.
+Dev Studio's **Settings → MCP Server** writes this for you into each supported host's config file — ChatGPT Desktop, Claude Desktop, Claude Code (user scope, `~/.claude.json`), Cursor, Gemini CLI (`~/.gemini/settings.json`, shared with Gemini Code Assist), Antigravity (`~/.gemini/config/mcp_config.json`, or the older `antigravity/` / `antigravity-cli/` file if that is what the installed build has), VS Code, VS Code Insiders, VSCodium, Windsurf (`MCP_CLIENT_IDS` in `apps/roku-dev-studio/main/mcp-clients.ts`). The written entry differs from the snippet above: `command` is the bundled Electron binary (not `node`), `args` is the absolute path to `dist/index.cjs`, and `env` sets `ELECTRON_RUN_AS_NODE=1` so the app's own runtime runs the server with no separate Node install.
 
 ### Postman collection
 

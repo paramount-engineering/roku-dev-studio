@@ -6,6 +6,8 @@
  * Parametrized strings are functions returning the composed text. Only literal
  * display text is translated; product/feature names and tech tokens are verbatim.
  */
+import { settings as en } from '../settings.js';
+
 export const settings = {
   // Bootstrap / fatal
   apiUnavailable: 'API налаштувань недоступний.',
@@ -31,15 +33,8 @@ export const settings = {
   // MCP Server section
   // Client row labels (product/brand names — same across locales, but sourced here so the
   // catalog is the single place UI text lives). Keys match main's McpClientId union.
-  mcpClientLabels: {
-    chatgpt: 'ChatGPT Desktop',
-    claude: 'Claude Desktop',
-    cursor: 'Cursor',
-    vscode: 'Visual Studio Code',
-    'vscode-insiders': 'VS Code Insiders',
-    vscodium: 'VSCodium',
-    windsurf: 'Windsurf',
-  },
+  // Product names never translate: share the English map so a new client needs no locale edit.
+  mcpClientLabels: en.mcpClientLabels,
   // MCP panel help blurb — contains <a>/<code>, rendered via data-i18n-html.
   mcpServerBlurbHtml: `Надайте ШІ-агентам доступ до Roku Dev Studio через <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer" class="mcp-link">Model Context Protocol</a>. Перемкніть клієнта, щоб додати або вилучити його запис MCP-сервера <code class="mcp-inline-code">roku-dev-studio</code>; інші записи залишаються незмінними.`,
   mcpNoClients: 'У цій системі не виявлено підтримуваних клієнтів MCP.',
@@ -50,6 +45,17 @@ export const settings = {
   mcpOpenConfigFile: 'Відкрити файл конфігурації',
   mcpInstallToEnable: (label: string): string => `Встановіть ${label}, щоб увімкнути.`,
   mcpEnableAria: (label: string): string => `Увімкнути MCP для ${label}`,
+  mcpClientGroups: {
+    claude: 'Claude',
+    gemini: 'Gemini',
+  },
+  mcpClientSubLabels: {
+    claude: 'Desktop',
+    'claude-code': 'Code',
+    'gemini-cli': 'CLI',
+    antigravity: 'Antigravity',
+  },
+  mcpConfigUnreadable: (path: string): string => `Не вдалося розібрати ${path}; файл залишено без змін.`,
   // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
   toolRequestsRowTitle: 'Запити інструментів від агентів',
   toolRequestsRowDesc: 'Дозвольте ШІ-агентам пропонувати нові інструменти, які зробили б їхню роботу швидшою чи ефективнішою. Ви переглядаєте кожну пропозицію та вирішуєте, чи подавати її як issue на GitHub.',

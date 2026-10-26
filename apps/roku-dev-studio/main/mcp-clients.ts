@@ -21,7 +21,10 @@ const { mainWarn, mainError } = require('./log');
 export type McpClientId =
   | 'chatgpt'
   | 'claude'
+  | 'claude-code'
   | 'cursor'
+  | 'gemini-cli'
+  | 'antigravity'
   | 'vscode'
   | 'vscode-insiders'
   | 'vscodium'
@@ -29,12 +32,16 @@ export type McpClientId =
 
 /**
  * Order matters: this is the order rows appear in Settings. Sorted by label
- * (alphabetical) so the UI stays predictable as more clients are added.
+ * (alphabetical) so the UI stays predictable as more clients are added. Grouped hosts
+ * sit together because Settings renders them under one heading ("Claude", "Gemini").
  */
 export const MCP_CLIENT_IDS: readonly McpClientId[] = [
   'chatgpt',
   'claude',
+  'claude-code',
   'cursor',
+  'gemini-cli',
+  'antigravity',
   'vscode',
   'vscode-insiders',
   'vscodium',
@@ -146,6 +153,19 @@ function getClaudeMsixAppDataDir(): string {
 }
 
 /**
+ * Antigravity's standalone MCP file, newest location first: `config/` is what Google's docs
+ * list today; `antigravity/` (IDE) and `antigravity-cli/` (CLI 1.0) are earlier builds.
+ */
+function ANTIGRAVITY_CONFIG_CANDIDATES(): string[] {
+  const g = path.join(homedir(), '.gemini');
+  return [
+    path.join(g, 'config', 'mcp_config.json'),
+    path.join(g, 'antigravity', 'mcp_config.json'),
+    path.join(g, 'antigravity-cli', 'mcp_config.json')
+  ];
+}
+
+/**
  * Per-OS install candidates. We accept any of these as "installed".
  * For Linux we also accept the per-user config directory existing, since
  * AppImage / Flatpak users may not have a stable executable path.
@@ -156,6 +176,33 @@ function getInstallCandidates(id: McpClientId): string[] {
   const programFiles = process.env.PROGRAMFILES || '';
   const programFilesX86 = process.env['PROGRAMFILES(X86)'] || '';
   const appData = process.env.APPDATA || '';
+
+  if (id === 'claude-code') {
+    // Claude Code is a CLI with no app bundle; it creates both of these on first run, on every OS.
+    return [path.join(home, '.claude.json'), path.join(home, '.claude')];
+  }
+
+  if (id === 'gemini-cli') {
+    // Gemini CLI writes its settings file on first run; Gemini Code Assist (VS Code / JetBrains
+    // agent mode) reads the same file. `~/.gemini` alone is not enough: Antigravity lives there too.
+    return [
+      path.join(home, '.gemini', 'settings.json'),
+      '/opt/homebrew/bin/gemini',
+      '/usr/local/bin/gemini',
+      path.join(process.env.APPDATA || '', 'npm', 'gemini.cmd')
+    ];
+  }
+
+  if (id === 'antigravity') {
+    // IDE bundle on macOS / Windows, plus the per-user dirs the IDE and the `agy` CLI create.
+    return [
+      '/Applications/Antigravity.app',
+      path.join(home, 'Applications', 'Antigravity.app'),
+      path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
+      '/usr/bin/antigravity',
+      ...ANTIGRAVITY_CONFIG_CANDIDATES().map((f) => path.dirname(f))
+    ];
+  }
 
   if (process.platform === 'darwin') {
     if (id === 'chatgpt') {
@@ -352,8 +399,26 @@ function getConfigPath(id: McpClientId): string {
     return path.join(home, '.config', 'Claude', 'claude_desktop_config.json');
   }
 
+  if (id === 'claude-code') {
+    // User-scope MCP servers live under top-level `mcpServers` in Claude Code's state file
+    // (what `claude mcp add --scope user` writes). Same file on every OS.
+    return path.join(home, '.claude.json');
+  }
+
   if (id === 'cursor') {
     return path.join(home, '.cursor', 'mcp.json');
+  }
+
+  if (id === 'gemini-cli') {
+    // Top-level `mcpServers` in Gemini CLI's settings file (what `gemini mcp add -s user` writes).
+    return path.join(home, '.gemini', 'settings.json');
+  }
+
+  if (id === 'antigravity') {
+    // The documented path moved twice; write wherever the installed build already has a file,
+    // else the current documented location (first candidate).
+    const candidates = ANTIGRAVITY_CONFIG_CANDIDATES();
+    return candidates.find((f) => existsAny([f])) || candidates[0];
   }
 
   if (id === 'vscode') {
@@ -404,7 +469,12 @@ function getServerKeyName(id: McpClientId): 'mcpServers' | 'servers' {
   return VSCODE_FAMILY.has(id) ? 'servers' : 'mcpServers';
 }
 
-function readConfigFile(filePath: string): Record<string, unknown> {
+/**
+ * `null` means the file exists but is not a JSON object (corrupt, mid-write, or a
+ * shape we don't know). Callers must never write over it in that state: for
+ * Claude Code the file is the CLI's whole state, not a dedicated MCP config.
+ */
+function readConfigFile(filePath: string): Record<string, unknown> | null {
   try {
     if (!fs.existsSync(filePath)) return {};
     const raw = fs.readFileSync(filePath, 'utf-8');
@@ -413,10 +483,10 @@ function readConfigFile(filePath: string): Record<string, unknown> {
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       return parsed as Record<string, unknown>;
     }
-    return {};
+    return null;
   } catch (e) {
     mainWarn('[MCP] Failed to read config:', filePath, e);
-    return {};
+    return null;
   }
 }
 
@@ -475,7 +545,7 @@ export function detectMcpClients(): McpClientDetection[] {
     const installed = existsAny(getInstallCandidates(id));
     const configPath = getConfigPath(id);
     const cfg = installed ? readConfigFile(configPath) : {};
-    const enabledOnDisk = installed ? configHasOurServer(cfg, getServerKeyName(id)) : false;
+    const enabledOnDisk = !!cfg && installed && configHasOurServer(cfg, getServerKeyName(id));
     return {
       id,
       label: MCP_CLIENT_LABELS[id],
@@ -510,6 +580,11 @@ function applyMcpClient(id: McpClientId, enable: boolean): ApplyResult {
   }
   try {
     const cfg = readConfigFile(configPath);
+    if (!cfg) {
+      out.error = S.settings.mcpConfigUnreadable(configPath);
+      out.enabled = false;
+      return out;
+    }
     const serverKey = getServerKeyName(id);
     const servers = { ...getServersFromConfig(cfg, serverKey) };
     const had = Object.prototype.hasOwnProperty.call(servers, MCP_SERVER_KEY);

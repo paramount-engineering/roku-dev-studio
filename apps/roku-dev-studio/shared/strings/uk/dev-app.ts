@@ -163,8 +163,8 @@ export const devApp = {
   hoverResident: 'Резидентна',
   hoverAnonymous: 'Анонімна',
   hoverShared: 'Спільна',
-  hoverFile: 'File', // i18n-todo
-  hoverSwap: 'Swap', // i18n-todo
+  hoverFile: 'Файлова',
+  hoverSwap: 'Swap',
   hoverLimit: 'Ліміт',
   hoverTexture: 'Текстура',
   hoverGfxSystem: 'Система',

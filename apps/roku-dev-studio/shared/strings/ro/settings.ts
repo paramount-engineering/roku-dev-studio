@@ -6,6 +6,8 @@
  * Parametrized strings are functions returning the composed text. Only literal
  * display text is translated; product/feature names and tech tokens are verbatim.
  */
+import { settings as en } from '../settings.js';
+
 export const settings = {
   // Bootstrap / fatal
   apiUnavailable: 'API-ul de setări este indisponibil.',
@@ -31,15 +33,8 @@ export const settings = {
   // MCP Server section
   // Client row labels (product/brand names — same across locales, but sourced here so the
   // catalog is the single place UI text lives). Keys match main's McpClientId union.
-  mcpClientLabels: {
-    chatgpt: 'ChatGPT Desktop',
-    claude: 'Claude Desktop',
-    cursor: 'Cursor',
-    vscode: 'Visual Studio Code',
-    'vscode-insiders': 'VS Code Insiders',
-    vscodium: 'VSCodium',
-    windsurf: 'Windsurf',
-  },
+  // Product names never translate: share the English map so a new client needs no locale edit.
+  mcpClientLabels: en.mcpClientLabels,
   // MCP panel help blurb — contains <a>/<code>, rendered via data-i18n-html.
   mcpServerBlurbHtml: `Expune Roku Dev Studio agenților IA prin <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer" class="mcp-link">Model Context Protocol</a>. Comută un client pentru a adăuga sau elimina intrarea sa de server MCP <code class="mcp-inline-code">roku-dev-studio</code>; celelalte intrări rămân neatinse.`,
   mcpNoClients: 'Nu s-au detectat clienți MCP acceptați pe acest sistem.',
@@ -50,6 +45,17 @@ export const settings = {
   mcpOpenConfigFile: 'Deschide fișierul de configurare',
   mcpInstallToEnable: (label: string): string => `Instalați ${label} pentru a activa.`,
   mcpEnableAria: (label: string): string => `Activează MCP pentru ${label}`,
+  mcpClientGroups: {
+    claude: 'Claude',
+    gemini: 'Gemini',
+  },
+  mcpClientSubLabels: {
+    claude: 'Desktop',
+    'claude-code': 'Code',
+    'gemini-cli': 'CLI',
+    antigravity: 'Antigravity',
+  },
+  mcpConfigUnreadable: (path: string): string => `Nu s-a putut analiza ${path}; a fost lăsat neatins.`,
   // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
   toolRequestsRowTitle: 'Cereri de instrumente de la agenți',
   toolRequestsRowDesc: 'Permiteți agenților AI să sugereze instrumente noi care le-ar face munca mai rapidă sau mai eficientă. Revizuiți fiecare sugestie și decideți dacă o înregistrați ca issue pe GitHub.',
