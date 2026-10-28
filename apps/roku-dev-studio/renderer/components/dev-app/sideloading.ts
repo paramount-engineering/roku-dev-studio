@@ -1,7 +1,7 @@
 // Sideloading functionality
 
 import { icon, setSafeHTML } from '../../modules/utils/index.js';
-import { showStatusMessage } from '../../modules/utils/ui.js';
+import { showStatusMessage, showToast } from '../../modules/utils/ui.js';
 import { savePassword, removePassword, getStoredPassword } from '../../modules/utils/storage.js';
 import { SCREENSHOT_AFTER_LAUNCH_DELAY } from '../../modules/utils/constants.js';
 import type { DevAppApi, DevicePanelRoot, SideloadElements } from './dev-app-types.js';
@@ -12,10 +12,14 @@ import {
 } from './dev-app-foreground-sync.js';
 import { S } from '@shared/strings/index.js';
 import {
+  CONSOLE_AUTO_CONNECT_CHANGED_EVENT,
   DEBUGGER_ENABLED_CHANGED_EVENT,
+  isPanelConsoleAutoConnect,
   isPanelDebuggerEnabled,
+  setPanelConsoleAutoConnect,
   setPanelDebuggerEnabled
 } from '../../modules/utils/device-debugger-flag.js';
+import { autoConnectConsoleBeforeLaunch } from './console-auto-connect.js';
 
 /**
  * Setup sideloading functionality
@@ -32,6 +36,9 @@ import {
  *   button behavior. Internally gated on the Auto Screenshot checkbox + password
  *   auth success — safe to call unconditionally.
  */
+/** How long the Install button shows "Installed" / "Install Failed" before reverting to the picker. */
+const INSTALL_RESULT_HOLD_MS = 1800;
+
 export function setupSideloading(
   panel: DevicePanelRoot,
   api: DevAppApi,
@@ -48,7 +55,6 @@ export function setupSideloading(
     sideloadBtn,
     deleteBtn,
     statusDiv,
-    progressDiv,
     rememberCheckbox,
     deleteStatusDiv,
     dropZone,
@@ -63,7 +69,8 @@ export function setupSideloading(
   const debugCheckbox = panel.querySelector('.sideload-debug-checkbox') as HTMLInputElement | null;
   if (debugCheckbox && api.isRemote && api.debuggerSupported === false) {
     debugCheckbox.disabled = true;
-    debugCheckbox.title = S.debugger.unsupportedByServerTitle;
+    // The box itself is visually hidden inside its footer half — the tooltip goes on the half.
+    (debugCheckbox.closest('label') || debugCheckbox).title = S.debugger.unsupportedByServerTitle;
   }
   if (debugCheckbox) {
     debugCheckbox.checked = isPanelDebuggerEnabled(panel);
@@ -75,6 +82,26 @@ export function setupSideloading(
         /* best-effort persistence */
       });
     });
+  }
+  // "Auto Connect → Console/8085": same shape — the flag lives on the device (device.consoleAutoConnect).
+  const consoleCheckbox = panel.querySelector('.sideload-console-checkbox') as HTMLInputElement | null;
+  if (consoleCheckbox) {
+    consoleCheckbox.checked = isPanelConsoleAutoConnect(panel);
+    panel.addEventListener(CONSOLE_AUTO_CONNECT_CHANGED_EVENT, (e: Event) => {
+      consoleCheckbox.checked = !!(e as CustomEvent<{ enabled?: boolean }>).detail?.enabled;
+    });
+    consoleCheckbox.addEventListener('change', () => {
+      void setPanelConsoleAutoConnect(panel, consoleCheckbox.checked).catch(() => {
+        /* best-effort persistence */
+      });
+    });
+  }
+
+  // Once a package is picked the Install button carries the file name beside its label (see the
+  // .install-split markup) — progress text swaps only the label, never the file name.
+  const installLabel = sideloadBtn.querySelector('.install-split-label') as HTMLElement | null;
+  function setInstallLabel(html: string): void {
+    setSafeHTML(installLabel || sideloadBtn, html);
   }
 
   function applySelectedFile(result: { filePath: string; fileName: string; fileSize: number }) {
@@ -95,6 +122,20 @@ export function setupSideloading(
     updateSideloadButton();
   }
   
+  /** Back to the picker: no file, drop zone up, Install control hidden. */
+  function clearSelectedFile() {
+    selectedFilePath = '';
+    if (filePathInput) filePathInput.value = '';
+    if (fileNameSpan) {
+      fileNameSpan.textContent = '';
+      fileNameSpan.title = '';
+      fileNameSpan.classList.remove('has-file');
+    }
+    if (dropZone) dropZone.style.display = 'block';
+    if (selectedFileInfo) selectedFileInfo.style.display = 'none';
+    updateSideloadButton();
+  }
+
   // Function to update sideload button state
   function updateSideloadButton() {
     const hasFile = selectedFilePath || (filePathInput && filePathInput.value.trim());
@@ -176,17 +217,7 @@ export function setupSideloading(
   
   // Clear file selection
   if (clearFileBtn) {
-    clearFileBtn.addEventListener('click', () => {
-      selectedFilePath = '';
-      if (filePathInput) filePathInput.value = '';
-      if (fileNameSpan) {
-        fileNameSpan.textContent = '';
-        fileNameSpan.classList.remove('has-file');
-      }
-      if (dropZone) dropZone.style.display = 'block';
-      if (selectedFileInfo) selectedFileInfo.style.display = 'none';
-      updateSideloadButton();
-    });
+    clearFileBtn.addEventListener('click', clearSelectedFile);
   }
   
   // Sideload
@@ -201,36 +232,33 @@ export function setupSideloading(
       return;
     }
 
+    // The button is the progress indicator: disabled + greyed, with a growing tint sweeping it
+    // (.is-installing, index.html). The pick can't be cleared out from under a running install.
     sideloadBtn.disabled = true;
-    sideloadBtn.textContent = S.devApp.installing;
-    progressDiv.style.display = 'block';
+    sideloadBtn.classList.add('is-installing', 'motion-keep');
+    if (clearFileBtn) clearFileBtn.disabled = true;
+    setInstallLabel(S.devApp.installing);
     statusDiv.innerHTML = '';
     let sideloadSucceeded = false;
+    let outcome: { ok: boolean; text: string };
 
     try {
+      // Roku auto-launches the Dev App after the install: have the Console attached first when the
+      // device's Auto Connect flag says so, so the launch output lands in the scrollback.
+      await autoConnectConsoleBeforeLaunch(panel);
       const result = await api.sideload(filePath, password, withDebug, serialNumber);
-      progressDiv.style.display = 'none';
 
       if (result.success) {
         sideloadSucceeded = true;
-        showStatusMessage(statusDiv, '✓ ' + result.message, 'success');
+        outcome = { ok: true, text: result.message || S.devApp.installed };
         if (rememberCheckbox && rememberCheckbox.checked && serialNumber) {
           savePassword(serialNumber, password);
         }
         // A debug-enabled sideload reopens the device's debug port (8081). The main
         // process emits DebuggerReattach after the install so the Telnet debug sidebar
         // reattaches — no renderer-side nudge needed here.
-        // Reset file selection on success
-        selectedFilePath = '';
-        if (filePathInput) filePathInput.value = '';
-        if (fileNameSpan) {
-          fileNameSpan.textContent = '';
-          fileNameSpan.classList.remove('has-file');
-        }
-        if (dropZone) dropZone.style.display = 'block';
-        if (selectedFileInfo) selectedFileInfo.style.display = 'none';
       } else {
-        showStatusMessage(statusDiv, '✗ ' + result.error, 'error');
+        outcome = { ok: false, text: result.error || S.devApp.unknownError };
         // If the device rejected the password *and* that password matches the
         // one we had persisted, the stored copy is stale (e.g. user changed
         // the developer password on the device) — wipe it so subsequent
@@ -245,13 +273,21 @@ export function setupSideloading(
         }
       }
     } catch (error: unknown) {
-      progressDiv.style.display = 'none';
-      showStatusMessage(statusDiv, '✗ ' + (errMessage(error) || S.devApp.unknownError), 'error');
+      outcome = { ok: false, text: errMessage(error) || S.devApp.unknownError };
     }
-    
-    setSafeHTML(sideloadBtn, icon('rocket', 'icon-xs') + ' ' + S.devApp.install);
-    sideloadBtn.disabled = false;
-    updateSideloadButton();
+
+    // The outcome lands in the button's own label for a beat and in a toast (the card may be off
+    // screen or the user on another tab); then the control goes back to the picker either way.
+    sideloadBtn.classList.remove('is-installing', 'motion-keep');
+    sideloadBtn.classList.add('is-result', outcome.ok ? 'is-result-success' : 'is-result-error');
+    setInstallLabel((outcome.ok ? '✓ ' : '✗ ') + (outcome.ok ? S.devApp.installed : S.devApp.installFailed));
+    showToast(outcome.text, outcome.ok ? 'success' : 'error', undefined, panel);
+    setTimeout(() => {
+      sideloadBtn.classList.remove('is-result', 'is-result-success', 'is-result-error');
+      setInstallLabel(icon('rocket', 'icon-xs') + ' ' + S.devApp.install);
+      if (clearFileBtn) clearFileBtn.disabled = false;
+      clearSelectedFile();
+    }, INSTALL_RESULT_HOLD_MS);
     setTimeout(() => {
       void (async () => {
         await Promise.resolve(checkSideloadedApp());

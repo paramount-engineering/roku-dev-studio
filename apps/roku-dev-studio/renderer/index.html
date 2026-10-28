@@ -8798,6 +8798,24 @@
       outline: none;
       border-color: var(--accent-purple);
     }
+    /* Auth card: field | Remember | Verify fused into one control (shared edges, outer radius only). The
+       Remember segment is a label around its checkbox — native box hidden, lit when on, dimmed while the
+       password in the field is not yet verified (password-auth.ts flips its disabled state). */
+    .auth-input-group { gap: 0; align-items: stretch; }
+    .auth-input-group input.dev-password { min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .auth-remember-toggle {
+      position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px;
+      border: 1px solid var(--border); border-left: 0; background: var(--bg-tertiary); color: var(--text-muted);
+      cursor: pointer; transition: background 0.15s, color 0.15s;
+    }
+    .auth-remember-toggle:hover { color: var(--text-primary); background: var(--bg-elevated); }
+    .auth-remember-toggle:has(input:checked) { color: var(--accent-soft); background: color-mix(in srgb, var(--accent) 34%, transparent); }
+    .auth-remember-toggle:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+    .auth-remember-toggle:has(input:disabled):hover { color: var(--text-muted); background: var(--bg-tertiary); }
+    .auth-remember-toggle:has(input:disabled:checked):hover { color: var(--accent-soft); background: color-mix(in srgb, var(--accent) 34%, transparent); }
+    .auth-remember-toggle > input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+    .auth-remember-toggle:has(> input:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); z-index: 1; }
+    .auth-input-group .verify-password-btn { border-top-left-radius: 0; border-bottom-left-radius: 0; }
     
     .btn-icon {
       padding: 6px 8px !important;
@@ -9420,6 +9438,22 @@
       min-width: 0;
       border-left: none;
     }
+    /* Developer Password row (dev-auth-row.ts): the Dev App card's Auth control, mirrored. Flat block
+       at the same 18px inset as the OS Version / Sideload Relay rows, label line with the status
+       badge on the right, the fused field | Remember | Verify control under it. */
+    .device-hardware-image-modal-auth-row {
+      padding: 10px 18px 12px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .device-hardware-image-modal-auth-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .device-hardware-image-modal-auth-head .device-hardware-image-modal-footer-label { margin-bottom: 0; }
+    .device-hardware-image-modal-auth-row .auth-status { white-space: nowrap; }
     /* RCE's boxed info rows (`.rce-info-row(s)`, shared with the standalone RCE User
        Info modal — unscoped there, so this override only applies here) otherwise land their label
        text at 20px (wrapper) + 12px (row) = 32px from the edge, 14px further in than the flat
@@ -12077,15 +12111,15 @@
       color: var(--text-muted);
       font-size: 12px;
     }
+    /* Rendered as a sibling ABOVE the list scroller (never inside it): it spans the full width of
+       .ni-sidebar-list, scrollbar gutter included, and the rows scroll below it rather than under it. */
     .ni-cap-notice {
-      position: sticky;
-      top: 0;
-      z-index: 1;
+      flex: none;
       padding: 6px 10px;
       font-size: var(--fs-sm);
       color: var(--text-secondary);
-      background: rgba(234, 179, 8, 0.12);
-      border-bottom: 1px solid rgba(234, 179, 8, 0.3);
+      background: color-mix(in srgb, var(--accent-amber) 12%, var(--bg-secondary));
+      border-bottom: 1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent);
     }
     .ni-body-large-note {
       padding: 6px 12px;
@@ -13993,7 +14027,7 @@
     
     .auth-status { font-size: var(--fs-sm); font-weight: 600; padding: 4px 10px; border-radius: var(--radius-lg); max-width: 100%; }
     .auth-status.authenticated { background: var(--accent-green-dim); color: var(--accent-green); }
-    .auth-status.not-authenticated { background: var(--accent-red-dim); color: var(--accent-red); white-space: normal; line-height: 1.35; }
+    .auth-status.not-authenticated { background: var(--accent-red-dim); color: var(--accent-red); }
     
     .screenshot-actions { display: flex; gap: 10px; margin-bottom: 12px; }
     .screenshot-container { margin-top: 12px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-tertiary); }
@@ -14005,6 +14039,67 @@
     .selected-file-name { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
     .selected-file-name.has-file { color: var(--accent-cyan); }
     .sideload-actions { display: flex; gap: 12px; margin-top: 8px; }
+    /* Dev App install control, picked state: a split button — Install (label over the file name) + ×.
+       The generic .selected-file-info pill styling is undone here; the file name inherits the button's color. */
+    .selected-file-info.install-split { padding: 0; margin: 0 0 6px; background: none; border-radius: 0; align-items: stretch; gap: 0; }
+    .install-split-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 10px; font-size: 12px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .install-split-label { display: inline-flex; align-items: center; gap: 4px; }
+    .install-split .selected-file-name,
+    .install-split .selected-file-name.has-file { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-mono); font-weight: 400; color: inherit; opacity: 0.85; }
+    .install-split-clear { flex: 0 0 auto; padding: 0 10px; font-size: 12px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    /* While installing, the (disabled, greyed) Install button carries its own indeterminate progress: a tint
+       that grows from the left edge to the right, fades, and starts over. No separate bar. motion-keep: a
+       status loop, so it keeps running under Reduce Motion (see design-tokens.css). */
+    .install-split-main.is-installing { position: relative; overflow: hidden; cursor: progress; }
+    /* Keep the greyed disabled palette but not its half opacity, which would wash out the sweep too. */
+    .install-split-main.is-installing:disabled { opacity: 1; }
+    .install-split-main.is-installing::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: color-mix(in srgb, var(--accent-purple) 35%, transparent);
+      transform-origin: left center; transform: scaleX(0);
+      animation: install-grow 1.4s ease-in-out infinite;
+    }
+    @keyframes install-grow {
+      0% { transform: scaleX(0); opacity: 1; }
+      85% { transform: scaleX(1); opacity: 1; }
+      100% { transform: scaleX(1); opacity: 0; }
+    }
+    /* Outcome shown in the same label for a beat before the control reverts to the picker. */
+    .install-split-main.is-result:disabled { opacity: 1; }
+    .install-split-main.is-result-success:disabled { color: var(--accent-green); }
+    .install-split-main.is-result-error:disabled { color: var(--accent-red); }
+    /* Dev App card footer — the same band as .connection-card-footer, sitting on the card's bottom edge.
+       "Auto Connect" is the group title; its two children sit beneath it as one segmented control (the
+       .rale-node-action-group look): equal halves that ARE the toggles — a label around its checkbox, the
+       native box hidden, the half lit when checked with a check mark to confirm it. */
+    .sideload-auto-connect { padding: 8px 12px 6px; border-top: 1px solid var(--border); background: var(--bg-tertiary); }
+    .sideload-auto-connect-title { margin: 0 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); text-align: center; }
+    /* minmax(0, 1fr): the halves stay equal whatever their content; a long label ellipsizes instead. */
+    .sideload-auto-connect-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-primary);
+    }
+    .sideload-auto-connect-opt {
+      position: relative; display: flex; align-items: center; justify-content: center; gap: 6px;
+      min-width: 0; min-height: 32px; padding: 0 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted);
+      cursor: pointer; user-select: none; white-space: nowrap; transition: background 0.15s, color 0.15s;
+    }
+    .sideload-auto-connect-opt > span:not(.icon) { overflow: hidden; text-overflow: ellipsis; }
+    .sideload-auto-connect-opt + .sideload-auto-connect-opt { border-left: 1px solid var(--border); }
+    .sideload-auto-connect-opt:hover { color: var(--text-primary); background: var(--bg-elevated); }
+    /* Checked: light label on a stronger accent tint — the 15% dim tint alone sat too close to the footer
+       background to read as "on". Fill only, no per-segment ring: the row's own border is the one outline, and a
+       ring inside a clipped rounded group breaks at the corners and doubles up against the shared divider.
+       Same treatment as the Auth card's Remember segment. */
+    .sideload-auto-connect-opt:has(input:checked) { color: var(--text-primary); background: color-mix(in srgb, var(--accent) 34%, transparent); }
+    .sideload-auto-connect-opt:has(input:checked) .icon { color: var(--accent-soft); }
+    .sideload-auto-connect-opt > input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+    .sideload-auto-connect-opt:has(> input:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); z-index: 1; }
+    .sideload-auto-connect-opt:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+    .sideload-auto-connect-opt:has(input:disabled):hover { color: var(--text-muted); background: transparent; }
+    /* The check mark's slot is always laid out, so toggling never changes a half's content width. */
+    .sideload-auto-connect-on { visibility: hidden; }
+    .sideload-auto-connect-opt:has(input:checked) .sideload-auto-connect-on { visibility: visible; }
     
     .remember-password-row { margin-top: -8px; }
     .checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-secondary); }
@@ -18617,14 +18712,16 @@
                 <span class="auth-status not-authenticated" style="margin-left: auto; font-size: 12px;"><span class="icon icon-xs icon-red"><svg><use href="#icon-circle"/></svg></span></span>
               </div>
               <div class="card-body" style="padding: 10px 12px;">
-                <div class="auth-input-row" style="margin-bottom: 6px;">
+                <!-- One joined control: field | Remember toggle | Verify. The toggle wraps its checkbox (native box
+                     hidden) and is enabled only once the password in the field has verified (password-auth.ts). -->
+                <div class="auth-input-row auth-input-group">
                   <input type="password" class="dev-password" placeholder="Password" data-i18n-placeholder="app.password">
+                  <label class="auth-remember-toggle" title="Remember Password for this device">
+                    <input type="checkbox" class="remember-password-checkbox" aria-label="Remember Password for this device" data-i18n-aria-label="app.rememberPasswordTitle" disabled>
+                    <span class="icon icon-xs" aria-hidden="true"><svg><use href="#icon-save"/></svg></span>
+                  </label>
                   <button class="btn btn-primary verify-password-btn" style="padding: 6px 10px; font-size: 12px;" data-i18n="app.verify">Verify</button>
                 </div>
-                <label class="checkbox-label" style="font-size: 12px; display: flex; justify-content: center;">
-                  <input type="checkbox" class="remember-password-checkbox">
-                  <span data-i18n="app.remember">Remember</span>
-                </label>
               </div>
             </div>
 
@@ -18648,20 +18745,34 @@
                   <div class="install-drop-zone select-file-btn" style="padding: 14px 12px; cursor: pointer; border-radius: var(--radius-sm); text-align: center; margin-bottom: 6px;">
                     <div class="drop-zone-text" style="font-size: 12px;" data-i18n="app.selectPackage"><span class="icon icon-sm"><svg><use href="#icon-folder"/></svg></span> Select Package</div>
                   </div>
-                  <div class="selected-file-info" style="display: none; margin-bottom: 6px;">
-                    <span class="selected-file-name" style="font-size: 12px;"></span>
-                    <button class="btn btn-icon btn-secondary clear-file-btn" title="Clear" data-i18n-title="common.clear" style="padding: 2px 4px; font-size: 12px;"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span></button>
+                  <!-- Picked a package: the zone's slot becomes the Install button itself, file name inside it,
+                       × beside it clears the pick and brings the drop zone back. -->
+                  <div class="selected-file-info install-split" style="display: none;">
+                    <button class="btn btn-primary sideload-btn install-split-main" disabled>
+                      <span class="install-split-label" data-i18n="app.install"><span class="icon icon-xs"><svg><use href="#icon-rocket"/></svg></span> Install</span>
+                      <span class="selected-file-name install-split-file"></span>
+                    </button>
+                    <button class="btn btn-icon btn-secondary clear-file-btn install-split-clear" title="Clear" data-i18n-title="common.clear"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span></button>
                   </div>
                   <input type="hidden" class="sideload-file-path">
-                  <button class="btn btn-primary sideload-btn" style="width: 100%; padding: 8px 10px; font-size: 12px;" disabled data-i18n="app.install"><span class="icon icon-xs"><svg><use href="#icon-rocket"/></svg></span> Install</button>
-                  <label class="checkbox-label sideload-debug-row" style="font-size: 12px; display: flex; align-items: center; gap: 6px; justify-content: center; margin-top: 6px;" data-i18n-title="debugger.enableDebuggerTitle" title="Sideload with the BrightScript debug protocol (port 8081) enabled and attach the debugger. While on, the debugger also attaches automatically whenever this device reports it is waiting for one.">
-                    <input type="checkbox" class="sideload-debug-checkbox">
-                    <span data-i18n="debugger.enableDebugger">Enable Debugger</span>
-                  </label>
                   <div class="sideload-status" style="font-size: 12px; margin-top: 4px;"></div>
-                  <div class="sideload-progress" style="display: none; margin-top: 4px;">
-                    <div class="progress-bar" style="height: 3px;"><div class="progress-fill motion-keep"></div></div>
-                  </div>
+                </div>
+              </div>
+              <!-- Card footer: the per-device flags honored on Install and Launch (device.consoleAutoConnect /
+                   device.debuggerEnabled). Each half IS the toggle — a label wrapping its checkbox, lit when on. -->
+              <div class="sideload-auto-connect">
+                <div class="sideload-auto-connect-title" data-i18n="devApp.autoConnect">Auto Connect</div>
+                <div class="sideload-auto-connect-row">
+                  <label class="sideload-auto-connect-opt sideload-console-row" data-i18n-title="devApp.autoConnectConsoleTitle" title="Connect the Console (8085) on Install and Launch.">
+                    <input type="checkbox" class="sideload-console-checkbox" checked>
+                    <span data-i18n="devApp.autoConnectConsole">Console/8085</span>
+                    <span class="icon icon-xs sideload-auto-connect-on" aria-hidden="true"><svg><use href="#icon-check"/></svg></span>
+                  </label>
+                  <label class="sideload-auto-connect-opt sideload-debug-row" data-i18n-title="devApp.autoConnectDebuggerTitle" title="Install with the debug protocol (8081) enabled and attach the Debugger.">
+                    <input type="checkbox" class="sideload-debug-checkbox">
+                    <span data-i18n="devApp.autoConnectDebugger">Debugger</span>
+                    <span class="icon icon-xs sideload-auto-connect-on" aria-hidden="true"><svg><use href="#icon-check"/></svg></span>
+                  </label>
                 </div>
               </div>
             </div>

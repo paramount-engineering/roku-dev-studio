@@ -61,3 +61,11 @@ export function withDebuggerEnabled(value: unknown, ref: DebuggerEnabledRef, ena
   }
   return [...set];
 }
+
+/**
+ * The same identity-key list rules under flag-neutral names, for the other per-device opt lists
+ * (shared/platform/console-auto-connect.ts). One implementation, so every list keys and migrates alike.
+ */
+export type DeviceListRef = DebuggerEnabledRef;
+export const isDeviceListed = isDebuggerEnabled;
+export const withDeviceListed = withDebuggerEnabled;

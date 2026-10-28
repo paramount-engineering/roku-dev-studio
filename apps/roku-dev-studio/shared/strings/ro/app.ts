@@ -193,6 +193,7 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   // Device hardware-image modal
   labelScreenSize: 'Dimensiune ecran',
   labelOsVersionBuild: 'Versiune și build OS',
+  labelDeveloperPassword: 'Developer Password', // i18n-todo
   checkForUpdates: 'Caută actualizări',
   restartDevice: 'Repornește dispozitivul',
   checkForUpdatesLabel: 'Caută actualizări',
@@ -516,7 +517,10 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   auth: 'Autentificare',
   password: 'Parolă',
   verify: 'Verifică',
-  remember: 'Reține',
+  rememberPasswordTitle: 'Remember Password for this device', // i18n-todo
+  rememberPasswordOn: 'On', // i18n-todo
+  rememberPasswordOff: 'Off', // i18n-todo
+  rememberPasswordLocked: 'Verify the password to enable', // i18n-todo
   selectPackage: 'Selectează pachetul',
   install: 'Instalează',
   typeTextShortPlaceholder: 'Scrieți textul...',

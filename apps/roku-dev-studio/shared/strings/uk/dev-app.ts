@@ -59,6 +59,13 @@ export const devApp = {
   dragDropUnavailable: 'Перетягування недоступне в цій збірці',
   selectFileAndPassword: 'Виберіть файл і введіть пароль розробника',
   installing: 'Встановлення...',
+  installed: 'Installed', // i18n-todo
+  installFailed: 'Install Failed', // i18n-todo
+  autoConnect: 'Auto Connect', // i18n-todo
+  autoConnectConsole: 'Console/8085', // i18n-todo
+  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.', // i18n-todo
+  autoConnectDebugger: 'Debugger', // i18n-todo
+  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.', // i18n-todo
   install: 'Встановити',
   unknownError: 'Невідома помилка',
   deleteSideloadedChannelConfirm: 'Видалити завантажений через sideload застосунок?',

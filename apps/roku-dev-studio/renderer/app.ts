@@ -70,6 +70,7 @@ import { setupQueries as setupQueriesComponent } from './components/queries/inde
 import { setupInspector as setupInspectorComponent } from './components/inspector/index.js';
 import { setupDevApp as setupDevAppComponent } from './components/dev-app/index.js';
 import { isLocalDevice, isRemoteDevice, isRceDevice } from './components/dev-app/dev-app-types.js';
+import { mountDevAuthRow } from './components/dev-app/dev-auth-row.js';
 import {
   loadAppsAndInputs,
   onAppsAndInputsResolved,
@@ -1111,7 +1112,7 @@ function capitalize(s: string): string {
   return s.length ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
-function createApiAdapter(isRemote, ip, serverUrl = null, capabilities: Record<string, unknown> | null = null) {
+function createApiAdapter(isRemote, ip, serverUrl: string | null | undefined = null, capabilities: Record<string, unknown> | null = null) {
   const useRemote = !!(isRemote && serverUrl);
   const remoteBase = serverUrl || '';
 
@@ -5372,6 +5373,7 @@ function openDeviceHardwareImageModal(
   let isOffline = false;
   let isRemotePanel = false;
   let locationName: string | null = null;
+  let devicePanel: HTMLElement | null = null;
   if (ip) {
     // This modal is a one-shot snapshot built fresh at open time, not a live-updating element
     // `updateDeviceOfflineState` can reach later — so it must read the panel's current
@@ -5380,6 +5382,7 @@ function openDeviceHardwareImageModal(
     for (const connection of state.connectedDevices.values()) {
       if (connection.device?.ip !== ip) continue;
       const panel = document.getElementById(connection.tabId);
+      devicePanel = panel;
       isOffline = panel?.dataset.deviceOffline === 'true';
       isRemotePanel = panel?.dataset.isRemote === 'true';
       if (isRemotePanel) {
@@ -5742,6 +5745,21 @@ function openDeviceHardwareImageModal(
     );
   }
 
+  // ── Developer Password row ────────────────────────────────────────────────
+  // The Dev App card's own Auth control (badge + field | Remember | Verify), cloned from the panel
+  // template and run by the same password-auth code (dev-auth-row.ts). With the tab open the two
+  // mirror each other, so the password can be verified or remembered from here as well.
+  let disposeAuthRow: (() => void) | null = null;
+  if (!isRceDevice(device) && ip) {
+    const authSerial = device.serialNumber != null ? String(device.serialNumber).trim() : '';
+    disposeAuthRow = mountDevAuthRow(
+      leftCol,
+      createApiAdapter(!!opts.isRemote, ip, opts.serverUrl ?? null),
+      authSerial || undefined,
+      devicePanel
+    );
+  }
+
   // Set below, inside the relay block, so `teardown` can null out
   // `activeRelayModalRefresh` on close without clobbering a newer modal's registration.
   let relayApplyFn: ((cfg: any) => void) | null = null;
@@ -5841,6 +5859,7 @@ function openDeviceHardwareImageModal(
     overlay.remove();
     detachEsc();
     if (relayApplyFn && activeRelayModalRefresh === relayApplyFn) activeRelayModalRefresh = null;
+    disposeAuthRow?.();
   };
 
   const requestClose = () => {

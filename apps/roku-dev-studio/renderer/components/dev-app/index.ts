@@ -42,8 +42,6 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
   const deleteBtn = panel.querySelector('.delete-sideload-btn');
   const launchSideloadBtn = panel.querySelector('.launch-sideload-btn');
   const statusDiv = panel.querySelector('.sideload-status');
-  const progressDiv = panel.querySelector('.sideload-progress');
-  const progressText = panel.querySelector('.progress-text');
   const rememberCheckbox = panel.querySelector('.remember-password-checkbox');
   const deleteStatusDiv = panel.querySelector('.delete-sideload-status');
   const sideloadedAppCard = panel.querySelector('.sideloaded-app-card');
@@ -71,7 +69,6 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
     !(selectFileBtn instanceof HTMLElement) ||
     !(sideloadBtn instanceof HTMLButtonElement) ||
     !(statusDiv instanceof HTMLElement) ||
-    !(progressDiv instanceof HTMLElement) ||
     !(screenshotStatus instanceof HTMLElement) ||
     !(screenshotImage instanceof HTMLImageElement) ||
     !(sideloadedAppCard instanceof HTMLElement) ||
@@ -258,8 +255,6 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
       sideloadBtn,
       deleteBtn: deleteBtn instanceof HTMLButtonElement ? deleteBtn : null,
       statusDiv,
-      progressDiv,
-      progressText: progressText instanceof HTMLElement ? progressText : null,
       rememberCheckbox: rememberCheckbox instanceof HTMLInputElement ? rememberCheckbox : null,
       deleteStatusDiv: deleteStatusDiv instanceof HTMLElement ? deleteStatusDiv : null,
       dropZone: dropZone instanceof HTMLElement ? dropZone : null,

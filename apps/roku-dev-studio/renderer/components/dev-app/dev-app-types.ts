@@ -71,8 +71,6 @@ export interface SideloadElements {
   sideloadBtn: HTMLButtonElement;
   deleteBtn: HTMLButtonElement | null;
   statusDiv: HTMLElement;
-  progressDiv: HTMLElement;
-  progressText: HTMLElement | null;
   rememberCheckbox: HTMLInputElement | null;
   deleteStatusDiv: HTMLElement | null;
   dropZone: HTMLElement | null;
@@ -127,6 +125,20 @@ export interface InnertabSwitchDetail {
 export interface DevPasswordVerifiedDetail {
   password: string;
   remember?: boolean;
+}
+
+/** Full state of one Auth control (the Dev App card, or the Device Info modal's mirror of it —
+ *  dev-auth-row.ts). Carried by `dev-auth-changed`, which an instance emits on its root after any
+ *  change, and by `dev-auth-sync`, which makes another instance adopt it without re-verifying,
+ *  re-saving or toasting. */
+export interface DevAuthState {
+  password: string;
+  remember: boolean;
+  /** Remember is dimmed: the password in the field is not (or no longer) verified. */
+  rememberLocked: boolean;
+  authenticated: boolean;
+  /** Failure text shown in the badge tooltip, if any. */
+  detail?: string;
 }
 
 export { errMessage } from '@shared/platform/err-util.js';

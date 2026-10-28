@@ -59,6 +59,13 @@ export const devApp = {
   dragDropUnavailable: 'Drag and drop nu este disponibil în această versiune',
   selectFileAndPassword: 'Selectează un fișier și introdu parola de dezvoltator',
   installing: 'Se instalează...',
+  installed: 'Installed', // i18n-todo
+  installFailed: 'Install Failed', // i18n-todo
+  autoConnect: 'Auto Connect', // i18n-todo
+  autoConnectConsole: 'Console/8085', // i18n-todo
+  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.', // i18n-todo
+  autoConnectDebugger: 'Debugger', // i18n-todo
+  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.', // i18n-todo
   install: 'Instalează',
   unknownError: 'Eroare necunoscută',
   deleteSideloadedChannelConfirm: 'Ștergi aplicația încărcată?',

@@ -11,6 +11,7 @@ import type {
 import { pollDevAppForegroundAfterHome, pollDevAppForegroundAfterLaunch, pollDevAppForegroundOnce } from './dev-app-foreground-sync.js';
 import { rendererError } from '../../modules/utils/logger.js';
 import { S } from '@shared/strings/index.js';
+import { autoConnectConsoleBeforeLaunch } from './console-auto-connect.js';
 import {
   loadAppsAndInputs,
   onAppsAndInputsResolved,
@@ -181,6 +182,7 @@ export function setupSideloadedApp(
       launchSideloadBtn.disabled = true;
       setSafeHTML(launchSideloadBtn, icon('rocket', 'icon-xs') + ' ' + S.devApp.launching);
       try {
+        await autoConnectConsoleBeforeLaunch(panel);
         await api.launch('dev');
         const foreground = await pollDevAppForegroundAfterLaunch(panel, api);
         if (foreground && scheduleAutoScreenshot) {

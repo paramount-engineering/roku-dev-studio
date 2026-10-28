@@ -187,6 +187,7 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   // Device hardware-image modal
   labelScreenSize: 'Tamanho da tela',
   labelOsVersionBuild: 'Versão e build do SO',
+  labelDeveloperPassword: 'Developer Password', // i18n-todo
   checkForUpdates: 'Verificar atualizações',
   restartDevice: 'Reiniciar dispositivo',
   checkForUpdatesLabel: 'Verificar atualizações',
@@ -509,7 +510,10 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   auth: 'Autenticação',
   password: 'Senha',
   verify: 'Verificar',
-  remember: 'Lembrar',
+  rememberPasswordTitle: 'Remember Password for this device', // i18n-todo
+  rememberPasswordOn: 'On', // i18n-todo
+  rememberPasswordOff: 'Off', // i18n-todo
+  rememberPasswordLocked: 'Verify the password to enable', // i18n-todo
   selectPackage: 'Selecionar pacote',
   install: 'Instalar',
   typeTextShortPlaceholder: 'Digite o texto...',

@@ -199,6 +199,7 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   // Device hardware-image modal
   labelScreenSize: 'Розмір екрана',
   labelOsVersionBuild: 'Версія та збірка ОС',
+  labelDeveloperPassword: 'Developer Password', // i18n-todo
   checkForUpdates: 'Перевірити наявність оновлень',
   restartDevice: 'Перезапустити пристрій',
   checkForUpdatesLabel: 'Перевірити наявність оновлень',
@@ -529,7 +530,10 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   auth: 'Автентифікація',
   password: 'Пароль',
   verify: 'Перевірити',
-  remember: 'Запам’ятати',
+  rememberPasswordTitle: 'Remember Password for this device', // i18n-todo
+  rememberPasswordOn: 'On', // i18n-todo
+  rememberPasswordOff: 'Off', // i18n-todo
+  rememberPasswordLocked: 'Verify the password to enable', // i18n-todo
   selectPackage: 'Вибрати пакет',
   install: 'Встановити',
   typeTextShortPlaceholder: 'Введіть текст...',

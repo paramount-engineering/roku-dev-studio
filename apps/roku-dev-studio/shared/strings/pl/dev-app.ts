@@ -59,6 +59,13 @@ export const devApp = {
   dragDropUnavailable: 'Przeciąganie i upuszczanie nie jest dostępne w tej kompilacji',
   selectFileAndPassword: 'Wybierz plik i wprowadź hasło programisty',
   installing: 'Instalowanie...',
+  installed: 'Installed', // i18n-todo
+  installFailed: 'Install Failed', // i18n-todo
+  autoConnect: 'Auto Connect', // i18n-todo
+  autoConnectConsole: 'Console/8085', // i18n-todo
+  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.', // i18n-todo
+  autoConnectDebugger: 'Debugger', // i18n-todo
+  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.', // i18n-todo
   install: 'Zainstaluj',
   unknownError: 'Nieznany błąd',
   deleteSideloadedChannelConfirm: 'Usunąć wgraną aplikację?',

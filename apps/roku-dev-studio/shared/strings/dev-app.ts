@@ -57,6 +57,14 @@ export const devApp = {
   selectFileAndPassword: 'Please select a file and enter your developer password',
   installing: 'Installing...',
   install: 'Install',
+  installed: 'Installed',
+  installFailed: 'Install Failed',
+  // Dev App card footer: per-device flags honored on Install and Launch.
+  autoConnect: 'Auto Connect',
+  autoConnectConsole: 'Console/8085',
+  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.',
+  autoConnectDebugger: 'Debugger',
+  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.',
   unknownError: 'Unknown error',
   deleteSideloadedChannelConfirm: 'Delete Sideloaded App?',
 

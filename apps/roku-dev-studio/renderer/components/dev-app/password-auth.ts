@@ -1,8 +1,9 @@
 // Password authentication management
 
-import { icon, setSafeHTML, escapeHtml } from '../../modules/utils/index.js';
+import { icon, setSafeHTML } from '../../modules/utils/index.js';
+import { showToast } from '../../modules/utils/ui.js';
 import { getStoredPassword, savePassword, removePassword } from '../../modules/utils/storage.js';
-import type { DevAppApi, DevicePanelRoot, PasswordAuthElements } from './dev-app-types.js';
+import type { DevAppApi, DevAuthState, DevicePanelRoot, PasswordAuthElements } from './dev-app-types.js';
 import { registerPanelRetranslate } from '../../modules/ui/retranslate-registry.js';
 import { registerPanelPasswordUpdate } from '../../modules/ui/password-update-registry.js';
 import { S } from '@shared/strings/index.js';
@@ -34,33 +35,74 @@ export function setupPasswordAuth(
   } = elements;
   
   let isAuthenticated = false;
-  
-  function formatAuthStatusLabel(authenticated: boolean, detail?: string): string {
-    if (authenticated) {
-      return icon('circle', 'icon-xs', 'icon-green') + ' ' + S.devApp.authenticated;
+  const rememberToggle = rememberCheckbox?.closest('label') ?? null;
+  /** Last failure text in the badge tooltip — travels with `dev-auth-changed` so a mirror shows it too. */
+  let lastDetail: string | undefined;
+  let suppressEmit = false;
+
+  /** Broadcast this control's full state on its root (`DevAuthState`); the Device Info modal's row
+   *  (dev-auth-row.ts) mirrors the card through this and `dev-auth-sync` below. */
+  function emitChange(): void {
+    if (suppressEmit) return;
+    const detail: DevAuthState = {
+      password: passwordInput.value,
+      remember: !!rememberCheckbox?.checked,
+      rememberLocked: !!rememberCheckbox?.disabled,
+      authenticated: isAuthenticated,
+      detail: lastDetail
+    };
+    panel.dispatchEvent(new CustomEvent<DevAuthState>('dev-auth-changed', { detail }));
+  }
+
+  /** The toggle's tooltip carries its state: On / Off, or why it is locked. */
+  function syncRememberTooltip(): void {
+    if (!rememberCheckbox || !rememberToggle) return;
+    const state = rememberCheckbox.disabled
+      ? S.app.rememberPasswordLocked
+      : rememberCheckbox.checked ? S.app.rememberPasswordOn : S.app.rememberPasswordOff;
+    rememberToggle.title = `${S.app.rememberPasswordTitle} — ${state}`;
+  }
+
+  /** Remember can only be switched for a password the device has accepted: the toggle follows the
+   *  auth state, and goes back to disabled the moment the field is edited (blur re-verifies). */
+  function syncRememberEnabled(): void {
+    if (rememberCheckbox) rememberCheckbox.disabled = !isAuthenticated;
+    syncRememberTooltip();
+  }
+  syncRememberEnabled();
+  passwordInput.addEventListener('input', () => {
+    if (rememberCheckbox) rememberCheckbox.disabled = true;
+    syncRememberTooltip();
+    emitChange();
+  });
+
+  /** Header badge: icon + short label only. A failure's full text goes to the tooltip (the shared
+   *  instant tooltip adopts `title` into `data-tip`, so clear both once it no longer applies). */
+  function renderAuthBadge(authenticated: boolean, detail?: string): void {
+    isAuthenticated = authenticated;
+    lastDetail = detail && !authenticated ? detail : undefined;
+    if (authStatus) {
+      setSafeHTML(
+        authStatus,
+        icon('circle', 'icon-xs', authenticated ? 'icon-green' : 'icon-red') + ' ' +
+          (authenticated ? S.devApp.authenticated : S.devApp.notAuthenticated)
+      );
+      authStatus.className = authenticated ? 'auth-status authenticated' : 'auth-status not-authenticated';
+      if (detail && !authenticated) {
+        authStatus.title = detail;
+      } else {
+        authStatus.removeAttribute('title');
+        authStatus.removeAttribute('data-tip');
+      }
     }
-    const base = icon('circle', 'icon-xs', 'icon-red') + ' ' + S.devApp.notAuthenticated;
-    if (detail) {
-      // `detail` can be a device/API-supplied error string — escape it before
-      // it lands in the HTML passed to `setSafeHTML` (the title attribute path
-      // uses textContent and is already safe).
-      return `${base} — ${escapeHtml(detail)}`;
-    }
-    return base;
+    syncRememberEnabled();
+    emitChange();
   }
 
   // Update authentication status display (and optionally persist remember state)
   function updateAuthStatus(authenticated: boolean, detail?: string) {
-    isAuthenticated = authenticated;
-    if (authStatus) {
-      setSafeHTML(authStatus, formatAuthStatusLabel(authenticated, detail));
-      authStatus.className = authenticated ? 'auth-status authenticated' : 'auth-status not-authenticated';
-      if (detail && !authenticated) {
-        authStatus.setAttribute('title', detail);
-      } else {
-        authStatus.removeAttribute('title');
-      }
-    }
+    renderAuthBadge(authenticated, detail);
+    if (detail && !authenticated) showToast(detail, 'error', undefined, panel);
 
     const serialNumber = getSerialNumber();
     if (authenticated && rememberCheckbox && rememberCheckbox.checked && serialNumber) {
@@ -72,25 +114,28 @@ export function setupPasswordAuth(
 
   /** Set authenticated state from outside (e.g. Import Action Script modal) without calling API. */
   function setAuthenticatedState(authenticated: boolean) {
-    isAuthenticated = authenticated;
-    if (authStatus) {
-      if (authenticated) {
-        setSafeHTML(authStatus, icon('circle', 'icon-xs', 'icon-green') + ' ' + S.devApp.authenticated);
-        authStatus.className = 'auth-status authenticated';
-      } else {
-        setSafeHTML(authStatus, icon('circle', 'icon-xs', 'icon-red') + ' ' + S.devApp.notAuthenticated);
-        authStatus.className = 'auth-status not-authenticated';
-      }
-    }
+    renderAuthBadge(authenticated);
   }
-  
-  // Verify password
-  async function verifyPassword() {
+
+  // Clicking Verify blurs the field first, and blur already re-verifies — coalesce the two so the
+  // device sees one request and a failure raises one toast.
+  let verifyInFlight: Promise<boolean> | null = null;
+  /** The password last sent to the device (good or bad) — blur only re-verifies an edited one. */
+  let lastVerifiedPassword: string | null = null;
+  function verifyPassword(): Promise<boolean> {
+    if (!verifyInFlight) {
+      verifyInFlight = runVerifyPassword().finally(() => { verifyInFlight = null; });
+    }
+    return verifyInFlight;
+  }
+
+  async function runVerifyPassword(): Promise<boolean> {
     const password = passwordInput.value.trim();
     if (!password) {
       updateAuthStatus(false, S.devApp.enterDeveloperPassword);
       return false;
     }
+    lastVerifiedPassword = password;
     
     if (verifyPasswordBtn) {
       verifyPasswordBtn.disabled = true;
@@ -143,7 +188,7 @@ export function setupPasswordAuth(
       }
       return authOk;
     } catch (e) {
-      updateAuthStatus(false);
+      updateAuthStatus(false, e instanceof Error && e.message ? e.message : S.devApp.verificationNoResponse);
       if (verifyPasswordBtn) {
         verifyPasswordBtn.disabled = false;
         verifyPasswordBtn.textContent = S.devApp.verify;
@@ -185,14 +230,22 @@ export function setupPasswordAuth(
       } else if (!rememberCheckbox.checked && serialNumber) {
         removePassword(serialNumber);
       }
+      syncRememberTooltip();
+      emitChange();
     });
   }
   
-  passwordInput.addEventListener('blur', () => {
-    if (passwordInput.value.trim()) {
-      verifyPassword();
-    } else {
+  passwordInput.addEventListener('blur', (e) => {
+    // Focus moving to Verify: its click verifies — don't also verify here. A fast device answered
+    // the blur's request before the click landed, so the same wrong password toasted twice.
+    if (verifyPasswordBtn && e.relatedTarget === verifyPasswordBtn) return;
+    const value = passwordInput.value.trim();
+    if (!value) {
       updateAuthStatus(false);
+    } else if (value !== lastVerifiedPassword) {
+      // Only an edited password re-verifies on blur; tabbing through an unchanged one must not
+      // re-ask the device (and re-toast a known failure). Verify always forces a fresh check.
+      void verifyPassword();
     }
   });
   
@@ -211,6 +264,26 @@ export function setupPasswordAuth(
     if (rememberCheckbox) rememberCheckbox.checked = true;
     void verifyPassword();
   });
+
+  // Mirror protocol (dev-auth-row.ts): adopt another instance's state verbatim — no re-verify, no
+  // re-save, no toast, the source already did those — and answer a request for the current state.
+  panel.addEventListener('dev-auth-sync', (e: Event) => {
+    const s = (e as CustomEvent<DevAuthState>).detail;
+    if (!s) return;
+    suppressEmit = true;
+    try {
+      passwordInput.value = s.password;
+      lastVerifiedPassword = s.password;
+      if (rememberCheckbox) rememberCheckbox.checked = s.remember;
+      renderAuthBadge(s.authenticated, s.detail);
+      if (rememberCheckbox) rememberCheckbox.disabled = s.rememberLocked;
+      syncRememberTooltip();
+    } finally {
+      suppressEmit = false;
+    }
+    emitChange();
+  });
+  panel.addEventListener('dev-auth-request', () => emitChange());
 
   return {
     isAuthenticated: () => isAuthenticated,

@@ -55,6 +55,13 @@ export const devApp = {
   dragDropUnavailable: 'Arrastar e soltar não está disponível nesta versão',
   selectFileAndPassword: 'Selecione um arquivo e digite sua senha de desenvolvedor',
   installing: 'Instalando...',
+  installed: 'Installed', // i18n-todo
+  installFailed: 'Install Failed', // i18n-todo
+  autoConnect: 'Auto Connect', // i18n-todo
+  autoConnectConsole: 'Console/8085', // i18n-todo
+  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.', // i18n-todo
+  autoConnectDebugger: 'Debugger', // i18n-todo
+  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.', // i18n-todo
   install: 'Instalar',
   unknownError: 'Erro desconhecido',
   deleteSideloadedChannelConfirm: 'Excluir o app carregado via sideload?',
