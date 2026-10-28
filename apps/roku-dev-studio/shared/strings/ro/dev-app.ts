@@ -59,13 +59,13 @@ export const devApp = {
   dragDropUnavailable: 'Drag and drop nu este disponibil în această versiune',
   selectFileAndPassword: 'Selectează un fișier și introdu parola de dezvoltator',
   installing: 'Se instalează...',
-  installed: 'Installed', // i18n-todo
-  installFailed: 'Install Failed', // i18n-todo
-  autoConnect: 'Auto Connect', // i18n-todo
-  autoConnectConsole: 'Console/8085', // i18n-todo
-  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.', // i18n-todo
-  autoConnectDebugger: 'Debugger', // i18n-todo
-  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.', // i18n-todo
+  installed: 'Instalat',
+  installFailed: 'Instalare eșuată',
+  autoConnect: 'Conectare automată',
+  autoConnectConsole: 'Consolă/8085',
+  autoConnectConsoleTitle: 'Conectează Consola (8085) la instalare și lansare.',
+  autoConnectDebugger: 'Depanator',
+  autoConnectDebuggerTitle: 'Instalează cu protocolul de depanare (8081) activat și atașează Depanatorul.',
   install: 'Instalează',
   unknownError: 'Eroare necunoscută',
   deleteSideloadedChannelConfirm: 'Ștergi aplicația încărcată?',
@@ -94,20 +94,20 @@ export const devApp = {
   developerModeRequired: 'Developer Mode trebuie activat pe acest dispozitiv pentru a captura metrici de performanță.',
   remoteMetricsRootNotFound: 'Rădăcina metricilor de la distanță nu a fost găsită pentru fila acestui dispozitiv.',
   performanceCardNotFound: (selector: string): string => `Cardul de performanță nu a fost găsit: ${selector}`,
-  performanceCardNoVisibleBounds: // i18n-todo
-    'Cardul de performanță nu are limite vizibile. Activați „Afișează performanța dispozitivului” (aspect cvadruplu) în Remote Section.',
+  performanceCardNoVisibleBounds:
+    'Cardul de performanță nu are limite vizibile. Activează „Afișează performanța dispozitivului” în secțiunea telecomenzii.',
   chartRasterizeFailed: 'Rasterizarea graficului a eșuat (URL de date gol sau nevalid).',
   canvasUnavailable: 'Canvas indisponibil',
   couldNotDecodeCaptureForScaling: 'Nu s-a putut decoda captura pentru scalarea la export',
-  devicePerfHidden: // i18n-todo
-    'Cardurile de performanță a dispozitivului sunt ascunse. În Remote Section, activează „Afișează performanța dispozitivului” (aspect cvadruplu), apoi rulează din nou acest pas.',
-  couldNotShowDevicePerf: // i18n-todo
-    'Nu s-a putut afișa automat performanța dispozitivului. În Remote Section, activează „Afișează performanța dispozitivului” (aspect cvadruplu), apoi rulează din nou acest pas.',
+  devicePerfHidden:
+    'Cardurile de performanță a dispozitivului sunt ascunse. În secțiunea telecomenzii, activează „Afișează performanța dispozitivului”, apoi rulează din nou acest pas.',
+  couldNotShowDevicePerf:
+    'Nu s-a putut afișa automat performanța dispozitivului. În secțiunea telecomenzii, activează „Afișează performanța dispozitivului”, apoi rulează din nou acest pas.',
   stopped: 'Oprit',
-  couldNotCaptureDevicePerf: // i18n-todo
-    'Nu s-au putut captura cardurile de performanță a dispozitivului. Asigură-te că aspectul cvadruplu este vizibil și că fereastra nu este minimizată.',
-  devicePerfAutoEnabledSummary: // i18n-todo
-    'Afișarea performanței dispozitivului (aspect cvadruplu) a fost activată automat pentru acest pas.',
+  couldNotCaptureDevicePerf:
+    'Nu s-au putut captura cardurile de performanță a dispozitivului. Asigură-te că sunt vizibile și că fereastra nu este minimizată.',
+  devicePerfAutoEnabledSummary:
+    '„Afișează performanța dispozitivului” a fost activat automat pentru acest pas.',
   skippedNoProcStat: (caption: string): string =>
     `Captura „${caption}” a fost omisă — dispozitivul nu a produs încă <proc-stat> (necesită Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>

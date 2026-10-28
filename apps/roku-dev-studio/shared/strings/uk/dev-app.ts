@@ -59,13 +59,13 @@ export const devApp = {
   dragDropUnavailable: 'Перетягування недоступне в цій збірці',
   selectFileAndPassword: 'Виберіть файл і введіть пароль розробника',
   installing: 'Встановлення...',
-  installed: 'Installed', // i18n-todo
-  installFailed: 'Install Failed', // i18n-todo
-  autoConnect: 'Auto Connect', // i18n-todo
-  autoConnectConsole: 'Console/8085', // i18n-todo
-  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.', // i18n-todo
-  autoConnectDebugger: 'Debugger', // i18n-todo
-  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.', // i18n-todo
+  installed: 'Встановлено',
+  installFailed: 'Помилка встановлення',
+  autoConnect: 'Автопідключення',
+  autoConnectConsole: 'Консоль/8085',
+  autoConnectConsoleTitle: 'Підключати Консоль (8085) під час встановлення та запуску.',
+  autoConnectDebugger: 'Налагоджувач',
+  autoConnectDebuggerTitle: 'Встановлювати з увімкненим протоколом налагодження (8081) і підключати Налагоджувач.',
   install: 'Встановити',
   unknownError: 'Невідома помилка',
   deleteSideloadedChannelConfirm: 'Видалити завантажений через sideload застосунок?',
@@ -94,20 +94,20 @@ export const devApp = {
   developerModeRequired: 'Щоб зафіксувати метрики продуктивності, на цьому пристрої має бути ввімкнено режим розробника.',
   remoteMetricsRootNotFound: 'Не знайдено кореня віддалених метрик для цієї вкладки пристрою.',
   performanceCardNotFound: (selector: string): string => `Картку продуктивності не знайдено: ${selector}`,
-  performanceCardNoVisibleBounds: // i18n-todo
-    'Картка продуктивності не має видимих меж. Увімкніть «Показувати продуктивність пристрою» (чотиричастинний макет) у розділі «Пульт».',
+  performanceCardNoVisibleBounds:
+    'Картка продуктивності не має видимих меж. Увімкніть «Показати продуктивність пристрою» у розділі «Пульт».',
   chartRasterizeFailed: 'Не вдалося растеризувати графік (порожня або недійсна URL-адреса даних).',
   canvasUnavailable: 'Полотно недоступне',
   couldNotDecodeCaptureForScaling: 'Не вдалося декодувати захоплення для масштабування експорту',
-  devicePerfHidden: // i18n-todo
-    'Картки продуктивності пристрою приховані. У розділі «Пульт» увімкніть «Показувати продуктивність пристрою» (чотиричастинний макет), потім запустіть цей крок знову.',
-  couldNotShowDevicePerf: // i18n-todo
-    'Не вдалося показати продуктивність пристрою автоматично. У розділі «Пульт» увімкніть «Показувати продуктивність пристрою» (чотиричастинний макет), потім запустіть цей крок знову.',
+  devicePerfHidden:
+    'Картки продуктивності пристрою приховані. У розділі «Пульт» увімкніть «Показати продуктивність пристрою», потім запустіть цей крок знову.',
+  couldNotShowDevicePerf:
+    'Не вдалося показати продуктивність пристрою автоматично. У розділі «Пульт» увімкніть «Показати продуктивність пристрою», потім запустіть цей крок знову.',
   stopped: 'Зупинено',
-  couldNotCaptureDevicePerf: // i18n-todo
-    'Не вдалося зафіксувати картки продуктивності пристрою. Переконайтеся, що чотиричастинний макет видимий, а вікно не згорнуте.',
-  devicePerfAutoEnabledSummary: // i18n-todo
-    '«Показувати продуктивність пристрою» (чотиричастинний макет) було ввімкнено автоматично для цього кроку.',
+  couldNotCaptureDevicePerf:
+    'Не вдалося зафіксувати картки продуктивності пристрою. Переконайтеся, що вони видимі, а вікно не згорнуте.',
+  devicePerfAutoEnabledSummary:
+    '«Показати продуктивність пристрою» було ввімкнено автоматично для цього кроку.',
   skippedNoProcStat: (caption: string): string =>
     `Пропущено захоплення "${caption}" — пристрій ще не створив <proc-stat> (потрібен Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>

@@ -59,13 +59,13 @@ export const devApp = {
   dragDropUnavailable: 'Arrastrar y soltar no está disponible en esta compilación',
   selectFileAndPassword: 'Seleccione un archivo e ingrese su contraseña de desarrollador',
   installing: 'Instalando...',
-  installed: 'Installed', // i18n-todo
-  installFailed: 'Install Failed', // i18n-todo
-  autoConnect: 'Auto Connect', // i18n-todo
-  autoConnectConsole: 'Console/8085', // i18n-todo
-  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.', // i18n-todo
-  autoConnectDebugger: 'Debugger', // i18n-todo
-  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.', // i18n-todo
+  installed: 'Instalado',
+  installFailed: 'Error de instalación',
+  autoConnect: 'Conexión automática',
+  autoConnectConsole: 'Consola/8085',
+  autoConnectConsoleTitle: 'Conectar la Consola (8085) al instalar e iniciar.',
+  autoConnectDebugger: 'Depurador',
+  autoConnectDebuggerTitle: 'Instalar con el protocolo de depuración (8081) activado y conectar el Depurador.',
   install: 'Instalar',
   unknownError: 'Error desconocido',
   deleteSideloadedChannelConfirm: '¿Eliminar la App cargada con sideload?',
@@ -94,20 +94,20 @@ export const devApp = {
   developerModeRequired: 'El Modo de desarrollador debe estar habilitado en este dispositivo para capturar métricas de rendimiento.',
   remoteMetricsRootNotFound: 'No se encontró la raíz de métricas remotas para esta pestaña de dispositivo.',
   performanceCardNotFound: (selector: string): string => `Tarjeta de rendimiento no encontrada: ${selector}`,
-  performanceCardNoVisibleBounds: // i18n-todo
-    'La tarjeta de rendimiento no tiene límites visibles. Active “Mostrar rendimiento del dispositivo” (diseño cuádruple) en la sección Remoto.',
+  performanceCardNoVisibleBounds:
+    'La tarjeta de rendimiento no tiene límites visibles. Active “Mostrar rendimiento del dispositivo” en la sección Remoto.',
   chartRasterizeFailed: 'La rasterización del gráfico falló (URL de datos vacía o no válida).',
   canvasUnavailable: 'Canvas no disponible',
   couldNotDecodeCaptureForScaling: 'No se pudo decodificar la captura para el escalado de exportación',
-  devicePerfHidden: // i18n-todo
-    'Las tarjetas de rendimiento del dispositivo están ocultas. En la sección Remoto, active “Mostrar rendimiento del dispositivo” (diseño cuádruple) y luego ejecute este paso de nuevo.',
-  couldNotShowDevicePerf: // i18n-todo
-    'No se pudo mostrar el rendimiento del dispositivo automáticamente. En la sección Remoto, active “Mostrar rendimiento del dispositivo” (diseño cuádruple) y luego ejecute este paso de nuevo.',
+  devicePerfHidden:
+    'Las tarjetas de rendimiento del dispositivo están ocultas. En la sección Remoto, active “Mostrar rendimiento del dispositivo” y luego ejecute este paso de nuevo.',
+  couldNotShowDevicePerf:
+    'No se pudo mostrar el rendimiento del dispositivo automáticamente. En la sección Remoto, active “Mostrar rendimiento del dispositivo” y luego ejecute este paso de nuevo.',
   stopped: 'Detenido',
-  couldNotCaptureDevicePerf: // i18n-todo
-    'No se pudieron capturar las tarjetas de rendimiento del dispositivo. Asegúrese de que el cuádruple sea visible y que la ventana no esté minimizada.',
-  devicePerfAutoEnabledSummary: // i18n-todo
-    'Se activó automáticamente “Mostrar rendimiento del dispositivo” (diseño cuádruple) para este paso.',
+  couldNotCaptureDevicePerf:
+    'No se pudieron capturar las tarjetas de rendimiento del dispositivo. Asegúrese de que estén visibles y que la ventana no esté minimizada.',
+  devicePerfAutoEnabledSummary:
+    'Se activó automáticamente “Mostrar rendimiento del dispositivo” para este paso.',
   skippedNoProcStat: (caption: string): string =>
     `Se omitió la captura de "${caption}" — el dispositivo aún no ha producido <proc-stat> (requiere Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>

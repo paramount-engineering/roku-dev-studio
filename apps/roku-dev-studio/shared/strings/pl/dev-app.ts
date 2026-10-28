@@ -59,13 +59,13 @@ export const devApp = {
   dragDropUnavailable: 'Przeciąganie i upuszczanie nie jest dostępne w tej kompilacji',
   selectFileAndPassword: 'Wybierz plik i wprowadź hasło programisty',
   installing: 'Instalowanie...',
-  installed: 'Installed', // i18n-todo
-  installFailed: 'Install Failed', // i18n-todo
-  autoConnect: 'Auto Connect', // i18n-todo
-  autoConnectConsole: 'Console/8085', // i18n-todo
-  autoConnectConsoleTitle: 'Connect the Console (8085) on Install and Launch.', // i18n-todo
-  autoConnectDebugger: 'Debugger', // i18n-todo
-  autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.', // i18n-todo
+  installed: 'Zainstalowano',
+  installFailed: 'Instalacja nie powiodła się',
+  autoConnect: 'Automatyczne połączenie',
+  autoConnectConsole: 'Konsola/8085',
+  autoConnectConsoleTitle: 'Łącz z Konsolą (8085) przy instalacji i uruchomieniu.',
+  autoConnectDebugger: 'Debugger',
+  autoConnectDebuggerTitle: 'Instaluj z włączonym protokołem debugowania (8081) i podłącz Debugger.',
   install: 'Zainstaluj',
   unknownError: 'Nieznany błąd',
   deleteSideloadedChannelConfirm: 'Usunąć wgraną aplikację?',
@@ -94,20 +94,20 @@ export const devApp = {
   developerModeRequired: 'Aby przechwytywać metryki wydajności, na tym urządzeniu musi być włączony Tryb programisty.',
   remoteMetricsRootNotFound: 'Nie znaleziono elementu głównego metryk zdalnych dla tej karty urządzenia.',
   performanceCardNotFound: (selector: string): string => `Nie znaleziono karty wydajności: ${selector}`,
-  performanceCardNoVisibleBounds: // i18n-todo
-    'Karta wydajności nie ma widocznych granic. Włącz „Pokaż wydajność urządzenia” (układ poczwórny) w Remote Section.',
+  performanceCardNoVisibleBounds:
+    'Karta wydajności nie ma widocznych granic. Włącz „Pokaż wydajność urządzenia” w sekcji pilota.',
   chartRasterizeFailed: 'Rasteryzacja wykresu nie powiodła się (pusty lub nieprawidłowy adres data URL).',
   canvasUnavailable: 'Canvas niedostępny',
   couldNotDecodeCaptureForScaling: 'Nie udało się zdekodować przechwyconego obrazu do skalowania eksportu',
-  devicePerfHidden: // i18n-todo
-    'Karty wydajności urządzenia są ukryte. W Remote Section włącz „Pokaż wydajność urządzenia” (układ poczwórny), a następnie uruchom ten krok ponownie.',
-  couldNotShowDevicePerf: // i18n-todo
-    'Nie udało się automatycznie pokazać wydajności urządzenia. W Remote Section włącz „Pokaż wydajność urządzenia” (układ poczwórny), a następnie uruchom ten krok ponownie.',
+  devicePerfHidden:
+    'Karty wydajności urządzenia są ukryte. W sekcji pilota włącz „Pokaż wydajność urządzenia”, a następnie uruchom ten krok ponownie.',
+  couldNotShowDevicePerf:
+    'Nie udało się automatycznie pokazać wydajności urządzenia. W sekcji pilota włącz „Pokaż wydajność urządzenia”, a następnie uruchom ten krok ponownie.',
   stopped: 'Zatrzymano',
-  couldNotCaptureDevicePerf: // i18n-todo
-    'Nie udało się przechwycić kart wydajności urządzenia. Upewnij się, że układ poczwórny jest widoczny, a okno nie jest zminimalizowane.',
-  devicePerfAutoEnabledSummary: // i18n-todo
-    'Opcja „Pokaż wydajność urządzenia” (układ poczwórny) została włączona automatycznie dla tego kroku.',
+  couldNotCaptureDevicePerf:
+    'Nie udało się przechwycić kart wydajności urządzenia. Upewnij się, że są widoczne, a okno nie jest zminimalizowane.',
+  devicePerfAutoEnabledSummary:
+    'Opcja „Pokaż wydajność urządzenia” została włączona automatycznie dla tego kroku.',
   skippedNoProcStat: (caption: string): string =>
     `Pominięto przechwytywanie „${caption}” — urządzenie nie utworzyło jeszcze <proc-stat> (wymaga Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>

@@ -61,30 +61,30 @@ export const settings = {
     vscodium: 'VSCodium',
   },
   mcpConfigUnreadable: (path: string): string => `Nu s-a putut analiza ${path}; a fost lăsat neatins.`,
-  mcpConfigWriteFailed: (path: string): string => `Could not write ${path}.`, // i18n-todo
-  mcpServerUnresolved: 'Could not resolve the bundled Roku Dev Studio MCP server. Try reinstalling Roku Dev Studio.', // i18n-todo
-  mcpManualSetupButton: 'Manual Setup', // i18n-todo
-  mcpManualTitle: 'Add Roku Dev Studio to Any MCP Client', // i18n-todo
-  mcpManualAria: 'How to add Roku Dev Studio as an MCP server manually', // i18n-todo
-  mcpManualIntro: 'For a tool that is not listed above, or when a toggle could not update a config file. Every value below is already filled in for this installation.', // i18n-todo
-  mcpManualFormHeading: 'Form Fields', // i18n-todo
-  mcpManualFormDesc: 'For tools with an Add MCP Server form, enter these values.', // i18n-todo
-  mcpManualFieldName: 'Name', // i18n-todo
-  mcpManualFieldTransport: 'Transport', // i18n-todo
-  mcpManualFieldCommand: 'Command', // i18n-todo
-  mcpManualFieldArgs: 'Arguments', // i18n-todo
-  mcpManualFieldEnv: 'Environment', // i18n-todo
-  mcpManualJsonHeading: 'JSON Config', // i18n-todo
-  mcpManualJsonDesc: 'For tools with a JSON config file, paste this entry. Most tools keep servers under mcpServers; VS Code-style tools use servers and Zed uses context_servers.', // i18n-todo
-  mcpManualTomlHeading: 'TOML Config', // i18n-todo
-  mcpManualTomlDesc: 'For Codex-style config.toml files.', // i18n-todo
-  mcpManualCopyJson: 'Copy JSON', // i18n-todo
-  mcpManualCopyToml: 'Copy TOML', // i18n-todo
-  mcpManualCopyValue: (field: string): string => `Copy ${field}`, // i18n-todo
-  mcpManualRestartNote: 'After saving, restart the tool or refresh its MCP server list.', // i18n-todo
-  mcpManualFailedHint: (path: string): string => `Paste the JSON below into ${path} yourself, then restart the tool.`, // i18n-todo
-  mcpManualUnavailable: 'Could not resolve the bundled MCP server. Try reinstalling Roku Dev Studio.', // i18n-todo
-  mcpToggleFailedToast: (clients: string): string => `Could not update the MCP config for ${clients}. Click here for manual setup.`, // i18n-todo
+  mcpConfigWriteFailed: (path: string): string => `Nu s-a putut scrie ${path}.`,
+  mcpServerUnresolved: 'Nu s-a putut găsi serverul MCP Roku Dev Studio inclus. Încearcă să reinstalezi Roku Dev Studio.',
+  mcpManualSetupButton: 'Configurare manuală',
+  mcpManualTitle: 'Adaugă Roku Dev Studio la orice client MCP',
+  mcpManualAria: 'Cum să adaugi Roku Dev Studio manual ca server MCP',
+  mcpManualIntro: 'Pentru un instrument care nu apare mai sus sau când un comutator nu a putut actualiza un fișier de configurare. Toate valorile de mai jos sunt deja completate pentru această instalare.',
+  mcpManualFormHeading: 'Câmpuri de formular',
+  mcpManualFormDesc: 'Pentru instrumentele cu un formular de adăugare a unui server MCP, introdu aceste valori.',
+  mcpManualFieldName: 'Nume',
+  mcpManualFieldTransport: 'Transport',
+  mcpManualFieldCommand: 'Comandă',
+  mcpManualFieldArgs: 'Argumente',
+  mcpManualFieldEnv: 'Mediu',
+  mcpManualJsonHeading: 'Configurare JSON',
+  mcpManualJsonDesc: 'Pentru instrumentele cu un fișier de configurare JSON, lipește această intrare. Majoritatea instrumentelor păstrează serverele sub mcpServers; instrumentele de tip VS Code folosesc servers, iar Zed folosește context_servers.',
+  mcpManualTomlHeading: 'Configurare TOML',
+  mcpManualTomlDesc: 'Pentru fișiere config.toml de tip Codex.',
+  mcpManualCopyJson: 'Copiază JSON',
+  mcpManualCopyToml: 'Copiază TOML',
+  mcpManualCopyValue: (field: string): string => `Copiază ${field}`,
+  mcpManualRestartNote: 'După salvare, repornește instrumentul sau reîmprospătează lista sa de servere MCP.',
+  mcpManualFailedHint: (path: string): string => `Lipește singur JSON-ul de mai jos în ${path}, apoi repornește instrumentul.`,
+  mcpManualUnavailable: 'Nu s-a putut găsi serverul MCP inclus. Încearcă să reinstalezi Roku Dev Studio.',
+  mcpToggleFailedToast: (clients: string): string => `Nu s-a putut actualiza configurația MCP pentru ${clients}. Apasă aici pentru configurare manuală.`,
   // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
   toolRequestsRowTitle: 'Cereri de instrumente de la agenți',
   toolRequestsRowDesc: 'Permiteți agenților AI să sugereze instrumente noi care le-ar face munca mai rapidă sau mai eficientă. Revizuiți fiecare sugestie și decideți dacă o înregistrați ca issue pe GitHub.',
@@ -310,17 +310,17 @@ export const settings = {
   mcpSaved: 'Setările serverului MCP au fost salvate.',
   saveFailed: 'Salvarea a eșuat',
   saveWriteFailedError: 'Nu s-a putut scrie fișierul de setări.',
-  statusDetails: 'Details', // i18n-todo
-  statusSavedWithWarnings: 'Saved with warnings.', // i18n-todo
-  statusMcpClientsNotUpdated: (labels: string[]): string => labels.length === 1 ? `Saved, but ${labels[0]} was not updated.` : `Saved, but ${labels.length} MCP clients were not updated.`, // i18n-todo
-  statusProblemShort: 'Something went wrong.', // i18n-todo
-  statusDoneShort: 'Done.', // i18n-todo
-  statusSubmitIssue: 'Submit Issue', // i18n-todo
-  issueTitle: (section: string, message: string): string => `[Settings] ${section}: ${message}`, // i18n-todo
-  issueErrorHeading: 'Error', // i18n-todo
-  issueSectionLabel: 'Settings section', // i18n-todo
-  issueMcpClientLabel: 'MCP client', // i18n-todo
-  mcpConfigUpdateWarning: 'Settings were saved, but these MCP client configs could not be updated:', // i18n-todo
+  statusDetails: 'Detalii',
+  statusSavedWithWarnings: 'Salvat cu avertismente.',
+  statusMcpClientsNotUpdated: (labels: string[]): string => labels.length === 1 ? `Salvat, dar ${labels[0]} nu a fost actualizat.` : `Salvat, dar ${labels.length} clienți MCP nu au fost actualizați.`,
+  statusProblemShort: 'Ceva nu a funcționat.',
+  statusDoneShort: 'Gata.',
+  statusSubmitIssue: 'Raportează problema',
+  issueTitle: (section: string, message: string): string => `[Settings] ${section}: ${message}`,
+  issueErrorHeading: 'Error',
+  issueSectionLabel: 'Settings section',
+  issueMcpClientLabel: 'MCP client',
+  mcpConfigUpdateWarning: 'Setările au fost salvate, dar aceste configurații ale clienților MCP nu au putut fi actualizate:',
 
   // ── Static settings.html shell ──────────────────────────────────────────
   // Header + nav
@@ -411,7 +411,7 @@ export const settings = {
   agentRunScriptsMcpLink: 'Deschide setările Server MCP',
 
   // Device Performance section
-  devicePerfIntroHtml: `Se aplică cât timp <strong>Afișează performanța dispozitivului</strong> este activat, dispozitivul Roku are Modul dezvoltator, iar Dev App este în prim-plan. Când <strong>Reține „Afișează performanța dispozitivului”</strong> este activat mai jos, secțiunea telecomenzii restaurează aspectul cvadruplu pentru fiecare dispozitiv.`, // i18n-todo
+  devicePerfIntroHtml: `Se aplică cât timp <strong>Afișează performanța dispozitivului</strong> este activat, dispozitivul Roku are Modul dezvoltator, iar Dev App este în prim-plan. Când <strong>Reține „Afișează performanța dispozitivului”</strong> este activat mai jos, secțiunea telecomenzii o restaurează pentru fiecare dispozitiv.`,
   rememberDevicePerf: 'Reține „Afișează performanța dispozitivului”',
   rememberDevicePerfAria: 'Reține afișarea sau ascunderea performanței dispozitivului pentru fiecare dispozitiv',
   // Row description — contains <strong>, rendered via data-i18n-html.
