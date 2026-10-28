@@ -27,6 +27,7 @@
     "verify:held-pool": "tsx scripts/verify-held-pool.ts",
     "verify:debugger-enabled": "tsx scripts/verify-debugger-enabled.ts",
     "verify:console-auto-connect": "tsx scripts/verify-console-auto-connect.ts",
+    "verify:settings-migrations": "tsx scripts/verify-settings-migrations.ts",
     "verify:tool-requests": "tsx scripts/verify-tool-requests.ts",
     "verify:tool-requests-view": "cross-env TSX_TSCONFIG_PATH=./tsconfig.scripts.json tsx scripts/verify-tool-requests-view.ts",
     "verify:escape-layers": "tsx scripts/verify-escape-layers.ts",

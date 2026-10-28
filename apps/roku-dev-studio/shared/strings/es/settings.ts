@@ -404,7 +404,7 @@ export const settings = {
   agentRunScriptsMcpLink: 'Abrir los ajustes del Servidor MCP',
 
   // Device Performance section
-  devicePerfIntroHtml: `Se aplica mientras <strong>Mostrar rendimiento del dispositivo</strong> está activado, el Roku tiene el Modo de desarrollador y la Dev App está en primer plano. Cuando <strong>Recordar 'Mostrar rendimiento del dispositivo'</strong> está activado más abajo, la sección del control remoto restaura la disposición cuádruple por dispositivo.`,
+  devicePerfIntroHtml: `Se aplica mientras <strong>Mostrar rendimiento del dispositivo</strong> está activado, el Roku tiene el Modo de desarrollador y la Dev App está en primer plano. Cuando <strong>Recordar 'Mostrar rendimiento del dispositivo'</strong> está activado más abajo, la sección del control remoto restaura la disposición cuádruple por dispositivo.`, // i18n-todo
   rememberDevicePerf: "Recordar 'Mostrar rendimiento del dispositivo'",
   rememberDevicePerfAria: 'Recordar mostrar u ocultar el rendimiento del dispositivo por dispositivo',
   // Row description — contains <strong>, rendered via data-i18n-html.

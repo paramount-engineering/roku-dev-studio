@@ -7,6 +7,7 @@ import type { Dialog, IpcMain, IpcMainInvokeEvent, Menu } from 'electron';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
 import { loadSettings, saveSettings, ACTION_SCRIPTS_AGENT_RUN_KEY } from './settings';
+import { DEVICE_PERFORMANCE_REMEMBER_KEY } from '../shared/platform/device-performance-settings';
 import {
   applyMcpClients,
   detectMcpClients,
@@ -108,7 +109,7 @@ export type SettingsWindowSavePayload = {
   /** Settings → Action Scripts: let MCP-connected AI agents run scripts (`run_action_script`). Default off. */
   actionScriptsAgentRunEnabled: boolean;
   /** When true, Remote Section remembers Show Device Performance per device. Default off until enabled in Settings. */
-  devicePerformanceRememberQuadPerDevice: boolean;
+  devicePerformanceRememberPerDevice: boolean;
   /** When true, keyboard drives the Roku only on Remote / Dev App inner tabs for the active device tab. */
   keyboardRemoteShortcutsEnabled: boolean;
   /** When true, a "Try Demo App" button appears in the title bar. Default on. */
@@ -378,8 +379,8 @@ function registerSettingsWindowIpc(
     const actionScriptDefaultSaveFolder =
       typeof folderRaw === 'string' && folderRaw.trim() !== '' ? folderRaw.trim() : '';
     const actionScriptsAgentRunEnabled = settings[ACTION_SCRIPTS_AGENT_RUN_KEY] === true;
-    const rememberRaw = settings['devicePerformanceRememberQuadPerDevice'];
-    const devicePerformanceRememberQuadPerDevice =
+    const rememberRaw = settings[DEVICE_PERFORMANCE_REMEMBER_KEY];
+    const devicePerformanceRememberPerDevice =
       typeof rememberRaw === 'boolean' ? rememberRaw : false;
     const kbRaw = settings['keyboardRemoteShortcutsEnabled'];
     const keyboardRemoteShortcutsEnabled = typeof kbRaw === 'boolean' ? kbRaw : false;
@@ -444,7 +445,7 @@ function registerSettingsWindowIpc(
       ) as Record<TimingKey, { title: string; hint: string; min: number; max: number }>,
       actionScriptDefaultSaveFolder,
       actionScriptsAgentRunEnabled,
-      devicePerformanceRememberQuadPerDevice,
+      devicePerformanceRememberPerDevice,
       keyboardRemoteShortcutsEnabled,
       tryDemoAppEnabled,
       crashReportingEnabled,
@@ -518,7 +519,7 @@ function registerSettingsWindowIpc(
         } else {
           delete settings['action-script-default-save-folder'];
         }
-        settings['devicePerformanceRememberQuadPerDevice'] = !!payload.devicePerformanceRememberQuadPerDevice;
+        settings[DEVICE_PERFORMANCE_REMEMBER_KEY] = !!payload.devicePerformanceRememberPerDevice;
         settings['keyboardRemoteShortcutsEnabled'] = !!payload.keyboardRemoteShortcutsEnabled;
         settings['tryDemoAppEnabled'] = payload.tryDemoAppEnabled !== false;
         settings[ACTION_SCRIPTS_AGENT_RUN_KEY] = payload.actionScriptsAgentRunEnabled === true;

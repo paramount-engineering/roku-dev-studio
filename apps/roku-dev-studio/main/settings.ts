@@ -10,11 +10,12 @@ const fs = require('fs');
 const { resolveUnderBase } = require('roku-dev-studio-platform/path-safe');
 const { mainLog, mainWarn, mainError } = require('./log');
 const sharedConstants = require('roku-dev-studio-api/lib/shared-constants') as Record<string, number>;
+import { DEBUGGER_ENABLED_DEVICES_KEY } from '../shared/platform/debugger-enabled';
+import { migrateLegacySettingsKeys } from '../shared/platform/settings-migrations';
 import {
-  DEBUGGER_ENABLED_DEVICES_KEY,
-  LEGACY_DEBUGGER_ENABLED_DEVICES_KEY,
-  asDebuggerEnabledList
-} from '../shared/platform/debugger-enabled';
+  DEVICE_PERFORMANCE_REMEMBER_KEY,
+  DEVICE_PERFORMANCE_SHOWN_DEVICES_KEY
+} from '../shared/platform/device-performance-settings';
 
 let settingsDir: string | null = null;
 let settingsFile: string | null = null;
@@ -58,16 +59,12 @@ function loadSettings(): Record<string, unknown> {
 
 /** One-time key renames, applied (and persisted) the first time an old key is seen. */
 function migrateLegacyKeys(settings: Record<string, unknown>): Record<string, unknown> {
-  if (LEGACY_DEBUGGER_ENABLED_DEVICES_KEY in settings) {
-    settings[DEBUGGER_ENABLED_DEVICES_KEY] = [
-      ...new Set([
-        ...asDebuggerEnabledList(settings[DEBUGGER_ENABLED_DEVICES_KEY]),
-        ...asDebuggerEnabledList(settings[LEGACY_DEBUGGER_ENABLED_DEVICES_KEY])
-      ])
-    ];
-    delete settings[LEGACY_DEBUGGER_ENABLED_DEVICES_KEY];
+  // The rules live in shared/platform/settings-migrations.ts (pinned by verify:settings-migrations);
+  // this wrapper only persists and logs when something actually moved.
+  const log = migrateLegacySettingsKeys(settings);
+  if (log.length) {
     saveSettings(settings);
-    mainLog(`[settings] migrated ${LEGACY_DEBUGGER_ENABLED_DEVICES_KEY} → ${DEBUGGER_ENABLED_DEVICES_KEY}`);
+    for (const line of log) mainLog(line);
   }
   return settings;
 }
@@ -111,13 +108,14 @@ function cascadeSettingWrite(key: string): void {
  * Keys that are **main-owned** and written exclusively by the Settings window
  * (`settings-window-ipc.ts` → SettingsWindowSave, which bypasses this handler) or by
  * the main process itself are intentionally absent: `debugLoggingEnabled`,
- * `devicePerformanceRememberQuadPerDevice`, `keyboardRemoteShortcutsEnabled`,
+ * `devicePerformanceRememberPerDevice`, `keyboardRemoteShortcutsEnabled`,
  * `autoConnectLastDeviceEnabled`, `rememberSidebarToggle`.
  */
 const RENDERER_WRITABLE_KEYS = new Set<string>([
   'rds-timing-overrides',
   'action-script-default-save-folder',
-  'device-performance-view-quad-v1',
+  // Device Performance view shown per device (legacy name folded in by migrateLegacyKeys above).
+  DEVICE_PERFORMANCE_SHOWN_DEVICES_KEY,
   'device-performance-layout-v1',
   'remote-locations',
   'autoConnectRememberedDevices',
@@ -140,12 +138,12 @@ const RENDERER_WRITABLE_KEYS = new Set<string>([
 /**
  * Keys the renderer may read via settings:get. Superset of the writable allowlist —
  * the renderer needs to read Settings-window–owned flags to sync UI state (e.g. the
- * keyboard shortcut toggle, “remember per-device quad” toggle). `debugLoggingEnabled`
+ * keyboard shortcut toggle, “remember Device Performance per device” toggle). `debugLoggingEnabled`
  * has its own dedicated IPC (`is-debug-enabled`) and is not exposed here.
  */
 const RENDERER_READABLE_KEYS = new Set<string>([
   ...RENDERER_WRITABLE_KEYS,
-  'devicePerformanceRememberQuadPerDevice',
+  DEVICE_PERFORMANCE_REMEMBER_KEY,
   'keyboardRemoteShortcutsEnabled',
   'tryDemoAppEnabled',
   'autoConnectLastDeviceEnabled',

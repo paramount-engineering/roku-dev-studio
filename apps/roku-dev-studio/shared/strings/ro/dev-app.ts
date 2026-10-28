@@ -94,19 +94,19 @@ export const devApp = {
   developerModeRequired: 'Developer Mode trebuie activat pe acest dispozitiv pentru a captura metrici de performanță.',
   remoteMetricsRootNotFound: 'Rădăcina metricilor de la distanță nu a fost găsită pentru fila acestui dispozitiv.',
   performanceCardNotFound: (selector: string): string => `Cardul de performanță nu a fost găsit: ${selector}`,
-  performanceCardNoVisibleBounds:
+  performanceCardNoVisibleBounds: // i18n-todo
     'Cardul de performanță nu are limite vizibile. Activați „Afișează performanța dispozitivului” (aspect cvadruplu) în Remote Section.',
   chartRasterizeFailed: 'Rasterizarea graficului a eșuat (URL de date gol sau nevalid).',
   canvasUnavailable: 'Canvas indisponibil',
   couldNotDecodeCaptureForScaling: 'Nu s-a putut decoda captura pentru scalarea la export',
-  devicePerfHidden:
+  devicePerfHidden: // i18n-todo
     'Cardurile de performanță a dispozitivului sunt ascunse. În Remote Section, activează „Afișează performanța dispozitivului” (aspect cvadruplu), apoi rulează din nou acest pas.',
-  couldNotShowDevicePerf:
+  couldNotShowDevicePerf: // i18n-todo
     'Nu s-a putut afișa automat performanța dispozitivului. În Remote Section, activează „Afișează performanța dispozitivului” (aspect cvadruplu), apoi rulează din nou acest pas.',
   stopped: 'Oprit',
-  couldNotCaptureDevicePerf:
+  couldNotCaptureDevicePerf: // i18n-todo
     'Nu s-au putut captura cardurile de performanță a dispozitivului. Asigură-te că aspectul cvadruplu este vizibil și că fereastra nu este minimizată.',
-  devicePerfAutoEnabledSummary:
+  devicePerfAutoEnabledSummary: // i18n-todo
     'Afișarea performanței dispozitivului (aspect cvadruplu) a fost activată automat pentru acest pas.',
   skippedNoProcStat: (caption: string): string =>
     `Captura „${caption}” a fost omisă — dispozitivul nu a produs încă <proc-stat> (necesită Roku OS 15.2+).`,

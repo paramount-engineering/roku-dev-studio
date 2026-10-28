@@ -431,7 +431,7 @@ WiFi MAC: ${d.wifiMac || 'N/D'}`,
   cpuUsage: 'Użycie CPU',
   sectionMemoryUsage: 'Użycie pamięci',
 
-  // Remote Section — metrics quadrants
+  // Remote Section — metrics cards
   brightScriptObjects: 'Obiekty BrightScript',
   objectMetricsMode: 'Tryb metryk obiektów',
   objectsModeCount: 'Liczba',

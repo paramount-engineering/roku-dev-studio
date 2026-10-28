@@ -360,13 +360,13 @@ export const modals = {
   },
 
   chartInfo: {
-    cpuTitle: 'Użycie CPU — Informacje o Wykresie',
+    cpuTitle: 'Użycie CPU — Informacje o Wykresie', // i18n-todo
     cpuIntro: 'Procent CPU zużywany przez uruchomioną aplikację, zgodnie z Monitorem zasobów Roku.',
     cpuTotalDesc: 'Suma użycia User i Kernel.',
     cpuUserDesc: 'Czas CPU zużyty przez własny kod aplikacji (przestrzeń użytkownika).',
     cpuKernelDesc: 'Czas CPU zużyty w przestrzeni jądra w imieniu aplikacji (wywołania systemowe, We/Wy itd.).',
 
-    memoryTitle: 'Użycie pamięci — Informacje o Wykresie',
+    memoryTitle: 'Użycie pamięci — Informacje o Wykresie', // i18n-todo
     memoryIntro: 'Widok System — pamięć systemowa zużywana przez uruchomioną aplikację.',
     memoryUsedDesc: 'Całkowita pamięć używana przez proces aplikacji — suma Resident i Swap.',
     memoryResidentDesc: 'Pamięć zmapowana w przestrzeni adresowej aplikacji: pamięć anonimowa, wspierana plikami i współdzielona łącznie.',
@@ -380,7 +380,7 @@ export const modals = {
     graphicsSystemDesc: 'Pamięć zasobów graficznych (r2d2) jeszcze niewykorzystana przez GPU — potencjalnie zmarnowana pamięć.',
     graphicsLimitDesc: 'Limit pamięci tekstur urządzenia; seria „Tekstura” nie może go przekroczyć.',
 
-    objectsTitle: 'Obiekty BrightScript — Informacje o Wykresie',
+    objectsTitle: 'Obiekty BrightScript — Informacje o Wykresie', // i18n-todo
     objectsIntro: 'Aktywne instancje obiektów BrightScript w uruchomionej aplikacji, pogrupowane według typu (pokazano 10 najczęstszych).',
     objectsCountDesc: 'Liczba aktywnych instancji każdego typu obiektu.',
     objectsMemoryDesc: 'Przybliżona pamięć, w MB, zużywana przez każdy typ obiektu.',
@@ -389,28 +389,28 @@ export const modals = {
     objectsTrendDesc:
       'Rysuje każdy typ z bieżącego Top 10 w historii wykresu, w tych samych kolorach co słupki. Linia ma przerwę tam, gdzie dany typ był poza Top 10 podczas odpytania.',
     objectsTableDesc: 'Wszystkie typy obiektów z liczbą i pamięcią oraz udziałem każdego w całości. Posortowane według aktywnej metryki (Liczba lub Pamięć); kliknij nagłówek kolumny, aby ją zmienić.',
-    fpsTitle: 'Liczba klatek — Informacje o Wykresie',
+    fpsTitle: 'Liczba klatek — Informacje o Wykresie', // i18n-todo
     fpsIntro:
       'Klatki graficzne renderowane przez urządzenie na sekundę, próbkowane przy każdym odpytaniu. Bezczynne ekrany są blisko zera; animacje i przewijanie powinny utrzymywać stałe tempo.',
     fpsDesc: 'Wyrenderowane klatki na sekundę w chwili odpytania.',
-    sgnodesTitle: 'Węzły SceneGraph — Informacje o Wykresie',
+    sgnodesTitle: 'Węzły SceneGraph — Informacje o Wykresie', // i18n-todo
     sgnodesIntro: 'Aktywne węzły SceneGraph w uruchomionej aplikacji, pogrupowane według typu węzła (pokazano Top 10).',
     sgnodesCountDesc: 'Liczba aktywnych węzłów każdego typu.',
     sgnodesMemoryDesc: 'Pamięć statyczna zajmowana przez węzły każdego typu, zgłaszana przez urządzenie.',
     sgnodesTrendDesc: 'Rysuje każdy typ węzła z bieżącego Top 10 w historii wykresu, w tych samych kolorach co słupki. Linia ma przerwę tam, gdzie dany typ był poza Top 10 podczas odpytania.',
     sgnodesTableDesc: 'Wszystkie typy węzłów z liczbą i pamięcią statyczną oraz udziałem każdego w całości. Posortowane według aktywnej metryki (Liczba lub Pamięć); kliknij nagłówek kolumny, aby ją zmienić.',
-    registryTitle: 'Użycie rejestru — Informacje o Wykresie',
+    registryTitle: 'Użycie rejestru — Informacje o Wykresie', // i18n-todo
     registryIntro:
       'Ile z przydziału rejestru aplikacji jest w użyciu. Rejestr wymaga urządzenia z kluczem; urządzenie bez klucza zgłasza tu błąd.',
     registryUsedDesc: 'Bajty rejestru zapisane przez aplikację.',
     registryLimitDesc: 'Maksymalny rozmiar rejestru, na jaki urządzenie pozwala aplikacji.',
-    rendezvousTitle: 'Rendezvous SceneGraph — Informacje o Wykresie',
+    rendezvousTitle: 'Rendezvous SceneGraph — Informacje o Wykresie', // i18n-todo
     rendezvousIntro:
       'Rendezvous wątków: momenty, w których wątek Task musiał czekać na wątek renderujący. Śledzenie jest włączane dla aplikacji, gdy ten wykres jest widoczny, i wyłączane po zamknięciu widoku.',
     rendezvousCountDesc: 'Zdarzenia rendezvous od poprzedniego odpytania.',
     rendezvousBlockedDesc: 'Łączny czas, w milisekundach, przez jaki te rendezvous blokowały w tym przedziale.',
     rendezvousSitesDesc: 'Gdzie wystąpiły: plik i wiersz BrightScript każdego miejsca wywołania, ile razy zadziałało i łączny czas blokowania w historii wykresu. Najdłużej blokujące najpierw.',
-    beaconsTitle: 'Beacony aplikacji — Informacje o Wykresie',
+    beaconsTitle: 'Beacony aplikacji — Informacje o Wykresie', // i18n-todo
     beaconsIntro:
       'Beacony wydajności firmware: uruchomienie, ładowanie, ekran powitalny, wznowienie, wstrzymanie, wyjście, uruchomienie EPG, VOD Start i zmiana kanału na żywo, każdy mierzony od beaconu początku do beaconu zakończenia. Śledzenie jest włączane, gdy ten wykres jest widoczny.',
     beaconsDurationDesc: 'Sekundy między beaconem początku a beaconem zakończenia tego wystąpienia; wielokropek oznacza, że się rozpoczęło, ale jeszcze nie zakończyło.',
@@ -514,7 +514,7 @@ export const modals = {
       'Możesz też połączyć się ręcznie, wpisując adres IP w sekcji „Połączenie ręczne” na dole paska bocznego.',
 
     remoteControlHeading: 'Zdalne sterowanie',
-    remoteControlIntroHtml: `Użyj wirtualnego pilota, aby sterować swoim Roku. Opcjonalne skróty klawiszowe są dostępne po włączeniu <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Ustawienia → Ogólne → Pilot Roku - używaj klawiatury </button> (domyślnie wyłączone). Działają na karcie <strong>Pilot</strong> (samodzielnie lub w układzie poczwórnym wydajności urządzenia) albo na karcie <strong>Dev App</strong>, tylko dla otwartej karty urządzenia — nie w innych sekcjach, polach tekstowych ani oknach modalnych.`,
+    remoteControlIntroHtml: `Użyj wirtualnego pilota, aby sterować swoim Roku. Opcjonalne skróty klawiszowe są dostępne po włączeniu <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Ustawienia → Ogólne → Pilot Roku - używaj klawiatury </button> (domyślnie wyłączone). Działają na karcie <strong>Pilot</strong> (samodzielnie lub w układzie poczwórnym wydajności urządzenia) albo na karcie <strong>Dev App</strong>, tylko dla otwartej karty urządzenia — nie w innych sekcjach, polach tekstowych ani oknach modalnych.`, // i18n-todo
     remoteControlTabHtml: `Na karcie <strong>Pilot</strong> lub <strong>Dev App</strong> naciśnij <span class="help-kbd">Tab</span> z poziomu przycisków pilota (nie z zakładek sekcji ani innego pola tekstowego), aby przejść do pola <strong>Wyślij tekst</strong>. <span class="help-kbd">Enter</span> wysyła z tego pola.`,
     remoteControlMediaHtml: `Elementy sterowania multimediami (Przewiń do tyłu, Odtwórz/Wstrzymaj, Przewiń do przodu) oraz przyciski głośności są także dostępne na wirtualnym pilocie. Użyj pola <strong>Wyślij tekst</strong> na dole, aby wpisywać tekst bezpośrednio w aktywne pole tekstowe urządzenia.`,
     scNavigation: 'Nawigacja',
@@ -617,8 +617,9 @@ export const modals = {
       'Automatyzuj sekwencje akcji urządzenia za pomocą skryptów opartych na JSON. Dostępne są dwa widoki:',
 
     devicePerformanceHeading: 'Wydajność urządzenia (sekcja pilota)',
-    devicePerformanceIntroHtml: `Przełącz <strong>Pokaż wydajność urządzenia</strong> w sekcji pilota, aby rozwinąć poczwórny układ z wykresami na żywo:`,
-    devicePerformanceListHtml: `
+    devicePerformanceIntroHtml: `Przełącz <strong>Pokaż wydajność urządzenia</strong> w sekcji pilota, aby rozwinąć poczwórny układ z wykresami na żywo:`, // i18n-todo
+    devicePerformanceListHtml: // i18n-todo
+    `
             <li>Wykresy <strong>użycia CPU</strong>, <strong>użycia pamięci</strong> (System i Grafika) i <strong>obiektów BrightScript</strong> (widok liczby lub pamięci, gdy dostępny)</li>
             <li>Wykresy odzwierciedlają działającą aplikację — aby uzyskać reprezentatywne odczyty, urządzenie powinno mieć włączony <strong>Developer Mode</strong>, a Twoja <strong>wgrana aplikacja deweloperska</strong> powinna być na pierwszym planie</li>
             <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Ustawienia → Wydajność urządzenia</button> dostraja interwał próbkowania wykresu i okno historii; włącz <strong>Zapamiętaj „Pokaż wydajność urządzenia”</strong>, aby przywracać układ poczwórny dla każdego urządzenia między sesjami</li>

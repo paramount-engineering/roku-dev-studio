@@ -3261,7 +3261,7 @@
       white-space: nowrap;
     }
 
-    /* Remote Section: Q1 CPU · Q2 Remote · Q3 Objects · Q4 Memory */
+    /* Remote Section: Remote pane + Device Performance chart cards */
     .inner-tab-content[data-inner-content="remote"] {
       min-height: 0;
     }
@@ -3272,7 +3272,7 @@
       min-height: 0;
       gap: var(--device-layout-gap);
     }
-    /* Flush strip on the right edge of .remote-quad-remote-header, same idiom as
+    /* Flush strip on the right edge of .remote-card-remote-header, same idiom as
      * .remote-fps-toggle-btn / .remote-chart-export-btn / .remote-mem-bitmaps-btn / .remote-chart-info-btn.
      * Show/Hide label text alone carries the on/off state — no separate highlight style. */
     .remote-performance-toggle-btn {
@@ -3344,7 +3344,7 @@
       display: none;
     }
     /* Solo: height follows content — do not stretch grid/remote to fill the tab (avoids empty slab). */
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quadrant-grid {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-section-grid {
       flex: 0 1 auto;
       min-height: 0;
       grid-template-columns: minmax(0, 1fr) !important;
@@ -3353,21 +3353,21 @@
       padding-top: 4px;
     }
     .remote-tab-metrics-root[data-remote-layout="solo"] .remote-perf-card,
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-cpu,
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-objects,
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-mem {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-cpu,
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-objects,
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-mem {
       display: none !important;
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad.remote-quad-remote {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card.remote-card-remote {
       min-height: 0;
       overflow: visible;
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-quad-remote-scroll {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-card-remote-scroll {
       flex: 0 1 auto;
       overflow: visible;
       min-height: 0;
     }
-    @keyframes remote-perf-quad-in {
+    @keyframes remote-perf-card-in {
       from {
         opacity: 0;
         transform: translateY(14px) scale(0.96);
@@ -3382,39 +3382,39 @@
     /* Scale-from-center on the whole card could leave subpixel gaps vs overflow:hidden; pin top edge.
        The entrance fills `backwards`, not `both`: a held end keyframe would sit above inline styles
        for good and silently cancel the reflow flip's transforms (device-metrics.ts). */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-cpu,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-objects,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-mem {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote,
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-cpu,
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-objects,
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-mem {
       transform-origin: top center;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote {
-      animation: remote-perf-quad-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote {
+      animation: remote-perf-card-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-cpu {
-      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-cpu {
+      animation: remote-perf-card-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
       animation-delay: 0.04s;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-objects {
-      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-objects {
+      animation: remote-perf-card-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
       animation-delay: 0.1s;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-mem {
-      animation: remote-perf-quad-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-mem {
+      animation: remote-perf-card-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
       animation-delay: 0.16s;
     }
     @media (prefers-reduced-motion: reduce) {
-      .remote-quadrant-grid {
+      .remote-section-grid {
         transition: none;
       }
-      .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote,
-      .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-cpu,
-      .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-objects,
-      .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-mem {
+      .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote,
+      .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-cpu,
+      .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-objects,
+      .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-mem {
         animation: none;
       }
     }
-    .remote-quadrant-grid {
+    .remote-section-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       grid-template-rows: minmax(140px, 1fr) minmax(140px, 1fr);
@@ -3424,7 +3424,7 @@
       padding: 0;
       transition: gap 0.42s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .remote-quad {
+    .remote-card {
       min-width: 0;
       min-height: 0;
       border: 1px solid var(--border);
@@ -3438,7 +3438,7 @@
      * left edge of the footer, legend/axis content filling the rest of the row. A normal flex
      * item (not absolutely positioned), so it never overlaps the legend values or axis-tick
      * labels next to it, and automatically matches whatever height the footer row ends up being
-     * in both solo and quad layouts. */
+     * in both solo and Device Performance layouts. */
     .remote-chart-info-btn {
       flex-shrink: 0;
       display: inline-flex;
@@ -3479,7 +3479,7 @@
        wrap and arrows with it. */
     .remote-legend-scroll-wrap:has(> .remote-chart-legend[hidden]) { display: none; }
     .remote-chart-legend.remote-legend-scroll,
-    .remote-chart-quad-footer .remote-chart-legend.remote-legend-scroll {
+    .remote-chart-card-footer .remote-chart-legend.remote-legend-scroll {
       flex: 1 1 0;
       width: auto;
       min-width: 0;
@@ -3504,17 +3504,17 @@
       background: var(--bg-tertiary);
     }
     .remote-legend-scroll-btn[hidden] { display: none; }
-    /* Edge-flush strips sit against a clipping edge — the card's `overflow: hidden` (quad cards and
+    /* Edge-flush strips sit against a clipping edge — the card's `overflow: hidden` (chart cards and
        `.card`) or the segmented mode switch's own — so the shared 2px-offset focus ring gets cut off
        on the outer sides. Draw it inset for them instead. Same specificity as the global ring rule in
        design-tokens.css; this sheet loads later, so it wins the tie. */
-    .remote-quad :is(.remote-chart-info-btn, .remote-chart-export-btn, .remote-mem-bitmaps-btn,
+    .remote-card :is(.remote-chart-info-btn, .remote-chart-export-btn, .remote-mem-bitmaps-btn,
       .remote-fps-toggle-btn, .remote-performance-toggle-btn, .connection-card-footer-btn,
       .remote-objects-mode-btn, .remote-cpu-mode-btn, .remote-mem-mode-btn):focus-visible,
     .card :is(.connection-card-footer-btn, .telnet-ports-btn):focus-visible {
       outline-offset: -2px;
     }
-    .remote-quad-header {
+    .remote-card-header {
       flex-shrink: 0;
       padding: 10px 12px;
       font-size: 13px;
@@ -3526,22 +3526,22 @@
       /* Match the card's rounded top corners (12px outer − 1px border = 11px inner).
          Needed because solo mode sets the card to overflow:visible, so the header's
          square background would otherwise bleed over the rounded corners. Redundant
-         (but harmless) in quad mode where the card clips via overflow:hidden. */
+         (but harmless) in the Device Performance layout where the card clips via overflow:hidden. */
       border-top-left-radius: 11px;
       border-top-right-radius: 11px;
     }
     /*
-     * Quad: one shared header height for all four cards so the header/body dividers line up
+     * Device Performance layout: one shared header height for all four cards so the header/body dividers line up
      * across the grid. 41px clears the tallest natural header (Objects' title row with the TOP 10
      * badge, ~40.2px incl. border); Remote/CPU/Memory center their shorter content in it. All four
      * share the same horizontal inset so every card's title starts at the same x-position. Objects'
      * own body/footer grid below keeps its separate (narrower) padding — only the header is unified.
      */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-header {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-header {
       min-height: 41px;
       box-sizing: border-box;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-header.remote-quad-chart-title {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-header.remote-card-chart-title {
       display: flex;
       align-items: center;
     }
@@ -3549,9 +3549,9 @@
      * below) plus one or more full-height action-button strips (Export, and Memory's Bitmaps button)
      * flush against the right edge — same idiom as `.remote-chart-info-btn` in the footer. Padding
      * moves off the header itself and onto `-content` so the buttons span the header's full height. */
-    .remote-quad-objects-header,
-    .remote-quad-cpu-header,
-    .remote-quad-mem-header {
+    .remote-card-objects-header,
+    .remote-card-cpu-header,
+    .remote-card-mem-header {
       display: flex;
       align-items: stretch;
       padding: 0;
@@ -3561,9 +3561,9 @@
          header's width `-content` actually gets. */
       position: relative;
     }
-    .remote-quad-objects-header-content,
-    .remote-quad-cpu-header-content,
-    .remote-quad-mem-header-content {
+    .remote-card-objects-header-content,
+    .remote-card-cpu-header-content,
+    .remote-card-mem-header-content {
       flex: 1;
       min-width: 0;
       display: grid;
@@ -3572,14 +3572,14 @@
       gap: 8px;
       padding: 8px 10px 9px;
     }
-    .remote-quad-objects-header-left {
+    .remote-card-objects-header-left {
       justify-self: start;
       display: flex;
       align-items: center;
       gap: 8px;
       min-width: 0;
     }
-    .remote-quad-objects-header-title {
+    .remote-card-objects-header-title {
       min-width: 0;
       font-size: 13px;
       font-weight: 700;
@@ -3588,7 +3588,7 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* Absolutely centered on `.remote-quad-objects-header` (the full header), not on this grid's
+    /* Absolutely centered on `.remote-card-objects-header` (the full header), not on this grid's
        own track — so it stays put regardless of how wide the left/right grid columns end up being. */
     .remote-objects-header-center {
       position: absolute;
@@ -3600,12 +3600,12 @@
      * and onto `-content`, so the performance-toggle can sit as its own full-height, bordered
      * strip flush against the right edge (like .remote-chart-export-btn) instead of wrapping
      * onto its own line when the title area gets tight. */
-    .remote-quad-remote-header {
+    .remote-card-remote-header {
       display: flex;
       align-items: stretch;
       padding: 0;
     }
-    .remote-quad-remote-header-content {
+    .remote-card-remote-header-content {
       flex: 1;
       min-width: 0;
       display: flex;
@@ -3613,26 +3613,26 @@
       gap: 8px;
       padding: 10px 12px;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote-header-content {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote-header-content {
       /* 6px vertical (not the 8/9 the other three use) keeps the 22px keyboard-help button
-         well inside the shared quad header height instead of pushing past it. */
+         well inside the shared card header height instead of pushing past it. */
       padding: 6px 10px;
     }
-    .remote-quad-remote-header-title {
+    .remote-card-remote-header-title {
       font-size: 13px;
       font-weight: 700;
       color: var(--text-secondary);
       min-width: 0;
     }
     /* Resource-monitor style: gridded SVG chart + bottom legend row */
-    .remote-quad-chart-title {
+    .remote-card-chart-title {
       font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.05em;
     }
-    .remote-quad-mem-title {
+    .remote-card-mem-title {
     }
-    .remote-quad-mem-chart-hint {
+    .remote-card-mem-chart-hint {
       font-size: var(--fs-sm);
       font-weight: 500;
       color: var(--text-muted);
@@ -3641,11 +3641,11 @@
       text-transform: none;
       max-width: 100%;
     }
-    .remote-quad-mem-chart-hint .mono {
+    .remote-card-mem-chart-hint .mono {
       font-family: var(--font-mono);
       font-size: var(--fs-mono);
     }
-    .remote-quad-chart-layout {
+    .remote-card-chart-layout {
       display: flex;
       flex-direction: column;
       flex: 1;
@@ -3655,16 +3655,16 @@
     }
     /* Line-chart cards (CPU / Memory / Frame Rate / Registry / Rendezvous): plot flush with the card
        sides (no horizontal inset). */
-    .remote-tab-metrics-root[data-remote-layout="quad"]
-      :is(.remote-quad-cpu, .remote-quad-mem, .remote-quad-fps, .remote-quad-registry, .remote-quad-rendezvous)
-      .remote-quad-chart-layout {
+    .remote-tab-metrics-root[data-remote-layout="performance"]
+      :is(.remote-card-cpu, .remote-card-mem, .remote-card-fps, .remote-card-registry, .remote-card-rendezvous)
+      .remote-card-chart-layout {
       padding: 0;
       gap: 0;
     }
     /* Full-width strip under chart (matches Remote secret-screens footer look). Flex row so the
      * .remote-chart-info-btn (first child, full-height) and the legend/axis content next to it
      * share the band rather than the button floating on top of it. */
-    .remote-quad > .remote-quad-card-footer {
+    .remote-card > .remote-card-footer {
       flex-shrink: 0;
       margin-top: auto;
       display: flex;
@@ -3673,7 +3673,7 @@
       background: var(--bg-card-footer);
       border-radius: 0 0 11px 11px;
     }
-    .remote-chart-quad-footer .remote-chart-legend {
+    .remote-chart-card-footer .remote-chart-legend {
       flex: 1;
       min-width: 0;
       max-width: none;
@@ -3689,18 +3689,20 @@
       line-height: 1.25;
       overflow: visible;
     }
-    .remote-chart-quad-footer .remote-legend-label {
+    .remote-chart-card-footer .remote-legend-label {
       font-size: var(--fs-sm);
     }
-    .remote-chart-quad-footer .remote-legend-val {
+    .remote-chart-card-footer .remote-legend-val {
       font-size: 11px;
     }
-    /* Quad: same footer band height as chart legend / objects axis row. */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-card-footer.remote-chart-quad-footer,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-objects-quad-footer {
+    /* Device Performance layout: same footer band height as chart legend / objects axis row. */
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-footer.remote-chart-card-footer,
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-objects-card-footer {
       min-height: 34px;
       box-sizing: border-box;
     }
+    /* Containing block for the absolutely positioned axis grid (see .remote-objects-footer-grid). */
+    .remote-objects-card-footer { position: relative; }
     .remote-chart-legend {
       flex: 0 0 auto;
       width: 100%;
@@ -3716,7 +3718,7 @@
       line-height: 1.25;
       overflow: visible;
     }
-    /* Author `display:flex` above (and in `.remote-chart-quad-footer .remote-chart-legend`) must
+    /* Author `display:flex` above (and in `.remote-chart-card-footer .remote-chart-legend`) must
      * not defeat the HTML `hidden` attribute — same gotcha as `.rale-update-label[hidden]` /
      * `.device-panel-perf-live[hidden]` elsewhere in this file. Needed once a card has more than
      * one `.remote-chart-legend` sibling toggled by mode (CPU legend vs. process table; Memory's
@@ -3761,8 +3763,8 @@
       background: rgba(0, 0, 0, 0.2);
       overflow: hidden;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"]
-      :is(.remote-quad-cpu, .remote-quad-mem, .remote-quad-fps, .remote-quad-registry, .remote-quad-rendezvous)
+    .remote-tab-metrics-root[data-remote-layout="performance"]
+      :is(.remote-card-cpu, .remote-card-mem, .remote-card-fps, .remote-card-registry, .remote-card-rendezvous)
       .remote-chart-svg-wrap {
       border-radius: 0;
       border-left: none;
@@ -3820,12 +3822,12 @@
       background: rgba(251, 146, 60, 0.12);
       box-shadow: inset 0 -2px 0 0 #fb923c;
     }
-    /* CPU / Memory quad headers: title left, mode-switch centered (hidden until the capability is
-     * seen live — <proc-stat> for CPU, r2d2-bitmaps for Memory). Mirrors `.remote-quad-objects-header`'s
+    /* CPU / Memory card headers: title left, mode-switch centered (hidden until the capability is
+     * seen live — <proc-stat> for CPU, r2d2-bitmaps for Memory). Mirrors `.remote-card-objects-header`'s
      * 3-column grid so the toggle sits in the middle. (Flex-row + `-content` grid split defined
      * above, shared with the Objects header.) */
-    .remote-quad-cpu-header-title,
-    .remote-quad-mem-header-title {
+    .remote-card-cpu-header-title,
+    .remote-card-mem-header-title {
       justify-self: start;
       min-width: 0;
       font-size: 13px;
@@ -3835,7 +3837,7 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* Absolutely centered on `.remote-quad-cpu-header` / `.remote-quad-mem-header` (the full
+    /* Absolutely centered on `.remote-card-cpu-header` / `.remote-card-mem-header` (the full
        header), not on the `-content` grid — so it doesn't shift when a conditionally-shown action
        button (e.g. Memory's Bitmaps button) changes how much of the header's width `-content` gets. */
     .remote-cpu-mode-switch-wrap,
@@ -3879,7 +3881,7 @@
     .remote-mem-bitmaps-btn[hidden] { display: none !important; }
     /* Chart-export popup (device-metrics.ts `showExportMenu`) — an in-app menu, not the OS native
      * context menu, so it matches the app's own dark theme. Fixed-position and appended to
-     * `document.body` (not the quad card) so it isn't clipped by `.remote-quad`'s `overflow: hidden`.
+     * `document.body` (not the chart card) so it isn't clipped by `.remote-card`'s `overflow: hidden`.
      * Same visual language as `.action-scripts-save-dropdown` / `.ni-copy-dropdown`. */
     .chart-export-menu {
       position: fixed;
@@ -3976,20 +3978,20 @@
     }
     /* CPU process-mode panel — replaces the chart svg-wrap when active.
      *
-     * Layout adapts to the CPU quad's actual size via a `size` container
-     * query on `.remote-quad-cpu` (named `cpu-quad`). Both axes are queried
+     * Layout adapts to the CPU card's actual size via a `size` container
+     * query on `.remote-card-cpu` (named `cpu-card`). Both axes are queried
      * so the panel can flip to its compact layout when EITHER the width OR
      * the height shrinks — avoiding clipped fault sparklines when a user
      * minimizes the window without making it strictly narrow.
      *
-     *   Narrow OR short quad (default — MacBook Pro–class screens, minimized
+     *   Narrow OR short card (default — MacBook Pro–class screens, minimized
      *   windows, etc.):
      *     [ info ] [ minor ]
      *     [ info ] [ minor ]
      *     [ info ] [ major ]
      *     [ info ] [ major ]
      *
-     *   Wide AND tall quad (big displays — see the `@container` block below):
+     *   Wide AND tall card (big displays — see the `@container` block below):
      *     [    info    ]
      *     [    info    ]
      *     [minor][major]
@@ -3997,15 +3999,15 @@
      * In both layouts the fault cards fill the remaining space; in the wide
      * layout they're capped so they don't dwarf the info table on tall
      * monitors, with the slack centered as breathing room. */
-    .remote-quad-cpu {
+    .remote-card-cpu {
       container-type: size;
-      container-name: cpu-quad;
+      container-name: cpu-card;
     }
     .remote-cpu-process-table[hidden] { display: none !important; }
     .remote-cpu-process-table {
       flex: 1;
       min-height: 0;
-      /* Default (narrow quad): info table left, fault cards stacked right. */
+      /* Default (narrow card): info table left, fault cards stacked right. */
       display: grid;
       grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
       grid-template-rows: 1fr;
@@ -4014,7 +4016,7 @@
       font-size: 13px;
       color: var(--text-secondary);
     }
-    /* Default (narrow quad): two fault cards stacked vertically in the right
+    /* Default (narrow card): two fault cards stacked vertically in the right
      * column, sharing the available height equally. */
     .remote-cpu-process-faults {
       display: grid;
@@ -4067,9 +4069,9 @@
     }
     /* Info table: centered within its column (left column when side-by-side,
      * full width when stacked) and capped at a max-width so the rows read as a
-     * proper data table on wide quads, not a sparse strip on the left edge.
+     * proper data table on wide cards, not a sparse strip on the left edge.
      * No overflow scroll: rows are compact enough that the full table fits
-     * inside the quad on MacBook Pro heights, so we never end up with a
+     * inside the Device Performance on MacBook Pro heights, so we never end up with a
      * scrollbar that snaps back to the top on every metrics refresh.
      *
      * The label column has no min-width so the rows still read cleanly when
@@ -4095,18 +4097,18 @@
       border-bottom: 1px solid rgba(148, 163, 184, 0.10);
       min-height: 24px;
     }
-    /* Very narrow quad: in the side-by-side default the right-column fault
+    /* Very narrow card: in the side-by-side default the right-column fault
      * cards can drop to ~100px wide. Stack the card header (label above
      * value) so the value isn't clipped behind the label and the label
      * doesn't wrap to two lines. */
-    @container cpu-quad (max-width: 380px) {
+    @container cpu-card (max-width: 380px) {
       .remote-cpu-process-fault-card-header {
         flex-direction: column;
         align-items: flex-start;
         gap: 2px;
       }
     }
-    /* Wide AND tall quad: stacked rhythm. Info table on top sized to its
+    /* Wide AND tall card: stacked rhythm. Info table on top sized to its
      * own content, fault cards side-by-side below capped at a reasonable
      * height so the sparklines don't dwarf the info table on tall monitors.
      * The flex column uses `justify-content: center`, so any leftover space
@@ -4114,13 +4116,13 @@
      * and below the (info + faults) block — never as an asymmetric dead
      * band.
      *
-     * `min-height: 0` on faults is a safety net: if the quad is right at
+     * `min-height: 0` on faults is a safety net: if the Device Performance cards are right at
      * the threshold the faults block can shrink instead of pushing content
      * past the parent's `overflow: hidden`. The two-axis trigger
      * (`min-width: 540px and min-height: 320px`) means the stacked layout
      * only activates when there's genuinely enough room on both axes — a
      * minimized window flips back to side-by-side automatically. */
-    @container cpu-quad (min-width: 540px) and (min-height: 320px) {
+    @container cpu-card (min-width: 540px) and (min-height: 320px) {
       .remote-cpu-process-table {
         display: flex;
         flex-direction: column;
@@ -4131,7 +4133,7 @@
       .remote-cpu-process-info {
         flex: 0 0 auto;
       }
-      /* Slightly taller rows on wide quads so the info table reads as a peer
+      /* Slightly taller rows on wide cards so the info table reads as a peer
        * to the fault sparklines instead of a dense strip above them. */
       .remote-cpu-process-row {
         min-height: 30px;
@@ -4242,8 +4244,8 @@
     .remote-objects-thread-btn.is-active {
       color: var(--accent-purple);
     }
-    /* Containing block for the thread panel; `.remote-quad`'s overflow: hidden clips it to the card. */
-    .remote-quad-objects {
+    /* Containing block for the thread panel; `.remote-card`'s overflow: hidden clips it to the card. */
+    .remote-card-objects {
       position: relative;
     }
     /* Thread list: slides in from the header's top-right corner and shrinks back on close. */
@@ -4366,13 +4368,14 @@
       margin: 0;
       padding: 0;
       text-align: left;
+      font-family: var(--font-ui);
       font-size: 11px;
       font-weight: 500;
       letter-spacing: 0.02em;
       color: var(--text-muted);
       flex-shrink: 0;
     }
-    /* .remote-objects-quad-footer is the outer band (.remote-chart-info-btn + the content div
+    /* .remote-objects-card-footer is the outer band (.remote-chart-info-btn + the content div
      * below); .remote-objects-footer-content is the inner div device-metrics.ts actually
      * populates (`data-objects-footer`) — split so the button, a plain flex sibling, never gets
      * wiped by the content div's innerHTML rebuilds. */
@@ -4386,12 +4389,28 @@
       justify-content: center;
     }
     /* Same grid as .remote-objects-rm-row so axis ticks line up with bar tracks (col 3). */
+    /* Rows and the footer's axis grid share one column template. The label column (name + value)
+       is sized by objects-bars.ts via --rm-label-w — the widest "name value" pair in ch, which is
+       exact because both spans are monospace — capped at 45% so one long name cannot starve the
+       bars; everything left goes to the bar track. The grids themselves use the mono font so the ch
+       unit in the variable resolves against the same glyph width the labels render with. */
     .remote-objects-footer-grid {
       display: grid;
-      grid-template-columns: 18px minmax(0, 1fr) minmax(52px, 1.15fr);
+      grid-template-columns: 18px minmax(0, min(var(--rm-label-w, 100%), 45%, calc(36ch + 8px))) minmax(52px, 1fr);
       align-items: center;
       gap: 6px;
       min-width: 0;
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      /* Laid over the footer band (not inside the content box that starts after the buttons), inset by
+         the body's 6px side padding so its columns share the rows' coordinate system and the ticks sit
+         exactly under the bars. Its left cells are empty, so clicks fall through to the buttons. */
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 6px;
+      right: 6px;
+      pointer-events: none;
     }
     .remote-objects-footer-grid .remote-objects-timecode {
       grid-column: 2;
@@ -4420,12 +4439,15 @@
     }
     .remote-objects-rm-row {
       display: grid;
-      grid-template-columns: 18px minmax(0, 1fr) minmax(52px, 1.15fr);
+      grid-template-columns: 18px minmax(0, min(var(--rm-label-w, 100%), 45%, calc(36ch + 8px))) minmax(52px, 1fr);
       align-items: center;
       gap: 6px;
       min-height: 0;
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
     }
     .remote-objects-rm-idx {
+      font-family: var(--font-ui);
       font-size: var(--fs-sm);
       font-weight: 600;
       color: var(--text-muted);
@@ -4534,13 +4556,13 @@
     /* Trend lines (Objects / SceneGraph Nodes, each with its own wrap attribute): the plot fills the
        card body flush with the sides, like the other line charts. The Top 10 bar rows keep the
        body padding, and one card's mode never restyles the other. */
-    [data-objects-chart="trend"] .remote-quad-objects .remote-objects-body,
-    [data-sgnodes-chart="trend"] .remote-quad-sgnodes .remote-objects-body {
+    [data-objects-chart="trend"] .remote-card-objects .remote-objects-body,
+    [data-sgnodes-chart="trend"] .remote-card-sgnodes .remote-objects-body {
       padding: 0;
       gap: 0;
     }
-    [data-objects-chart="trend"] .remote-quad-objects .remote-objects-fallback-wrap,
-    [data-sgnodes-chart="trend"] .remote-quad-sgnodes .remote-objects-fallback-wrap {
+    [data-objects-chart="trend"] .remote-card-objects .remote-objects-fallback-wrap,
+    [data-sgnodes-chart="trend"] .remote-card-sgnodes .remote-objects-fallback-wrap {
       border-radius: 0;
       border-left: none;
       border-right: none;
@@ -4549,28 +4571,28 @@
     .remote-objects-rm[hidden] {
       display: none !important;
     }
-    .remote-quad-remote .remote-quad-remote-scroll {
+    .remote-card-remote .remote-card-remote-scroll {
       flex: 1;
       min-height: 0;
       overflow: auto;
       padding: 6px 8px 8px;
     }
-    /* Quad: scroll area is a flex column + container so the remote scales with the grid cell. */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-quad-remote-scroll {
+    /* Device Performance layout: scroll area is a flex column + container so the remote scales with the grid cell. */
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-card-remote-scroll {
       display: flex;
       flex-direction: column;
       container-type: size;
-      container-name: remote-quad-card;
+      container-name: remote-card;
       /* One scale for D-pad + sides + media so nothing dominates on large tiles */
       --rq: max(150px, min(212px, min(44cqw, 31cqh)));
     }
     /* Solo: wrapper is transparent to layout, so .remote-main-col (the button stack) and the
        TV-inputs panel flow in the scroll's normal block order — inputs stack below Send Text.
        With the panel hidden (non-TV / no inputs) this is identical to the original layout. */
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote-body {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote-body {
       display: contents;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote-body {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote-body {
       flex: 1 1 auto;
       min-height: 0;
       width: 100%;
@@ -4585,7 +4607,7 @@
     /* ── Remote main column + TV inputs panel ────────────────────────────
        The TV-inputs panel stacks BELOW the whole remote cluster (under Send Text) as a
        centered, equal-column grid — no label, no separator. Solo: main-col is a real flex
-       column and the panel flows beneath it in the scroll. Quad: main-col is transparent
+       column and the panel flows beneath it in the scroll. Device Performance layout: main-col is transparent
        (display:contents) so the existing blocks keep their space-evenly distribution and the
        panel is just the last item, scaled by the container-query --rq. */
     .remote-main-col {
@@ -4594,7 +4616,7 @@
       align-items: center;
       min-width: 0;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-main-col {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-main-col {
       display: contents;
     }
 
@@ -4653,45 +4675,45 @@
     /* Solo: when TV inputs are present, shrink the main cluster a touch so the whole
        remote (controls + inputs) reads as one balanced block instead of oversized buttons
        with inputs tacked on. Scoped to .has-tv-inputs so non-TV solo is unchanged. */
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote-body.has-tv-inputs .remote-container {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote-body.has-tv-inputs .remote-container {
       gap: 24px;
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote-body.has-tv-inputs .remote-dpad {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote-body.has-tv-inputs .remote-dpad {
       width: 150px;
       height: 150px;
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote-body.has-tv-inputs .dpad-btn {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote-body.has-tv-inputs .dpad-btn {
       font-size: 15px;
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote-body.has-tv-inputs .dpad-center {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote-body.has-tv-inputs .dpad-center {
       font-size: 12px;
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote-body.has-tv-inputs .side-btn {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote-body.has-tv-inputs .side-btn {
       padding: 7px 12px;
       font-size: var(--fs-sm);
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote-body.has-tv-inputs .media-btn {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote-body.has-tv-inputs .media-btn {
       padding: 8px 16px;
     }
-    /* Quad: cramped tile — the panel is the last space-evenly item; scale it with --rq.
+    /* Device Performance layout: cramped tile — the panel is the last space-evenly item; scale it with --rq.
        Full-width (no narrow cap) so up to 6 chips fit on one row when the tile is wide
        enough; the grid's own max-width still caps the row at ~6 and wraps when narrower. */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-inputs-panel {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-inputs-panel {
       width: 100%;
       box-sizing: border-box;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-inputs-grid {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-inputs-grid {
       gap: calc(var(--rq) * 0.035);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-input-btn {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-input-btn {
       min-width: calc(var(--rq) * 0.5);
       min-height: calc(var(--rq) * 0.19);
       padding: calc(var(--rq) * 0.05) calc(var(--rq) * 0.06);
       font-size: calc(var(--rq) * 0.072);
       border-radius: calc(var(--rq) * 0.045);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-secret-screens-footer {
-      /* Sibling of `.remote-quad-remote-scroll` (see markup) — pinned to
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-secret-screens-footer {
+      /* Sibling of `.remote-card-remote-scroll` (see markup) — pinned to
          the bottom of the card by the section's flex-column layout. No
          negative margins needed; the footer spans the section's full width
          naturally and the section's `border-radius: 8px` + `overflow: hidden`
@@ -4703,8 +4725,8 @@
       align-items: stretch;
       border-radius: 0;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"]
-      .remote-quad-remote
+    .remote-tab-metrics-root[data-remote-layout="performance"]
+      .remote-card-remote
       .remote-secret-screens-footer
       .connection-card-footer-btn.secret-screens-open-btn {
       padding: 8px 10px;
@@ -4718,7 +4740,7 @@
       align-items: center;
       justify-content: center;
     }
-    .remote-quad-remote .remote-container {
+    .remote-card-remote .remote-container {
       gap: 16px;
       padding: 8px 0;
       flex-wrap: wrap;
@@ -4726,53 +4748,53 @@
     }
     /* Solo: the D-pad has a fixed height and is shorter than the 4-button side columns, so
        the default `align-items: stretch` pins it to the top. Center it vertically instead.
-       (Quad is unaffected — its sides use align-self:stretch at the same --rq height.) */
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-container {
+       (The Device Performance layout is unaffected — its sides use align-self:stretch at the same --rq height.) */
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-container {
       align-items: center;
     }
-    .remote-quad-remote .media-controls {
+    .remote-card-remote .media-controls {
       margin-top: 4px;
     }
-    .remote-quad-remote .text-input-section {
+    .remote-card-remote .text-input-section {
       margin-top: 8px;
     }
-    /* Quad-layout remote: the sidebar block further down restacks it (`display: contents` wrappers,
+    /* Device-Performance-layout remote: the sidebar block further down restacks it (`display: contents` wrappers,
        a fixed 204px D-pad, 44px buttons) and wins at equal specificity, so only what that block
        leaves alone lives here — the --rq-scaled icon sizes, the media button's text metrics, the
        text section's gap and the box sizing. */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .text-input-section {
       box-sizing: border-box;
       gap: calc(var(--rq) * 0.045);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .text-input-section--integrated {
       gap: 0;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote :is(.remote-dpad, .side-btn, .media-btn) {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote :is(.remote-dpad, .side-btn, .media-btn) {
       box-sizing: border-box;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-btn {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .media-btn {
       font-size: calc(var(--rq) * 0.076);
       gap: calc(var(--rq) * 0.03);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn .icon-sm {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .side-btn .icon-sm {
       font-size: calc(var(--rq) * 0.09);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-btn .icon-md {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .media-btn .icon-md {
       font-size: calc(var(--rq) * 0.1);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .dpad-btn .icon {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .dpad-btn .icon {
       font-size: calc(var(--rq) * 0.1);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .send-text-btn .icon-sm {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .text-input-section--integrated .send-text-btn .icon-sm {
       font-size: calc(var(--rq) * 0.085);
     }
 
-    /* ── Device Performance layout ("quad" state): remote sidebar + one Device Performance card ──
+    /* ── Device Performance layout ("performance" state): remote sidebar + one Device Performance card ──
        The remote keeps its DOM and handlers; it is restacked vertically (Dev App remote shape) in a
        fixed-width column. The three chart cards live inside `.remote-perf-card` as a 2-column grid
-       (plain flow — an odd count leaves the last cell empty). Later rules win the --rq-scaled quad
+       (plain flow — an odd count leaves the last cell empty). Later rules win the --rq-scaled card
        rules above at equal specificity, which is why this block sits after them. */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quadrant-grid {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-section-grid {
       grid-template-columns: 272px minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
     }
@@ -4829,7 +4851,7 @@
       /* A card mid-flip (scaled transform, see device-metrics.ts) must not grow a horizontal scrollbar. */
       overflow-x: hidden;
     }
-    .remote-perf-grid > .remote-quad {
+    .remote-perf-grid > .remote-card {
       width: var(--perf-col-w);
       height: 100%;
     }
@@ -4843,17 +4865,17 @@
         --perf-cols: 1;
       }
     }
-    /* `.remote-quad` sets display:flex, which would beat the `hidden` attribute set by the chart picker. */
-    .remote-perf-grid > .remote-quad[hidden] {
+    /* `.remote-card` sets display:flex, which would beat the `hidden` attribute set by the chart picker. */
+    .remote-perf-grid > .remote-card[hidden] {
       display: none !important;
     }
     /* Sidebar remote — the Floating Remote's stacked look. The body becomes a 2-column grid and
        the wrapper divs go `display: contents`, so every control is a grid item placed by `order`:
        Back/Home · D-pad · Options/Replay · media · Vol+/Mute/Vol-/Power · TV inputs · text + Send. */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-quad-remote-scroll {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-card-remote-scroll {
       --rq: 176px;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote-body {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote-body {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       /* Spread the groups over the whole column height instead of leaving the bottom empty; the
@@ -4862,12 +4884,12 @@
       gap: 10px;
       padding: 12px 12px 14px;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-main-col,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-container,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-side {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-main-col,
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-container,
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-side {
       display: contents;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .side-btn {
       order: 1;
       width: auto;
       max-width: none;
@@ -4878,17 +4900,17 @@
       font-size: 14px;
       border-radius: var(--radius-md);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="Info"],
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="InstantReplay"] {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .side-btn[data-key="Info"],
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .side-btn[data-key="InstantReplay"] {
       order: 3;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="VolumeUp"],
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="VolumeMute"],
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="VolumeDown"],
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .side-btn[data-key="PowerOff"] {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .side-btn[data-key="VolumeUp"],
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .side-btn[data-key="VolumeMute"],
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .side-btn[data-key="VolumeDown"],
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .side-btn[data-key="PowerOff"] {
       order: 5;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-dpad {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-dpad {
       order: 2;
       grid-column: 1 / -1;
       justify-self: center;
@@ -4897,16 +4919,16 @@
       gap: 8px;
       margin: 6px 0;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .dpad-btn {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .dpad-btn {
       border-radius: var(--radius-md);
       font-size: 20px;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .dpad-center {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .dpad-center {
       font-size: 18px;
       font-weight: 700;
       background: var(--accent-cyan);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-controls {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .media-controls {
       order: 4;
       grid-column: 1 / -1;
       display: grid;
@@ -4914,30 +4936,30 @@
       gap: 10px;
       margin: 0;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-btn {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .media-btn {
       min-height: 44px;
       min-width: 0;
       padding: 8px 6px;
       justify-content: center;
       border-radius: var(--radius-md);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .media-btn-label,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .send-text-btn-label,
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-fps-toggle-btn > span:not(.icon),
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-performance-toggle-btn {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .media-btn-label,
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .send-text-btn-label,
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-fps-toggle-btn > span:not(.icon),
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-performance-toggle-btn {
       display: none;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .send-text-btn-label-short[hidden] {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .send-text-btn-label-short[hidden] {
       display: inline;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-inputs-panel {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-inputs-panel {
       order: 6;
       grid-column: 1 / -1;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-inputs-grid {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-inputs-grid {
       gap: 8px;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-input-btn {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-input-btn {
       min-width: calc(50% - 4px);
       min-height: 36px;
       padding: 6px 8px;
@@ -4945,14 +4967,14 @@
       border-radius: var(--radius-md);
     }
     /* Text box + full-width Send stacked (Floating Remote), replacing the inline wrap+strip. */
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .text-input-section {
       order: 7;
       grid-column: 1 / -1;
       width: 100%;
       max-width: 100%;
       margin: 4px 0 0;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .text-input-wrap {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .text-input-section--integrated .text-input-wrap {
       flex-direction: column;
       gap: 10px;
       min-height: 0;
@@ -4961,7 +4983,7 @@
       background: transparent;
       overflow: visible;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .text-input {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .text-input-section--integrated .text-input {
       width: 100%;
       min-height: 44px;
       padding: 10px 14px;
@@ -4971,10 +4993,10 @@
       background: var(--bg-primary);
       font-size: 14px;
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .text-input:focus {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .text-input-section--integrated .text-input:focus {
       border-color: var(--accent-purple);
     }
-    .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .text-input-section--integrated .send-text-btn {
+    .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .text-input-section--integrated .send-text-btn {
       width: 100%;
       min-height: 44px;
       padding: 10px 16px;
@@ -5229,7 +5251,7 @@
       color: var(--text-muted);
     }
     .remote-perf-empty[hidden],
-    .remote-quad-chart-layout[data-perf-body][hidden],
+    .remote-card-chart-layout[data-perf-body][hidden],
     .remote-objects-body[data-perf-body][hidden],
     .remote-beacons-table[data-perf-body][hidden] {
       display: none !important;
@@ -5302,7 +5324,7 @@
     .remote-beacons-th:not(:first-child) { justify-content: flex-end; }
     .remote-beacons-dur { font-weight: 700; color: var(--text-primary); }
     /* All-types table on the Objects / SceneGraph Nodes cards: Type · Count · % · Memory · %. */
-    .remote-list-table { grid-template-columns: minmax(0, 1fr) auto auto auto auto; }
+    .remote-list-table { grid-template-columns: minmax(0, 1fr) repeat(4, minmax(max-content, 0.4fr)); }
     .remote-list-table[hidden] { display: none; }
     .remote-objects-body > .remote-list-table { padding: 0 0 2px; }
     .remote-list-sort { cursor: pointer; }
@@ -5375,8 +5397,8 @@
     /* No empty cells: the last card of an odd set takes its row alone, centered (same width as
        every other card); a lone card is centered both ways by the grid's own alignment. */
     /* Span both columns so `justify-items: center` centers across the whole grid, not column 1. */
-    .remote-perf-grid[data-visible-count="1"] > .remote-quad,
-    .remote-perf-grid > .remote-quad[data-perf-last-odd] {
+    .remote-perf-grid[data-visible-count="1"] > .remote-card,
+    .remote-perf-grid > .remote-card[data-perf-last-odd] {
       grid-column: 1 / -1;
     }
     /* Layout editor (gear): tickets on the left, a mock Device Performance card on the right. */
@@ -5545,8 +5567,8 @@
       box-shadow: inset 0 -2px 0 0 #fb923c;
     }
 
-    @container remote-quad-card (max-width: 380px) {
-      .remote-tab-metrics-root[data-remote-layout="quad"] .remote-quad-remote .remote-container {
+    @container remote-card (max-width: 380px) {
+      .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-container {
         flex-wrap: wrap;
         justify-content: center;
       }
@@ -5554,21 +5576,21 @@
     /* Solo: footer is a sibling of the scroll wrapper (see markup), so it
        spans the card's full width naturally. Section's `border-radius` +
        `overflow: hidden` clip the footer's bottom corners. */
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-secret-screens-footer {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-secret-screens-footer {
       margin: 0;
       border-radius: 0;
       width: 100%;
       box-sizing: border-box;
     }
     .remote-tab-metrics-root[data-remote-layout="solo"]
-      .remote-quad-remote
+      .remote-card-remote
       .remote-secret-screens-footer
       .connection-card-footer-btn.secret-screens-open-btn {
       min-height: 40px;
       padding: 10px 14px;
     }
     /* Solo (remote-only): column rhythm; bottom pad keeps Send Text off the footer. */
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-quad-remote-scroll {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-card-remote-scroll {
       --remote-solo-scroll-pad-x: clamp(12px, 3vw, 40px);
       --remote-solo-scroll-pad-top: clamp(12px, 2.5vw, 24px);
       --remote-solo-scroll-pad-bottom: clamp(18px, 3vw, 28px);
@@ -5577,7 +5599,7 @@
       align-items: center;
       padding: var(--remote-solo-scroll-pad-top) var(--remote-solo-scroll-pad-x) var(--remote-solo-scroll-pad-bottom);
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-container {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-container {
       gap: clamp(28px, 4vw, 52px);
       row-gap: clamp(18px, 3vw, 28px);
       padding: clamp(6px, 1.2vw, 16px) 0 clamp(8px, 1.5vw, 14px);
@@ -5587,37 +5609,37 @@
       max-width: min(720px, 100%);
       box-sizing: border-box;
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-dpad {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-dpad {
       gap: 10px;
       width: clamp(188px, min(24vw, 28vh), 228px);
       height: clamp(188px, min(24vw, 28vh), 228px);
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .dpad-btn {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .dpad-btn {
       font-size: clamp(17px, 2.1vw, 21px);
       border-radius: var(--radius-lg);
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .dpad-center {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .dpad-center {
       font-size: clamp(14px, 1.6vw, 16px);
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-side {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-side {
       gap: 12px;
       justify-content: center;
     }
     @media (min-width: 560px) {
-      .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .remote-side {
+      .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-side {
         min-height: clamp(188px, min(24vw, 28vh), 228px);
       }
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .side-btn {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .side-btn {
       padding: 12px 18px;
       min-height: 44px;
       box-sizing: border-box;
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .media-controls {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .media-controls {
       margin-top: clamp(18px, 2.8vw, 30px);
       gap: clamp(12px, 2vw, 18px);
     }
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .media-btn {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .media-btn {
       padding: 12px 22px;
       min-height: 44px;
       box-sizing: border-box;
@@ -13813,7 +13835,7 @@
       align-self: stretch;
     }
     /* Remote-only (solo): text row aligned with remote cluster width */
-    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-quad-remote .text-input-section--integrated {
+    .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .text-input-section--integrated {
       width: min(560px, 92%);
       max-width: min(720px, 100%);
       margin-top: clamp(22px, 3.2vw, 36px);
@@ -13823,9 +13845,9 @@
     }
     
     .remote-secret-screens-footer {
-      /* The footer is now a sibling of `.remote-quad-remote-scroll` (lifted
+      /* The footer is now a sibling of `.remote-card-remote-scroll` (lifted
          out of it so the body can scroll without dragging the footer along
-         at high zoom). Quad/solo selectors override sizing/border-radius —
+         at high zoom). Performance/solo selectors override sizing/border-radius —
          this base rule just owns the visual chrome. */
       border-top: 1px solid var(--border);
       background: var(--bg-card-footer);
@@ -14719,7 +14741,14 @@
       gap: 10px;
     }
     
-    .modal-close {
+    .modal-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    /* Close shares its box with other header icon buttons/links (e.g. the Chart Info docs link). */
+    .modal-close,
+    .modal-header-icon-btn {
       width: 28px;
       height: 28px;
       background: var(--bg-tertiary);
@@ -14731,6 +14760,14 @@
       align-items: center;
       justify-content: center;
       transition: all 0.15s;
+    }
+
+    .modal-header-icon-btn {
+      text-decoration: none;
+    }
+    .modal-header-icon-btn:hover {
+      background: var(--accent-purple-dim);
+      color: var(--accent-purple);
     }
 
     /* Matches the tab-close (×) button's existing red-on-hover convention. */
@@ -15401,7 +15438,7 @@
       border-color: var(--accent-purple);
     }
 
-    .remote-quad-remote-header-left {
+    .remote-card-remote-header-left {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -15480,10 +15517,6 @@
     }
     .chart-info-source-note {
       color: var(--text-muted);
-    }
-    .chart-info-modal-learn-more {
-      margin: 4px 0 0;
-      font-size: 13px;
     }
     /* Same "reads like text, clickable" convention as .help-settings-link — default anchor blue
      * clashes hard against this modal's dark palette. */
@@ -17423,12 +17456,17 @@
     </symbol>
     <!-- Thread filter: three slider knobs standing on a gear. Few, large parts and a heavier stroke
          so it still reads at button size. -->
-    <symbol id="icon-thread-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="5.5" cy="6" r="2.2"/><path d="M5.5 8.2V11.5"/>
-      <circle cx="12" cy="3.7" r="2.2"/><path d="M12 5.9V11.5"/>
-      <circle cx="18.5" cy="6.5" r="2.2"/><path d="M18.5 8.7V11.5"/>
-      <path d="M2 11.5h20v0.5a10 10 0 0 1-20 0z"/>
-      <path d="M12 22v1.5M4.9 19.1l-1.2 1.2M19.1 19.1l1.2 1.2M2.5 15H1M23 15h-1.5"/>
+    <!-- Thread filter (Objects card): three threads standing on a gear — a full gear circle clipped by the
+         tray line they stand on, hub concentric with it; teeth are filled polygons with chamfered tips so they
+         read as teeth at 16px, not dots. -->
+    <symbol id="icon-thread-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="5.5" cy="4.6" r="2"/><path d="M5.5 6.6v4.8"/>
+      <circle cx="12" cy="3.2" r="2"/><path d="M12 5.2v6.2"/>
+      <circle cx="18.5" cy="4.6" r="2"/><path d="M18.5 6.6v4.8"/>
+      <path d="M4.73 11.4h14.54"/><path d="M4.73 11.4a7.6 7.6 0 1 0 14.54 0"/>
+      <!-- Teeth: filled, both tip corners chamfered 45°. -->
+      <path fill="currentColor" stroke="none" d="M19.74 13.97L21.62 14.65L22.16 15.81L21.2 18.44L20.05 18.98L18.17 18.29ZM18.13 18.34L19.28 19.98L19.05 21.23L16.76 22.84L15.51 22.62L14.36 20.98ZM14.3 21L14.3 23L13.4 23.9L10.6 23.9L9.7 23L9.7 21ZM9.64 20.98L8.49 22.62L7.24 22.84L4.95 21.23L4.72 19.98L5.87 18.34ZM5.83 18.29L3.95 18.98L2.8 18.44L1.84 15.81L2.38 14.65L4.26 13.97Z"/>
+      <circle cx="12" cy="13.6" r="2"/>
     </symbol>
     <symbol id="icon-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M12 3v18"/>
@@ -18196,12 +18234,12 @@
           </div>
         </div>
         <div class="remote-tab-metrics-root" data-remote-layout="solo">
-          <div class="remote-quadrant-grid">
-            <section class="remote-quad remote-quad-remote" aria-label="Remote Control" data-i18n-aria-label="app.sectionRemoteControl">
-              <div class="remote-quad-header remote-quad-remote-header">
-                <div class="remote-quad-remote-header-content">
-                  <div class="remote-quad-remote-header-left">
-                    <span class="remote-quad-remote-header-title" data-i18n="app.tabRemote">Remote</span>
+          <div class="remote-section-grid">
+            <section class="remote-card remote-card-remote" aria-label="Remote Control" data-i18n-aria-label="app.sectionRemoteControl">
+              <div class="remote-card-header remote-card-remote-header">
+                <div class="remote-card-remote-header-content">
+                  <div class="remote-card-remote-header-left">
+                    <span class="remote-card-remote-header-title" data-i18n="app.tabRemote">Remote</span>
                     <button type="button" class="keyboard-remote-help-btn" title="Keyboard Shortcuts for this Remote" data-i18n-title="app.keyboardShortcutsRemoteTitle" aria-label="Keyboard Remote Shortcuts Help" data-i18n-aria-label="app.keyboardRemoteHelpAria">
                       <span class="icon icon-xs"><svg><use href="#icon-keyboard"/></svg></span>
                     </button>
@@ -18225,11 +18263,11 @@
                   <span data-remote-performance-label data-i18n="app.showDevicePerformance">Show Device Performance</span>
                 </button>
               </div>
-              <div class="remote-quad-remote-scroll">
-                <div class="remote-quad-remote-body" data-requires-connection>
+              <div class="remote-card-remote-scroll">
+                <div class="remote-card-remote-body" data-requires-connection>
                   <!-- Existing remote cluster. Wrapped in .remote-main-col so a TV-inputs
                        panel can sit beside it (solo: to the right w/ a vertical separator)
-                       or below it (quad: transparent wrapper via display:contents). -->
+                       or below it (performance layout: transparent wrapper via display:contents). -->
                   <div class="remote-main-col">
                     <div class="remote-container">
                       <div class="remote-side">
@@ -18276,9 +18314,9 @@
                 </div>
               </div>
               <!--
-                Pinned footer: lives outside `.remote-quad-remote-scroll` so it
+                Pinned footer: lives outside `.remote-card-remote-scroll` so it
                 stays at the bottom of the card even when the body overflows
-                (e.g. high renderer zoom in quad layout). The section is a
+                (e.g. high renderer zoom in Device Performance layout). The section is a
                 flex column with `overflow: hidden`, so this sibling with
                 `flex-shrink: 0` always sits flush on the card's bottom edge.
               -->
@@ -18289,8 +18327,8 @@
                 </button>
               </div>
             </section>
-            <section class="remote-quad remote-perf-card" aria-label="Device Performance" data-i18n-aria-label="app.devicePerformance">
-              <div class="remote-quad-header remote-perf-card-header">
+            <section class="remote-card remote-perf-card" aria-label="Device Performance" data-i18n-aria-label="app.devicePerformance">
+              <div class="remote-card-header remote-perf-card-header">
                 <div class="remote-perf-card-header-content">
                   <span class="remote-perf-card-title"><span class="icon icon-sm" aria-hidden="true"><svg><use href="#icon-cpu"/></svg></span><span data-i18n="app.devicePerformance">Device Performance</span></span>
                   <span class="remote-perf-card-updated" data-perf-updated aria-live="off"></span>
@@ -18307,11 +18345,11 @@
                 <button type="button" class="btn btn-secondary btn-sm" data-perf-grid-empty-choose data-i18n="app.perfChartsBtnTitle">Choose Charts</button>
               </div>
               <div class="remote-perf-grid">
-            <section class="remote-quad remote-quad-objects" data-perf-chart="objects" aria-label="BrightScript Object Counts (Dev)" data-i18n-aria-label="app.sectionObjectCounts">
-              <div class="remote-quad-header remote-quad-objects-header">
-                <div class="remote-quad-objects-header-content">
-                  <div class="remote-quad-objects-header-left">
-                    <span class="remote-quad-objects-header-title" data-i18n="app.brightScriptObjects">BrightScript Objects</span>
+            <section class="remote-card remote-card-objects" data-perf-chart="objects" aria-label="BrightScript Object Counts (Dev)" data-i18n-aria-label="app.sectionObjectCounts">
+              <div class="remote-card-header remote-card-objects-header">
+                <div class="remote-card-objects-header-content">
+                  <div class="remote-card-objects-header-left">
+                    <span class="remote-card-objects-header-title" data-i18n="app.brightScriptObjects">BrightScript Objects</span>
                     <span class="remote-objects-top-badge" data-i18n="app.objectsTop10">Top 10</span>
                   </div>
                   <div class="remote-objects-header-center">
@@ -18337,7 +18375,7 @@
                 </div>
                 <div class="remote-beacons-table remote-list-table" data-objects-table hidden></div>
               </div>
-              <div class="remote-quad-card-footer remote-objects-quad-footer">
+              <div class="remote-card-footer remote-objects-card-footer">
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="objects" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>
@@ -18350,10 +18388,10 @@
                 <div class="remote-objects-footer-content" data-objects-footer hidden></div>
               </div>
             </section>
-            <section class="remote-quad remote-quad-cpu" data-perf-chart="cpu" aria-label="CPU Usage" data-i18n-aria-label="app.cpuUsage">
-              <div class="remote-quad-header remote-quad-cpu-header">
-                <div class="remote-quad-cpu-header-content">
-                  <span class="remote-quad-cpu-header-title" data-i18n="app.cpuUsage">CPU Usage</span>
+            <section class="remote-card remote-card-cpu" data-perf-chart="cpu" aria-label="CPU Usage" data-i18n-aria-label="app.cpuUsage">
+              <div class="remote-card-header remote-card-cpu-header">
+                <div class="remote-card-cpu-header-content">
+                  <span class="remote-card-cpu-header-title" data-i18n="app.cpuUsage">CPU Usage</span>
                   <div class="remote-cpu-mode-switch-wrap" data-cpu-mode-switch-wrap hidden>
                     <div class="remote-cpu-mode-switch" role="tablist" aria-label="CPU Metrics Mode" data-i18n-aria-label="app.cpuMetricsMode">
                       <button type="button" class="remote-cpu-mode-btn is-active" role="tab" aria-selected="true" data-cpu-mode="percent" data-i18n="app.cpuModePercent">CPU %</button>
@@ -18365,13 +18403,13 @@
                   <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
                 </button>
               </div>
-              <div class="remote-quad-chart-layout">
+              <div class="remote-card-chart-layout">
                 <div class="remote-chart-svg-wrap" data-cpu-chart-wrap>
                   <svg class="remote-chart-svg" data-chart="cpu" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                 </div>
                 <div class="remote-cpu-process-table" data-cpu-process-table hidden></div>
               </div>
-              <div class="remote-quad-card-footer remote-chart-quad-footer" data-cpu-quad-footer>
+              <div class="remote-card-footer remote-chart-card-footer" data-cpu-card-footer>
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="cpu" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>
@@ -18382,10 +18420,10 @@
                 </aside>
               </div>
             </section>
-            <section class="remote-quad remote-quad-mem" data-perf-chart="memory" aria-label="Memory Usage" data-i18n-aria-label="app.sectionMemoryUsage">
-              <div class="remote-quad-header remote-quad-mem-header">
-                <div class="remote-quad-mem-header-content">
-                  <span class="remote-quad-mem-header-title" data-i18n="app.sectionMemoryUsage">Memory Usage</span>
+            <section class="remote-card remote-card-mem" data-perf-chart="memory" aria-label="Memory Usage" data-i18n-aria-label="app.sectionMemoryUsage">
+              <div class="remote-card-header remote-card-mem-header">
+                <div class="remote-card-mem-header-content">
+                  <span class="remote-card-mem-header-title" data-i18n="app.sectionMemoryUsage">Memory Usage</span>
                   <div class="remote-mem-mode-switch-wrap" data-mem-mode-switch-wrap hidden>
                     <div class="remote-mem-mode-switch" role="tablist" aria-label="Memory Metrics Mode" data-i18n-aria-label="app.memMetricsMode">
                       <button type="button" class="remote-mem-mode-btn is-active" role="tab" aria-selected="true" data-mem-mode="system" data-i18n="app.memModeSystem">System</button>
@@ -18400,7 +18438,7 @@
                   <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
                 </button>
               </div>
-              <div class="remote-quad-chart-layout">
+              <div class="remote-card-chart-layout">
                 <div class="remote-chart-svg-wrap" data-mem-chart-wrap>
                   <svg class="remote-chart-svg" data-chart="mem" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                 </div>
@@ -18408,7 +18446,7 @@
                   <svg class="remote-chart-svg" data-chart="gfx" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                 </div>
               </div>
-              <div class="remote-quad-card-footer remote-chart-quad-footer" data-mem-quad-footer>
+              <div class="remote-card-footer remote-chart-card-footer" data-mem-card-footer>
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="memory" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>
@@ -18428,33 +18466,33 @@
                 </aside>
               </div>
             </section>
-            <section class="remote-quad remote-quad-perf-extra remote-quad-fps" data-perf-chart="fps" aria-label="Frame Rate" data-i18n-aria-label="app.frameRate">
-              <div class="remote-quad-header remote-quad-cpu-header">
-                <div class="remote-quad-cpu-header-content">
-                  <span class="remote-quad-cpu-header-title" data-i18n="app.frameRate">Frame Rate</span>
+            <section class="remote-card remote-card-perf-extra remote-card-fps" data-perf-chart="fps" aria-label="Frame Rate" data-i18n-aria-label="app.frameRate">
+              <div class="remote-card-header remote-card-cpu-header">
+                <div class="remote-card-cpu-header-content">
+                  <span class="remote-card-cpu-header-title" data-i18n="app.frameRate">Frame Rate</span>
                 </div>
                 <button type="button" class="remote-chart-export-btn" data-chart-export-btn="fps" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
                   <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
                 </button>
               </div>
-              <div class="remote-quad-chart-layout" data-perf-body>
+              <div class="remote-card-chart-layout" data-perf-body>
                 <div class="remote-chart-svg-wrap">
                   <svg class="remote-chart-svg" data-chart="fps" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                 </div>
               </div>
               <div class="remote-perf-empty" data-perf-empty hidden></div>
-              <div class="remote-quad-card-footer remote-chart-quad-footer">
+              <div class="remote-card-footer remote-chart-card-footer">
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="fps" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>
                 <aside class="remote-chart-legend" data-legend="fps"><div class="remote-legend-row" data-series="fps"><span class="remote-legend-swatch" style="background:#2dd4bf"></span><span class="remote-legend-label" data-i18n="app.legendFps">FPS</span><span class="remote-legend-val">—</span></div><span class="remote-perf-status" data-perf-status></span></aside>
               </div>
             </section>
-            <section class="remote-quad remote-quad-perf-extra remote-quad-sgnodes" data-perf-chart="sgnodes" aria-label="SceneGraph Nodes" data-i18n-aria-label="app.sceneGraphNodes">
-              <div class="remote-quad-header remote-quad-objects-header">
-                <div class="remote-quad-objects-header-content">
-                  <div class="remote-quad-objects-header-left">
-                    <span class="remote-quad-objects-header-title" data-i18n="app.sceneGraphNodes">SceneGraph Nodes</span>
+            <section class="remote-card remote-card-perf-extra remote-card-sgnodes" data-perf-chart="sgnodes" aria-label="SceneGraph Nodes" data-i18n-aria-label="app.sceneGraphNodes">
+              <div class="remote-card-header remote-card-objects-header">
+                <div class="remote-card-objects-header-content">
+                  <div class="remote-card-objects-header-left">
+                    <span class="remote-card-objects-header-title" data-i18n="app.sceneGraphNodes">SceneGraph Nodes</span>
                     <span class="remote-objects-top-badge" data-i18n="app.objectsTop10">Top 10</span>
                   </div>
                   <div class="remote-objects-header-center">
@@ -18476,7 +18514,7 @@
                 <div class="remote-beacons-table remote-list-table" data-sgnodes-table hidden></div>
               </div>
               <div class="remote-perf-empty" data-perf-empty hidden></div>
-              <div class="remote-quad-card-footer remote-objects-quad-footer">
+              <div class="remote-card-footer remote-objects-card-footer">
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="sgnodes" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>
@@ -18489,45 +18527,45 @@
                 <div class="remote-objects-footer-content" data-sgnodes-footer></div>
               </div>
             </section>
-            <section class="remote-quad remote-quad-perf-extra remote-quad-registry" data-perf-chart="registry" aria-label="Registry Usage" data-i18n-aria-label="app.registryUsage">
-              <div class="remote-quad-header remote-quad-cpu-header">
-                <div class="remote-quad-cpu-header-content">
-                  <span class="remote-quad-cpu-header-title" data-i18n="app.registryUsage">Registry Usage</span>
+            <section class="remote-card remote-card-perf-extra remote-card-registry" data-perf-chart="registry" aria-label="Registry Usage" data-i18n-aria-label="app.registryUsage">
+              <div class="remote-card-header remote-card-cpu-header">
+                <div class="remote-card-cpu-header-content">
+                  <span class="remote-card-cpu-header-title" data-i18n="app.registryUsage">Registry Usage</span>
                 </div>
                 <button type="button" class="remote-chart-export-btn" data-chart-export-btn="registry" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
                   <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
                 </button>
               </div>
-              <div class="remote-quad-chart-layout" data-perf-body>
+              <div class="remote-card-chart-layout" data-perf-body>
                 <div class="remote-chart-svg-wrap">
                   <svg class="remote-chart-svg" data-chart="registry" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                 </div>
               </div>
               <div class="remote-perf-empty" data-perf-empty hidden></div>
-              <div class="remote-quad-card-footer remote-chart-quad-footer">
+              <div class="remote-card-footer remote-chart-card-footer">
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="registry" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>
                 <aside class="remote-chart-legend" data-legend="registry"><div class="remote-legend-row" data-series="used"><span class="remote-legend-swatch" style="background:#fb923c"></span><span class="remote-legend-label" data-i18n="app.legendUsed">Used</span><span class="remote-legend-val">—</span></div><div class="remote-legend-row" data-series="limit"><span class="remote-legend-swatch" style="background:rgba(226, 232, 240, 0.78)"></span><span class="remote-legend-label" data-i18n="app.legendLimit">Limit</span><span class="remote-legend-val">—</span></div><span class="remote-perf-status" data-perf-status></span></aside>
               </div>
             </section>
-            <section class="remote-quad remote-quad-perf-extra remote-quad-rendezvous" data-perf-chart="rendezvous" aria-label="SceneGraph Rendezvous" data-i18n-aria-label="app.sgRendezvous">
-              <div class="remote-quad-header remote-quad-cpu-header">
-                <div class="remote-quad-cpu-header-content">
-                  <span class="remote-quad-cpu-header-title" data-i18n="app.sgRendezvous">SceneGraph Rendezvous</span>
+            <section class="remote-card remote-card-perf-extra remote-card-rendezvous" data-perf-chart="rendezvous" aria-label="SceneGraph Rendezvous" data-i18n-aria-label="app.sgRendezvous">
+              <div class="remote-card-header remote-card-cpu-header">
+                <div class="remote-card-cpu-header-content">
+                  <span class="remote-card-cpu-header-title" data-i18n="app.sgRendezvous">SceneGraph Rendezvous</span>
                 </div>
                 <button type="button" class="remote-chart-export-btn" data-chart-export-btn="rendezvous" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
                   <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
                 </button>
               </div>
-              <div class="remote-quad-chart-layout" data-perf-body>
+              <div class="remote-card-chart-layout" data-perf-body>
                 <div class="remote-chart-svg-wrap">
                   <svg class="remote-chart-svg" data-chart="rendezvous" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                 </div>
                 <div class="remote-beacons-table remote-rdv-table" data-rdv-table hidden></div>
               </div>
               <div class="remote-perf-empty" data-perf-empty hidden></div>
-              <div class="remote-quad-card-footer remote-chart-quad-footer">
+              <div class="remote-card-footer remote-chart-card-footer">
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="rendezvous" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>
@@ -18537,10 +18575,10 @@
                 <aside class="remote-chart-legend" data-legend="rendezvous"><div class="remote-legend-row" data-series="count"><span class="remote-legend-swatch" style="background:#a78bfa"></span><span class="remote-legend-label" data-i18n="app.legendRendezvous">Rendezvous</span><span class="remote-legend-val">—</span></div><div class="remote-legend-row" data-series="ms"><span class="remote-legend-swatch" style="background:#f87171"></span><span class="remote-legend-label" data-i18n="app.legendBlockedMs">Blocked</span><span class="remote-legend-val">—</span></div><span class="remote-perf-status" data-perf-status></span></aside>
               </div>
             </section>
-            <section class="remote-quad remote-quad-perf-extra remote-quad-beacons" data-perf-chart="beacons" aria-label="App Beacons" data-i18n-aria-label="app.appBeacons">
-              <div class="remote-quad-header remote-quad-cpu-header">
-                <div class="remote-quad-cpu-header-content">
-                  <span class="remote-quad-cpu-header-title" data-i18n="app.appBeacons">App Beacons</span>
+            <section class="remote-card remote-card-perf-extra remote-card-beacons" data-perf-chart="beacons" aria-label="App Beacons" data-i18n-aria-label="app.appBeacons">
+              <div class="remote-card-header remote-card-cpu-header">
+                <div class="remote-card-cpu-header-content">
+                  <span class="remote-card-cpu-header-title" data-i18n="app.appBeacons">App Beacons</span>
                 </div>
                 <button type="button" class="remote-chart-export-btn" data-chart-export-btn="beacons" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
                   <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
@@ -18548,7 +18586,7 @@
               </div>
               <div class="remote-beacons-table" data-beacons-table data-perf-body></div>
               <div class="remote-perf-empty" data-perf-empty hidden></div>
-              <div class="remote-quad-card-footer remote-chart-quad-footer">
+              <div class="remote-card-footer remote-chart-card-footer">
                 <button type="button" class="remote-chart-info-btn" data-chart-info-btn="beacons" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
                   <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
                 </button>

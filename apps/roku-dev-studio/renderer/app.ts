@@ -6616,7 +6616,7 @@ function setupRemoteControls(panel, device, api) {
  * via /query/apps as `<app id="tvinput.hdmi1">HDMI 1</app>`; we launch them with
  * `api.launch(id)` (the same mechanism the Apps tab uses). The panel stays hidden for
  * non-TV devices and for TVs that report no inputs, so nothing else in the Remote card
- * changes. Works in both the solo and quad (device-performance) layouts — the panel is
+ * changes. Works in both the solo and Device Performance layouts — the panel is
  * placed by CSS, not JS.
  */
 function setupRemoteTabInputs(
@@ -6633,7 +6633,7 @@ function setupRemoteTabInputs(
 ): void {
   const inputsPanel = panel.querySelector<HTMLElement>('.remote-inputs-panel');
   const maybeGrid = panel.querySelector<HTMLElement>('.remote-inputs-grid');
-  const body = panel.querySelector<HTMLElement>('.remote-quad-remote-body');
+  const body = panel.querySelector<HTMLElement>('.remote-card-remote-body');
   if (!inputsPanel || !maybeGrid) return;
   // Re-bind to a non-nullable alias — the narrowing above doesn't flow into the nested
   // `loadTvInputs` function declaration below (only linear control flow in the same scope).
@@ -7243,7 +7243,7 @@ function shouldSuppressGlobalRemoteShortcuts(): boolean {
   return false;
 }
 
-/** Keyboard Remote applies on the Remote inner tab (solo or device-performance quad) or Dev App inner tab. */
+/** Keyboard Remote applies on the Remote inner tab (with or without Device Performance showing) or Dev App inner tab. */
 function isKeyboardRemoteNavigationContextActive(panel: HTMLElement): boolean {
   const devapp = panel.querySelector('.inner-tab-content[data-inner-content="devapp"]');
   if (devapp instanceof HTMLElement && devapp.classList.contains('active')) {
@@ -7717,7 +7717,7 @@ function setupKeyboardRemoteHelpModal(): void {
 
 let chartInfoModalWired = false;
 
-/** Per-chart "what does this legend mean" modal for the Remote Section's Device Performance quad
+/** Per-chart "what does this legend mean" modal for the Remote Section's Device Performance cards
  *  (CPU / Memory / BrightScript Objects footers). One shared modal with three content panes
  *  toggled via `data-chart-info-pane`/`data-chart-info-title`, opened from any
  *  `[data-chart-info-btn]` in any device panel (each device tab has its own Remote Section). */
@@ -7744,14 +7744,13 @@ function setupChartInfoModal(): void {
     }
   });
 
-  // Docs links (one "Learn more" plus one "Data source" per pane) open in the system browser —
-  // target="_blank" alone pops an in-app Electron window here (no setWindowOpenHandler is
-  // registered anywhere in this app). Delegated so every current and future
-  // `.chart-info-learn-more-link` anchor is covered, not just the first one in the DOM.
+  // Docs links (the header's "Learn more" button plus one anchor per data-source endpoint) open
+  // in the system browser — target="_blank" alone pops an in-app Electron window here (no
+  // setWindowOpenHandler is registered anywhere in this app). Delegated over every http(s) anchor.
   modal.addEventListener('click', (e) => {
     const t = e.target;
     if (!(t instanceof Element)) return;
-    const link = t.closest('a.chart-info-learn-more-link');
+    const link = t.closest('a[href^="http"]');
     if (!(link instanceof HTMLAnchorElement)) return;
     e.preventDefault();
     void window.roku.openExternal(link.href);
@@ -7774,6 +7773,10 @@ function setupChartInfoModal(): void {
     modal.querySelectorAll('[data-chart-info-footer]').forEach((el) => {
       el.toggleAttribute('hidden', el.getAttribute('data-chart-info-footer') !== chart);
     });
+    // Header docs button → the Resource Monitor section for this chart (carried on its title span).
+    const docsBtn = modal.querySelector('[data-chart-info-docs]');
+    const docsHref = modal.querySelector(`[data-chart-info-title="${chart}"]`)?.getAttribute('data-docs-href');
+    if (docsBtn instanceof HTMLAnchorElement && docsHref) docsBtn.href = docsHref;
     const opener = btn instanceof HTMLElement ? btn : null;
     modal.setAttribute('aria-hidden', 'false');
     openModalOverlayActiveFromOpener(modal, opener);

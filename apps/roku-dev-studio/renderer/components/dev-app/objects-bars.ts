@@ -306,17 +306,39 @@ export function renderObjectsResourceMonitor(
   });
   const rowVals = displayRows.map((r) => metric(r));
   const maxVal = niceAxisMax(Math.max(1, totalVal, ...rowVals));
+  const totalStr = memory ? fmtMemCell(totalVal) : totalCount.toLocaleString();
+  const valStrs = displayRows.map((r, i) => (memory ? fmtMemCell(rowVals[i] ?? 0) : r.count.toLocaleString()));
+
+  // Label column width for this card's rows AND its footer axis grid (CSS reads --rm-label-w on the
+  // card): the widest "name value" pair in ch — exact, both spans are monospace — plus the 6px gap
+  // between them. Lets the bars take everything else; CSS caps it at 45% (names then ellipsize).
+  const labelChars = Math.max(
+    totalLabel.length + totalStr.length,
+    ...displayRows.map((r, i) => r.label.length + valStrs[i].length)
+  );
+  (rm.closest<HTMLElement>('.remote-card') ?? rm).style.setProperty('--rm-label-w', `calc(${labelChars}ch + 8px)`);
 
   rm.innerHTML = '';
   if (footerEl) footerEl.innerHTML = '';
   const rowsEl = document.createElement('div');
   rowsEl.className = 'remote-objects-rm-rows';
+  // Tooltip only for a name the 45% cap actually cut off — the app-wide instant tooltip reads
+  // `title` on hover, and this runs first (deeper listener), so an untruncated name shows nothing.
+  rowsEl.addEventListener('mouseover', (e) => {
+    const name = (e.target as HTMLElement).closest<HTMLElement>('.remote-objects-rm-name');
+    if (!name) return;
+    if (name.scrollWidth > name.clientWidth) name.title = name.textContent ?? '';
+    else {
+      name.removeAttribute('title');
+      name.removeAttribute('data-tip');
+    }
+  });
 
   displayRows.forEach((r, i) => {
     const v = rowVals[i] ?? 0;
     const pct = maxVal > 0 ? Math.min(100, (100 * v) / maxVal) : 0;
     const color = OBJ_BAR_COLORS[i % OBJ_BAR_COLORS.length];
-    const valStr = memory ? fmtMemCell(v) : r.count.toLocaleString();
+    const valStr = valStrs[i];
 
     const row = document.createElement('div');
     row.className = 'remote-objects-rm-row';
@@ -330,7 +352,6 @@ export function renderObjectsResourceMonitor(
     const name = document.createElement('span');
     name.className = 'remote-objects-rm-name';
     name.style.color = color;
-    name.title = r.label;
     name.textContent = r.label;
     const valSpan = document.createElement('span');
     valSpan.className = 'remote-objects-rm-val';
@@ -354,7 +375,6 @@ export function renderObjectsResourceMonitor(
   });
 
   const totalPct = maxVal > 0 ? Math.min(100, (100 * totalVal) / maxVal) : 0;
-  const totalStr = memory ? fmtMemCell(totalVal) : totalCount.toLocaleString();
 
   const totalRow = document.createElement('div');
   totalRow.className = 'remote-objects-rm-row remote-objects-rm-row--total';

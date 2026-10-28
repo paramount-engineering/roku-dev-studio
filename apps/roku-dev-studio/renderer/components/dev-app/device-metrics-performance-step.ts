@@ -1,5 +1,5 @@
 /**
- * Action Script "devicePerformance" step: capture the Remote Section performance quad cards
+ * Action Script "devicePerformance" step: capture the Remote Section performance chart cards
  * (same DOM as live metrics) via canvas rasterization (`modern-screenshot` / DOM → PNG),
  * without switching device inner tabs or using `capturePage` viewport crops.
  */
@@ -18,19 +18,19 @@ const INTERNAL_FIRST_SAMPLE_WAIT_MS = 2000;
 
 /** Target minimum raster width so PDF / saved results stay readable on small app windows. */
 const MIN_PERFORMANCE_CHART_EXPORT_WIDTH_PX = 600;
-/** Cap `domToPng` scale so tiny quad cards do not allocate enormous canvases; `ensureMinChartExportWidth` covers the gap. */
+/** Cap `domToPng` scale so tiny chart cards do not allocate enormous canvases; `ensureMinChartExportWidth` covers the gap. */
 const MAX_DEVICE_PERFORMANCE_CAPTURE_SCALE = 4;
 
-const SEL_CPU = 'section.remote-quad.remote-quad-cpu';
-const SEL_MEM = 'section.remote-quad.remote-quad-mem';
-const SEL_OBJ = 'section.remote-quad.remote-quad-objects';
-const SEL_FPS = 'section.remote-quad.remote-quad-fps';
-const SEL_SG = 'section.remote-quad.remote-quad-sgnodes';
-const SEL_REG = 'section.remote-quad.remote-quad-registry';
-const SEL_RDV = 'section.remote-quad.remote-quad-rendezvous';
-const SEL_BCN = 'section.remote-quad.remote-quad-beacons';
+const SEL_CPU = 'section.remote-card.remote-card-cpu';
+const SEL_MEM = 'section.remote-card.remote-card-mem';
+const SEL_OBJ = 'section.remote-card.remote-card-objects';
+const SEL_FPS = 'section.remote-card.remote-card-fps';
+const SEL_SG = 'section.remote-card.remote-card-sgnodes';
+const SEL_REG = 'section.remote-card.remote-card-registry';
+const SEL_RDV = 'section.remote-card.remote-card-rendezvous';
+const SEL_BCN = 'section.remote-card.remote-card-beacons';
 
-/** Quad-card selectors, keyed the same way as the chart-info / export button `data-chart-*` attributes. */
+/** Chart-card selectors, keyed the same way as the chart-info / export button `data-chart-*` attributes. */
 export const PERFORMANCE_CARD_SELECTORS = {
   cpu: SEL_CPU,
   memory: SEL_MEM,
@@ -351,11 +351,11 @@ function restoreScrollSnaps(snaps: readonly ScrollSnap[]): void {
 }
 
 /**
- * `domToPng` clones only the quad `section`, not the parent `.inner-tab-content`. When another
+ * `domToPng` clones only the card `section`, not the parent `.inner-tab-content`. When another
  * device inner tab is active, Remote inherits `visibility: hidden`; `copyCssStyles` inlines that
  * on every cloned node, so charts rasterize as empty unless we override after the full clone exists.
  */
-function forceQuadCaptureClonePaintable(clone: Node): void {
+function forceCaptureClonePaintable(clone: Node): void {
   if (!(clone instanceof Element)) return;
   const nodes: Element[] = [clone, ...clone.querySelectorAll('*')];
   for (const node of nodes) {
@@ -405,8 +405,8 @@ async function ensureMinChartExportWidth(dataUrl: string, minWidth: number): Pro
   });
 }
 
-/** Rasterize a quad `section` to PNG (off-DOM clone). */
-async function captureQuadCardDomPng(getWrap: () => HTMLElement | null, selector: string): Promise<string> {
+/** Rasterize a card `section` to PNG (off-DOM clone). */
+async function captureCardDomPng(getWrap: () => HTMLElement | null, selector: string): Promise<string> {
   const root = getWrap();
   if (!root) throw new Error(S.devApp.remoteMetricsRootNotFound);
   const el = root.querySelector(selector);
@@ -439,7 +439,7 @@ async function captureQuadCardDomPng(getWrap: () => HTMLElement | null, selector
       scale,
       backgroundColor: '#0f172a',
       onCloneNode(clone) {
-        forceQuadCaptureClonePaintable(clone);
+        forceCaptureClonePaintable(clone);
       }
     });
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
@@ -455,28 +455,28 @@ async function captureQuadCardDomPng(getWrap: () => HTMLElement | null, selector
 
 /** Single-shot "Export as Image" capture — the card exactly as currently displayed (whichever
  *  mode is toggled), no mode-cycling. Shares rasterization + upscaling with the Action Script
- *  devicePerformance step (`captureQuadCardDomPng` / `ensureMinChartExportWidth`) rather than a
+ *  devicePerformance step (`captureCardDomPng` / `ensureMinChartExportWidth`) rather than a
  *  second image-capture mechanism. */
 export async function capturePerformanceCardPngForExport(
   getWrap: () => HTMLElement | null,
   selector: string
 ): Promise<string> {
-  const raw = await captureQuadCardDomPng(getWrap, selector);
+  const raw = await captureCardDomPng(getWrap, selector);
   return ensureMinChartExportWidth(raw, MIN_PERFORMANCE_CHART_EXPORT_WIDTH_PX);
 }
 
 export type RunDevicePerformanceCaptureArgs = {
   chart: DevicePerformanceChartId;
   developerEnabled: boolean;
-  /** Remote metrics root (quad layout must be active). */
+  /** Remote metrics root (Device Performance layout must be active). */
   getWrap: () => HTMLElement | null;
   cloneLiveRings: () => MetricsRingSnapshot;
-  /** Refresh chanperf + object counts and redraw quad charts (bypasses normal poll gating). */
+  /** Refresh chanperf + object counts and redraw chart cards (bypasses normal poll gating). */
   forceLiveSample: () => Promise<void>;
-  /** Redraw the quad charts from the data already sampled — a mode switch needs no new poll. */
+  /** Redraw the chart cards from the data already sampled — a mode switch needs no new poll. */
   redrawCharts: () => void;
-  /** When the quad is hidden (solo layout), turn on “Show Device Performance” so capture can proceed. */
-  ensureDevicePerformanceQuadVisible?: () => Promise<boolean>;
+  /** When the Device Performance cards are hidden (solo layout), turn on “Show Device Performance” so capture can proceed. */
+  ensureDevicePerformanceVisible?: () => Promise<boolean>;
   shouldStop?: () => boolean;
   onWaiting?: (show: boolean) => void;
 };
@@ -502,7 +502,7 @@ export async function runDevicePerformanceCaptureStep(
     cloneLiveRings,
     forceLiveSample,
     redrawCharts,
-    ensureDevicePerformanceQuadVisible,
+    ensureDevicePerformanceVisible,
     shouldStop,
     onWaiting
   } = args;
@@ -523,23 +523,23 @@ export async function runDevicePerformanceCaptureStep(
     return { success: false, error: S.devApp.remoteMetricsRootNotFound };
   }
 
-  let autoEnabledQuad = false;
-  if (wrap.getAttribute('data-remote-layout') !== 'quad') {
-    if (typeof ensureDevicePerformanceQuadVisible !== 'function') {
+  let autoEnabledPerformance = false;
+  if (wrap.getAttribute('data-remote-layout') !== 'performance') {
+    if (typeof ensureDevicePerformanceVisible !== 'function') {
       return {
         success: false,
         error: S.devApp.devicePerfHidden
       };
     }
-    const turnedOn = await ensureDevicePerformanceQuadVisible();
+    const turnedOn = await ensureDevicePerformanceVisible();
     wrap = getWrap() ?? wrap;
-    if (!turnedOn || wrap.getAttribute('data-remote-layout') !== 'quad') {
+    if (!turnedOn || wrap.getAttribute('data-remote-layout') !== 'performance') {
       return {
         success: false,
         error: S.devApp.couldNotShowDevicePerf
       };
     }
-    autoEnabledQuad = true;
+    autoEnabledPerformance = true;
     await rafTwice();
   }
 
@@ -574,7 +574,7 @@ export async function runDevicePerformanceCaptureStep(
 
   const captureOne = async (sel: string, caption: string): Promise<boolean> => {
     try {
-      const raw = await captureQuadCardDomPng(getWrap, sel);
+      const raw = await captureCardDomPng(getWrap, sel);
       const scaled = await ensureMinChartExportWidth(raw, MIN_PERFORMANCE_CHART_EXPORT_WIDTH_PX);
       pngDataUrls.push(scaled);
       pngCaptionList.push(caption);
@@ -667,7 +667,7 @@ export async function runDevicePerformanceCaptureStep(
     partial: partial && any,
     pngDataUrls,
     pngCaptions,
-    textSummary: autoEnabledQuad
+    textSummary: autoEnabledPerformance
       ? S.devApp.devicePerfAutoEnabledSummary
       : undefined,
     logNotes: logNotes.length > 0 ? logNotes : undefined

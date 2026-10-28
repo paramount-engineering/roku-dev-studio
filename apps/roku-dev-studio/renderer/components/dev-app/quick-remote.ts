@@ -56,7 +56,7 @@ async function sendTextViaApi(api: InputTextApi, text: string): Promise<boolean>
   return true;
 }
 
-/** Wire the Remote Section key buttons (solo + quad layouts). Scoped to the Remote inner tab only. */
+/** Wire the Remote Section key buttons (solo + Device Performance layouts). Scoped to the Remote inner tab only. */
 export function wireRemoteTabKeyButtons(
   panel: HTMLElement,
   api: DevAppApi,
@@ -235,7 +235,7 @@ export function attachQuickRemoteKeys(
   }
 }
 
-/** Wire the Remote Section `.text-input` / `.send-text-btn` pair (solo + quad layouts). */
+/** Wire the Remote Section `.text-input` / `.send-text-btn` pair (solo + Device Performance layouts). */
 export function wireRemoteTabSendText(
   panel: HTMLElement,
   api: InputTextApi,

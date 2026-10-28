@@ -3,16 +3,21 @@
     <div class="modal-header">
       <span class="modal-title" id="chartInfoModalTitle">
         <span class="icon icon-md icon-accent"><svg><use href="#icon-info"/></svg></span>
-        <span data-chart-info-title="cpu" data-i18n="modals.chartInfo.cpuTitle">CPU Usage — Chart Info</span>
-        <span data-chart-info-title="memory" data-i18n="modals.chartInfo.memoryTitle" hidden>Memory Usage — Chart Info</span>
-        <span data-chart-info-title="objects" data-i18n="modals.chartInfo.objectsTitle" hidden>BrightScript Objects — Chart Info</span>
-        <span data-chart-info-title="fps" data-i18n="modals.chartInfo.fpsTitle" hidden>Frame Rate — Chart Info</span>
-        <span data-chart-info-title="sgnodes" data-i18n="modals.chartInfo.sgnodesTitle" hidden>SceneGraph Nodes — Chart Info</span>
-        <span data-chart-info-title="registry" data-i18n="modals.chartInfo.registryTitle" hidden>Registry Usage — Chart Info</span>
-        <span data-chart-info-title="rendezvous" data-i18n="modals.chartInfo.rendezvousTitle" hidden>SceneGraph Rendezvous — Chart Info</span>
-        <span data-chart-info-title="beacons" data-i18n="modals.chartInfo.beaconsTitle" hidden>App Beacons — Chart Info</span>
+        <span data-chart-info-title="cpu" data-i18n="modals.chartInfo.cpuTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#cpu-usage">Chart Info: CPU Usage</span>
+        <span data-chart-info-title="memory" data-i18n="modals.chartInfo.memoryTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#system-memory-usage" hidden>Chart Info: Memory Usage</span>
+        <span data-chart-info-title="objects" data-i18n="modals.chartInfo.objectsTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#brightscript-objects" hidden>Chart Info: BrightScript Objects</span>
+        <span data-chart-info-title="fps" data-i18n="modals.chartInfo.fpsTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#frame-rate" hidden>Chart Info: Frame Rate</span>
+        <span data-chart-info-title="sgnodes" data-i18n="modals.chartInfo.sgnodesTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#scenegraph-nodes" hidden>Chart Info: SceneGraph Nodes</span>
+        <span data-chart-info-title="registry" data-i18n="modals.chartInfo.registryTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#registry-usage" hidden>Chart Info: Registry Usage</span>
+        <span data-chart-info-title="rendezvous" data-i18n="modals.chartInfo.rendezvousTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#scenegraph-rendezvous" hidden>Chart Info: SceneGraph Rendezvous</span>
+        <span data-chart-info-title="beacons" data-i18n="modals.chartInfo.beaconsTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#displaying-app-and-media-events" hidden>Chart Info: App Beacons</span>
       </span>
-      <button type="button" class="modal-close" id="chartInfoModalClose" aria-label="Close" data-i18n-aria-label="common.close"><span class="icon icon-sm"><svg><use href="#icon-x"/></svg></span></button>
+      <div class="modal-header-actions">
+        <!-- Roku Resource Monitor docs, deep-linked to the active chart's section (app.ts copies the
+             title span's data-docs-href here on open). Tooltip carries the full "Learn more" text. -->
+        <a class="modal-header-icon-btn" data-chart-info-docs href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md" rel="noopener noreferrer" title="Learn more in Roku’s Resource Monitor docs" aria-label="Learn more in Roku’s Resource Monitor docs" data-i18n-title="modals.chartInfo.learnMore" data-i18n-aria-label="modals.chartInfo.learnMore"><span class="icon icon-sm"><svg><use href="#icon-external-link"/></svg></span></a>
+        <button type="button" class="modal-close" id="chartInfoModalClose" aria-label="Close" data-i18n-aria-label="common.close"><span class="icon icon-sm"><svg><use href="#icon-x"/></svg></span></button>
+      </div>
     </div>
     <div class="modal-body chart-info-modal-body">
       <div data-chart-info-pane="cpu">
@@ -99,31 +104,30 @@
     </div>
     <div class="modal-footer chart-info-modal-footer">
       <div data-chart-info-footer="cpu">
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/chanperf</code></a></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#querychanperf-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/chanperf</code></a></p>
       </div>
       <div data-chart-info-footer="memory" hidden>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/chanperf</code></a> <span class="chart-info-source-note" data-i18n="modals.chartInfo.systemNote">(System)</span></p>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/r2d2-bitmaps</code></a> <span class="chart-info-source-note" data-i18n="modals.chartInfo.graphicsNote">(Graphics)</span></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#querychanperf-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/chanperf</code></a> <span class="chart-info-source-note" data-i18n="modals.chartInfo.systemNote">(System)</span></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#queryr2d2-bitmaps-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/r2d2-bitmaps</code></a> <span class="chart-info-source-note" data-i18n="modals.chartInfo.graphicsNote">(Graphics)</span></p>
       </div>
       <div data-chart-info-footer="objects" hidden>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/app-object-counts/&lt;app-id&gt;?format=app-and-group-totals</code></a></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#queryapp-object-counts-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/app-object-counts/&lt;app-id&gt;?format=app-and-group-totals</code></a></p>
       </div>
       <div data-chart-info-footer="fps" hidden>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/graphics-frame-rate</code></a></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#general-ecp-commands" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/graphics-frame-rate</code></a></p>
       </div>
       <div data-chart-info-footer="sgnodes" hidden>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/sgnodes/counts/&lt;app-id&gt;</code></a></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#querysgnodesall-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/sgnodes/counts/&lt;app-id&gt;</code></a></p>
       </div>
       <div data-chart-info-footer="registry" hidden>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/registry/&lt;app-id&gt;</code></a></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#queryregistry-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/registry/&lt;app-id&gt;</code></a></p>
       </div>
       <div data-chart-info-footer="rendezvous" hidden>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>POST /sgrendezvous/track/&lt;app-id&gt; · GET /query/sgrendezvous</code></a></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#general-ecp-commands" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>POST /sgrendezvous/track/&lt;app-id&gt;</code></a> · <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#querysgrendezvous-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/sgrendezvous</code></a></p>
       </div>
       <div data-chart-info-footer="beacons" hidden>
-        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/dev/docs/external-control-api" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>POST /fwbeacons/track/&lt;app-id&gt; · GET /query/fwbeacons</code></a></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#general-ecp-commands" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>POST /fwbeacons/track/&lt;app-id&gt;</code></a> · <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#queryfwbeacons-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/fwbeacons</code></a></p>
       </div>
-      <p class="chart-info-modal-learn-more"><a href="https://developer.roku.com/dev/docs/resource-monitor" class="chart-info-learn-more-link" rel="noopener noreferrer" data-i18n="modals.chartInfo.learnMore">Learn more in Roku’s Resource Monitor docs</a></p>
     </div>
   </div>
 </div>

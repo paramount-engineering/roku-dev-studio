@@ -1,13 +1,13 @@
 /**
- * Remote Section: quadrant metrics (chanperf + app-object-counts for active app).
+ * Remote Section: card metrics (chanperf + app-object-counts for active app).
  * Q1 Remote · Q2 Objects · Q3 CPU · Q4 Memory — Resource Monitor–style charts when possible.
  */
 
 import { errMessage, type DevAppApi, type DevicePanelRoot } from './dev-app-types.js';
 import {
-  REMEMBER_DEVICE_PERFORMANCE_QUAD_PER_DEVICE,
-  getDevicePerformanceQuadPref,
-  setDevicePerformanceQuadPref,
+  REMEMBER_DEVICE_PERFORMANCE_PER_DEVICE,
+  getDevicePerformanceShownPref,
+  setDevicePerformanceShownPref,
   getDevicePerformanceLayoutPref,
   setDevicePerformanceLayoutPref
 } from '../../modules/utils/app-user-settings.js';
@@ -251,7 +251,7 @@ export type RemoteTabMetricsContext = {
 };
 
 /**
- * Wire chanperf / object-count polling to the Remote Section quadrant layout (`.remote-tab-metrics-root`).
+ * Wire chanperf / object-count polling to the Remote Section card layout (`.remote-tab-metrics-root`).
  */
 export function setupRemoteTabMetrics(
   panel: DevicePanelRoot,
@@ -554,8 +554,8 @@ export function setupRemoteTabMetrics(
       return;
     }
     void refreshThreadGroupsNow();
-    const section = opener.closest('.remote-quad-objects');
-    const header = opener.closest('.remote-quad-header');
+    const section = opener.closest('.remote-card-objects');
+    const header = opener.closest('.remote-card-header');
     if (!(section instanceof HTMLElement)) return;
 
     const el = document.createElement('div');
@@ -693,7 +693,7 @@ export function setupRemoteTabMetrics(
     prevProcStatSampleMs = nowMs;
   }
 
-  /** Wall time when this performance session began (quad on); drives ramping chart x-axis span. */
+  /** Wall time when this performance session began (Device Performance on); drives ramping chart x-axis span. */
   let chartSessionStartMs: number | null = null;
   let prevConfiguredChartHistoryMs = DEVICE_METRICS_CHART_HISTORY_MS;
 
@@ -723,9 +723,9 @@ export function setupRemoteTabMetrics(
     }
   }
 
-  function isQuadLayout(): boolean {
+  function isPerformanceLayout(): boolean {
     if (destroyed) return false;
-    return wrap.getAttribute('data-remote-layout') === 'quad';
+    return wrap.getAttribute('data-remote-layout') === 'performance';
   }
 
   /** `null` until first `dev-app-active-polled` so we do not treat “unknown” as backgrounded. */
@@ -751,7 +751,7 @@ export function setupRemoteTabMetrics(
 
   function shouldPoll(): boolean {
     if (destroyed || !developerEnabled || isDeviceKnownOffline()) return false;
-    return isQuadLayout() && devAppForeground === true;
+    return isPerformanceLayout() && devAppForeground === true;
   }
 
   /** Avoid toast spam for a device the user is not currently viewing. Polling still runs in the background. */
@@ -790,7 +790,7 @@ export function setupRemoteTabMetrics(
     const nowMs = Date.now();
     /* One place for session anchor (also used by header sparklines via this helper). */
     if (
-      wrap.getAttribute('data-remote-layout') === 'quad' &&
+      wrap.getAttribute('data-remote-layout') === 'performance' &&
       chartSessionStartMs == null &&
       devAppForeground === true
     ) {
@@ -816,8 +816,8 @@ export function setupRemoteTabMetrics(
   }
 
   /**
-   * Header mini-panel: when Device Performance (quad) is on, show on non-Remote inner tabs only
-   * (Remote already has the full quad; no duplicate summary there).
+   * Header mini-panel: when Device Performance is on, show on non-Remote inner tabs only
+   * (Remote already has the full card set; no duplicate summary there).
    */
   function syncDevicePanelPerfStrip(): void {
     const aside = panel.querySelector('[data-device-panel-perf-wrap]');
@@ -830,8 +830,8 @@ export function setupRemoteTabMetrics(
     const elObj = panel.querySelector('[data-strip-obj]');
 
     /* Same as "Show Device Performance" on: solo layout means strip stays hidden. */
-    const quadOn = wrap.getAttribute('data-remote-layout') === 'quad';
-    if (!quadOn) {
+    const performanceOn = wrap.getAttribute('data-remote-layout') === 'performance';
+    if (!performanceOn) {
       aside.hidden = true;
       return;
     }
@@ -1202,7 +1202,7 @@ export function setupRemoteTabMetrics(
   }
 
   function renderCharts(root: HTMLElement): void {
-    if (wrap.getAttribute('data-remote-layout') !== 'quad') {
+    if (wrap.getAttribute('data-remote-layout') !== 'performance') {
       syncDevicePanelPerfStrip();
       return;
     }
@@ -1524,7 +1524,7 @@ export function setupRemoteTabMetrics(
   }
 
   /**
-   * Fetch chanperf + object counts, update rings, and redraw quad charts.
+   * Fetch chanperf + object counts, update rings, and redraw chart cards.
    * Used by the polling tick and by Action Script `devicePerformance` capture (which bypasses `shouldPoll()`).
    */
   async function fetchAndApplyMetrics(): Promise<boolean> {
@@ -1716,10 +1716,10 @@ export function setupRemoteTabMetrics(
     }
   }
 
-  /** One-off poll + redraw for Action Script capture (quad must already be visible). */
+  /** One-off poll + redraw for Action Script capture (Device Performance must already be visible). */
   async function forceMetricsSampleForActionScript(): Promise<void> {
     if (destroyed || !developerEnabled) return;
-    if (wrap.getAttribute('data-remote-layout') !== 'quad') return;
+    if (wrap.getAttribute('data-remote-layout') !== 'performance') return;
     const waitUntil = Date.now() + 5000;
     while (inFlight && Date.now() < waitUntil) {
       await new Promise((r) => setTimeout(r, 40));
@@ -2302,7 +2302,7 @@ export function setupRemoteTabMetrics(
 
   /** In-app popup (not the OS native context menu — that renders with the platform's own menu
    *  chrome, which clashes with the app's own dark theme). Appended straight to `document.body`
-   *  rather than positioned inside the quad card, which sidesteps `.remote-quad`'s `overflow:
+   *  rather than positioned inside the chart card, which sidesteps `.remote-card`'s `overflow:
    *  hidden` (needed elsewhere for the full-height header/footer button corner-clipping trick). */
   let activeExportMenu: { el: HTMLElement; opener: HTMLElement; cleanup: () => void } | null = null;
 
@@ -2745,10 +2745,10 @@ export function setupRemoteTabMetrics(
     }
 
     const pressed = isPerfPressed();
-    const wantQuad = developerEnabled && pressed;
-    wrap.setAttribute('data-remote-layout', wantQuad ? 'quad' : 'solo');
-    extra.setLayoutShown(wantQuad);
-    metricsPaused = wantQuad && devAppForeground === false;
+    const wantPerformance = developerEnabled && pressed;
+    wrap.setAttribute('data-remote-layout', wantPerformance ? 'performance' : 'solo');
+    extra.setLayoutShown(wantPerformance);
+    metricsPaused = wantPerformance && devAppForeground === false;
     updateDevicePanelPausedNav();
 
     /* Hidden: only enable when dev is foreground. Showing: always allow hiding (incl. paused / unknown). */
@@ -2764,7 +2764,7 @@ export function setupRemoteTabMetrics(
       perfToggle.title = S.app.devicePerformanceToggleTitle;
     }
 
-    if (!wantQuad) {
+    if (!wantPerformance) {
       lastMetricsErrorToast = null;
       errStreak = 0;
       objectsMissStreak = 0;
@@ -2793,35 +2793,35 @@ export function setupRemoteTabMetrics(
     }
   }
 
-  /** Action Script `devicePerformance`: show the quad when it was off (solo) so capture can run. */
-  async function enableDevicePerformanceQuadForCapture(): Promise<boolean> {
+  /** Action Script `devicePerformance`: show the Device Performance view when it was off (solo) so capture can run. */
+  async function enableDevicePerformanceForCapture(): Promise<boolean> {
     if (destroyed) return false;
     if (!developerEnabled) return false;
-    if (wrap.getAttribute('data-remote-layout') === 'quad') return true;
+    if (wrap.getAttribute('data-remote-layout') === 'performance') return true;
     if (!(perfToggle instanceof HTMLButtonElement)) return false;
     /* Programmatically match pressing “Show Device Performance” (may be disabled in solo until dev is foreground). */
     perfToggle.disabled = false;
     setPerfPressed(true);
-    if (REMEMBER_DEVICE_PERFORMANCE_QUAD_PER_DEVICE && deviceKey) {
+    if (REMEMBER_DEVICE_PERFORMANCE_PER_DEVICE && deviceKey) {
       try {
-        await setDevicePerformanceQuadPref(deviceKey, true);
+        await setDevicePerformanceShownPref(deviceKey, true);
       } catch {
         /* non-fatal */
       }
     }
     applyPerformanceUiState();
-    const ok = wrap.getAttribute('data-remote-layout') === 'quad';
+    const ok = wrap.getAttribute('data-remote-layout') === 'performance';
     if (ok && panel.classList.contains('active') && document.visibilityState === 'visible') {
       showToast(S.devApp.showDevicePerfAutoOnToast, 'info', undefined, panel);
     }
     return ok;
   }
 
-  async function applyPersistedQuadPreference(): Promise<void> {
+  async function applyPersistedShownPreference(): Promise<void> {
     if (!(perfToggle instanceof HTMLButtonElement)) return;
-    const remember = REMEMBER_DEVICE_PERFORMANCE_QUAD_PER_DEVICE;
+    const remember = REMEMBER_DEVICE_PERFORMANCE_PER_DEVICE;
     const persisted =
-      remember && deviceKey ? await getDevicePerformanceQuadPref(deviceKey) : false;
+      remember && deviceKey ? await getDevicePerformanceShownPref(deviceKey) : false;
     setPerfPressed(!!(developerEnabled && persisted));
     applyPerformanceUiState();
   }
@@ -2831,17 +2831,17 @@ export function setupRemoteTabMetrics(
       'click',
       async () => {
         setPerfPressed(!isPerfPressed());
-        // Match the gating used by applyPersistedQuadPreference: the pref is scoped
+        // Match the gating used by applyPersistedShownPreference: the pref is scoped
         // per-device, so skip the write when we have no device key.
-        if (REMEMBER_DEVICE_PERFORMANCE_QUAD_PER_DEVICE && deviceKey) {
-          await setDevicePerformanceQuadPref(deviceKey, isPerfPressed());
+        if (REMEMBER_DEVICE_PERFORMANCE_PER_DEVICE && deviceKey) {
+          await setDevicePerformanceShownPref(deviceKey, isPerfPressed());
         }
         applyPerformanceUiState();
       },
       { signal: wrapUiAc.signal }
     );
 
-    void applyPersistedQuadPreference();
+    void applyPersistedShownPreference();
     void getDevicePerformanceLayoutPref(deviceKey).then((layout) => {
       if (destroyed || !layout) return;
       const shown = layout.shown.filter(isPerfChartId);
@@ -2900,11 +2900,11 @@ export function setupRemoteTabMetrics(
     rebuildMetricRings();
     renderCharts(wrap);
     reschedule();
-    // Re-apply the CURRENT on-screen quad state, NOT the persisted preference. A settings save
+    // Re-apply the CURRENT on-screen Device Performance state, NOT the persisted preference. A settings save
     // (e.g. changing the app language, which routes through the General "Save" button and fires
-    // AppSettingsUpdated) must not silently turn off a Device Performance quad the user toggled on
-    // ad hoc — `applyPersistedQuadPreference()` would reset the toggle to the persisted default
-    // (off, unless "remember quad per device" is enabled) and hide the live charts mid-session.
+    // AppSettingsUpdated) must not silently turn off a Device Performance view the user toggled on
+    // ad hoc — `applyPersistedShownPreference()` would reset the toggle to the persisted default
+    // (off, unless "remember Device Performance per device" is enabled) and hide the live charts mid-session.
     applyPerformanceUiState();
   });
 
@@ -2939,7 +2939,7 @@ export function setupRemoteTabMetrics(
         deviceKey,
         active: ce.detail.active,
         developerEnabled,
-        isQuadLayout: isQuadLayout(),
+        isPerformanceLayout: isPerformanceLayout(),
         isDeviceKnownOffline: isDeviceKnownOffline(),
         shouldPoll: shouldPoll()
       });
@@ -3023,7 +3023,7 @@ export function setupRemoteTabMetrics(
   }
 
   /** Builds the `device_performance_metrics` MCP tool response: a time-sliced, optionally
-   *  downsampled, compactly-keyed view of the same rings the quad charts plot from (see the
+   *  downsampled, compactly-keyed view of the same rings the chart cards plot from (see the
    *  matching short-key convention already used by the chart-export feature above). */
   function buildMcpDevicePerformanceMetrics(args: McpDevicePerformanceMetricsArgs): Record<string, unknown> {
     const snap = cloneMetricsSnapshotForActionScript();
@@ -3267,7 +3267,7 @@ export function setupRemoteTabMetrics(
       cloneLiveRings: cloneMetricsSnapshotForActionScript,
       forceLiveSample: () => forceMetricsSampleForActionScript(),
       redrawCharts: () => renderCharts(wrap),
-      ensureDevicePerformanceQuadVisible: enableDevicePerformanceQuadForCapture,
+      ensureDevicePerformanceVisible: enableDevicePerformanceForCapture,
       shouldStop: opts?.shouldStop,
       onWaiting: opts?.onWaiting
     });

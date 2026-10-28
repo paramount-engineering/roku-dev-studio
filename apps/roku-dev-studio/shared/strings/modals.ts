@@ -364,13 +364,13 @@ export const modals = {
   },
 
   chartInfo: {
-    cpuTitle: 'CPU Usage — Chart Info',
+    cpuTitle: 'Chart Info: CPU Usage',
     cpuIntro: 'Percentage of the CPU consumed by the running app, sampled from the Roku Resource Monitor.',
     cpuTotalDesc: 'The sum of User and Kernel usage.',
     cpuUserDesc: 'CPU time spent in the app’s own code (user space).',
     cpuKernelDesc: 'CPU time spent in kernel space on behalf of the app (system calls, I/O, etc.).',
 
-    memoryTitle: 'Memory Usage — Chart Info',
+    memoryTitle: 'Chart Info: Memory Usage',
     memoryIntro: 'System view — System memory consumed by the running app.',
     memoryUsedDesc: 'Total memory used by the app process — the sum of Resident and Swap.',
     memoryResidentDesc: 'Memory mapped into the app’s address space: anonymous, file-backed, and shared memory combined.',
@@ -384,7 +384,7 @@ export const modals = {
     graphicsSystemDesc: 'Graphical asset (r2d2) memory not yet used by the GPU — potentially wasted memory.',
     graphicsLimitDesc: 'The device’s cap on texture memory; the Texture series cannot grow past it.',
 
-    objectsTitle: 'BrightScript Objects — Chart Info',
+    objectsTitle: 'Chart Info: BrightScript Objects',
     objectsIntro: 'Live BrightScript object instances in the running app, grouped by type (Top 10 shown).',
     objectsCountDesc: 'Number of live instances of each object type.',
     objectsMemoryDesc: 'Approximate memory, in MB, consumed by each object type.',
@@ -393,30 +393,30 @@ export const modals = {
     objectsTrendDesc:
       'Plots each current Top 10 type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.',
     objectsTableDesc: 'Every object type with its count and memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.',
-    fpsTitle: 'Frame Rate — Chart Info',
+    fpsTitle: 'Chart Info: Frame Rate',
     fpsIntro:
       'Graphics frames the device rendered per second, sampled each poll. Idle screens sit near zero; animations and scrolling should hold a steady rate.',
     fpsDesc: 'Rendered frames per second at the time of the poll.',
-    sgnodesTitle: 'SceneGraph Nodes — Chart Info',
+    sgnodesTitle: 'Chart Info: SceneGraph Nodes',
     sgnodesIntro: 'Live SceneGraph nodes in the running app, grouped by node type (Top 10 shown).',
     sgnodesCountDesc: 'Number of live nodes of each type.',
     sgnodesMemoryDesc: 'Static memory the nodes of each type occupy, as reported by the device.',
     sgnodesTrendDesc:
       'Plots each current Top 10 node type over the chart history, in the same colors as the bars. A line has a gap wherever that type was outside the Top 10 for a poll.',
     sgnodesTableDesc: 'Every node type with its count and static memory and each one’s share of the total. Sorted by the metric that was active (Count or Memory); click a column heading to change it.',
-    registryTitle: 'Registry Usage — Chart Info',
+    registryTitle: 'Chart Info: Registry Usage',
     registryIntro:
       'How much of the app’s registry allotment is in use. The registry needs a keyed device; an unkeyed one reports an error here.',
     registryUsedDesc: 'Registry bytes the app has written.',
     registryLimitDesc: 'The maximum registry size the device allows the app.',
-    rendezvousTitle: 'SceneGraph Rendezvous — Chart Info',
+    rendezvousTitle: 'Chart Info: SceneGraph Rendezvous',
     rendezvousIntro:
       'Thread rendezvous: moments a Task thread had to wait on the render thread. Tracking is switched on for the app while this chart is shown and off when the view closes.',
     rendezvousCountDesc: 'Rendezvous events since the previous poll.',
     rendezvousBlockedDesc: 'Total time those rendezvous blocked, in milliseconds, in that interval.',
     rendezvousSitesDesc:
       'Where they happened: the BrightScript file and line of each call site, with how many times it fired and the total time it blocked within the chart history. Most blocked first.',
-    beaconsTitle: 'App Beacons — Chart Info',
+    beaconsTitle: 'Chart Info: App Beacons',
     beaconsIntro:
       'Firmware performance beacons: launch, load, splash, resume, suspend, exit, EPG launch, VOD start and live channel change, each timed from its initiate to its complete beacon. Tracking is switched on while this chart is shown.',
     beaconsDurationDesc: 'Seconds between the initiate and complete beacon of that occurrence; an ellipsis means it has started but not completed yet.',
@@ -520,7 +520,7 @@ export const modals = {
       'You can also manually connect by entering an IP address in the "Manual Connect" section at the bottom of the sidebar.',
 
     remoteControlHeading: 'Remote Control',
-    remoteControlIntroHtml: `Use the virtual remote to control your Roku. Optional keyboard shortcuts are available when you turn on <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Settings → General → Roku Remote - Use Keyboard </button> (off by default). They apply on the <strong>Remote</strong> tab (solo or device-performance quad layout) or the <strong>Dev App</strong> tab, only for the device tab you have open — not in other sections, text fields, or modals.`,
+    remoteControlIntroHtml: `Use the virtual remote to control your Roku. Optional keyboard shortcuts are available when you turn on <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Settings → General → Roku Remote - Use Keyboard </button> (off by default). They apply on the <strong>Remote</strong> tab (with or without Device Performance showing) or the <strong>Dev App</strong> tab, only for the device tab you have open — not in other sections, text fields, or modals.`,
     remoteControlTabHtml: `On the <strong>Remote</strong> or <strong>Dev App</strong> tab, press <span class="help-kbd">Tab</span> from the remote controls (not from the section tabs or another text field) to jump to the <strong>Send Text</strong> field. <span class="help-kbd">Enter</span> sends from that field.`,
     remoteControlMediaHtml: `Media controls (Rewind, Play/Pause, Forward) and volume buttons are also available on the virtual remote. Use <strong>Send Text</strong> at the bottom to type text directly into the device's active text field.`,
     scNavigation: 'Navigation',
@@ -623,11 +623,11 @@ export const modals = {
       'Automate sequences of device actions using JSON-based scripts. Two views are available:',
 
     devicePerformanceHeading: 'Device Performance (Remote Section)',
-    devicePerformanceIntroHtml: `Toggle <strong>Show Device Performance</strong> on the Remote Section to expand a quad with live charts:`,
+    devicePerformanceIntroHtml: `Toggle <strong>Show Device Performance</strong> on the Remote Section to show live chart cards:`,
     devicePerformanceListHtml: `
             <li><strong>CPU usage</strong>, <strong>memory usage</strong> (System and Graphics), and <strong>BrightScript object</strong> charts (count or memory view where available)</li>
             <li>Charts reflect the running app — for representative readings, the device should have <strong>Developer Mode</strong> on and your <strong>sideloaded Dev app</strong> in the foreground</li>
-            <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Settings → Device Performance</button> tunes chart sample interval and history window; turn on <strong>Remember 'Show Device Performance'</strong> to restore the quad layout per device between sessions</li>
+            <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Settings → Device Performance</button> tunes chart sample interval and history window; turn on <strong>Remember 'Show Device Performance'</strong> to restore it per device between sessions</li>
             <li>Inside Action Scripts, <strong>Device Performance</strong> steps capture chart cards into run results (and PDF export)</li>
           `,
 

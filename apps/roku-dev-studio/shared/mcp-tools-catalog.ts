@@ -887,8 +887,8 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "device_performance_metrics",
       "title": "Device Performance Metrics (CPU / Memory / Objects)",
       "description": [
-        "Time-series Device Performance metrics — the same chanperf/r2d2-bitmaps/app-object-counts data the Remote tab's CPU/Memory/BrightScript Objects quad charts poll and plot, returned as compact per-timestamp entries with a decoding `legend`.",
-        "Requires \"Show Device Performance\" (quad layout) to have been turned on for this device tab at some point this session, with the sideloaded Dev channel as the foreground app — if it never was, `devicePerformanceEnabled` is false and `samples` is empty (never an error).",
+        "Time-series Device Performance metrics — the same chanperf/r2d2-bitmaps/app-object-counts data the Remote tab's CPU/Memory/BrightScript Objects chart cards poll and plot, returned as compact per-timestamp entries with a decoding `legend`.",
+        "Requires \"Show Device Performance\" to have been turned on for this device tab at some point this session, with the sideloaded Dev channel as the foreground app — if it never was, `devicePerformanceEnabled` is false and `samples` is empty (never an error).",
         "`charts` selects which charts to include (default: cpu, memory, objects) — each requested chart appears as its own key per sample (`c`=cpu, `m`=memory, `o`=objects, `f`=fps, `g`=sgnodes, `r`=registry, `v`=rendezvous; see `legend`). `sgnodes` also returns the latest Top-10 node types as top-level `sgTop`; `beacons` returns the latest firmware beacons as top-level `beacons` (no per-sample series); `rendezvous`/`beacons` add top-level `tracking`.",
         "`windowSec` (default 60) sets how far back from now to report; if the device's retained history is shorter, `actualWindowSec`/`sampleCount` reflect what was actually available.",
         "A window whose natural sample count exceeds `maxSamples` (default 120, max 500) is evenly downsampled across the window (not truncated from one end) and `downsampled` is set true.",

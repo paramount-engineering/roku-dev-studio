@@ -94,19 +94,19 @@ export const devApp = {
   developerModeRequired: 'Щоб зафіксувати метрики продуктивності, на цьому пристрої має бути ввімкнено режим розробника.',
   remoteMetricsRootNotFound: 'Не знайдено кореня віддалених метрик для цієї вкладки пристрою.',
   performanceCardNotFound: (selector: string): string => `Картку продуктивності не знайдено: ${selector}`,
-  performanceCardNoVisibleBounds:
+  performanceCardNoVisibleBounds: // i18n-todo
     'Картка продуктивності не має видимих меж. Увімкніть «Показувати продуктивність пристрою» (чотиричастинний макет) у розділі «Пульт».',
   chartRasterizeFailed: 'Не вдалося растеризувати графік (порожня або недійсна URL-адреса даних).',
   canvasUnavailable: 'Полотно недоступне',
   couldNotDecodeCaptureForScaling: 'Не вдалося декодувати захоплення для масштабування експорту',
-  devicePerfHidden:
+  devicePerfHidden: // i18n-todo
     'Картки продуктивності пристрою приховані. У розділі «Пульт» увімкніть «Показувати продуктивність пристрою» (чотиричастинний макет), потім запустіть цей крок знову.',
-  couldNotShowDevicePerf:
+  couldNotShowDevicePerf: // i18n-todo
     'Не вдалося показати продуктивність пристрою автоматично. У розділі «Пульт» увімкніть «Показувати продуктивність пристрою» (чотиричастинний макет), потім запустіть цей крок знову.',
   stopped: 'Зупинено',
-  couldNotCaptureDevicePerf:
+  couldNotCaptureDevicePerf: // i18n-todo
     'Не вдалося зафіксувати картки продуктивності пристрою. Переконайтеся, що чотиричастинний макет видимий, а вікно не згорнуте.',
-  devicePerfAutoEnabledSummary:
+  devicePerfAutoEnabledSummary: // i18n-todo
     '«Показувати продуктивність пристрою» (чотиричастинний макет) було ввімкнено автоматично для цього кроку.',
   skippedNoProcStat: (caption: string): string =>
     `Пропущено захоплення "${caption}" — пристрій ще не створив <proc-stat> (потрібен Roku OS 15.2+).`,

@@ -194,7 +194,7 @@ export const IPC = {
   RokuActionScriptApplyToDevice: 'roku:action-script-apply-to-device',
   ActionScriptApplyToDeviceOnMain: 'action-script:apply-to-device-on-main',
   RokuReadFileAsBase64: 'roku:read-file-as-base64',
-  /** Crop a region of the invoking `WebContents` (CSS / DIP rect) to PNG (Device Performance quad cards). */
+  /** Crop a region of the invoking `WebContents` (CSS / DIP rect) to PNG (Device Performance cards cards). */
   RokuCaptureViewRect: 'roku:capture-view-rect',
   RokuSaveResultsPdf: 'roku:save-results-pdf',
   RemoteDiscover: 'remote:discover',

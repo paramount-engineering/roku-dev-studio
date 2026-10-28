@@ -1,5 +1,5 @@
 /**
- * Parsers + SVG time-series drawing for Remote Section resource quadrants.
+ * Parsers + SVG time-series drawing for Remote Section resource cards.
  * Styled for dark UI; structure inspired by Roku Resource Monitor (legend + gridded plot).
  */
 

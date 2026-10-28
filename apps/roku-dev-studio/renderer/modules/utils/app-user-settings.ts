@@ -17,6 +17,10 @@ import {
   type AutoScanTriggers
 } from '@shared/auto-scan-policy.js';
 import { setLocaleFromPreference } from './locale-pref.js';
+import {
+  DEVICE_PERFORMANCE_REMEMBER_KEY,
+  DEVICE_PERFORMANCE_SHOWN_DEVICES_KEY
+} from '@shared/platform/device-performance-settings.js';
 
 /** Persisted language preference: a locale code (e.g. 'en') or 'system'. Default 'system'. */
 export const SETTINGS_KEY_LANGUAGE = 'language';
@@ -28,16 +32,16 @@ export const SETTINGS_KEY_RDS_TIMING_OVERRIDES = 'rds-timing-overrides';
 export const SETTINGS_KEY_ACTION_SCRIPT_DEFAULT_SAVE_FOLDER = 'action-script-default-save-folder';
 
 /**
- * Per-device preference: Remote Section “Show Device Performance” (quad layout) when eligible.
+ * Per-device preference: Remote Section “Show Device Performance” (Device Performance layout) when eligible.
  * Value is a plain object: `{ [deviceKey]: boolean }` where `deviceKey` is serial string or `ip:…`.
  */
-export const SETTINGS_KEY_DEVICE_PERFORMANCE_QUAD = 'device-performance-view-quad-v1';
+export const SETTINGS_KEY_DEVICE_PERFORMANCE_SHOWN = DEVICE_PERFORMANCE_SHOWN_DEVICES_KEY;
 /** Per-device Device Performance layout: `shown` = visible chart ids in grid order, `hidden` = the
  *  ids the user turned off. Ids in neither list (charts added in a later release) default to shown. */
 export const SETTINGS_KEY_DEVICE_PERFORMANCE_LAYOUT = 'device-performance-layout-v1';
 
 /** When true, restore Remote Section “Show Device Performance” per device from disk. Default off until enabled in Settings. */
-export const SETTINGS_KEY_DEVICE_PERF_REMEMBER_QUAD = 'devicePerformanceRememberQuadPerDevice';
+export const SETTINGS_KEY_DEVICE_PERF_REMEMBER = DEVICE_PERFORMANCE_REMEMBER_KEY;
 
 /** When true, arrow keys / Enter / etc. drive the Roku from the keyboard (see Settings → General). Default off. */
 export const SETTINGS_KEY_KEYBOARD_REMOTE_SHORTCUTS = 'keyboardRemoteShortcutsEnabled';
@@ -68,7 +72,7 @@ export const SETTINGS_KEY_FLOATING_REMOTE_ENABLED = 'floating-remote.enabled';
  */
 export const SETTINGS_KEY_FLOATING_REMOTE_POSITION = 'floating-remote.position';
 
-export let REMEMBER_DEVICE_PERFORMANCE_QUAD_PER_DEVICE = false;
+export let REMEMBER_DEVICE_PERFORMANCE_PER_DEVICE = false;
 
 export let KEYBOARD_REMOTE_SHORTCUTS_ENABLED = false;
 
@@ -92,33 +96,33 @@ export interface FloatingRemotePosition {
 
 export let FLOATING_REMOTE_POSITION: FloatingRemotePosition | null = null;
 
-type DevicePerfQuadMap = Record<string, boolean>;
+type DevicePerfShownMap = Record<string, boolean>;
 
-function isPerfQuadMap(v: unknown): v is DevicePerfQuadMap {
+function isPerfShownMap(v: unknown): v is DevicePerfShownMap {
   return v != null && typeof v === 'object' && !Array.isArray(v);
 }
 
-export async function getDevicePerformanceQuadPref(deviceKey: string): Promise<boolean> {
+export async function getDevicePerformanceShownPref(deviceKey: string): Promise<boolean> {
   if (!deviceKey || !window.roku?.getSetting) return false;
   try {
-    const res = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_QUAD);
+    const res = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_SHOWN);
     if (!res || !res.success || res.value == null) return false;
-    if (!isPerfQuadMap(res.value)) return false;
+    if (!isPerfShownMap(res.value)) return false;
     return res.value[deviceKey] === true;
   } catch {
     return false;
   }
 }
 
-export async function setDevicePerformanceQuadPref(deviceKey: string, quad: boolean): Promise<void> {
+export async function setDevicePerformanceShownPref(deviceKey: string, shown: boolean): Promise<void> {
   if (!deviceKey || !window.roku?.getSetting || !window.roku?.setSetting) return;
   try {
-    const cur = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_QUAD);
-    const prev: DevicePerfQuadMap =
-      cur && cur.success && cur.value != null && isPerfQuadMap(cur.value) ? { ...cur.value } : {};
-    if (quad) prev[deviceKey] = true;
+    const cur = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_SHOWN);
+    const prev: DevicePerfShownMap =
+      cur && cur.success && cur.value != null && isPerfShownMap(cur.value) ? { ...cur.value } : {};
+    if (shown) prev[deviceKey] = true;
     else delete prev[deviceKey];
-    await window.roku.setSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_QUAD, prev);
+    await window.roku.setSetting(SETTINGS_KEY_DEVICE_PERFORMANCE_SHOWN, prev);
   } catch (e) {
     rendererError('[App settings] Failed to persist Device Performance view:', e);
   }
@@ -230,11 +234,11 @@ export async function loadPersistedAppSettings(): Promise<void> {
       actionScriptDefaultSaveFolder = null;
     }
 
-    const rememberRes = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERF_REMEMBER_QUAD);
+    const rememberRes = await window.roku.getSetting(SETTINGS_KEY_DEVICE_PERF_REMEMBER);
     if (rememberRes && rememberRes.success && typeof rememberRes.value === 'boolean') {
-      REMEMBER_DEVICE_PERFORMANCE_QUAD_PER_DEVICE = rememberRes.value;
+      REMEMBER_DEVICE_PERFORMANCE_PER_DEVICE = rememberRes.value;
     } else {
-      REMEMBER_DEVICE_PERFORMANCE_QUAD_PER_DEVICE = false;
+      REMEMBER_DEVICE_PERFORMANCE_PER_DEVICE = false;
     }
 
     const kbRemoteRes = await window.roku.getSetting(SETTINGS_KEY_KEYBOARD_REMOTE_SHORTCUTS);

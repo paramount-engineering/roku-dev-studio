@@ -364,13 +364,13 @@ export const modals = {
   },
 
   chartInfo: {
-    cpuTitle: 'Uso de CPU — Informações do Gráfico',
+    cpuTitle: 'Uso de CPU — Informações do Gráfico', // i18n-todo
     cpuIntro: 'Porcentagem de CPU consumida pelo app em execução, conforme o Monitor de Recursos da Roku.',
     cpuTotalDesc: 'A soma do uso de User e Kernel.',
     cpuUserDesc: 'Tempo de CPU gasto no próprio código do app (espaço do usuário).',
     cpuKernelDesc: 'Tempo de CPU gasto no espaço do kernel em nome do app (chamadas de sistema, E/S etc.).',
 
-    memoryTitle: 'Uso de Memória — Informações do Gráfico',
+    memoryTitle: 'Uso de Memória — Informações do Gráfico', // i18n-todo
     memoryIntro: 'Visão System — memória do sistema consumida pelo app em execução.',
     memoryUsedDesc: 'Memória total usada pelo processo do app — a soma de Resident e Swap.',
     memoryResidentDesc: 'Memória mapeada no espaço de endereços do app: memória anônima, baseada em arquivo e compartilhada combinadas.',
@@ -384,7 +384,7 @@ export const modals = {
     graphicsSystemDesc: 'Memória de recursos gráficos (r2d2) ainda não usada pela GPU — memória potencialmente desperdiçada.',
     graphicsLimitDesc: 'O teto de memória de texturas do dispositivo; a série Textura não pode ultrapassá-lo.',
 
-    objectsTitle: 'Objetos BrightScript — Informações do Gráfico',
+    objectsTitle: 'Objetos BrightScript — Informações do Gráfico', // i18n-todo
     objectsIntro: 'Instâncias ativas de objetos BrightScript no app em execução, agrupadas por tipo (top 10 exibidos).',
     objectsCountDesc: 'Número de instâncias ativas de cada tipo de objeto.',
     objectsMemoryDesc: 'Memória aproximada, em MB, consumida por cada tipo de objeto.',
@@ -393,28 +393,28 @@ export const modals = {
     objectsTrendDesc:
       'Traça cada tipo do Top 10 atual ao longo do histórico do gráfico, nas mesmas cores das barras. Uma linha tem uma lacuna onde esse tipo ficou fora do Top 10 em uma consulta.',
     objectsTableDesc: 'Todos os tipos de objeto com contagem e memória e a participação de cada um no total. Ordenado pela métrica ativa (Contagem ou Memória); clique em um cabeçalho de coluna para alterá-la.',
-    fpsTitle: 'Taxa de quadros — Informações do Gráfico',
+    fpsTitle: 'Taxa de quadros — Informações do Gráfico', // i18n-todo
     fpsIntro:
       'Quadros gráficos que o dispositivo renderizou por segundo, amostrados a cada consulta. Telas ociosas ficam perto de zero; animações e rolagem devem manter uma taxa estável.',
     fpsDesc: 'Quadros renderizados por segundo no momento da consulta.',
-    sgnodesTitle: 'Nós do SceneGraph — Informações do Gráfico',
+    sgnodesTitle: 'Nós do SceneGraph — Informações do Gráfico', // i18n-todo
     sgnodesIntro: 'Nós do SceneGraph ativos no app em execução, agrupados por tipo de nó (Top 10 exibido).',
     sgnodesCountDesc: 'Número de nós ativos de cada tipo.',
     sgnodesMemoryDesc: 'Memória estática ocupada pelos nós de cada tipo, conforme informado pelo dispositivo.',
     sgnodesTrendDesc: 'Traça cada tipo de nó do Top 10 atual ao longo do histórico do gráfico, nas mesmas cores das barras. Uma linha tem uma lacuna onde esse tipo ficou fora do Top 10 em uma consulta.',
     sgnodesTableDesc: 'Todos os tipos de nó com contagem e memória estática e a participação de cada um no total. Ordenado pela métrica ativa (Contagem ou Memória); clique em um cabeçalho de coluna para alterá-la.',
-    registryTitle: 'Uso do registro — Informações do Gráfico',
+    registryTitle: 'Uso do registro — Informações do Gráfico', // i18n-todo
     registryIntro:
       'Quanto do espaço de registro reservado ao app está em uso. O registro exige um dispositivo com chave; um sem chave informa um erro aqui.',
     registryUsedDesc: 'Bytes do registro que o app gravou.',
     registryLimitDesc: 'O tamanho máximo de registro que o dispositivo permite ao app.',
-    rendezvousTitle: 'Rendezvous do SceneGraph — Informações do Gráfico',
+    rendezvousTitle: 'Rendezvous do SceneGraph — Informações do Gráfico', // i18n-todo
     rendezvousIntro:
       'Rendezvous de threads: momentos em que uma thread de Task precisou esperar a thread de renderização. O rastreamento é ativado para o app enquanto este gráfico é exibido e desativado quando a visualização fecha.',
     rendezvousCountDesc: 'Eventos de rendezvous desde a consulta anterior.',
     rendezvousBlockedDesc: 'Tempo total, em milissegundos, que esses rendezvous bloquearam nesse intervalo.',
     rendezvousSitesDesc: 'Onde ocorreram: o arquivo e a linha BrightScript de cada ponto de chamada, com quantas vezes disparou e o tempo total que bloqueou dentro do histórico do gráfico. O que mais bloqueou primeiro.',
-    beaconsTitle: 'Beacons do app — Informações do Gráfico',
+    beaconsTitle: 'Beacons do app — Informações do Gráfico', // i18n-todo
     beaconsIntro:
       'Beacons de desempenho do firmware: inicialização, carregamento, splash, retomada, suspensão, saída, inicialização do EPG, VOD Start e troca de canal ao vivo, cada um medido do beacon de início ao de conclusão. O rastreamento é ativado enquanto este gráfico é exibido.',
     beaconsDurationDesc: 'Segundos entre o beacon de início e o de conclusão dessa ocorrência; reticências indicam que começou mas ainda não terminou.',
@@ -518,7 +518,7 @@ export const modals = {
       'Você também pode conectar manualmente inserindo um endereço IP na seção "Conexão manual" na parte inferior da barra lateral.',
 
     remoteControlHeading: 'Controle remoto',
-    remoteControlIntroHtml: `Use o controle remoto virtual para controlar seu Roku. Atalhos de teclado opcionais ficam disponíveis quando você ativa <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Configurações → Geral → Controle remoto do Roku - Usar o teclado </button> (desativado por padrão). Eles se aplicam na aba <strong>Controle remoto</strong> (sozinha ou no layout em quadrante de desempenho do dispositivo) ou na aba <strong>Dev App</strong>, apenas para a aba de dispositivo que você tem aberta — não em outras seções, campos de texto ou modais.`,
+    remoteControlIntroHtml: `Use o controle remoto virtual para controlar seu Roku. Atalhos de teclado opcionais ficam disponíveis quando você ativa <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Configurações → Geral → Controle remoto do Roku - Usar o teclado </button> (desativado por padrão). Eles se aplicam na aba <strong>Controle remoto</strong> (sozinha ou no layout em quadrante de desempenho do dispositivo) ou na aba <strong>Dev App</strong>, apenas para a aba de dispositivo que você tem aberta — não em outras seções, campos de texto ou modais.`, // i18n-todo
     remoteControlTabHtml: `Na aba <strong>Controle remoto</strong> ou <strong>Dev App</strong>, pressione <span class="help-kbd">Tab</span> a partir dos controles remotos (não das abas de seção ou de outro campo de texto) para saltar para o campo <strong>Enviar texto</strong>. <span class="help-kbd">Enter</span> envia a partir desse campo.`,
     remoteControlMediaHtml: `Os controles de mídia (Retroceder, Reproduzir/Pausar, Avançar) e os botões de volume também estão disponíveis no controle remoto virtual. Use <strong>Enviar texto</strong> na parte inferior para digitar texto diretamente no campo de texto ativo do dispositivo.`,
     scNavigation: 'Navegação',
@@ -621,8 +621,9 @@ export const modals = {
       'Automatize sequências de ações do dispositivo usando scripts baseados em JSON. Duas visualizações estão disponíveis:',
 
     devicePerformanceHeading: 'Desempenho do dispositivo (seção do controle remoto)',
-    devicePerformanceIntroHtml: `Ative <strong>Mostrar desempenho do dispositivo</strong> na seção do controle remoto para expandir um quadrante com gráficos ao vivo:`,
-    devicePerformanceListHtml: `
+    devicePerformanceIntroHtml: `Ative <strong>Mostrar desempenho do dispositivo</strong> na seção do controle remoto para expandir um quadrante com gráficos ao vivo:`, // i18n-todo
+    devicePerformanceListHtml: // i18n-todo
+    `
             <li>Gráficos de <strong>uso de CPU</strong>, <strong>uso de memória</strong> (Sistema e Gráficos) e <strong>objetos BrightScript</strong> (contagem ou visualização de memória quando disponível)</li>
             <li>Os gráficos refletem o app em execução — para leituras representativas, o dispositivo deve estar com o <strong>Developer Mode</strong> ativado e seu <strong>Dev App carregado via sideload</strong> em primeiro plano</li>
             <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Configurações → Desempenho do dispositivo</button> ajusta o intervalo de amostragem e a janela de histórico dos gráficos; ative <strong>Lembrar 'Mostrar desempenho do dispositivo'</strong> para restaurar o layout em quadrante por dispositivo entre as sessões</li>

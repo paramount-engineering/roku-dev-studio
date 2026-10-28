@@ -94,19 +94,19 @@ export const devApp = {
   developerModeRequired: 'El Modo de desarrollador debe estar habilitado en este dispositivo para capturar métricas de rendimiento.',
   remoteMetricsRootNotFound: 'No se encontró la raíz de métricas remotas para esta pestaña de dispositivo.',
   performanceCardNotFound: (selector: string): string => `Tarjeta de rendimiento no encontrada: ${selector}`,
-  performanceCardNoVisibleBounds:
+  performanceCardNoVisibleBounds: // i18n-todo
     'La tarjeta de rendimiento no tiene límites visibles. Active “Mostrar rendimiento del dispositivo” (diseño cuádruple) en la sección Remoto.',
   chartRasterizeFailed: 'La rasterización del gráfico falló (URL de datos vacía o no válida).',
   canvasUnavailable: 'Canvas no disponible',
   couldNotDecodeCaptureForScaling: 'No se pudo decodificar la captura para el escalado de exportación',
-  devicePerfHidden:
+  devicePerfHidden: // i18n-todo
     'Las tarjetas de rendimiento del dispositivo están ocultas. En la sección Remoto, active “Mostrar rendimiento del dispositivo” (diseño cuádruple) y luego ejecute este paso de nuevo.',
-  couldNotShowDevicePerf:
+  couldNotShowDevicePerf: // i18n-todo
     'No se pudo mostrar el rendimiento del dispositivo automáticamente. En la sección Remoto, active “Mostrar rendimiento del dispositivo” (diseño cuádruple) y luego ejecute este paso de nuevo.',
   stopped: 'Detenido',
-  couldNotCaptureDevicePerf:
+  couldNotCaptureDevicePerf: // i18n-todo
     'No se pudieron capturar las tarjetas de rendimiento del dispositivo. Asegúrese de que el cuádruple sea visible y que la ventana no esté minimizada.',
-  devicePerfAutoEnabledSummary:
+  devicePerfAutoEnabledSummary: // i18n-todo
     'Se activó automáticamente “Mostrar rendimiento del dispositivo” (diseño cuádruple) para este paso.',
   skippedNoProcStat: (caption: string): string =>
     `Se omitió la captura de "${caption}" — el dispositivo aún no ha producido <proc-stat> (requiere Roku OS 15.2+).`,

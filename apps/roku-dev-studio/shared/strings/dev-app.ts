@@ -93,19 +93,19 @@ export const devApp = {
   remoteMetricsRootNotFound: 'Remote metrics root not found for this device tab.',
   performanceCardNotFound: (selector: string): string => `Performance card not found: ${selector}`,
   performanceCardNoVisibleBounds:
-    'Performance card has no visible bounds. Enable “Show Device Performance” (quad layout) on the Remote Section.',
+    'Performance card has no visible bounds. Turn on “Show Device Performance” on the Remote Section.',
   chartRasterizeFailed: 'Chart rasterize failed (empty or invalid data URL).',
   canvasUnavailable: 'Canvas unavailable',
   couldNotDecodeCaptureForScaling: 'Could not decode capture for export scaling',
   devicePerfHidden:
-    'Device Performance cards are hidden. On the Remote Section, turn on “Show Device Performance” (quad layout), then run this step again.',
+    'Device Performance cards are hidden. On the Remote Section, turn on “Show Device Performance”, then run this step again.',
   couldNotShowDevicePerf:
-    'Could not show Device Performance automatically. On the Remote Section, turn on “Show Device Performance” (quad layout), then run this step again.',
+    'Could not show Device Performance automatically. On the Remote Section, turn on “Show Device Performance”, then run this step again.',
   stopped: 'Stopped',
   couldNotCaptureDevicePerf:
-    'Could not capture Device Performance cards. Ensure the quad is visible and the window is not minimized.',
+    'Could not capture Device Performance cards. Ensure they are visible and the window is not minimized.',
   devicePerfAutoEnabledSummary:
-    'Show Device Performance (quad layout) was turned on automatically for this step.',
+    'Show Device Performance was turned on automatically for this step.',
   skippedNoProcStat: (caption: string): string =>
     `Skipped "${caption}" capture — device has not produced <proc-stat> yet (requires Roku OS 15.2+).`,
   skippedNoGraphics: (caption: string): string =>

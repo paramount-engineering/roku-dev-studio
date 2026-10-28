@@ -7,7 +7,7 @@
 ### 🎮 Remote Control
 - **Full D-Pad Control:** Navigate menus, select items, go back/home
 - **Media Controls:** Play, pause, rewind, fast-forward, volume control
-- **Optional Keyboard Remote:** Enable in **Settings → General → Roku Remote - Use Keyboard** (off by default); then arrow keys, Enter, Backspace, Escape, Space, etc. work as the remote on the **Remote** tab (solo layout or device-performance quad) or **Dev App** tab for the open device, not in other UI.
+- **Optional Keyboard Remote:** Enable in **Settings → General → Roku Remote - Use Keyboard** (off by default); then arrow keys, Enter, Backspace, Escape, Space, etc. work as the remote on the **Remote** tab (with or without Device Performance showing) or **Dev App** tab for the open device, not in other UI.
 - **Visual Remote Interface:** On-screen remote with all buttons
 - **Works Locally & Remotely:** Control devices on local network or via remote server
 - **Floating Remote:** A draggable mini remote you can pop open on any tab that doesn't already show a full remote (e.g. Query, App Connector), so D-pad control stays one click away while you work elsewhere
@@ -16,12 +16,12 @@
 <a id="device-performance"></a>
 
 ### 📊 Device Performance (Remote Section)
-- **Live charts:** On **Remote**, turn on **Show Device Performance** for a quad layout with **CPU** (**CPU %** or a per-**Process** table), **memory** with a **System / Graphics** mode switch (system usage vs texture memory) plus a **View Graphics Bitmaps** (`r2d2`) modal, and **object** charts (count or memory view where available).
+- **Live charts:** On **Remote**, turn on **Show Device Performance** for live chart cards with **CPU** (**CPU %** or a per-**Process** table), **memory** with a **System / Graphics** mode switch (system usage vs texture memory) plus a **View Graphics Bitmaps** (`r2d2`) modal, and **object** charts (count or memory view where available).
 - **Chart history:** Every chart keeps a rolling time series (length set in Settings); the CPU **Process** view is built from successive `proc-stat` snapshots (Roku OS 15.2+).
 - **Export Chart Data:** Per-chart export as **CSV**, **JSON** (the full retained series, not just the latest sample), or an **image**.
 - **Chart Info:** Per-chart modal explaining what each series measures and where the data comes from.
 - **When it applies:** Charts reflect the running app when the device has **Developer Mode** on and your **sideloaded dev channel** is in the foreground.
-- **Settings → Device Performance:** Tune chart **sample interval** and **history** window; optional **Remember 'Show Device Performance'** restores whether the quad was on **per device** between sessions.
+- **Settings → Device Performance:** Tune chart **sample interval** and **history** window; optional **Remember 'Show Device Performance'** restores whether it was on **per device** between sessions.
 - **Action Scripts:** Add **Device Performance** steps to capture chart cards into run results (for example PNGs included when you export results to PDF).
 
 ![Remote Section with Show Device Performance on — BrightScript object counts (top right), CPU usage with total/user/kernel hover tooltip (bottom left), and System Memory used/resident/anonymous/shared/limit chart (bottom right)](docs/images/REMOTE_WITH_DEVICE_PERFORMANCE.png)

@@ -411,7 +411,7 @@ export const settings = {
   agentRunScriptsMcpLink: 'Deschide setările Server MCP',
 
   // Device Performance section
-  devicePerfIntroHtml: `Se aplică cât timp <strong>Afișează performanța dispozitivului</strong> este activat, dispozitivul Roku are Modul dezvoltator, iar Dev App este în prim-plan. Când <strong>Reține „Afișează performanța dispozitivului”</strong> este activat mai jos, secțiunea telecomenzii restaurează aspectul cvadruplu pentru fiecare dispozitiv.`,
+  devicePerfIntroHtml: `Se aplică cât timp <strong>Afișează performanța dispozitivului</strong> este activat, dispozitivul Roku are Modul dezvoltator, iar Dev App este în prim-plan. Când <strong>Reține „Afișează performanța dispozitivului”</strong> este activat mai jos, secțiunea telecomenzii restaurează aspectul cvadruplu pentru fiecare dispozitiv.`, // i18n-todo
   rememberDevicePerf: 'Reține „Afișează performanța dispozitivului”',
   rememberDevicePerfAria: 'Reține afișarea sau ascunderea performanței dispozitivului pentru fiecare dispozitiv',
   // Row description — contains <strong>, rendered via data-i18n-html.

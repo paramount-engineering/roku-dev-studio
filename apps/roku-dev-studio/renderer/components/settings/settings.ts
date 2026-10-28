@@ -1292,7 +1292,7 @@ function buildPayload() {
     timingOverrides: readTimingOverrides(),
     actionScriptDefaultSaveFolder: folderPath,
     actionScriptsAgentRunEnabled: boolFromToggle('optAgentRunScripts'),
-    devicePerformanceRememberQuadPerDevice: boolFromToggle('optDevicePerfRememberQuad'),
+    devicePerformanceRememberPerDevice: boolFromToggle('optDevicePerfRemember'),
     keyboardRemoteShortcutsEnabled: boolFromToggle('optKeyboardRemote'),
     tryDemoAppEnabled: boolFromToggle('optTryDemoApp'),
     crashReportingEnabled: boolFromToggle('optCrashReporting'),
@@ -1635,7 +1635,7 @@ api.getState().then(function (state: any) {
   setLanguageSelect(langPref);
   keychainSnap = state.secretStoreStatus || null;
   updateKeychainStatusHint(state.rememberPasswordsInKeychain === true, keychainSnap);
-  setToggle('optDevicePerfRememberQuad', state.devicePerformanceRememberQuadPerDevice === true);
+  setToggle('optDevicePerfRemember', state.devicePerformanceRememberPerDevice === true);
   setToggle('optNetworkInspector', state.networkInspectorEnabled === true);
   if (el('niMitmPort')) el('niMitmPort').value = String(state.networkInspectorMitmPort || 8888);
   if (el('niMaxRawPackets')) {
@@ -1786,7 +1786,7 @@ el('btnResetTiming').addEventListener('click', function () {
 var btnResetDevicePerf = el('btnResetDevicePerf');
 if (btnResetDevicePerf) {
   btnResetDevicePerf.addEventListener('click', function () {
-    setToggle('optDevicePerfRememberQuad', false);
+    setToggle('optDevicePerfRemember', false);
     applyDefaultsForKeys(DEVICE_PERF_KEYS);
     validateTimingPanel('DevicePerf');
   });
@@ -1892,7 +1892,7 @@ if (optKeychain) {
     updateKeychainStatusHint(!!optKeychain!.checked, keychainSnap);
   });
 }
-wireToggleAria('optDevicePerfRememberQuad');
+wireToggleAria('optDevicePerfRemember');
 wireToggleAria('optNetworkInspector');
 
 if (el('niPlace')) {

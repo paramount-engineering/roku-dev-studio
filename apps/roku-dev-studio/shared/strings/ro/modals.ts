@@ -360,13 +360,13 @@ export const modals = {
   },
 
   chartInfo: {
-    cpuTitle: 'Utilizare CPU — Informații despre Grafic',
+    cpuTitle: 'Utilizare CPU — Informații despre Grafic', // i18n-todo
     cpuIntro: 'Procentul de CPU consumat de aplicația în execuție, conform Monitorului de resurse Roku.',
     cpuTotalDesc: 'Suma utilizării User și Kernel.',
     cpuUserDesc: 'Timp de CPU consumat de codul propriu al aplicației (spațiul utilizatorului).',
     cpuKernelDesc: 'Timp de CPU consumat în spațiul kernel în numele aplicației (apeluri de sistem, I/O etc.).',
 
-    memoryTitle: 'Utilizare memorie — Informații despre Grafic',
+    memoryTitle: 'Utilizare memorie — Informații despre Grafic', // i18n-todo
     memoryIntro: 'Vizualizarea System — memoria de sistem consumată de aplicația în execuție.',
     memoryUsedDesc: 'Memoria totală utilizată de procesul aplicației — suma dintre Resident și Swap.',
     memoryResidentDesc: 'Memorie mapată în spațiul de adrese al aplicației: memorie anonimă, susținută de fișiere și partajată, combinate.',
@@ -380,7 +380,7 @@ export const modals = {
     graphicsSystemDesc: 'Memorie de resurse grafice (r2d2) neutilizată încă de GPU — memorie posibil irosită.',
     graphicsLimitDesc: 'Plafonul de memorie pentru texturi al dispozitivului; seria Textură nu îl poate depăși.',
 
-    objectsTitle: 'Obiecte BrightScript — Informații despre Grafic',
+    objectsTitle: 'Obiecte BrightScript — Informații despre Grafic', // i18n-todo
     objectsIntro: 'Instanțe active de obiecte BrightScript în aplicația în execuție, grupate pe tip (se afișează top 10).',
     objectsCountDesc: 'Numărul de instanțe active pentru fiecare tip de obiect.',
     objectsMemoryDesc: 'Memoria aproximativă, în MB, consumată de fiecare tip de obiect.',
@@ -389,28 +389,28 @@ export const modals = {
     objectsTrendDesc:
       'Trasează fiecare tip din Top 10 curent de-a lungul istoricului graficului, în aceleași culori ca barele. O linie are o întrerupere acolo unde acel tip a fost în afara Top 10 la o interogare.',
     objectsTableDesc: 'Toate tipurile de obiecte cu numărul și memoria lor și ponderea fiecăruia în total. Sortate după metrica activă (Număr sau Memorie); dă clic pe un antet de coloană pentru a o schimba.',
-    fpsTitle: 'Rată de cadre — Informații despre Grafic',
+    fpsTitle: 'Rată de cadre — Informații despre Grafic', // i18n-todo
     fpsIntro:
       'Cadrele grafice randate de dispozitiv pe secundă, eșantionate la fiecare interogare. Ecranele inactive stau aproape de zero; animațiile și derularea ar trebui să mențină o rată constantă.',
     fpsDesc: 'Cadre randate pe secundă la momentul interogării.',
-    sgnodesTitle: 'Noduri SceneGraph — Informații despre Grafic',
+    sgnodesTitle: 'Noduri SceneGraph — Informații despre Grafic', // i18n-todo
     sgnodesIntro: 'Nodurile SceneGraph active din aplicația în execuție, grupate după tipul nodului (se afișează Top 10).',
     sgnodesCountDesc: 'Numărul de noduri active pentru fiecare tip.',
     sgnodesMemoryDesc: 'Memoria statică ocupată de nodurile fiecărui tip, conform raportării dispozitivului.',
     sgnodesTrendDesc: 'Trasează fiecare tip de nod din Top 10 curent de-a lungul istoricului graficului, în aceleași culori ca barele. O linie are o întrerupere acolo unde acel tip a fost în afara Top 10 la o interogare.',
     sgnodesTableDesc: 'Toate tipurile de noduri cu numărul și memoria statică și ponderea fiecăruia în total. Sortate după metrica activă (Număr sau Memorie); dă clic pe un antet de coloană pentru a o schimba.',
-    registryTitle: 'Utilizare registru — Informații despre Grafic',
+    registryTitle: 'Utilizare registru — Informații despre Grafic', // i18n-todo
     registryIntro:
       'Cât din spațiul de registru alocat aplicației este folosit. Registrul necesită un dispozitiv cu cheie; unul fără cheie raportează aici o eroare.',
     registryUsedDesc: 'Octeți de registru scriși de aplicație.',
     registryLimitDesc: 'Dimensiunea maximă a registrului pe care dispozitivul o permite aplicației.',
-    rendezvousTitle: 'Rendezvous SceneGraph — Informații despre Grafic',
+    rendezvousTitle: 'Rendezvous SceneGraph — Informații despre Grafic', // i18n-todo
     rendezvousIntro:
       'Rendezvous între fire: momentele în care un fir Task a trebuit să aștepte firul de randare. Urmărirea este pornită pentru aplicație cât timp este afișat acest grafic și oprită când vizualizarea se închide.',
     rendezvousCountDesc: 'Evenimente rendezvous de la interogarea anterioară.',
     rendezvousBlockedDesc: 'Timpul total, în milisecunde, cât au blocat acele rendezvous în acel interval.',
     rendezvousSitesDesc: 'Unde au avut loc: fișierul și linia BrightScript ale fiecărui punct de apel, de câte ori s-a declanșat și timpul total cât a blocat în istoricul graficului. Cele mai blocante primele.',
-    beaconsTitle: 'Beacon-uri aplicație — Informații despre Grafic',
+    beaconsTitle: 'Beacon-uri aplicație — Informații despre Grafic', // i18n-todo
     beaconsIntro:
       'Beacon-uri de performanță ale firmware-ului: lansare, încărcare, splash, reluare, suspendare, ieșire, lansare EPG, VOD Start și schimbare de canal live, fiecare măsurat de la beacon-ul de inițiere la cel de finalizare. Urmărirea este pornită cât timp este afișat acest grafic.',
     beaconsDurationDesc: 'Secundele dintre beacon-ul de inițiere și cel de finalizare al acelei apariții; punctele de suspensie înseamnă că a început, dar nu s-a încheiat încă.',
@@ -514,7 +514,7 @@ export const modals = {
       'Vă puteți conecta și manual introducând o adresă IP în secțiunea „Conectare manuală” din partea de jos a barei laterale.',
 
     remoteControlHeading: 'Telecomandă',
-    remoteControlIntroHtml: `Folosiți telecomanda virtuală pentru a controla dispozitivul Roku. Comenzile rapide de la tastatură opționale sunt disponibile când activați <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Setări → General → Telecomandă Roku - folosește tastatura </button> (dezactivat implicit). Se aplică pe fila <strong>Telecomandă</strong> (individual sau în aspectul cvadruplu de performanță a dispozitivului) sau pe fila <strong>Dev App</strong>, doar pentru fila de dispozitiv pe care o aveți deschisă — nu în alte secțiuni, câmpuri de text sau ferestre modale.`,
+    remoteControlIntroHtml: `Folosiți telecomanda virtuală pentru a controla dispozitivul Roku. Comenzile rapide de la tastatură opționale sunt disponibile când activați <button type="button" class="help-settings-link" data-settings-section="general" data-settings-highlight="keyboardRemoteSettingsRow">Setări → General → Telecomandă Roku - folosește tastatura </button> (dezactivat implicit). Se aplică pe fila <strong>Telecomandă</strong> (individual sau în aspectul cvadruplu de performanță a dispozitivului) sau pe fila <strong>Dev App</strong>, doar pentru fila de dispozitiv pe care o aveți deschisă — nu în alte secțiuni, câmpuri de text sau ferestre modale.`, // i18n-todo
     remoteControlTabHtml: `Pe fila <strong>Telecomandă</strong> sau <strong>Dev App</strong>, apăsați <span class="help-kbd">Tab</span> din controalele telecomenzii (nu din filele de secțiune sau din alt câmp de text) pentru a sări la câmpul <strong>Trimite text</strong>. <span class="help-kbd">Enter</span> trimite din acel câmp.`,
     remoteControlMediaHtml: `Controalele media (Derulare înapoi, Redare/Pauză, Derulare înainte) și butoanele de volum sunt disponibile și pe telecomanda virtuală. Folosiți <strong>Trimite text</strong> din partea de jos pentru a introduce text direct în câmpul de text activ al dispozitivului.`,
     scNavigation: 'Navigare',
@@ -617,8 +617,9 @@ export const modals = {
       'Automatizați secvențe de acțiuni ale dispozitivului folosind scripturi bazate pe JSON. Sunt disponibile două vizualizări:',
 
     devicePerformanceHeading: 'Performanța dispozitivului (secțiunea telecomenzii)',
-    devicePerformanceIntroHtml: `Comutați <strong>Afișează performanța dispozitivului</strong> în secțiunea telecomenzii pentru a extinde un cadru cvadruplu cu grafice în timp real:`,
-    devicePerformanceListHtml: `
+    devicePerformanceIntroHtml: `Comutați <strong>Afișează performanța dispozitivului</strong> în secțiunea telecomenzii pentru a extinde un cadru cvadruplu cu grafice în timp real:`, // i18n-todo
+    devicePerformanceListHtml: // i18n-todo
+    `
             <li>Grafice pentru <strong>utilizarea CPU</strong>, <strong>utilizarea memoriei</strong> (Sistem și Grafică) și <strong>obiectele BrightScript</strong> (vizualizare după număr sau memorie, unde este disponibilă)</li>
             <li>Graficele reflectă aplicația în execuție — pentru citiri reprezentative, dispozitivul ar trebui să aibă <strong>Developer Mode</strong> activat și <strong>Dev App încărcată (sideload)</strong> în prim-plan</li>
             <li><button type="button" class="help-settings-link" data-settings-section="device-performance" data-settings-highlight="devicePerfRows">Setări → Performanța dispozitivului</button> reglează intervalul de eșantionare al graficelor și fereastra de istoric; activați <strong>Reține „Afișează performanța dispozitivului”</strong> pentru a restaura aspectul cvadruplu pentru fiecare dispozitiv între sesiuni</li>

@@ -439,7 +439,7 @@ export const settings = {
   agentRunScriptsMcpLink: 'Open MCP Server settings',
 
   // Device Performance section
-  devicePerfIntroHtml: `Applies while <strong>Device Performance</strong> is showing, the Roku has Developer Mode, and the Dev App is in the foreground. When <strong>Remember Device Performance</strong> is on below, the Remote Section restores the quad layout per device.`,
+  devicePerfIntroHtml: `Applies while <strong>Device Performance</strong> is showing, the Roku has Developer Mode, and the Dev App is in the foreground. When <strong>Remember Device Performance</strong> is on below, the Remote Section restores it per device.`,
   rememberDevicePerf: 'Remember Device Performance',
   rememberDevicePerfAria: 'Remember whether Device Performance is showing, per device',
   // Row description — contains <strong>, rendered via data-i18n-html.

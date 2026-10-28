@@ -447,7 +447,7 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   cpuUsage: 'Використання CPU',
   sectionMemoryUsage: 'Використання пам’яті',
 
-  // Remote Section — metrics quadrants
+  // Remote Section — metrics cards
   brightScriptObjects: 'Об’єкти BrightScript',
   objectMetricsMode: 'Режим метрик об’єктів',
   objectsModeCount: 'Кількість',

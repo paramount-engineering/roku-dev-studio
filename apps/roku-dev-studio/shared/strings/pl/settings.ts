@@ -412,7 +412,7 @@ export const settings = {
   agentRunScriptsMcpLink: 'Otwórz ustawienia Serwera MCP',
 
   // Device Performance section
-  devicePerfIntroHtml: `Obowiązuje, gdy <strong>Pokaż wydajność urządzenia</strong> jest włączone, Roku ma Tryb dewelopera, a Dev App jest na pierwszym planie. Gdy poniżej włączone jest <strong>Zapamiętaj „Pokaż wydajność urządzenia”</strong>, sekcja pilota przywraca układ poczwórny dla każdego urządzenia.`,
+  devicePerfIntroHtml: `Obowiązuje, gdy <strong>Pokaż wydajność urządzenia</strong> jest włączone, Roku ma Tryb dewelopera, a Dev App jest na pierwszym planie. Gdy poniżej włączone jest <strong>Zapamiętaj „Pokaż wydajność urządzenia”</strong>, sekcja pilota przywraca układ poczwórny dla każdego urządzenia.`, // i18n-todo
   rememberDevicePerf: 'Zapamiętaj „Pokaż wydajność urządzenia”',
   rememberDevicePerfAria: 'Zapamiętaj pokazywanie lub ukrywanie wydajności urządzenia dla każdego urządzenia',
   // Row description — contains <strong>, rendered via data-i18n-html.

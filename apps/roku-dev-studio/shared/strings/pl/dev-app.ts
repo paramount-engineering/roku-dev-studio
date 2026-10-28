@@ -94,19 +94,19 @@ export const devApp = {
   developerModeRequired: 'Aby przechwytywać metryki wydajności, na tym urządzeniu musi być włączony Tryb programisty.',
   remoteMetricsRootNotFound: 'Nie znaleziono elementu głównego metryk zdalnych dla tej karty urządzenia.',
   performanceCardNotFound: (selector: string): string => `Nie znaleziono karty wydajności: ${selector}`,
-  performanceCardNoVisibleBounds:
+  performanceCardNoVisibleBounds: // i18n-todo
     'Karta wydajności nie ma widocznych granic. Włącz „Pokaż wydajność urządzenia” (układ poczwórny) w Remote Section.',
   chartRasterizeFailed: 'Rasteryzacja wykresu nie powiodła się (pusty lub nieprawidłowy adres data URL).',
   canvasUnavailable: 'Canvas niedostępny',
   couldNotDecodeCaptureForScaling: 'Nie udało się zdekodować przechwyconego obrazu do skalowania eksportu',
-  devicePerfHidden:
+  devicePerfHidden: // i18n-todo
     'Karty wydajności urządzenia są ukryte. W Remote Section włącz „Pokaż wydajność urządzenia” (układ poczwórny), a następnie uruchom ten krok ponownie.',
-  couldNotShowDevicePerf:
+  couldNotShowDevicePerf: // i18n-todo
     'Nie udało się automatycznie pokazać wydajności urządzenia. W Remote Section włącz „Pokaż wydajność urządzenia” (układ poczwórny), a następnie uruchom ten krok ponownie.',
   stopped: 'Zatrzymano',
-  couldNotCaptureDevicePerf:
+  couldNotCaptureDevicePerf: // i18n-todo
     'Nie udało się przechwycić kart wydajności urządzenia. Upewnij się, że układ poczwórny jest widoczny, a okno nie jest zminimalizowane.',
-  devicePerfAutoEnabledSummary:
+  devicePerfAutoEnabledSummary: // i18n-todo
     'Opcja „Pokaż wydajność urządzenia” (układ poczwórny) została włączona automatycznie dla tego kroku.',
   skippedNoProcStat: (caption: string): string =>
     `Pominięto przechwytywanie „${caption}” — urządzenie nie utworzyło jeszcze <proc-stat> (wymaga Roku OS 15.2+).`,
