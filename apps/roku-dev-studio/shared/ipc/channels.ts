@@ -30,6 +30,8 @@ export const IPC = {
   SettingsWindowReady: 'settings-window:ready',
   /** Settings window asks main to open a detected MCP client's config file in the default editor (falls back to revealing in folder). */
   SettingsWindowOpenMcpConfig: 'settings-window:open-mcp-config',
+  /** Settings window asks for the values its "Manual Setup" modal shows (command, args, env, JSON/TOML snippets). */
+  SettingsWindowMcpManualSetup: 'settings-window:mcp-manual-setup',
   /** Settings window probes a remote location's Network Inspector capability + current config. */
   SettingsWindowRemoteNetworkProbe: 'settings-window:remote-network-probe',
   /** Settings window applies Network Inspector config to a remote location. */

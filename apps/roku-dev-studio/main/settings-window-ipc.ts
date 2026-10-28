@@ -10,6 +10,7 @@ import { loadSettings, saveSettings, ACTION_SCRIPTS_AGENT_RUN_KEY } from './sett
 import {
   applyMcpClients,
   detectMcpClients,
+  getMcpManualSetupInfo,
   MCP_CLIENT_IDS,
   sanitizeMcpClientsPayload
 } from './mcp-clients';
@@ -300,6 +301,8 @@ function registerSettingsWindowIpc(
     (win as import('electron').BrowserWindow & { __rdsDestroying?: boolean }).__rdsDestroying = true;
     win.destroy();
   });
+
+  ipcMain.handle(IPC.SettingsWindowMcpManualSetup, async () => getMcpManualSetupInfo());
 
   ipcMain.handle(
     IPC.SettingsWindowOpenMcpConfig,
@@ -610,14 +613,8 @@ function registerSettingsWindowIpc(
         });
 
         if (mcpErrors.length > 0) {
-          const summary = mcpErrors
-            .map((r) => `${r.id}: ${r.error}`)
-            .join('; ');
-          return {
-            success: true,
-            mcpResults,
-            warning: S.settings.mcpConfigUpdateWarning(summary)
-          };
+          // Per-client errors ride in `mcpResults`; the Settings window lists them in its Details modal.
+          return { success: true, mcpResults, warning: S.settings.mcpConfigUpdateWarning };
         }
         return { success: true, mcpResults };
       } catch (e) {

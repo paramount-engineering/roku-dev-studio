@@ -218,8 +218,9 @@ const ICON_COPY =
 const ICON_CHECK =
   '<svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
-/** Icon-only copy button; `.is-copied` swaps the glyph for a check for a moment after a click. */
-function copyButton(label: string, payload: string): string {
+/** Icon-only copy button; `.is-copied` swaps the glyph for a check for a moment after a click.
+ *  Shared with the Manual Setup modal, which reuses the same classes and click handling. */
+export function copyButton(label: string, payload: string): string {
   return `<button type="button" class="mcp-tools-icon-btn mcp-tools-copy" data-copy="${escapeHtml(payload)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${ICON_COPY}${ICON_CHECK}</button>`;
 }
 

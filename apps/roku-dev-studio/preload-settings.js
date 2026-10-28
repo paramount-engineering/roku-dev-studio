@@ -62,6 +62,8 @@ var init_channels = __esm({
       SettingsWindowReady: "settings-window:ready",
       /** Settings window asks main to open a detected MCP client's config file in the default editor (falls back to revealing in folder). */
       SettingsWindowOpenMcpConfig: "settings-window:open-mcp-config",
+      /** Settings window asks for the values its "Manual Setup" modal shows (command, args, env, JSON/TOML snippets). */
+      SettingsWindowMcpManualSetup: "settings-window:mcp-manual-setup",
       /** Settings window probes a remote location's Network Inspector capability + current config. */
       SettingsWindowRemoteNetworkProbe: "settings-window:remote-network-probe",
       /** Settings window applies Network Inspector config to a remote location. */
@@ -745,6 +747,7 @@ contextBridge.exposeInMainWorld("settingsApi", {
   save: (payload) => ipcRenderer.invoke(IPC2.SettingsWindowSave, payload),
   pickFolder: () => ipcRenderer.invoke(IPC2.SettingsWindowPickFolder),
   openMcpConfig: (id) => ipcRenderer.invoke(IPC2.SettingsWindowOpenMcpConfig, { id }),
+  mcpManualSetup: () => ipcRenderer.invoke(IPC2.SettingsWindowMcpManualSetup),
   closeWindow: () => ipcRenderer.send(IPC2.SettingsWindowClose),
   // "Demo App" button shown next to the "Show Try Demo App Button" toggle when it's off — asks
   // main to bring the main window forward and open the same picker modal there.

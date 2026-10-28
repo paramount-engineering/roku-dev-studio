@@ -8,7 +8,10 @@
  */
 const IPV4_RE = /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g;
 const MAC_RE = /\b[0-9A-Fa-f]{2}([:-])[0-9A-Fa-f]{2}(?:\1[0-9A-Fa-f]{2}){4}\b/g;
+/** `/Users/<name>`, `/home/<name>`, `C:\Users\<name>` → `~`: config-file paths in error text carry the
+ *  account name, and these reports end up in public GitHub issues. */
+const HOME_RE = /(?<![\w.-])(?:\/Users|\/home|[A-Za-z]:\\Users)[\\/](?:[^\\/\n'"`;:,()]+?(?=[\\/])|[^\\/\s'"`;:,()]+)/g;
 
 export function redactSensitive(text: string): string {
-  return text.replace(IPV4_RE, '•••.•••.•••.•••').replace(MAC_RE, '••:••:••:••:••:••');
+  return text.replace(IPV4_RE, '•••.•••.•••.•••').replace(MAC_RE, '••:••:••:••:••:••').replace(HOME_RE, '~');
 }

@@ -17,35 +17,44 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { mainWarn, mainError } = require('./log');
+const jsonc = require('jsonc-parser');
 
 export type McpClientId =
   | 'chatgpt'
+  | 'codex'
   | 'claude'
   | 'claude-code'
   | 'cursor'
   | 'gemini-cli'
   | 'antigravity'
+  | 'copilot-cli'
+  | 'kiro'
   | 'vscode'
   | 'vscode-insiders'
   | 'vscodium'
-  | 'windsurf';
+  | 'windsurf'
+  | 'zed';
 
 /**
- * Order matters: this is the order rows appear in Settings. Sorted by label
- * (alphabetical) so the UI stays predictable as more clients are added. Grouped hosts
- * sit together because Settings renders them under one heading ("Claude", "Gemini").
+ * Settings sorts rows by their displayed title (and sub-rows by sub-label), so this order is
+ * for readability only: hosts that share a heading ("OpenAI", "Claude", "Gemini", "VS Code")
+ * sit together, everything else alphabetical.
  */
 export const MCP_CLIENT_IDS: readonly McpClientId[] = [
   'chatgpt',
+  'codex',
   'claude',
   'claude-code',
   'cursor',
   'gemini-cli',
   'antigravity',
+  'copilot-cli',
+  'kiro',
   'vscode',
   'vscode-insiders',
   'vscodium',
-  'windsurf'
+  'windsurf',
+  'zed'
 ] as const;
 
 export const MCP_CLIENT_LABELS: Record<McpClientId, string> = S.settings.mcpClientLabels;
@@ -59,6 +68,8 @@ const VSCODE_FAMILY: ReadonlySet<McpClientId> = new Set([
   'vscode-insiders',
   'vscodium'
 ]);
+
+type ServerKey = 'mcpServers' | 'servers' | 'context_servers';
 
 /**
  * Server name written into each client's config. Stable so the same entry can
@@ -111,10 +122,20 @@ type StdioServerEntry = {
   args: string[];
   type?: string;
   env?: Record<string, string>;
+  /** Copilot CLI: tool allowlist, `['*']` = all. */
+  tools?: string[];
 };
 
 function homedir(): string {
   return os.homedir();
+}
+
+function codexHome(): string {
+  return process.env.CODEX_HOME || path.join(homedir(), '.codex');
+}
+
+function kiroHome(): string {
+  return process.env.KIRO_HOME || path.join(homedir(), '.kiro');
 }
 
 function existsAny(paths: string[]): boolean {
@@ -201,6 +222,61 @@ function getInstallCandidates(id: McpClientId): string[] {
       path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
       '/usr/bin/antigravity',
       ...ANTIGRAVITY_CONFIG_CANDIDATES().map((f) => path.dirname(f))
+    ];
+  }
+
+  if (id === 'codex') {
+    // The Codex CLI, desktop app and IDE extension all share `~/.codex` (auth + config.toml),
+    // created on first run; the binary / bundle paths catch an install that hasn't run yet.
+    return [
+      codexHome(),
+      '/opt/homebrew/bin/codex',
+      '/usr/local/bin/codex',
+      path.join(appData, 'npm', 'codex.cmd'),
+      '/Applications/Codex.app',
+      path.join(home, 'Applications', 'Codex.app')
+    ];
+  }
+
+  if (id === 'copilot-cli') {
+    // `~/.copilot` alone is not enough: the VS Code Copilot extension creates it too. Accept the
+    // CLI's own MCP file, or the `copilot` binary where brew / npm / the install script put it.
+    return [
+      path.join(home, '.copilot', 'mcp-config.json'),
+      '/opt/homebrew/bin/copilot',
+      '/usr/local/bin/copilot',
+      path.join(home, '.local', 'bin', 'copilot'),
+      path.join(appData, 'npm', 'copilot.cmd')
+    ];
+  }
+
+  if (id === 'kiro') {
+    // IDE bundle, the `kiro-cli` binary, or the per-user dir both create (they share one MCP file).
+    return [
+      '/Applications/Kiro.app',
+      path.join(home, 'Applications', 'Kiro.app'),
+      path.join(localAppData, 'Programs', 'Kiro', 'Kiro.exe'),
+      '/usr/bin/kiro',
+      '/usr/share/kiro/kiro',
+      path.join(home, '.local', 'bin', 'kiro-cli'),
+      '/opt/homebrew/bin/kiro-cli',
+      kiroHome()
+    ];
+  }
+
+  if (id === 'zed') {
+    // Every Zed channel (stable / preview / nightly) reads the same settings file, so its
+    // directory is the one install signal that works for all of them.
+    return [
+      '/Applications/Zed.app',
+      path.join(home, 'Applications', 'Zed.app'),
+      '/Applications/Zed Preview.app',
+      path.join(home, 'Applications', 'Zed Preview.app'),
+      path.join(localAppData, 'Programs', 'Zed', 'Zed.exe'),
+      '/usr/bin/zed',
+      '/usr/local/bin/zed',
+      path.join(home, '.local', 'bin', 'zed'),
+      path.dirname(getConfigPath('zed'))
     ];
   }
 
@@ -388,6 +464,27 @@ function getConfigPath(id: McpClientId): string {
     return path.join(home, '.config', 'ChatGPT', 'chatgpt_mcp_config.json');
   }
 
+  if (id === 'codex') {
+    // TOML, shared by the Codex CLI, desktop app and IDE extension. See `applyCodexClient`.
+    return path.join(codexHome(), 'config.toml');
+  }
+
+  if (id === 'copilot-cli') {
+    return path.join(home, '.copilot', 'mcp-config.json');
+  }
+
+  if (id === 'kiro') {
+    // User-level file, read by both the Kiro IDE and `kiro-cli`.
+    return path.join(kiroHome(), 'settings', 'mcp.json');
+  }
+
+  if (id === 'zed') {
+    // Zed's whole settings file (JSONC); our entry goes under its `context_servers` key.
+    if (process.platform === 'win32') return path.join(appData, 'Zed', 'settings.json');
+    const xdg = process.platform === 'linux' ? process.env.XDG_CONFIG_HOME : '';
+    return path.join(xdg || path.join(home, '.config'), 'zed', 'settings.json');
+  }
+
   if (id === 'claude') {
     if (process.platform === 'darwin') {
       return path.join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
@@ -463,37 +560,59 @@ function getConfigPath(id: McpClientId): string {
 }
 
 /**
- * VS Code-family clients use `servers`; everyone else uses `mcpServers`.
+ * VS Code-family clients use `servers`, Zed uses `context_servers`; everyone else `mcpServers`.
  */
-function getServerKeyName(id: McpClientId): 'mcpServers' | 'servers' {
+function getServerKeyName(id: McpClientId): ServerKey {
+  if (id === 'zed') return 'context_servers';
   return VSCODE_FAMILY.has(id) ? 'servers' : 'mcpServers';
 }
 
-/**
- * `null` means the file exists but is not a JSON object (corrupt, mid-write, or a
- * shape we don't know). Callers must never write over it in that state: for
- * Claude Code the file is the CLI's whole state, not a dedicated MCP config.
- */
-function readConfigFile(filePath: string): Record<string, unknown> | null {
+/** File text; `''` when the file does not exist yet, `null` when it exists but cannot be read. */
+function readTextFile(filePath: string): string | null {
   try {
-    if (!fs.existsSync(filePath)) return {};
-    const raw = fs.readFileSync(filePath, 'utf-8');
-    if (!raw || !raw.trim()) return {};
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
-    }
-    return null;
+    return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf-8') : '';
   } catch (e) {
     mainWarn('[MCP] Failed to read config:', filePath, e);
     return null;
   }
 }
 
-function writeConfigFile(filePath: string, value: Record<string, unknown>): boolean {
+type JsonConfigFile = { text: string; cfg: Record<string, unknown> };
+
+/**
+ * `null` means the file exists but is not a JSON object (corrupt, mid-write, or a
+ * shape we don't know). Callers must never write over it in that state: for
+ * Claude Code the file is the CLI's whole state, not a dedicated MCP config.
+ * Comments and trailing commas are accepted — VS Code, Cursor and Zed all treat
+ * these files as JSONC (Zed's default settings.json starts with a comment header) —
+ * and `writeJsonEntry` preserves them.
+ */
+function readJsonConfig(filePath: string): JsonConfigFile | null {
+  const text = readTextFile(filePath);
+  if (text === null) return null;
+  if (!text.trim()) return { text: '', cfg: {} };
+  const errors: unknown[] = [];
+  const parsed = jsonc.parse(text, errors, { allowTrailingComma: true });
+  if (!errors.length && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    return { text, cfg: parsed as Record<string, unknown> };
+  }
+  return null;
+}
+
+/**
+ * Set one JSON path (`undefined` deletes it) and write the file back. Only that path's
+ * text changes; the rest of the file — other servers, comments, key order, indentation —
+ * stays byte-identical. New text follows the file's own indentation (2 spaces when empty).
+ */
+function writeJsonEntry(filePath: string, text: string, jsonPath: string[], value: unknown): boolean {
   try {
+    const spaces = /\n( +)\S/.exec(text);
+    const formattingOptions = /\n\t+\S/.test(text)
+      ? { insertSpaces: false, tabSize: 1 }
+      : { insertSpaces: true, tabSize: spaces ? spaces[1].length : 2 };
+    const next = jsonc.applyEdits(text, jsonc.modify(text, jsonPath, value, { formattingOptions }));
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, JSON.stringify(value, null, 2), 'utf-8');
+    fs.writeFileSync(filePath, next, 'utf-8');
     return true;
   } catch (e) {
     mainError('[MCP] Failed to write config:', filePath, e);
@@ -503,7 +622,7 @@ function writeConfigFile(filePath: string, value: Record<string, unknown>): bool
 
 function getServersFromConfig(
   cfg: Record<string, unknown>,
-  serverKey: 'mcpServers' | 'servers'
+  serverKey: ServerKey
 ): Record<string, StdioServerEntry> {
   const v = cfg[serverKey];
   if (v && typeof v === 'object' && !Array.isArray(v)) {
@@ -512,28 +631,105 @@ function getServersFromConfig(
   return {};
 }
 
-function buildServerEntry(id: McpClientId): StdioServerEntry | null {
+/** The plain entry every client gets before any client-specific fields. */
+function baseServerEntry(): StdioServerEntry | null {
   const electronBin = resolveElectronExecPath();
   const serverScript = resolveMcpServerScript();
   if (!electronBin || !serverScript) return null;
-  const entry: StdioServerEntry = {
+  return {
     command: electronBin,
     args: [serverScript],
     env: { ELECTRON_RUN_AS_NODE: '1' }
   };
+}
+
+function buildServerEntry(id: McpClientId): StdioServerEntry | null {
+  const entry = baseServerEntry();
+  if (!entry) return null;
   if (VSCODE_FAMILY.has(id)) {
     // VS Code-family schemas accept an explicit `type: "stdio"` discriminator.
     entry.type = 'stdio';
   }
+  if (id === 'copilot-cli') {
+    // Copilot CLI entries carry their transport and an explicit tool allowlist (`*` = all).
+    entry.type = 'local';
+    entry.tools = ['*'];
+  }
   return entry;
 }
 
-function configHasOurServer(
-  cfg: Record<string, unknown>,
-  serverKey: 'mcpServers' | 'servers'
-): boolean {
-  const servers = getServersFromConfig(cfg, serverKey);
-  return Object.prototype.hasOwnProperty.call(servers, MCP_SERVER_KEY);
+/* ---- Codex: TOML, edited as text ---------------------------------------------------------- */
+
+/**
+ * Codex keeps MCP servers as `[mcp_servers.<name>]` tables in `config.toml`. No TOML library
+ * here: we drop every line that belongs to our table (header, body, sub-tables, and the
+ * inline-table form under a bare `[mcp_servers]`), then append a fresh table at the end.
+ * Everything else in the file stays byte-identical.
+ */
+const CODEX_OUR_TABLE_RE = new RegExp(`^\\s*\\[\\s*mcp_servers\\s*\\.\\s*"?${MCP_SERVER_KEY}"?\\s*[.\\]]`);
+const CODEX_SERVERS_TABLE_RE = /^\s*\[\s*mcp_servers\s*\]/;
+const CODEX_OUR_INLINE_RE = new RegExp(`^\\s*"?${MCP_SERVER_KEY}"?\\s*=`);
+
+function codexWithoutOurTable(text: string): string {
+  const kept: string[] = [];
+  let inOurs = false;
+  let inServers = false;
+  for (const line of text.split('\n')) {
+    if (/^\s*\[/.test(line)) {
+      inOurs = CODEX_OUR_TABLE_RE.test(line);
+      inServers = CODEX_SERVERS_TABLE_RE.test(line);
+      if (inOurs) continue;
+    } else if (inOurs || (inServers && CODEX_OUR_INLINE_RE.test(line))) {
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept.join('\n');
+}
+
+function codexTable(entry: StdioServerEntry): string {
+  // JSON string escapes (\\, \", \uXXXX, …) are a subset of TOML basic-string escapes.
+  const q = (s: string): string => JSON.stringify(s);
+  const env = Object.entries(entry.env || {})
+    .map(([k, v]) => `${k} = ${q(v)}`)
+    .join(', ');
+  return `[mcp_servers.${MCP_SERVER_KEY}]\ncommand = ${q(entry.command)}\nargs = [${entry.args.map(q).join(', ')}]\nenv = { ${env} }\n`;
+}
+
+/**
+ * Values for the Settings "Manual Setup" modal: the same entry the toggles write, plus paste-ready
+ * JSON (`mcpServers` form) and TOML (Codex form). `null` when the bundled server can't be resolved.
+ */
+export function getMcpManualSetupInfo(): {
+  name: string;
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+  json: string;
+  toml: string;
+} | null {
+  const entry = baseServerEntry();
+  if (!entry) return null;
+  return {
+    name: MCP_SERVER_KEY,
+    command: entry.command,
+    args: entry.args,
+    env: entry.env || {},
+    json: JSON.stringify({ mcpServers: { [MCP_SERVER_KEY]: entry } }, null, 2),
+    toml: codexTable(entry)
+  };
+}
+
+/** Whether our entry is present in the client's config as it is on disk. */
+function configHasOurServer(id: McpClientId, configPath: string): boolean {
+  if (id === 'codex') {
+    const text = readTextFile(configPath);
+    return text !== null && codexWithoutOurTable(text) !== text;
+  }
+  const file = readJsonConfig(configPath);
+  return (
+    !!file && Object.prototype.hasOwnProperty.call(getServersFromConfig(file.cfg, getServerKeyName(id)), MCP_SERVER_KEY)
+  );
 }
 
 /**
@@ -544,17 +740,16 @@ export function detectMcpClients(): McpClientDetection[] {
   return MCP_CLIENT_IDS.map((id) => {
     const installed = existsAny(getInstallCandidates(id));
     const configPath = getConfigPath(id);
-    const cfg = installed ? readConfigFile(configPath) : {};
-    const enabledOnDisk = !!cfg && installed && configHasOurServer(cfg, getServerKeyName(id));
     return {
       id,
       label: MCP_CLIENT_LABELS[id],
       installed,
       configPath,
-      enabledOnDisk
+      enabledOnDisk: installed && configHasOurServer(id, configPath)
     };
   });
 }
+
 
 export type ApplyResult = {
   id: McpClientId;
@@ -565,6 +760,7 @@ export type ApplyResult = {
   configPath: string;
   error?: string;
 };
+
 
 /**
  * Add or remove the `roku-dev-studio` server entry in one client's config.
@@ -579,48 +775,43 @@ function applyMcpClient(id: McpClientId, enable: boolean): ApplyResult {
     return out;
   }
   try {
-    const cfg = readConfigFile(configPath);
-    if (!cfg) {
+    if (id === 'codex') return applyCodexClient(enable, out);
+    const file = readJsonConfig(configPath);
+    if (!file) {
       out.error = S.settings.mcpConfigUnreadable(configPath);
       out.enabled = false;
       return out;
     }
     const serverKey = getServerKeyName(id);
-    const servers = { ...getServersFromConfig(cfg, serverKey) };
+    const servers = getServersFromConfig(file.cfg, serverKey);
     const had = Object.prototype.hasOwnProperty.call(servers, MCP_SERVER_KEY);
+    let next: StdioServerEntry | undefined;
 
     if (enable) {
-      const next = buildServerEntry(id);
-      if (!next) {
-        out.error =
-          'Could not resolve the bundled Roku Dev Studio MCP server. Try reinstalling Roku Dev Studio.';
+      const built = buildServerEntry(id);
+      if (!built) {
+        out.error = S.settings.mcpServerUnresolved;
         out.enabled = had;
         return out;
       }
-      const prev = had ? (servers[MCP_SERVER_KEY] as StdioServerEntry) : undefined;
-      const sameCommand = !!prev && prev.command === next.command;
-      const sameArgs = !!prev && JSON.stringify(prev.args) === JSON.stringify(next.args);
-      const sameType = !!prev && (prev.type || undefined) === (next.type || undefined);
-      const sameEnv = !!prev && JSON.stringify(prev.env || {}) === JSON.stringify(next.env || {});
-      if (prev && sameCommand && sameArgs && sameType && sameEnv) {
+      const prev = had ? servers[MCP_SERVER_KEY] : undefined;
+      const same =
+        !!prev &&
+        (Object.keys(built) as (keyof StdioServerEntry)[]).every(
+          (k) => JSON.stringify(prev[k]) === JSON.stringify(built[k])
+        );
+      if (same) {
         out.enabled = true;
-        out.changed = false;
         return out;
       }
-      servers[MCP_SERVER_KEY] = next;
-    } else {
-      if (!had) {
-        out.enabled = false;
-        out.changed = false;
-        return out;
-      }
-      delete servers[MCP_SERVER_KEY];
+      next = built;
+    } else if (!had) {
+      out.enabled = false;
+      return out;
     }
 
-    const nextCfg = { ...cfg, [serverKey]: servers };
-    const ok = writeConfigFile(configPath, nextCfg);
-    if (!ok) {
-      out.error = 'Failed to write client config';
+    if (!writeJsonEntry(configPath, file.text, [serverKey, MCP_SERVER_KEY], next)) {
+      out.error = S.settings.mcpConfigWriteFailed(configPath);
       out.enabled = had;
       return out;
     }
@@ -631,6 +822,40 @@ function applyMcpClient(id: McpClientId, enable: boolean): ApplyResult {
     out.enabled = false;
     return out;
   }
+}
+
+/** Codex's `config.toml`: strip our table, append a fresh one when enabling. */
+function applyCodexClient(enable: boolean, out: ApplyResult): ApplyResult {
+  const text = readTextFile(out.configPath);
+  if (text === null) {
+    out.error = S.settings.mcpConfigUnreadable(out.configPath);
+    out.enabled = false;
+    return out;
+  }
+  const stripped = codexWithoutOurTable(text);
+  const had = stripped !== text;
+  let next = stripped;
+  if (enable) {
+    const entry = buildServerEntry('codex');
+    if (!entry) {
+      out.error = S.settings.mcpServerUnresolved;
+      out.enabled = had;
+      return out;
+    }
+    next = (stripped.trim() ? stripped.trimEnd() + '\n\n' : '') + codexTable(entry);
+  }
+  if (next === text) return out;
+  try {
+    fs.mkdirSync(path.dirname(out.configPath), { recursive: true });
+    fs.writeFileSync(out.configPath, next, 'utf-8');
+  } catch (e) {
+    mainError('[MCP] Failed to write config:', out.configPath, e);
+    out.error = S.settings.mcpConfigWriteFailed(out.configPath);
+    out.enabled = had;
+    return out;
+  }
+  out.changed = true;
+  return out;
 }
 
 /**

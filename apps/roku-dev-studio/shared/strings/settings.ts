@@ -32,15 +32,19 @@ export const settings = {
   // catalog is the single place UI text lives). Keys match main's McpClientId union.
   mcpClientLabels: {
     chatgpt: 'ChatGPT Desktop',
+    codex: 'Codex',
     claude: 'Claude Desktop',
     'claude-code': 'Claude Code',
     cursor: 'Cursor',
     'gemini-cli': 'Gemini CLI',
     antigravity: 'Antigravity',
+    'copilot-cli': 'GitHub Copilot CLI',
+    kiro: 'Kiro',
     vscode: 'Visual Studio Code',
     'vscode-insiders': 'VS Code Insiders',
     vscodium: 'VSCodium',
     windsurf: 'Windsurf',
+    zed: 'Zed',
   },
   // MCP panel help blurb — contains <a>/<code>, rendered via data-i18n-html.
   mcpServerBlurbHtml: `Expose Roku Dev Studio to AI agents via the <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer" class="mcp-link">Model Context Protocol</a>. Toggle a client to add or remove its <code class="mcp-inline-code">roku-dev-studio</code> MCP server entry; other entries are left untouched.`,
@@ -52,20 +56,52 @@ export const settings = {
   mcpOpenConfigFile: 'Open Config File',
   mcpInstallToEnable: (label: string): string => `Install ${label} to enable.`,
   mcpEnableAria: (label: string): string => `Enable MCP for ${label}`,
-  // Vendors with two MCP hosts show under one heading with a sub-row each (Claude: Desktop / Code;
-  // Gemini: CLI / Antigravity). The full names in mcpClientLabels still feed aria labels, hints
+  // Vendors with several MCP hosts show under one heading with a sub-row each (OpenAI: ChatGPT Desktop /
+  // Codex; Claude: Desktop / Code; Gemini: CLI / Antigravity; VS Code: VS Code / Insiders / VSCodium). A host
+  // with no sub-label falls back to its full label. The full names in mcpClientLabels still feed aria labels, hints
   // and save errors.
   mcpClientGroups: {
+    openai: 'OpenAI',
     claude: 'Claude',
     gemini: 'Gemini',
+    vscode: 'VS Code',
   },
   mcpClientSubLabels: {
     claude: 'Desktop',
     'claude-code': 'Code',
     'gemini-cli': 'CLI',
     antigravity: 'Antigravity',
+    vscode: 'VS Code',
+    'vscode-insiders': 'Insiders',
+    vscodium: 'VSCodium',
   },
   mcpConfigUnreadable: (path: string): string => `Could not parse ${path}; it was left untouched.`,
+  mcpConfigWriteFailed: (path: string): string => `Could not write ${path}.`,
+  mcpServerUnresolved: 'Could not resolve the bundled Roku Dev Studio MCP server. Try reinstalling Roku Dev Studio.',
+  // "Manual Setup" modal (mcp-manual-setup-modal.ts): how to add the server to a tool that is not
+  // listed, or whose toggle failed. The values themselves come from main (getMcpManualSetupInfo).
+  mcpManualSetupButton: 'Manual Setup',
+  mcpManualTitle: 'Add Roku Dev Studio to Any MCP Client',
+  mcpManualAria: 'How to add Roku Dev Studio as an MCP server manually',
+  mcpManualIntro: 'For a tool that is not listed above, or when a toggle could not update a config file. Every value below is already filled in for this installation.',
+  mcpManualFormHeading: 'Form Fields',
+  mcpManualFormDesc: 'For tools with an Add MCP Server form, enter these values.',
+  mcpManualFieldName: 'Name',
+  mcpManualFieldTransport: 'Transport',
+  mcpManualFieldCommand: 'Command',
+  mcpManualFieldArgs: 'Arguments',
+  mcpManualFieldEnv: 'Environment',
+  mcpManualJsonHeading: 'JSON Config',
+  mcpManualJsonDesc: 'For tools with a JSON config file, paste this entry. Most tools keep servers under mcpServers; VS Code-style tools use servers and Zed uses context_servers.',
+  mcpManualTomlHeading: 'TOML Config',
+  mcpManualTomlDesc: 'For Codex-style config.toml files.',
+  mcpManualCopyJson: 'Copy JSON',
+  mcpManualCopyToml: 'Copy TOML',
+  mcpManualCopyValue: (field: string): string => `Copy ${field}`,
+  mcpManualRestartNote: 'After saving, restart the tool or refresh its MCP server list.',
+  mcpManualFailedHint: (path: string): string => `Paste the JSON below into ${path} yourself, then restart the tool.`,
+  mcpManualUnavailable: 'Could not resolve the bundled MCP server. Try reinstalling Roku Dev Studio.',
+  mcpToggleFailedToast: (clients: string): string => `Could not update the MCP config for ${clients}. Click here for manual setup.`,
   // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
   toolRequestsRowTitle: 'Agent Tool Requests',
   toolRequestsRowDesc: 'Allow AI agents to suggest new tools that would make their work faster or more efficient. You review each suggestion and decide whether to file it as a GitHub issue.',
@@ -299,8 +335,20 @@ export const settings = {
   mcpSaved: 'MCP Server Settings saved.',
   saveFailed: 'Save Failed',
   saveWriteFailedError: 'Could not write settings file.',
-  mcpConfigUpdateWarning: (summary: string): string =>
-    `MCP client config update had errors: ${summary}`,
+  // Footer save status: text longer than ~100 chars collapses to a short line + "Details" (a modal with
+  // the full text — settings.ts setSectionStatus / settings-details-modal.ts).
+  statusDetails: 'Details',
+  statusSavedWithWarnings: 'Saved with warnings.',
+  statusMcpClientsNotUpdated: (labels: string[]): string => labels.length === 1 ? `Saved, but ${labels[0]} was not updated.` : `Saved, but ${labels.length} MCP clients were not updated.`,
+  statusProblemShort: 'Something went wrong.',
+  statusDoneShort: 'Done.',
+  statusSubmitIssue: 'Submit Issue',
+  // Submit Issue (Details modal): prefilled GitHub issue naming the section and the error.
+  issueTitle: (section: string, message: string): string => `[Settings] ${section}: ${message}`,
+  issueErrorHeading: 'Error',
+  issueSectionLabel: 'Settings section',
+  issueMcpClientLabel: 'MCP client',
+  mcpConfigUpdateWarning: 'Settings were saved, but these MCP client configs could not be updated:',
 
   // ── Static settings.html shell ──────────────────────────────────────────
   // Header + nav

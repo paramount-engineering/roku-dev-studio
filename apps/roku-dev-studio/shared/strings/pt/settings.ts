@@ -46,16 +46,45 @@ export const settings = {
   mcpInstallToEnable: (label: string): string => `Instale ${label} para ativar.`,
   mcpEnableAria: (label: string): string => `Ativar MCP para ${label}`,
   mcpClientGroups: {
+    openai: 'OpenAI',
     claude: 'Claude',
     gemini: 'Gemini',
+    vscode: 'VS Code',
   },
   mcpClientSubLabels: {
     claude: 'Desktop',
     'claude-code': 'Code',
     'gemini-cli': 'CLI',
     antigravity: 'Antigravity',
+    vscode: 'VS Code',
+    'vscode-insiders': 'Insiders',
+    vscodium: 'VSCodium',
   },
   mcpConfigUnreadable: (path: string): string => `Não foi possível analisar ${path}; ele foi deixado inalterado.`,
+  mcpConfigWriteFailed: (path: string): string => `Could not write ${path}.`, // i18n-todo
+  mcpServerUnresolved: 'Could not resolve the bundled Roku Dev Studio MCP server. Try reinstalling Roku Dev Studio.', // i18n-todo
+  mcpManualSetupButton: 'Manual Setup', // i18n-todo
+  mcpManualTitle: 'Add Roku Dev Studio to Any MCP Client', // i18n-todo
+  mcpManualAria: 'How to add Roku Dev Studio as an MCP server manually', // i18n-todo
+  mcpManualIntro: 'For a tool that is not listed above, or when a toggle could not update a config file. Every value below is already filled in for this installation.', // i18n-todo
+  mcpManualFormHeading: 'Form Fields', // i18n-todo
+  mcpManualFormDesc: 'For tools with an Add MCP Server form, enter these values.', // i18n-todo
+  mcpManualFieldName: 'Name', // i18n-todo
+  mcpManualFieldTransport: 'Transport', // i18n-todo
+  mcpManualFieldCommand: 'Command', // i18n-todo
+  mcpManualFieldArgs: 'Arguments', // i18n-todo
+  mcpManualFieldEnv: 'Environment', // i18n-todo
+  mcpManualJsonHeading: 'JSON Config', // i18n-todo
+  mcpManualJsonDesc: 'For tools with a JSON config file, paste this entry. Most tools keep servers under mcpServers; VS Code-style tools use servers and Zed uses context_servers.', // i18n-todo
+  mcpManualTomlHeading: 'TOML Config', // i18n-todo
+  mcpManualTomlDesc: 'For Codex-style config.toml files.', // i18n-todo
+  mcpManualCopyJson: 'Copy JSON', // i18n-todo
+  mcpManualCopyToml: 'Copy TOML', // i18n-todo
+  mcpManualCopyValue: (field: string): string => `Copy ${field}`, // i18n-todo
+  mcpManualRestartNote: 'After saving, restart the tool or refresh its MCP server list.', // i18n-todo
+  mcpManualFailedHint: (path: string): string => `Paste the JSON below into ${path} yourself, then restart the tool.`, // i18n-todo
+  mcpManualUnavailable: 'Could not resolve the bundled MCP server. Try reinstalling Roku Dev Studio.', // i18n-todo
+  mcpToggleFailedToast: (clients: string): string => `Could not update the MCP config for ${clients}. Click here for manual setup.`, // i18n-todo
   // Agent Tool Requests row (design §13.1). The modal's own copy lives in `toolRequests`.
   toolRequestsRowTitle: 'Solicitações de ferramentas de agentes',
   toolRequestsRowDesc: 'Permita que agentes de IA sugiram novas ferramentas que tornariam o trabalho deles mais rápido ou eficiente. Você revisa cada sugestão e decide se deseja registrá-la como uma issue no GitHub.',
@@ -279,8 +308,17 @@ export const settings = {
   mcpSaved: 'Configurações do servidor MCP salvas.',
   saveFailed: 'Falha ao salvar',
   saveWriteFailedError: 'Não foi possível gravar o arquivo de configurações.',
-  mcpConfigUpdateWarning: (summary: string): string =>
-    `A atualização da configuração do cliente MCP teve erros: ${summary}`,
+  statusDetails: 'Details', // i18n-todo
+  statusSavedWithWarnings: 'Saved with warnings.', // i18n-todo
+  statusMcpClientsNotUpdated: (labels: string[]): string => labels.length === 1 ? `Saved, but ${labels[0]} was not updated.` : `Saved, but ${labels.length} MCP clients were not updated.`, // i18n-todo
+  statusProblemShort: 'Something went wrong.', // i18n-todo
+  statusDoneShort: 'Done.', // i18n-todo
+  statusSubmitIssue: 'Submit Issue', // i18n-todo
+  issueTitle: (section: string, message: string): string => `[Settings] ${section}: ${message}`, // i18n-todo
+  issueErrorHeading: 'Error', // i18n-todo
+  issueSectionLabel: 'Settings section', // i18n-todo
+  issueMcpClientLabel: 'MCP client', // i18n-todo
+  mcpConfigUpdateWarning: 'Settings were saved, but these MCP client configs could not be updated:', // i18n-todo
 
   // ── Static settings.html shell ──────────────────────────────────────────
   // Header + nav

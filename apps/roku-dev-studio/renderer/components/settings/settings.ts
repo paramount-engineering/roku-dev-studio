@@ -15,6 +15,8 @@ import {
 } from '@shared/network-inspector/setup-guide.js';
 import { initSideloadRelaySection } from './sideload-relay-section.js';
 import { openMcpToolsModal } from './mcp-tools-modal.js';
+import { openMcpManualSetupModal, type McpManualFailure } from './mcp-manual-setup-modal.js';
+import { openSettingsDetailsModal, type SettingsDetailsAction } from './settings-details-modal.js';
 import { openToolRequestsModal } from './tool-requests-modal.js';
 import type { ToolRequestsSettingsApi } from '@shared/tool-requests-types.js';
 import { attachBackdropClickToClose, hasOpenEscapeLayer } from '../../modules/utils/modal-backdrop-click.js';
@@ -145,11 +147,14 @@ function niBodyKbToBytes(kb: any) {
 
 let folderPath = '';
 let compileDefaults: Record<string, any> = {};
-const MCP_CLIENT_IDS = ['chatgpt', 'claude', 'claude-code', 'cursor', 'gemini-cli', 'antigravity', 'vscode', 'vscode-insiders', 'vscodium', 'windsurf'];
-// Vendors with two hosts render under one heading as sub-rows (Claude: Desktop / Code; Gemini: CLI / Antigravity).
-const MCP_CLIENT_GROUPS: { key: 'claude' | 'gemini'; ids: string[] }[] = [
+const MCP_CLIENT_IDS = ['chatgpt', 'codex', 'claude', 'claude-code', 'cursor', 'gemini-cli', 'antigravity', 'copilot-cli', 'kiro', 'vscode', 'vscode-insiders', 'vscodium', 'windsurf', 'zed'];
+// Vendors with several hosts render under one heading as sub-rows (OpenAI: ChatGPT Desktop / Codex; Claude: Desktop /
+// Code; Gemini: CLI / Antigravity; VS Code: VS Code / Insiders / VSCodium). Display order is sorted in renderMcpClients.
+const MCP_CLIENT_GROUPS: { key: 'openai' | 'claude' | 'gemini' | 'vscode'; ids: string[] }[] = [
+  { key: 'openai', ids: ['chatgpt', 'codex'] },
   { key: 'claude', ids: ['claude', 'claude-code'] },
-  { key: 'gemini', ids: ['gemini-cli', 'antigravity'] }
+  { key: 'gemini', ids: ['gemini-cli', 'antigravity'] },
+  { key: 'vscode', ids: ['vscode', 'vscode-insiders', 'vscodium'] }
 ];
 let mcpClientsState: Record<string, boolean> = {};
 MCP_CLIENT_IDS.forEach(function (id) { mcpClientsState[id] = false; });
@@ -393,40 +398,53 @@ function renderMcpClients() {
   mcpClientDetections.forEach(function (det) {
     if (det && typeof det.id === 'string') byId[det.id] = det;
   });
-  var rendered: Record<string, boolean> = {};
+  var groups = S.settings.mcpClientGroups as Record<string, string>;
   var subLabels = S.settings.mcpClientSubLabels as Record<string, string>;
+  var byTitle = function (a: { title: string }, b: { title: string }): number { return a.title.localeCompare(b.title); };
+  // Top-level entries (group headings and ungrouped clients) sort by displayed title and sub-rows by
+  // displayed sub-label, so the list stays alphabetical in every locale without a hand-kept order.
+  var grouped: Record<string, boolean> = {};
+  var items: { title: string; det?: any; members?: { title: string; det: any }[] }[] = [];
+  MCP_CLIENT_GROUPS.forEach(function (g) {
+    var members = g.ids
+      .filter(function (id) { grouped[id] = true; return !!byId[id]; })
+      .map(function (id) { return { title: subLabels[id] || String(byId[id].label || id), det: byId[id] }; })
+      .sort(byTitle);
+    if (members.length) items.push({ title: groups[g.key], members: members });
+  });
   MCP_CLIENT_IDS.forEach(function (id) {
-    var det = byId[id];
-    if (!det || rendered[id]) return;
-    var group = MCP_CLIENT_GROUPS.filter(function (g) { return g.ids.indexOf(id) !== -1; })[0];
-    if (!group) {
-      rendered[id] = true;
-      container.appendChild(buildMcpClientRow(det, String(det.label || id), ''));
+    if (byId[id] && !grouped[id]) items.push({ title: String(byId[id].label || id), det: byId[id] });
+  });
+  items.sort(byTitle);
+  items.forEach(function (item) {
+    if (item.det) {
+      container.appendChild(buildMcpClientRow(item.det, item.title));
       return;
     }
-    var head = document.createElement('div');
-    head.className = 'mcp-client-row mcp-client-group-head';
-    var title = document.createElement('strong');
-    title.className = 'mcp-client-group-title';
-    title.textContent = S.settings.mcpClientGroups[group.key];
-    head.appendChild(title);
-    container.appendChild(head);
-    group.ids.forEach(function (gid, i) {
-      rendered[gid] = true;
-      var gdet = byId[gid];
-      if (!gdet) return;
-      var last = i === group.ids.length - 1;
-      container.appendChild(buildMcpClientRow(gdet, subLabels[gid] || String(gdet.label || gid), 'mcp-client-sub' + (last ? ' mcp-client-sub-last' : '')));
+    // Same shape as Timing & Network's Automatic Scans group: a small title, then the member rows
+    // inside the shared .settings-group-children sub-box (styled for this list in settings.css).
+    var group = document.createElement('div');
+    group.className = 'mcp-client-group';
+    var title = document.createElement('h3');
+    title.className = 'settings-group-title';
+    title.textContent = item.title;
+    group.appendChild(title);
+    var box = document.createElement('div');
+    box.className = 'settings-group-children';
+    (item.members || []).forEach(function (m) {
+      box.appendChild(buildMcpClientRow(m.det, m.title));
     });
+    group.appendChild(box);
+    container.appendChild(group);
   });
 }
 
 /** One client row: name + install state, Open Config File (or install hint), enable toggle. */
-function buildMcpClientRow(det: any, displayLabel: string, extraClass: string): HTMLElement {
+function buildMcpClientRow(det: any, displayLabel: string): HTMLElement {
   var id = det.id;
   var installed = !!det.installed;
   var row = document.createElement('div');
-  row.className = 'mcp-client-row' + (installed ? '' : ' disabled') + (extraClass ? ' ' + extraClass : '');
+  row.className = 'mcp-client-row' + (installed ? '' : ' disabled');
   row.setAttribute('data-mcp-id', id);
 
   var info = document.createElement('div');
@@ -642,18 +660,85 @@ function applyDefaultsForKeys(keys: string[]) {
   });
 }
 
-function setSectionStatus(targetId: string, msg: string, isErr: boolean) {
-  var ids = ['saveStatusGeneral', 'saveStatusActionScripts', 'saveStatusDevicePerf', 'saveStatusTiming', 'saveStatusMcpServer', 'saveStatusNetworkInspector', 'saveStatusSideloadRelay'];
-  ids.forEach(function (id) {
+/** Footer status text longer than this collapses to a short line + a Details button (modal with the full text). */
+var STATUS_INLINE_MAX = 100;
+// Same 14px stroke glyph as the copy / check icons in mcp-tools-modal.ts (settings.html has no SVG sprite).
+var ICON_INFO =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+/** Save-dock status element → the section's nav title key (names the section in a submitted issue). */
+var SECTION_TITLE_KEYS = {
+  saveStatusGeneral: 'tabGeneral',
+  saveStatusActionScripts: 'tabActionScripts',
+  saveStatusDevicePerf: 'tabDevicePerformance',
+  saveStatusTiming: 'tabTiming',
+  saveStatusMcpServer: 'tabMcpServer',
+  saveStatusNetworkInspector: 'tabNetworkInspector',
+  saveStatusSideloadRelay: 'tabSideloadRelay'
+} as const;
+var SECTION_STATUS_IDS = Object.keys(SECTION_TITLE_KEYS);
+type SectionStatusOpts = {
+  /** Dock text when the message collapses behind Details (default: a generic problem/done line). */
+  short?: string;
+  /** Raw error text for the modal's copyable block; `msg` is then the plain sentence above it. */
+  detail?: string;
+  action?: SettingsDetailsAction;
+  /** Extra "label: value" lines for the Submit Issue body (e.g. the MCP client and its config file). */
+  issueContext?: string[];
+};
+
+/** First line of the error, cut at a word boundary (GitHub titles stay readable; the body has it all). */
+function issueTitleExcerpt(text: string): string {
+  var line = text.split('\n', 1)[0];
+  if (line.length <= 80) return line;
+  var cut = line.slice(0, 80);
+  var sp = cut.lastIndexOf(' ');
+  return (sp > 40 ? cut.slice(0, sp) : cut) + '…';
+}
+
+/**
+ * Show `msg` in one section's save dock and clear the others. A long message (anything path-laden),
+ * or any message that comes with `opts.detail`, is not dumped into the dock: it shows `opts.short`
+ * (or a generic line) plus a Details button. That modal puts the sentence above the raw error block,
+ * adds Submit Issue for errors (prefilled GitHub issue naming the section) and `opts.action` if given.
+ * Same behaviour for every section, so no caller has to think about length.
+ */
+function setSectionStatus(targetId: string, msg: string, isErr: boolean, opts?: SectionStatusOpts) {
+  SECTION_STATUS_IDS.forEach(function (id) {
     var s = el(id);
     if (!s) return;
-    if (id === targetId) {
-      s.textContent = msg || '';
-      s.className = 'section-save-status' + (msg && isErr ? ' err' : '');
-    } else {
-      s.textContent = '';
-      s.className = 'section-save-status';
+    s.textContent = '';
+    s.className = 'section-save-status' + (id === targetId && msg && isErr ? ' err' : '');
+    delete s.dataset.validation;
+    if (id !== targetId || !msg) return;
+    var detail = opts && opts.detail;
+    if (!detail && msg.length <= STATUS_INLINE_MAX) {
+      s.textContent = msg;
+      return;
     }
+    var short = (opts && opts.short) || (isErr ? S.settings.statusProblemShort : S.settings.statusDoneShort);
+    s.appendChild(document.createTextNode(short));
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    // Icon-only: the status text already says what happened; the glyph opens the full story.
+    btn.className = 'mcp-tools-icon-btn section-save-details-btn';
+    btn.innerHTML = ICON_INFO;
+    btn.title = S.settings.statusDetails;
+    btn.setAttribute('aria-label', S.settings.statusDetails);
+    btn.addEventListener('click', function () {
+      var section = S.settings[SECTION_TITLE_KEYS[targetId as keyof typeof SECTION_TITLE_KEYS]];
+      var text = detail || msg;
+      openSettingsDetailsModal(btn, {
+        title: S.settings.statusDetails,
+        lead: detail ? msg : short,
+        detail: text,
+        action: opts && opts.action,
+        issue: isErr ? {
+          title: S.settings.issueTitle(section, issueTitleExcerpt(text)),
+          context: [S.settings.issueSectionLabel + ': ' + section].concat((opts && opts.issueContext) || [])
+        } : undefined
+      });
+    });
+    s.appendChild(btn);
   });
 }
 
@@ -716,9 +801,12 @@ function validateTimingPanel(panelKey: string) {
   var statusEl = el(info.status);
   if (statusEl) {
     if (invalid.length === 0) {
-      if (statusEl.classList.contains('err')) {
+      // Clear only a validation message of our own — never a save error/warning sitting in the dock
+      // (wireSaveButton re-validates right after a save lands; wiping its status hid the error).
+      if (statusEl.dataset.validation) {
         statusEl.textContent = '';
         statusEl.className = 'section-save-status';
+        delete statusEl.dataset.validation;
       }
     } else {
       var first = invalid[0];
@@ -737,6 +825,7 @@ function validateTimingPanel(panelKey: string) {
       }
       statusEl.textContent = msg;
       statusEl.className = 'section-save-status err';
+      statusEl.dataset.validation = '1';
     }
   }
   return invalid.length === 0;
@@ -1240,6 +1329,35 @@ function buildPayload() {
   };
 }
 
+/** Error toast for this window. Not modules/utils/ui.ts's showToast: that pulls in constants.ts, which
+ *  throws at load unless the MAIN window's preload exposed rdsSharedConstants (this preload doesn't),
+ *  and a failed static import takes the whole Settings module graph down with it. */
+function showSettingsToast(message: string, onClick?: () => void) {
+  var container = el('settingsToastContainer');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'settingsToastContainer';
+    container.className = 'settings-toast-container';
+    document.body.appendChild(container);
+  }
+  var toast = document.createElement('div');
+  toast.className = 'settings-toast';
+  toast.setAttribute('role', 'alert');
+  toast.textContent = message;
+  var dismiss = function () {
+    toast.classList.add('is-leaving');
+    setTimeout(function () { toast.remove(); }, 300);
+  };
+  if (onClick) {
+    toast.addEventListener('click', function () {
+      try { onClick(); } catch (_e) { /* best-effort */ }
+      dismiss();
+    });
+  }
+  container.appendChild(toast);
+  setTimeout(dismiss, 8000);
+}
+
 function panelKeyForStatusId(statusId: string) {
   if (statusId === 'saveStatusGeneral') return 'General';
   if (statusId === 'saveStatusDevicePerf') return 'DevicePerf';
@@ -1261,27 +1379,51 @@ function wireSaveButton(btnId: string, okMessage: () => string, statusId: string
     api.save(buildPayload()).then(function (res: any) {
       btn!.disabled = false;
       if (res && res.success) {
-        if (res.warning) {
-          setSectionStatus(statusId, String(res.warning), true);
-        } else {
-          setSectionStatus(statusId, okMessage(), false);
-        }
-        if (Array.isArray(res.mcpResults) && statusId === 'saveStatusMcpServer') {
+        var statusOpts: SectionStatusOpts = { short: S.settings.statusSavedWithWarnings };
+        if (Array.isArray(res.mcpResults)) {
           res.mcpResults.forEach(function (r: any) {
             if (r && typeof r.id === 'string' && typeof r.enabled === 'boolean') {
               mcpClientsState[r.id] = r.enabled;
             }
           });
           renderMcpClients();
+          // A client whose config could not be updated: the Details modal lists each client's error
+          // and Submit Issue carries the client + file; the toast only where the user toggled (MCP
+          // section) — every Save re-applies all toggles, so other sections just get the dock line.
+          var labels: Record<string, string> = {};
+          mcpClientDetections.forEach(function (d) { if (d && d.id) labels[d.id] = String(d.label || d.id); });
+          var failures: McpManualFailure[] = res.mcpResults
+            .filter(function (r: any) { return r && r.error; })
+            .map(function (r: any) { return { label: labels[r.id] || String(r.id), configPath: String(r.configPath || ''), error: String(r.error) }; });
+          if (failures.length) {
+            var toManual = function () { openManualSetup(el('btnMcpManualSetup'), failures); };
+            statusOpts.short = S.settings.statusMcpClientsNotUpdated(failures.map(function (f) { return f.label; }));
+            statusOpts.detail = failures.map(function (f) { return f.label + ': ' + f.error; }).join('\n');
+            statusOpts.issueContext = failures.map(function (f) {
+              return S.settings.issueMcpClientLabel + ': ' + f.label + (f.configPath ? ' (' + f.configPath + ')' : '');
+            });
+            statusOpts.action = { label: S.settings.mcpManualSetupButton, onClick: toManual };
+            if (statusId === 'saveStatusMcpServer') {
+              showSettingsToast(
+                S.settings.mcpToggleFailedToast(failures.map(function (f) { return f.label; }).join(', ')),
+                toManual
+              );
+            }
+          }
+        }
+        if (res.warning) {
+          setSectionStatus(statusId, String(res.warning), true, statusOpts);
+        } else {
+          setSectionStatus(statusId, okMessage(), false);
         }
         if (afterSave) { try { afterSave(); } catch (_e) { /* ignore */ } }
       } else {
-        setSectionStatus(statusId, (res && res.error) || S.settings.saveFailed, true);
+        setSectionStatus(statusId, (res && res.error) || S.settings.saveFailed, true, { short: S.settings.saveFailed });
       }
       if (panelKey) validateTimingPanel(panelKey);
     }).catch(function (e: any) {
       btn!.disabled = false;
-      setSectionStatus(statusId, String(e && e.message ? e.message : e), true);
+      setSectionStatus(statusId, String(e && e.message ? e.message : e), true, { short: S.settings.saveFailed });
       if (panelKey) validateTimingPanel(panelKey);
     });
   });
@@ -1566,6 +1708,22 @@ var btnViewMcpTools = el('btnViewMcpTools');
 if (btnViewMcpTools) {
   btnViewMcpTools.addEventListener('click', function () {
     openMcpToolsModal(btnViewMcpTools);
+  });
+}
+/** Manual Setup modal: values come from main so they match what the toggles write. `failures` lists
+ *  clients whose toggle just failed on Save (opened from that toast) so the modal names their files. */
+function openManualSetup(opener: HTMLElement | null, failures: McpManualFailure[]) {
+  var p = api.mcpManualSetup ? api.mcpManualSetup() : Promise.resolve(null);
+  Promise.resolve(p).then(function (info: any) {
+    openMcpManualSetupModal(opener, info || null, failures);
+  }).catch(function () {
+    openMcpManualSetupModal(opener, null, failures);
+  });
+}
+var btnMcpManualSetup = el('btnMcpManualSetup');
+if (btnMcpManualSetup) {
+  btnMcpManualSetup.addEventListener('click', function () {
+    openManualSetup(btnMcpManualSetup, []);
   });
 }
 // Agent Tool Requests row: the toggle only writes once the user flips it; the button ALWAYS opens the

@@ -254,28 +254,44 @@ ul.help-blurb li {
 }
 /* Sideload Relay intro list — a little breathing room before the settings card. */
 .sr-intro { margin-bottom: 20px; }
-/* MCP Server panel top row: blurb capped to 75% width, "View MCP Tools" button in the remaining 25%. */
+/* MCP Server panel top row. Padded by the card's padding + border (16px + 1px) so the blurb starts on the
+   card's text edge and the button stack occupies the same 30% column the rows center their toggles in,
+   which puts the buttons on the toggles' center line. */
 .mcp-server-topbar {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 16px;
+  padding: 0 17px;
   margin-bottom: 14px;
 }
 .mcp-server-topbar .mcp-server-blurb {
-  flex: 0 1 75%;
+  flex: 1 1 auto;
+  align-self: center;
   min-width: 0;
   margin-bottom: 0;
 }
+/* Grid: divider | buttons. One button column, so both buttons take the widest label's width. The
+   right padding equals the divider track + gap (1px + 16px), so centering the tracks centers the
+   BUTTONS on the column's axis, with the divider hanging 16px to their left. */
 .mcp-server-topbar-action {
-  flex: 0 0 25%;
-  display: flex;
-  justify-content: flex-end;
+  flex: 0 0 30%;
+  display: grid;
+  grid-template-columns: 1px max-content;
+  column-gap: 16px;
+  row-gap: 8px;
+  justify-content: center;
+  align-content: center;
+  padding-right: 17px;
 }
+.mcp-server-topbar-action::before { content: ''; grid-row: 1 / span 2; background: var(--border); }
+.mcp-server-topbar-action > .btn { grid-column: 2; }
 @media (max-width: 560px) {
   .mcp-server-topbar { flex-wrap: wrap; }
   .mcp-server-topbar .mcp-server-blurb,
   .mcp-server-topbar-action { flex: 1 1 100%; }
-  .mcp-server-topbar-action { justify-content: flex-start; }
+  .mcp-server-topbar-action { grid-template-columns: max-content; padding-right: 0; justify-content: start; }
+  .mcp-server-topbar-action::before { display: none; }
+  .mcp-server-topbar-action > .btn { grid-column: 1; }
 }
 /* "View MCP Tools" reference modal (mcp-tools-modal.ts). This window has no shared modal-overlay
    base class (see .sr-modal-overlay / .ni-modal-overlay above) — each modal here is self-contained. */
@@ -418,6 +434,79 @@ ul.help-blurb li {
 .mcp-tools-icon-btn .icon-check { display: none; color: var(--accent-green); }
 .mcp-tools-icon-btn.is-copied .icon-copy { display: none; }
 .mcp-tools-icon-btn.is-copied .icon-check { display: block; }
+/* "Manual Setup" modal (mcp-manual-setup-modal.ts): shares the tools modal's overlay, header and copy
+   button; its own single-column body of form values + paste-ready snippets. */
+.mcp-manual-modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: min(720px, 94vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-overlay);
+}
+.mcp-manual-body { padding: 16px 18px 18px; overflow-y: auto; min-height: 0; font-size: 13px; color: var(--text-secondary); }
+.mcp-manual-body h4 { margin: 16px 0 4px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.mcp-manual-intro, .mcp-manual-desc, .mcp-manual-note { margin: 0 0 8px; line-height: 1.5; }
+.mcp-manual-note { margin: 14px 0 0; color: var(--text-muted); }
+.mcp-manual-callout {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--accent-red) 45%, transparent);
+  background: color-mix(in srgb, var(--accent-red) 10%, transparent);
+  color: var(--text-primary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.mcp-manual-fields { margin: 6px 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; }
+.mcp-manual-field { display: contents; }
+.mcp-manual-field dt { color: var(--text-muted); padding-top: 4px; }
+.mcp-manual-field dd { margin: 0; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mcp-manual-field code, .mcp-manual-code code { font-family: var(--font-mono); font-size: var(--fs-sm); }
+.mcp-manual-field code { flex: 1; min-width: 0; padding: 3px 8px; border-radius: var(--radius-xs); background: var(--bg-primary); border: 1px solid var(--border); color: var(--text-primary); overflow-wrap: anywhere; }
+.mcp-manual-code, .settings-details-code { position: relative; margin: 4px 0 0; }
+.mcp-manual-code pre, .settings-details-code pre { margin: 0; padding: 10px 40px 10px 12px; border-radius: var(--radius-md); background: var(--bg-primary); border: 1px solid var(--border); overflow: auto; color: var(--text-primary); }
+.mcp-manual-code .mcp-tools-icon-btn, .settings-details-code .mcp-tools-icon-btn { position: absolute; top: 8px; right: 8px; }
+/* Generic "Details" modal (settings-details-modal.ts): a plain lead line, the raw error in its own
+   copyable block (shares the Manual Setup code-block look), Submit Issue + optional action below. */
+.settings-details-modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: min(640px, 92vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-overlay);
+}
+.settings-details-body { padding: 16px 18px; overflow: auto; min-height: 0; }
+.settings-details-lead { margin: 0 0 10px; line-height: 1.5; color: var(--text-primary); overflow-wrap: anywhere; }
+.settings-details-code pre { font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.settings-details-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-tertiary); }
+/* Settings-window toast (settings.ts showSettingsToast): error tone only, click = act + dismiss. */
+/* Sits above the save dock so it never covers Save or the status Details button. */
+.settings-toast-container { position: fixed; bottom: 84px; right: 20px; z-index: 6000; display: flex; flex-direction: column; gap: 10px; }
+.settings-toast {
+  background: var(--accent-red);
+  color: var(--text-on-accent, white);
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow-floating);
+  cursor: pointer;
+  animation: slideIn 0.3s ease;
+}
+.settings-toast.is-leaving { animation: fadeOut 0.3s ease forwards; }
+/* Toast enter/leave keyframes (index.html defines the same pair for the main window). */
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
 .timing-row {
   display: flex;
   align-items: center;
@@ -978,21 +1067,31 @@ ul.help-blurb li {
   transform: translateY(1px);
   box-shadow: var(--shadow-raised);
 }
+/* Three fixed slots — Reset | status | Save — with equal side columns, so the status text sits at the
+   true horizontal center of the footer however wide the two buttons are. The side columns never
+   drop below a button's own width, so a cramped window wraps the message, not the button labels. */
 .section-save-dock {
   flex-shrink: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
-  justify-content: flex-end;
   gap: 12px;
   padding: 12px 0 0;
   margin-top: 10px;
   border-top: 1px solid var(--border);
 }
+.section-save-dock > :first-child { justify-self: start; }
+.section-save-dock > :last-child { justify-self: end; }
 .section-save-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
   font-size: 12px;
   font-weight: 500;
   min-height: 1.2em;
-  margin-right: auto;
+  text-align: center;
   color: var(--accent-green);
 }
 .section-save-status.err {
@@ -1140,43 +1239,21 @@ ul.help-blurb li {
 .mcp-client-row.disabled .settings-toggle-ui {
   opacity: 0.45;
 }
-/* Claude's two hosts (Desktop app, Code CLI) share one heading row; their sub-rows keep the
- * shared 40/30/30 columns and hang off a left rule drawn per row so it reads as one line. */
-.mcp-client-row.mcp-client-group-head {
-  padding-bottom: 6px;
-  border-bottom: none;
-}
-.mcp-client-group-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.mcp-client-row.mcp-client-sub {
-  position: relative;
-  padding: 8px 0;
-  border-bottom: none;
-}
-.mcp-client-row.mcp-client-sub .mcp-client-info {
-  padding-left: 22px;
-}
-.mcp-client-row.mcp-client-sub::before {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--border);
-}
-.mcp-client-row.mcp-client-sub-last {
-  padding-bottom: 12px;
+/* Clients that ship as several hosts (Claude: Code + Desktop; Gemini; OpenAI) use the Automatic Scans
+   group style: small group title, then the member rows in the shared bordered sub-box. The box drops its
+   horizontal padding so member rows keep the exact 40/30/30 geometry of the top-level rows — buttons and
+   toggles line up down the card — and only the member names are inset. */
+.mcp-client-group {
+  padding: 12px 0;
   border-bottom: 1px solid var(--border);
 }
-.mcp-client-row.mcp-client-sub-last::before {
-  bottom: 12px;
-}
+.mcp-client-group > .settings-group-title { margin: 0; }
+.mcp-client-group > .settings-group-children { margin: 10px -1px 0; padding: 12px 0; }
+.mcp-client-group .mcp-client-info { padding-left: 12px; }
+.mcp-clients-list > :first-child { padding-top: 0; }
+.mcp-clients-list > :last-child { padding-bottom: 0; border-bottom: none; }
 .mcp-client-info {
-  flex: 0 0 40%;
+  flex: 1 1 40%;
   max-width: 40%;
   min-width: 0;
   padding-right: 8px;

@@ -69,6 +69,8 @@ function getModalDialogSurface(overlay: HTMLElement): HTMLElement | null {
     ':scope > .ni-find-modal',
     ':scope > .ni-filter-help-modal',
     ':scope > .mcp-tools-modal',
+    ':scope > .mcp-manual-modal',
+    ':scope > .settings-details-modal',
     ':scope > .tool-requests-modal',
     ':scope > .ni-modal',
     ':scope > .sr-modal',
