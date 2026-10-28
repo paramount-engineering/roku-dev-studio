@@ -20,7 +20,10 @@ export const MAIN_EXTERNAL = [
   // runtime require(); must stay external so esbuild doesn't try to bundle its .node binary.
   'cap',
   // Zip reader for scanning sideloaded .brs source for STOP statements (debugger breakpoints).
-  'adm-zip'
+  'adm-zip',
+  // JSONC read/edit for MCP client config files. Its UMD entry hides its relative requires inside a
+  // factory wrapper, so a bundled copy would require('./impl/format') at runtime and crash main.
+  'jsonc-parser'
 ];
 
 /** Preload bundles, all sharing the same `['electron']` external. `[entry.ts, outfile]`. */
