@@ -23,6 +23,14 @@
   --bg-elevated: #262635;
   --bg-hover: #2a2a38;
   --bg-card: rgba(22, 22, 31, 0.9);
+  /* Card chrome bands. Every card header — standard cards, the Device Performance cards and the
+     button strips that sit flush inside those headers — reads --bg-card-header, and every card footer
+     reads --bg-card-footer, instead of reaching for --bg-tertiary or hand-mixing the accent; that is
+     how the two bands drifted apart between features. The -solid variant is the same tint over the
+     card surface, for sticky headers that must cover content scrolling beneath them. */
+  --bg-card-header: color-mix(in srgb, var(--accent) 8%, transparent);
+  --bg-card-header-solid: color-mix(in srgb, var(--accent) 8%, var(--bg-secondary));
+  --bg-card-footer: var(--bg-tertiary);
   /* Fields are light on purpose (Builder / Settings inputs): one token pair instead of #fff / #1a1a1a literals. */
   --field-bg: #ffffff;
   --field-text: #1a1a1a;

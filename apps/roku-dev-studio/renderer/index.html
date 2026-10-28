@@ -3186,7 +3186,8 @@
       position: sticky;
       top: 0;
       z-index: 5;
-      background: var(--bg-secondary);
+      /* Sticky, so it needs an opaque fill — the solid variant of the shared header band. */
+      background: var(--bg-card-header-solid);
       flex-shrink: 0;
     }
     /* Copy / Download / Clear group, left of the header next to the title. The
@@ -3287,7 +3288,7 @@
       padding: 0 12px;
       border: none;
       border-left: 1px solid var(--border);
-      background: var(--bg-tertiary);
+      background: var(--bg-card-header);
     }
     .remote-performance-toggle-btn[hidden] { display: none !important; }
     .remote-performance-toggle-btn:hover {
@@ -3319,7 +3320,7 @@
       padding: 0 12px;
       border: none;
       border-left: 1px solid var(--border);
-      background: var(--bg-tertiary);
+      background: var(--bg-card-header);
     }
     .remote-fps-toggle-btn:hover {
       background: color-mix(in srgb, var(--accent) 18%, transparent);
@@ -3427,8 +3428,8 @@
       min-width: 0;
       min-height: 0;
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -3447,7 +3448,7 @@
       padding: 0;
       border: none;
       border-right: 1px solid var(--border);
-      background: var(--bg-tertiary);
+      background: var(--bg-card-footer);
       color: var(--text-muted);
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
@@ -3521,13 +3522,13 @@
       line-height: 1.35;
       color: var(--text-secondary);
       border-bottom: 1px solid var(--border);
-      background: var(--bg-tertiary);
-      /* Match the card's rounded top corners (8px outer − 1px border = 7px inner).
+      background: var(--bg-card-header);
+      /* Match the card's rounded top corners (12px outer − 1px border = 11px inner).
          Needed because solo mode sets the card to overflow:visible, so the header's
          square background would otherwise bleed over the rounded corners. Redundant
          (but harmless) in quad mode where the card clips via overflow:hidden. */
-      border-top-left-radius: 7px;
-      border-top-right-radius: 7px;
+      border-top-left-radius: 11px;
+      border-top-right-radius: 11px;
     }
     /*
      * Quad: one shared header height for all four cards so the header/body dividers line up
@@ -3669,8 +3670,8 @@
       display: flex;
       align-items: stretch;
       border-top: 1px solid var(--border);
-      background: var(--bg-tertiary);
-      border-radius: 0 0 7px 7px;
+      background: var(--bg-card-footer);
+      border-radius: 0 0 11px 11px;
     }
     .remote-chart-quad-footer .remote-chart-legend {
       flex: 1;
@@ -3859,7 +3860,7 @@
       padding: 0;
       border: none;
       border-left: 1px solid var(--border);
-      background: var(--bg-tertiary);
+      background: var(--bg-card-header);
       color: var(--text-muted);
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
@@ -4031,7 +4032,7 @@
       padding: 10px 12px 8px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      background: rgba(148, 163, 184, 0.04);
+      background: color-mix(in srgb, var(--text-secondary) 4%, transparent);
     }
     .remote-cpu-process-fault-card--major-active {
       background: color-mix(in srgb, var(--accent-red-soft) 8%, transparent);
@@ -6234,7 +6235,7 @@
     
     .connection-card-footer {
       border-top: 1px solid var(--border);
-      background: var(--bg-tertiary);
+      background: var(--bg-card-footer);
       margin-top: auto;
     }
     
@@ -13625,7 +13626,7 @@
       min-height: 46px;
       padding: 4px 16px;
       line-height: 1.35;
-      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      background: var(--bg-card-header);
       border-bottom: 1px solid var(--border);
     }
     
@@ -13827,7 +13828,7 @@
          at high zoom). Quad/solo selectors override sizing/border-radius —
          this base rule just owns the visual chrome. */
       border-top: 1px solid var(--border);
-      background: var(--bg-tertiary);
+      background: var(--bg-card-footer);
       margin: 0;
     }
     
@@ -14072,7 +14073,7 @@
        "Auto Connect" is the group title; its two children sit beneath it as one segmented control (the
        .rale-node-action-group look): equal halves that ARE the toggles — a label around its checkbox, the
        native box hidden, the half lit when checked with a check mark to confirm it. */
-    .sideload-auto-connect { padding: 8px 12px 6px; border-top: 1px solid var(--border); background: var(--bg-tertiary); }
+    .sideload-auto-connect { padding: 8px 12px 6px; border-top: 1px solid var(--border); background: var(--bg-card-footer); }
     .sideload-auto-connect-title { margin: 0 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); text-align: center; }
     /* minmax(0, 1fr): the halves stay equal whatever their content; a long label ellipsizes instead. */
     .sideload-auto-connect-row {
@@ -14085,7 +14086,7 @@
       cursor: pointer; user-select: none; white-space: nowrap; transition: background 0.15s, color 0.15s;
     }
     .sideload-auto-connect-opt > span:not(.icon) { overflow: hidden; text-overflow: ellipsis; }
-    .sideload-auto-connect-opt + .sideload-auto-connect-opt { border-left: 1px solid var(--border); }
+    .sideload-auto-connect-opt + .sideload-auto-connect-opt { border-left: 1px solid var(--border-strong); }
     .sideload-auto-connect-opt:hover { color: var(--text-primary); background: var(--bg-elevated); }
     /* Checked: light label on a stronger accent tint — the 15% dim tint alone sat too close to the footer
        background to read as "on". Fill only, no per-segment ring: the row's own border is the one outline, and a
@@ -15384,7 +15385,7 @@
       min-height: 22px;
       border-radius: var(--radius-xs);
       border: 1px solid var(--border);
-      background: var(--bg-tertiary);
+      background: var(--bg-card-header);
       color: var(--text-muted);
       cursor: pointer;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
