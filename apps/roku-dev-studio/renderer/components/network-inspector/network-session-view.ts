@@ -98,8 +98,7 @@ export function renderStructureLeaves(
 export function renderStructureTree(
   sessions: NetworkSession[],
   selectedEventId: string | null,
-  collapsedHosts: Set<string>,
-  noticeHtml = ''
+  collapsedHosts: Set<string>
 ): string {
   if (sessions.length === 0) {
     return `<div class="ni-session-empty">${S.networkInspector.noHostsYet}</div>`;
@@ -127,7 +126,7 @@ export function renderStructureTree(
       </div>`;
     })
     .join('');
-  return `<div class="ni-structure-wrap">${noticeHtml}${html}</div>`;
+  return `<div class="ni-structure-wrap">${html}</div>`;
 }
 
 /**

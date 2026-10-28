@@ -1044,8 +1044,11 @@ export function setupNetworkTab(
     }
     if (overCap) {
       const windowed = sessions.slice(sessions.length - MAX_RENDERED_ROWS);
+      // Notice sits ABOVE the scroller (a sibling, not a sticky first row): it spans the full
+      // list width including the scrollbar gutter, and rows never scroll underneath it.
       sessionListEl.innerHTML =
-        `<div class="ni-sidebar-scroll">${renderCapNotice(sessions.length)}${renderSidebarRows(windowed, state.selectedEventId)}</div>`;
+        renderCapNotice(sessions.length) +
+        `<div class="ni-sidebar-scroll">${renderSidebarRows(windowed, state.selectedEventId)}</div>`;
       return 'rebuilt';
     }
     sessionListEl.innerHTML = renderSidebarSequence(sessions, state.selectedEventId);
@@ -1090,12 +1093,9 @@ export function setupNetworkTab(
     }
 
     lastStructureHosts = hosts;
-    sessionListEl.innerHTML = renderStructureTree(
-      windowed,
-      state.selectedEventId,
-      state.collapsedHosts,
-      overCap ? renderCapNotice(sessions.length) : ''
-    );
+    sessionListEl.innerHTML =
+      (overCap ? renderCapNotice(sessions.length) : '') +
+      renderStructureTree(windowed, state.selectedEventId, state.collapsedHosts);
     return 'rebuilt';
   }
 
