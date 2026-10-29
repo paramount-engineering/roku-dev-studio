@@ -15,6 +15,7 @@ import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion
 import { deviceKey } from '@shared/platform/device-identity.js';
 import { S } from '@shared/strings/index.js';
 import { registerRetranslate } from '../../modules/ui/retranslate-registry.js';
+import { PRIVACY_SENSITIVE_CLASS } from '../../modules/utils/privacy-mask.js';
 
 interface Target {
   id: string;
@@ -141,6 +142,7 @@ async function refreshRelayUrlHint(): Promise<void> {
     if (st && st.enabled && ip) {
       const port = st.boundPort && st.boundPort !== 80 ? `:${st.boundPort}` : '';
       code.textContent = `http://${ip}${port}/`;
+      code.classList.add(PRIVACY_SENSITIVE_CLASS); // this machine's LAN address — Privacy Mode blurs it
       wrap.removeAttribute('hidden');
     } else {
       wrap.setAttribute('hidden', '');

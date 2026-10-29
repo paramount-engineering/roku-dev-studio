@@ -9,6 +9,7 @@ import { attachBackdropClickToClose, attachEscToClose } from '../../modules/util
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { S } from '@shared/strings/index.js';
 import { copyButton } from './mcp-tools-modal.js';
+import { maskSensitiveTextNodes } from '../../modules/utils/privacy-mask.js';
 
 export interface McpManualSetupInfo {
   name: string;
@@ -79,6 +80,8 @@ export function openMcpManualSetupModal(
       <div class="mcp-manual-body">${bodyHtml(info, failures)}</div>
     </div>`;
   document.body.appendChild(overlay);
+  // command / args / JSON / TOML carry the install path (a user path in dev builds) — Privacy Mode masks it
+  maskSensitiveTextNodes(overlay.querySelector('.mcp-manual-body'));
 
   overlay.querySelector<HTMLElement>('.mcp-manual-body')!.addEventListener('click', (e) => {
     const copyBtn = (e.target as HTMLElement).closest<HTMLElement>('.mcp-tools-copy');
