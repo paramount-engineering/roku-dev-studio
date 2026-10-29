@@ -289,9 +289,10 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
     const ce = e as CustomEvent<DevPasswordVerifiedDetail>;
     if (!ce.detail || ce.detail.password == null) return;
     passwordInput.value = ce.detail.password;
-    if (rememberCheckbox instanceof HTMLInputElement) {
-      rememberCheckbox.checked = !!ce.detail.remember;
-    }
+    // Only ever turn Remember ON from outside. The import modal's own Remember box defaults to off, and
+    // copying that here unticked a remembered password — the card's next verify then removed it from
+    // the store ("Remember comes up unchecked" / "stored password vanished").
+    if (rememberCheckbox instanceof HTMLInputElement && ce.detail.remember) rememberCheckbox.checked = true;
     passwordAuth.setAuthenticatedState(true);
   });
 }
