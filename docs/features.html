@@ -21,7 +21,7 @@
 <link rel="icon" href="images/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=23">
+<link rel="stylesheet" href="assets/style.css?v=25">
 <script>(function(){try{var t=localStorage.getItem("rds-docs-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <script type="application/ld+json">
 {
@@ -131,10 +131,10 @@
     <li><strong>Export Chart Data:</strong> Per-chart export as CSV, JSON (the full retained series, not just the latest sample), or an image</li>
     <li><strong>Chart Info:</strong> Per-chart modal explaining what each series measures and where the data comes from</li>
     <li><strong>When it applies:</strong> Reflects the running app when Developer Mode is on and your sideloaded dev channel is in the foreground</li>
-    <li><strong>Settings → Device Performance:</strong> Tune chart sample interval and history window; optional "Remember Show Device Performance" per device</li>
+    <li><strong>Settings → Device Performance:</strong> Tune chart sample interval and history window; optional Remember Device Performance restores it per device between sessions</li>
     <li><strong>Action Scripts:</strong> Capture chart cards into run results — e.g. PNGs included in exported PDFs</li>
   </ul>
-  <img src="images/REMOTE_WITH_DEVICE_PERFORMANCE.png" alt="Remote Section with Show Device Performance on — CPU, memory, and object charts">
+  <figure><img src="images/DEVICE_PERFORMANCE.gif" alt="Device Performance tour — hover tooltip, Chart Info modal, Count/Memory switch and thread filter on BrightScript Objects, then Frame Rate, Registry, Rendezvous and App Beacons" loading="lazy"><figcaption>Hover a chart for exact values, open Chart Info, filter BrightScript Objects by thread, and scroll to the remaining charts</figcaption></figure>
 </section>
 
 <section class="doc-section" id="device-discovery" data-feature-panel>
@@ -144,7 +144,10 @@
     <li><strong>Subnet Scanning:</strong> Fallback discovery method when SSDP multicast is unavailable</li>
     <li><strong>Remote Device Discovery:</strong> Discover devices on remote networks via server bridge</li>
     <li><strong>Real-time Updates:</strong> Devices appear as they're discovered</li>
+    <li><strong>Device Info:</strong> Click a tab's device image for the hardware photo, model, OS version and build, the Developer Password (kept in sync with the Dev App tab), the Sideload Relay toggle and the full device-info table</li>
   </ul>
+  <figure><img src="images/DEVICE_DISCOVERY.gif" alt="Sidebar scan — Scanning…, the Roku devices appear as they are discovered, then Connect opens the device tab" loading="lazy"><figcaption>Scan the local network — devices appear as they are discovered; Connect opens the device tab</figcaption></figure>
+  <figure><img src="images/DEVICE_INFO.gif" alt="Device Info modal opening from the device image, with the Developer Password row" loading="lazy"><figcaption>Device Info modal — the Developer Password row mirrors the Dev App tab</figcaption></figure>
 </section>
 
 <section class="doc-section" id="app-launcher" data-feature-panel>
@@ -187,8 +190,10 @@
     <li><strong>Delete Sideload:</strong> Remove sideloaded channel remotely</li>
     <li><strong>Dev App Status:</strong> View currently sideloaded app information</li>
     <li><strong>Progress Tracking:</strong> Real-time upload progress for sideloading</li>
+    <li><strong>Developer Password:</strong> Verify once per device; the Auth badge shows the state, a failure's full text sits in its tooltip and a toast, and Remember keeps the password for that device</li>
+    <li><strong>Auto Connect:</strong> Console/8085 connects the Console on Install and Launch; Debugger installs with the debug protocol (8081) enabled and attaches the Debugger</li>
   </ul>
-  <img src="images/DEV_APP.png" alt="Dev App tab">
+  <figure><img src="images/DEV_APP_AUTH.gif" alt="Verifying the developer password: error badge and toast, then Authenticated, with the Remember tooltip" loading="lazy"><figcaption>Verify — badge, tooltip and toast on failure; Authenticated unlocks Remember</figcaption></figure>
 </section>
 
 <section class="doc-section" id="try-demo-app" data-feature-panel>
@@ -198,6 +203,7 @@
     <li><strong>One-click sideload:</strong> Enable Show Try Demo App Button in Settings → General to add a title-bar button; pick a developer-mode device in the picker and RDS packages, sideloads, and launches it</li>
     <li><strong>Guided callouts:</strong> A post-launch tips list points you at the exact App Connector functions (PlayContentById, SetProxy, TriggerConsoleFinding, and more) that light up each feature</li>
   </ul>
+  <figure><img src="images/TRY_DEMO_APP.gif" alt="Try Demo App — pick a device, Sideload &amp; Launch, and the Showcase channel installs and launches" loading="lazy"><figcaption>Try Demo App — pick a device and the Showcase channel is packaged, sideloaded and launched</figcaption></figure>
 </section>
 
 <section class="doc-section" id="sideload-relay" data-feature-panel>
@@ -209,6 +215,7 @@
     <li><strong>Auto-connect:</strong> Every target's device tab and Console open at the start of the run, and the console connects <em>before</em> the install — so a failed install is still visible, and the Console is already listening when the channel compiles; the debugger still attaches after install. Live fan-out progress streams on telnet 8085</li>
     <li><strong>Source approval:</strong> A sideload from another machine prompts for allow / deny on the RDS host; remote browser uploads also require the Relay Dev Password</li>
   </ul>
+  <figure><img src="images/SIDELOAD_RELAY.gif" alt="Sideload Relay — Settings → Sideload Relay with the relay enabled, the Setup Devices modal listing the reachable Rokus, then a sideload uploaded to Roku Dev Studio: the target device tab opens on its own and the Console streams the install and launch" loading="lazy"><figcaption>Enable the relay and pick targets in Setup Devices; one upload from your IDE or a browser installs on every target, opens its tab and streams the install in the Console</figcaption></figure>
 </section>
 
 <section class="doc-section" id="console-debugging" data-feature-panel>
@@ -231,6 +238,7 @@
     <li><strong>Custom Port:</strong> Open any other port as a text console (Cloud Emulator devices tunnel 9999 and 49152–65535)</li>
     <li><strong>The window holds the socket:</strong> One-shot consumers in the main window (Query tab, Action Scripts, Toggle FPS) reuse the port it has open instead of dialing their own; everything is released when the window closes</li>
   </ul>
+  <figure><img src="images/PORTS_WINDOW.gif" alt="Ports window opened from the Console tab — pick SceneGraph Console 8080, then run plugins, free and sgnodes roots with their output" loading="lazy"><figcaption>Open the Ports window from the Console header, pick a port and type commands — plugins, free, sgnodes roots</figcaption></figure>
 </section>
 
 <section class="doc-section" id="console-monitor" data-feature-panel>
@@ -242,6 +250,7 @@
     <li><strong>Works live and on saved logs:</strong> Available from both the Console tab and the Log File Viewer via the Monitor button</li>
     <li><strong>Launch &amp; performance beacons:</strong> A Performance section pairs Roku's <code>[beacon.signal]</code> Initiate / Complete lines into durations for App Compile, App Launch, Dialog Launch, EPG Launch, Video Start, Live Start, Channel Change, and Channel Exit — flagging an EPG launch beyond the 5 s certification window</li>
   </ul>
+  <figure><img src="images/CONSOLE_MONITOR.gif" alt="Console Monitor — the modal groups a crash with its backtrace, launch and video-start beacon timings, category counts and recognized BrightScript issues; expanding one shows What / Cause / Fix and clicking an occurrence jumps to that console line" loading="lazy"><figcaption>Open Console Monitor from the Console tab: crash + backtrace, beacon timings, grouped issues with What / Cause / Fix — an occurrence row jumps to the log line</figcaption></figure>
   <img src="images/CONSOLE_MONITOR.png" alt="Console Monitor — grouped issues by category with per-group counts">
   <img src="images/CONSOLE_MONITOR_ISSUE_DETAIL.png" alt="Console Monitor — expanded issue with What / Cause / Fix guidance and occurrences">
   <img src="images/CONSOLE_MONITOR_JUMP_TO_LOG.png" alt="Console Monitor — clicking an occurrence jumps straight to that line in the log">
@@ -256,6 +265,7 @@
     <li><strong>Threads &amp; Call Stack, Variables, Watch:</strong> Inspect the call stack and live variables at a stop, and track watch expressions across stops</li>
     <li><strong>Lives in the Telnet Console sidebar:</strong> Toggle the debug sidebar from the Console tab; works on local and remote devices (server-capability-gated)</li>
   </ul>
+  <figure><img src="images/DEBUGGER.gif" alt="BrightScript debugger in the Console sidebar — Pause shows Threads & Call Stack and Variables, a watch expression and a breakpoint are added, the REPL evaluates an expression, Step Over and Continue run, a remote key hits the breakpoint in onKeyEvent, then Detach" loading="lazy"><figcaption>Pause, inspect the call stack and variables, add a watch and a breakpoint, evaluate in the REPL, step, continue — a remote key hits the breakpoint — then Detach</figcaption></figure>
 </section>
 
 <section class="doc-section" id="app-connector" data-feature-panel>
@@ -270,6 +280,7 @@
     <li><strong>Integration Guide modal:</strong> In-app TrackerTask tutorial with BrightScript snippets and a Save TrackerTask.xml button</li>
     <li><strong>Remote Function Calls:</strong> Works on local and remote devices via server</li>
   </ul>
+  <figure><img src="images/APP_CONNECTOR.gif" alt="App Connector — Connect discovers the Showcase's 14 functions, then PlayContentById, GetPlaybackState, SetPlaybackState and GetMemoryInfo run with their return values in the Response panel" loading="lazy"><figcaption>Connect to the dev app's TrackerTask, pick a function, fill its parameters and Execute — return values land in the Response panel</figcaption></figure>
   <div class="shot-grid">
     <figure><img src="images/APP_CONNECTOR.png" alt="App Connector tab"><figcaption>App Connector tab</figcaption></figure>
     <figure><img src="images/INTEGRATION_GUIDE_MODAL.png" alt="Integration Guide modal"><figcaption>Integration Guide modal</figcaption></figure>
@@ -285,6 +296,11 @@
     <li><strong>Inspect &amp; export:</strong> View request/response overview, headers, and bodies; copy a body or export as cURL / HAR; save captured packets as .pcap</li>
     <li><strong>Traffic rules:</strong> Block, throttle, or mock responses per host / path</li>
   </ul>
+  <img src="images/NETWORK_INSPECTOR.png" alt="Network Inspector — the Showcase channel's HTTPS traffic captured through the MITM proxy: event list with status codes and timings, Request overview with the decrypted-TLS note, Response headers and the DNS / Connect / TLS / Wait / Download timing bar">
+  <div class="shot-grid shot-grid-2">
+    <figure><img src="images/NETWORK_INSPECTOR_BODY.png" alt="Network Inspector — a captured JSON response body, pretty-printed with in-body search" loading="lazy"><figcaption>Response body — pretty-printed JSON with in-body search</figcaption></figure>
+    <figure><img src="images/NETWORK_INSPECTOR_FIND.png" alt="Network Inspector — Find in Traffic modal searching URLs, request and response bodies and headers across every captured request" loading="lazy"><figcaption>Find in Traffic — search across URLs, bodies and headers of every request</figcaption></figure>
+  </div>
   <p>Available for locally connected devices; engine lives in <a href="https://github.com/paramount-engineering/roku-dev-studio/tree/main/packages/roku-dev-studio-network-inspector" target="_blank" rel="noopener noreferrer">roku-dev-studio-network-inspector</a>.</p>
 </section>
 
@@ -310,8 +326,9 @@
   </ul>
   <div class="shot-grid">
     <figure><img src="images/ACTION-SCRIPTS_BUILDER.png" alt="Action Scripts Builder"><figcaption>Builder</figcaption></figure>
-    <figure><img src="images/ACTION-SCRIPTS_EXECUTOR.png" alt="Action Scripts Executor"><figcaption>Executor</figcaption></figure>
+    <figure><img src="images/ACTION-SCRIPTS_EXECUTOR.png" alt="Action Scripts Executor — run results with step outcomes and captured charts"><figcaption>Executor</figcaption></figure>
   </div>
+  <figure><img src="images/ACTION-SCRIPTS_RUN.gif" alt="Executor running a script: launch, keypress, wait for playback, screenshot, query, Device Performance capture, then scrolling through every result" loading="lazy"><figcaption>A fresh Executor run, then a scroll through every step's result</figcaption></figure>
 </section>
 
 <section class="doc-section" id="ai-agents" data-feature-panel>
@@ -324,7 +341,8 @@
     <li><strong>Passwords stay local:</strong> Sideload / screenshot / delete-sideload reuse the password the device panel remembered — the agent never sends one</li>
     <li><strong>Agent Tool Requests:</strong> An agent can propose a new tool that would make its work faster or more efficient (<code>request_tool</code>, after checking <code>list_tool_requests</code>; <code>add_tool_request_context</code> adds a note to an existing request, listed under Problem when the issue is filed). Requests are sanitized (URLs, hosts, IDs, file names, code, and names from the current session are rejected in favour of placeholders like <code>&lt;component&gt;</code>), deduplicated and stored locally — nothing leaves the machine. Review them in Settings → MCP Server → View Requests: edit, archive, dismiss, delete, merge, search / filter / sort, and Submit as a prefilled issue you create yourself in the browser; Link Issue then tracks its status (Open / In Progress / Done / Declined / Duplicate / Available) with no GitHub credentials. On by default; the toggle in the same row turns it off</li>
   </ul>
-  <img src="images/SETTINGS_MCP_SERVER.png" alt="Settings → MCP Server panel">
+  <figure><img src="images/MCP_TOOLS.gif" alt="Settings → MCP Server — View MCP Tools reference (probe_bridge, screenshot, run_action_script, network_inspector_find) and the Manual Setup modal with the command, JSON and TOML snippets" loading="lazy"><figcaption>View MCP Tools documents every tool with its inputs, response fields and an example; Manual Setup gives the config for any other MCP client</figcaption></figure>
+  <figure><img src="images/AGENT_TOOL_REQUESTS.gif" alt="Settings → MCP Server — Agent Tool Requests: the View Requests queue, a request's detail pane and the Submit sheet with the prefilled GitHub issue" loading="lazy"><figcaption>Agent Tool Requests — review what an agent asked for, then Submit the prefilled issue yourself (Preview or Markdown)</figcaption></figure>
   <p>See the dedicated <a href="mcp.html">MCP page</a> for the full tool catalog, connection architecture, and security notes — or the <a href="https://github.com/paramount-engineering/roku-dev-studio/blob/main/packages/roku-dev-studio-mcp/README.md" target="_blank" rel="noopener noreferrer">MCP package README</a> for exact parameter schemas.</p>
 </section>
 
@@ -358,6 +376,7 @@
     <li><strong>Terminal + Table tabs:</strong> Live raw tool output alongside a structured, filterable results table; View JSON / Save the full report</li>
     <li><strong>Requires Java 21+:</strong> RDS detects your Java install and reports version compatibility</li>
   </ul>
+  <figure><img src="images/STATIC_ANALYSIS.gif" alt="Static Channel Analysis — choose the channel zip, Analyze, sca-cmd output streams into the terminal, then the Results table with severity chips and an expanded finding showing its certification requirement and documentation link" loading="lazy"><figcaption>Pick a channel zip and Analyze — terminal output, then the Results table with certification requirements per finding</figcaption></figure>
   <p class="doc-kicker">File → Static Channel Analysis (Ctrl/Cmd+Shift+S)</p>
 </section>
 
@@ -405,7 +424,7 @@
   <ul>
     <li><strong>General:</strong> Developer Mode, Privacy Mode (mask IPs/serials), Debug Logging to file, Roku Remote - Use Keyboard, Auto Connect to Devices, Auto Hide SideBar, Language, Show Try Demo App Button, Show Crash Reports</li>
     <li><strong>Action Scripts:</strong> Default folder for run artifacts (screenshots, exported PDFs)</li>
-    <li><strong>Device Performance:</strong> Chart sample interval, chart history window, "Remember Show Device Performance" per device</li>
+    <li><strong>Device Performance:</strong> Chart sample interval, chart history window, Remember Device Performance per device</li>
     <li><strong>Timing &amp; Network:</strong> Connection / query / telnet timeouts and other knobs</li>
     <li><strong>Network Inspector:</strong> Enable the local MITM proxy and hotspot packet capture</li>
     <li><strong>Sideload Relay:</strong> Advertise RDS as a Roku and fan one sideload out to many devices</li>
@@ -474,6 +493,6 @@
   </div>
 </footer>
 
-<script src="assets/nav.js?v=11"></script>
+<script src="assets/nav.js?v=13"></script>
 </body>
 </html>
