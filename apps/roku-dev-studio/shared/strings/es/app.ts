@@ -698,6 +698,8 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   // App menu (hamburger)
   developerMode: 'Modo de desarrollador',
   privacyMode: 'Modo de privacidad',
+  privacyModeOffTip: 'Modo de privacidad activado — haga clic para desactivarlo',
+  privacyModeOffAria: 'Desactivar el modo de privacidad',
   debugLogging: 'Registro de depuración',
   openDiagnosticLogsFolder: 'Abrir la carpeta de registros de diagnóstico',
   openLogFile: 'Abrir el archivo de registro',

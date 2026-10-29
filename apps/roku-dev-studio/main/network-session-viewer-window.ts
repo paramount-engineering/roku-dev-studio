@@ -10,6 +10,7 @@
  * capture engine's frame parser.
  */
 import type { BrowserWindow as ElectronBrowserWindow, IpcMain, IpcMainInvokeEvent } from 'electron';
+import { childWindowFrameOptions } from './child-window-frame';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
 import { setupZoomGuards } from './window-zoom';
@@ -122,6 +123,7 @@ export function openNetworkSessionViewerWindow(
     minHeight: 420,
     title: S.networkSessionViewer.windowTitleWithFile(path.basename(resolved)),
     backgroundColor: '#0a0a12',
+    ...childWindowFrameOptions(),
     show: false,
     webPreferences: {
       preload: preloadPath,

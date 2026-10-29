@@ -657,6 +657,7 @@ var IPC = {
 // static-analysis-preload.ts
 var { contextBridge, ipcRenderer, webUtils } = require("electron");
 contextBridge.exposeInMainWorld("staticAnalysis", {
+  setPrivacyMode: (enabled) => ipcRenderer.invoke(IPC.SetPrivacyMode, enabled),
   ensureTool: (opts) => ipcRenderer.invoke(IPC.StaticAnalysisEnsureTool, opts ?? {}),
   checkJava: () => ipcRenderer.invoke(IPC.StaticAnalysisCheckJava),
   chooseFile: () => ipcRenderer.invoke(IPC.StaticAnalysisChooseFile),

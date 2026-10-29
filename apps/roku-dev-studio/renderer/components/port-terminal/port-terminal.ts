@@ -18,6 +18,7 @@ import { detectStructuredConsoleLine } from '../../modules/console-log/structure
 import { inMemorySessionStore } from '../../modules/ui/in-memory-storage.js';
 import { S, applyI18n } from '@shared/strings/index.js';
 import { initLocaleForWindow } from '../../modules/utils/locale-live.js';
+import { mountWindowTitleStrip } from '../../modules/utils/window-title-strip.js';
 import { installCrashCapture } from '../../modules/errors/install.js';
 import type { AppInfo } from '../../modules/errors/crash-report.js';
 import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
@@ -51,6 +52,7 @@ interface PortsInfo {
 }
 
 interface PortsRokuApi {
+  setPrivacyMode: (enabled: boolean) => Promise<unknown>;
   getInfo: () => Promise<PortsInfo>;
   connect: (port: number) => Promise<Ack>;
   disconnect: (port: number) => Promise<Ack>;
@@ -941,4 +943,5 @@ async function main(): Promise<void> {
 }
 
 attachInstantTooltips(document.body);
+mountWindowTitleStrip(() => rokuApi.setPrivacyMode(false));
 void main();

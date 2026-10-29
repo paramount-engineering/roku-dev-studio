@@ -7,6 +7,7 @@
  * both of which the builder needs. Singleton — a second invocation just focuses the open window.
  */
 import type { BrowserWindow as ElectronBrowserWindow } from 'electron';
+import { childWindowFrameOptions } from './child-window-frame';
 import { S, getLocale } from '../shared/strings/index';
 import { setupZoomGuards } from './window-zoom';
 import { mainError } from './log.js';
@@ -43,6 +44,7 @@ export function openActionScriptsViewerWindow(parent: ElectronBrowserWindow | un
     minHeight: 560,
     title: S.actionScripts.viewerHeading,
     backgroundColor: '#0a0a12',
+    ...childWindowFrameOptions(),
     show: false,
     webPreferences: {
       preload: preloadPath,

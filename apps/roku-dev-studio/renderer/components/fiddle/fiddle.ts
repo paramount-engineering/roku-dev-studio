@@ -16,6 +16,7 @@ import {
 } from '@shared/ipc/debug-telnet-connection-id.js';
 import { rendererWarn, rendererError } from '../../modules/utils/logger.js';
 import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
+import { mountWindowTitleStrip } from '../../modules/utils/window-title-strip.js';
 import { setErrorLine } from '../../modules/utils/dom.js';
 import { S, applyI18n } from '@shared/strings/index.js';
 import { initLocaleForWindow } from '../../modules/utils/locale-live.js';
@@ -125,6 +126,7 @@ interface FiddleBridge {
    * (defensive for older preload bundles). */
   getPrivacyMode?: () => Promise<{ enabled: boolean }>;
   onPrivacyModeChanged?: (cb: (enabled: boolean) => void) => () => void;
+  setPrivacyMode?: (enabled: boolean) => Promise<unknown>;
   getSetting: (key: string) => Promise<{ success: boolean; value?: unknown }>;
   getAppInfo: () => Promise<{ version: string; platform: string; osRelease: string }>;
   openExternal: (url: string) => Promise<unknown>;
@@ -1156,5 +1158,6 @@ async function main(): Promise<void> {
 // App-wide instant tooltip for every `[title]`/`[data-tip]`/`[data-tip-html]` in this window —
 // same rich `.rds-tip` popover the main window and Settings use instead of the slow native one.
 attachInstantTooltips(document.body);
+mountWindowTitleStrip(() => window.fiddle?.setPrivacyMode?.(false));
 
 void main();

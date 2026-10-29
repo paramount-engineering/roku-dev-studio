@@ -4,6 +4,7 @@ import { IPC } from './shared/ipc/channels';
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('fiddle', {
+  setPrivacyMode: (enabled: boolean) => ipcRenderer.invoke(IPC.SetPrivacyMode, enabled),
   /** Notify main that the window is loaded and ready for the initial device snapshot. */
   ready: () => ipcRenderer.send(IPC.FiddleReady),
 

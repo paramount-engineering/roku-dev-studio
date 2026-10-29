@@ -4,6 +4,7 @@
  */
 
 import type { BrowserWindow as ElectronBrowserWindow, IpcMain, WebContents } from 'electron';
+import { childWindowFrameOptions } from './child-window-frame';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
 import {
@@ -162,6 +163,7 @@ export function openFiddleWindow(
     minHeight: 520,
     title: S.fiddle.heading,
     backgroundColor: '#0a0a12',
+    ...childWindowFrameOptions(),
     show: false,
     webPreferences: {
       preload: preloadPath,

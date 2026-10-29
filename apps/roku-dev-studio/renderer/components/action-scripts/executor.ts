@@ -24,6 +24,7 @@ import {
 } from '../../modules/ui/structured-body.js';
 import { attachSelectAll } from '../../modules/ui/select-all.js';
 import { getActionScriptDefaultSaveFolder } from '../../modules/utils/app-user-settings.js';
+import { PRIVACY_SENSITIVE_CLASS } from '../../modules/utils/privacy-mask.js';
 import { renderExecutorSteps } from './actions-list-view.js';
 import { flattenStepsPreorder, stepPathToDisplayId } from './action-script-tree.js';
 import { registerPanelRetranslate } from '../../modules/ui/retranslate-registry.js';
@@ -199,6 +200,7 @@ export function setupExecutor(panel, api, context) {
     if (executorSaveFolderDisplay) {
       executorSaveFolderDisplay.textContent = path || S.actionScripts.noFolderSelected;
       executorSaveFolderDisplay.title = path || '';
+      executorSaveFolderDisplay.classList.toggle(PRIVACY_SENSITIVE_CLASS, !!path);
     }
     if (executorSaveFolderBtn) executorSaveFolderBtn.style.display = path ? 'inline-flex' : 'none';
     updateRunButtonState();

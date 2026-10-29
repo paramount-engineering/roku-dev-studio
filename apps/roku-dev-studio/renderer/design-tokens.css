@@ -103,6 +103,11 @@
 
   /* Focus ring */
   --focus-ring: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--accent);
+
+  /* App-drawn title strip of the framed child windows (window-title-strip.ts); mirrored in
+     main/child-window-frame.ts CHILD_TITLE_STRIP_HEIGHT. The strip is prepended to <body>, so a body that
+     is itself the flex/grid root just gains a first child (a grid root needs one more `auto` row). */
+  --title-strip-height: 38px;
 }
 
 /* Keyboard focus: one visible ring everywhere. Mouse clicks don't show it (:focus-visible). The
@@ -138,4 +143,115 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Scrollbar: one style in every window and every scroller — never the OS default (a white track on a
+   dark surface). Thumb hugs the edge (no inset), track transparent so it paints no box on odd surfaces,
+   thumb --bg-elevated with a subtle border, brightening to --bg-tertiary on hover/drag. New scrollers
+   need nothing; the few deliberate per-surface variants (Settings nav, MCP tools rail, log viewer panes,
+   Fiddle terminal) keep their own rules and simply override this default. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active { background: var(--bg-tertiary); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* Privacy Mode (File → Privacy Mode): the main process puts `privacy-mode` on every window's <body>
+   (main/privacy-broadcast.ts), and these rules blur device identity — IPs, serials, MACs, the user's own
+   server URLs and file paths — with hover-to-reveal. Give a dedicated element one of the classes below; wrap
+   free text (console lines, tool output, hints) with renderer/modules/utils/privacy-mask.ts, which emits
+   `.privacy-sensitive` spans. Device NAMES stay visible (needed to tell devices apart). */
+body.privacy-mode :is(.device-ip, .device-serial, .device-mac, .device-wifi-mac, .device-ethernet-mac,
+  .info-value[data-privacy="mask"], .remote-device-ip, .location-server-url, .sr-dt-ip, .sr-dt-serial,
+  .fiddle-modal-device-ip) {
+  filter: blur(5px);
+  user-select: none;
+  transition: filter 0.2s ease;
+}
+/* Free-text runs stay selectable: copying a console line is a deliberate act, and the span reveals on hover. */
+body.privacy-mode .privacy-sensitive {
+  filter: blur(5px);
+  transition: filter 0.2s ease;
+}
+body.privacy-mode :is(.device-ip, .device-serial, .device-mac, .device-wifi-mac, .device-ethernet-mac,
+  .info-value[data-privacy="mask"], .remote-device-ip, .location-server-url, .sr-dt-ip, .sr-dt-serial,
+  .fiddle-modal-device-ip, .privacy-sensitive):hover {
+  filter: blur(0);
+}
+
+/* Privacy Mode button: the one visible sign that masking is on, and the one-click way off everywhere.
+   Markup: <button class="privacy-mode-btn" data-privacy-off> at the leading edge of a window's header (main
+   title bar right after the sidebar toggle — i.e. after Help & Guide when the sidebar is collapsed — and the
+   app-drawn title strip of every framed child window except Settings and About — window-title-strip.ts). Wired by
+   renderer/modules/utils/privacy-mode-button.ts; hidden unless <body> carries privacy-mode. */
+.privacy-mode-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin: 0 8px 0 0;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--accent-purple-dim);
+  color: var(--accent-soft);
+  cursor: pointer;
+  line-height: 0;
+  -webkit-app-region: no-drag;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+body.privacy-mode .privacy-mode-btn { display: inline-flex; }
+.privacy-mode-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--text-primary); }
+.privacy-mode-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Child-window title strip (window-title-strip.ts): replaces the native title bar so the Privacy Mode
+   button sits in the frame. Draggable; the button opts out. macOS traffic lights overlay the left
+   padding (x 14, ~52px wide); Win/Linux native controls overlay the right. Same surface as the main
+   title bar: --bg-primary with an inset hairline. */
+.rds-title-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: var(--title-strip-height);
+  padding: 0 12px;
+  background: var(--bg-primary);
+  box-shadow: inset 0 -1px 0 var(--border);
+  -webkit-app-region: drag;
+  user-select: none;
+  z-index: 200;
+}
+/* Lights end at 66px (x 14 + 3×12 + 2×8); leave a clear gap before the button. */
+.rds-title-strip.is-darwin { padding-left: 96px; }
+.rds-title-strip.is-overlay-controls { padding-right: 150px; }
+.rds-title-strip .privacy-mode-btn { margin: 0; -webkit-app-region: no-drag; }
+.rds-title-strip-title {
+  position: absolute;
+  inset: 0;
+  padding: 0 160px;
+  line-height: var(--title-strip-height);
+  text-align: center;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }

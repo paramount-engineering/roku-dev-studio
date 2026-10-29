@@ -14,6 +14,7 @@
  * window via `port-terminal-broadcast.ts`, which this module registers itself into at load.
  */
 import type { BrowserWindow as ElectronBrowserWindow, IpcMain, IpcMainInvokeEvent } from 'electron';
+import { childWindowFrameOptions } from './child-window-frame';
 import { S } from '../shared/strings/index';
 import { IPC } from '../shared/ipc/channels';
 import { setupZoomGuards } from './window-zoom';
@@ -140,6 +141,7 @@ export function openPortTerminalWindow(device: PortTerminalDevice, parent?: Elec
     minHeight: 400,
     title: S.portTerminal.windowTitle(deviceLabel(device)),
     backgroundColor: '#0a0a12',
+    ...childWindowFrameOptions(),
     show: false,
     webPreferences: {
       preload: preloadPath,

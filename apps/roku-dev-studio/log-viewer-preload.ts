@@ -6,6 +6,7 @@ import type { ConsoleFindings } from './shared/console/brightscript-error-catalo
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('roku', {
+  setPrivacyMode: (enabled: boolean) => ipcRenderer.invoke(IPC.SetPrivacyMode, enabled),
   /**
    * Prepare the file for windowed reading: main builds the per-line byte-offset
    * index and returns file metadata (`lineCount` sizes the full-file scrollbar).

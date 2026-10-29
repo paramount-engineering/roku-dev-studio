@@ -1,6 +1,9 @@
 import type { ParsedNetworkEvent } from '@shared/network-inspector/types';
 import { attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { escapeHtml } from '../../modules/utils/dom.js';
+
+/** The MITM listen address is this machine's LAN IP — device identity for Privacy Mode (design-tokens.css blurs `.device-ip`). */
+const maskedAddrHtml = (addr: string): string => `<span class="device-ip">${escapeHtml(addr)}</span>`;
 import {
   renderSidebarSequence,
   renderSidebarRows,
@@ -994,7 +997,7 @@ export function setupNetworkTab(
     const proxyAddr = state.mitmListenAddress || S.networkInspector.proxyAddrFallback;
     let mitmLine: string;
     if (state.mitmActive) {
-      mitmLine = S.networkInspector.mitmActiveLine(escapeHtml(proxyAddr));
+      mitmLine = S.networkInspector.mitmActiveLine(maskedAddrHtml(proxyAddr));
     } else if (state.mitmPortConflict) {
       const c = state.mitmPortConflict;
       const who = c.processName
@@ -1184,21 +1187,21 @@ export function setupNetworkTab(
       const showCaptureError = !!state.captureError && (state.platform !== 'win32' || isAutoDisabledError);
       if (showCaptureError && state.mitmActive) {
         body =
-          `<p class="ni-hint">${S.networkInspector.hotspotBlockedMitmLine(escapeHtml(state.mitmListenAddress || S.networkInspector.gatewayAddrFallback))}</p>`;
+          `<p class="ni-hint">${S.networkInspector.hotspotBlockedMitmLine(maskedAddrHtml(state.mitmListenAddress || S.networkInspector.gatewayAddrFallback))}</p>`;
       } else if (showCaptureError) {
         body = `<p class="ni-hint ni-hint-error">${escapeHtml(state.captureError)}</p>`;
       } else if (state.mitmActive && !state.captureActive) {
         // Shared Wi-Fi / no hotspot: only the MITM proxy is recording. Guide the user to point
         // their dev channel at the proxy address (host:port only, the machine's LAN IP).
         const proxyAddr = state.mitmListenAddress || S.networkInspector.proxyAddrFallback;
-        body = `<p class="ni-hint">${S.networkInspector.mitmActiveNoCaptureLine(escapeHtml(proxyAddr))}</p>`;
+        body = `<p class="ni-hint">${S.networkInspector.mitmActiveNoCaptureLine(maskedAddrHtml(proxyAddr))}</p>`;
       } else if (state.captureActive || state.mitmActive) {
         // Both hotspot capture AND the MITM proxy can run at once — capture gives free metadata
         // (DNS/SNI) for everything the Roku does, MITM decrypts whatever's actually routed
         // through it. Surface the live proxy address here too (not just the no-hotspot branch
         // above) so the combined-state hint is just as actionable.
         const mitmHint = state.mitmActive
-          ? S.networkInspector.mitmDecryptingHint(escapeHtml(state.mitmListenAddress || S.networkInspector.proxyAddrFallback))
+          ? S.networkInspector.mitmDecryptingHint(maskedAddrHtml(state.mitmListenAddress || S.networkInspector.proxyAddrFallback))
           : S.networkInspector.hotspotEncryptedHint;
         body =
           `<p class="ni-hint">${S.networkInspector.capturingOnHotspot}</p>` +
@@ -1210,7 +1213,7 @@ export function setupNetworkTab(
         // what to configure without having to enable it first just to find out.
         const proxyAddr = state.mitmListenAddress || S.networkInspector.proxyAddrFallback;
         body =
-          `<p class="ni-hint">${S.networkInspector.connectWifiHint(escapeHtml(proxyAddr))}</p>`;
+          `<p class="ni-hint">${S.networkInspector.connectWifiHint(maskedAddrHtml(proxyAddr))}</p>`;
       }
       sessionListEl.innerHTML = `<div class="ni-session-empty"><p>${S.networkInspector.noSessions}</p>${body}</div>`;
       renderDetail();

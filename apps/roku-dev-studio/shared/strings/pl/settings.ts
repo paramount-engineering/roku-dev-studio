@@ -347,7 +347,7 @@ export const settings = {
   developerModeDesc: 'Dodatkowe logowanie w oknie głównym (tak samo jak Plik → Tryb dewelopera).',
   developerModeAria: 'Tryb dewelopera',
   privacyMode: 'Tryb prywatności',
-  privacyModeDesc: 'Maskuj adresy IP i numery seryjne w interfejsie (tak samo jak Plik → Tryb prywatności).',
+  privacyModeDesc: 'Maskuj adresy IP, numery seryjne, adresy MAC i ścieżki plików w interfejsie (tak samo jak Plik → Tryb prywatności).',
   privacyModeAria: 'Tryb prywatności',
   debugLogging: 'Logowanie debugowania do pliku',
   debugLogHint: 'Po włączeniu zapisuje do pliku dziennika w danych użytkownika aplikacji.',

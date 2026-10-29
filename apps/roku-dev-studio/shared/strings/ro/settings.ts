@@ -346,7 +346,7 @@ export const settings = {
   developerModeDesc: 'Jurnalizare suplimentară în fereastra principală (la fel ca Fișier → Mod dezvoltator).',
   developerModeAria: 'Mod dezvoltator',
   privacyMode: 'Mod confidențialitate',
-  privacyModeDesc: 'Maschează adresele IP și numerele de serie în interfață (la fel ca Fișier → Mod confidențialitate).',
+  privacyModeDesc: 'Maschează adresele IP, numerele de serie, adresele MAC și căile fișierelor în interfață (la fel ca Fișier → Mod confidențialitate).',
   privacyModeAria: 'Mod confidențialitate',
   debugLogging: 'Jurnalizare de depanare în fișier',
   debugLogHint: 'Când este activat, scrie în fișierul de jurnal din datele de utilizator ale aplicației.',

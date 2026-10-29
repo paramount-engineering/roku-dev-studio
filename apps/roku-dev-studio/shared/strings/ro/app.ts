@@ -701,6 +701,8 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   // App menu (hamburger)
   developerMode: 'Developer Mode',
   privacyMode: 'Mod confidențialitate',
+  privacyModeOffTip: 'Mod confidențialitate activat — faceți clic pentru a-l dezactiva',
+  privacyModeOffAria: 'Dezactivează modul confidențialitate',
   debugLogging: 'Jurnalizare de depanare',
   openDiagnosticLogsFolder: 'Deschide folderul jurnalelor de diagnosticare',
   openLogFile: 'Deschide fișierul jurnal',

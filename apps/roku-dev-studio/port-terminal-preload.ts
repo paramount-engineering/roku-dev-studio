@@ -36,6 +36,7 @@ function subscribe<T>(channel: string) {
 }
 
 contextBridge.exposeInMainWorld('roku', {
+  setPrivacyMode: (enabled: boolean) => ipcRenderer.invoke(IPC.SetPrivacyMode, enabled),
   /** This window's device, the ports it can offer, and the debugger's current attach state. */
   getInfo: () => ipcRenderer.invoke(IPC.PortTerminalInfo),
   /** Text consoles (8080 / 8087). `reused: true` → an existing socket was adopted (no banner). */

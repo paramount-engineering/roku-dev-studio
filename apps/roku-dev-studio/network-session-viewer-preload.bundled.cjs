@@ -657,6 +657,7 @@ var IPC = {
 // network-session-viewer-preload.ts
 var { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("roku", {
+  setPrivacyMode: (enabled) => ipcRenderer.invoke(IPC.SetPrivacyMode, enabled),
   /** Parse the file this window was opened with and return the whole session at once. `format` is
    *  the detected input kind; `notice` carries a non-fatal parse warning (e.g. odd pcap link type). */
   loadNetworkSession: () => ipcRenderer.invoke(IPC.NetSessionViewerLoad),

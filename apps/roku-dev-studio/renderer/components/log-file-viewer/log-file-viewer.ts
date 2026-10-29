@@ -14,6 +14,7 @@ import { S, applyI18n } from '@shared/strings/index.js';
 import { initLocaleForWindow } from '../../modules/utils/locale-live.js';
 import { installCrashCapture } from '../../modules/errors/install.js';
 import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
+import { mountWindowTitleStrip } from '../../modules/utils/window-title-strip.js';
 
 /**
  * Local typed view of `window.roku` for this renderer window. Declared as a
@@ -30,6 +31,7 @@ import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
  * (`searchLogViewerFile`). See `log-file-window-model.ts`.
  */
 type LogViewerRokuApi = {
+  setPrivacyMode: (enabled: boolean) => Promise<unknown>;
   prepareLogViewerFile: () => Promise<{
     success: boolean;
     fileName?: string;
@@ -352,5 +354,6 @@ async function main() {
 // App-wide instant tooltip for every `[title]`/`[data-tip]`/`[data-tip-html]` in this window —
 // same rich `.rds-tip` popover the main window and Settings use instead of the slow native one.
 attachInstantTooltips(document.body);
+mountWindowTitleStrip(() => rokuApi.setPrivacyMode(false));
 
 void main();

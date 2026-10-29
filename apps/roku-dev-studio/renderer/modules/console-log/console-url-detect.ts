@@ -4,6 +4,7 @@
  */
 
 import { S } from '@shared/strings/index.js';
+import { appendMaskedText } from '../utils/privacy-mask.js';
 
 export type TextOrUrlPart = { type: 'text'; value: string } | { type: 'url'; value: string };
 
@@ -54,7 +55,7 @@ export function createTelnetUrlSpan(url: string): HTMLSpanElement {
   span.className = 'telnet-log-url';
   span.dataset.url = url;
   span.setAttribute('role', 'link');
-  span.textContent = url;
+  appendMaskedText(span, url); // a URL may carry the device IP
   span.title = S.consoleLog.urlSpanTitle;
   return span;
 }
@@ -64,7 +65,7 @@ export function populateConsoleLineContentWithUrls(contentEl: HTMLElement, text:
   contentEl.replaceChildren();
   for (const part of splitTextWithUrls(text)) {
     if (part.type === 'text') {
-      contentEl.appendChild(document.createTextNode(part.value));
+      appendMaskedText(contentEl, part.value);
     } else {
       contentEl.appendChild(createTelnetUrlSpan(part.value));
     }

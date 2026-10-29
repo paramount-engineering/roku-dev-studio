@@ -12,6 +12,7 @@ import type {
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('staticAnalysis', {
+  setPrivacyMode: (enabled: boolean) => ipcRenderer.invoke(IPC.SetPrivacyMode, enabled),
   ensureTool: (opts?: { force?: boolean }) =>
     ipcRenderer.invoke(IPC.StaticAnalysisEnsureTool, opts ?? {}) as Promise<ScaToolStatus>,
 

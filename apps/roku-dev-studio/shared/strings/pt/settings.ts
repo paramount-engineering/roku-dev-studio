@@ -344,7 +344,7 @@ export const settings = {
   developerModeDesc: 'Registro extra na janela principal (o mesmo que Arquivo → Modo de desenvolvedor).',
   developerModeAria: 'Modo de desenvolvedor',
   privacyMode: 'Modo de privacidade',
-  privacyModeDesc: 'Mascarar IPs e números de série na interface (o mesmo que Arquivo → Modo de privacidade).',
+  privacyModeDesc: 'Mascarar IPs, números de série, endereços MAC e caminhos de arquivos na interface (o mesmo que Arquivo → Modo de privacidade).',
   privacyModeAria: 'Modo de privacidade',
   debugLogging: 'Registro de depuração em arquivo',
   debugLogHint: 'Grava no arquivo de log dentro dos dados de usuário do aplicativo quando ativado.',

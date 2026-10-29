@@ -714,6 +714,8 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   // App menu (hamburger)
   developerMode: 'Режим розробника',
   privacyMode: 'Режим конфіденційності',
+  privacyModeOffTip: 'Режим конфіденційності увімкнено — натисніть, щоб вимкнути',
+  privacyModeOffAria: 'Вимкнути режим конфіденційності',
   debugLogging: 'Журналювання налагодження',
   openDiagnosticLogsFolder: 'Відкрити папку діагностичних журналів',
   openLogFile: 'Відкрити файл журналу',

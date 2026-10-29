@@ -16,6 +16,8 @@
 import { S, applyI18n } from '@shared/strings/index.js';
 import { initLocaleForWindow } from '../../modules/utils/locale-live.js';
 import { rendererError } from '../../modules/utils/logger.js';
+import { appendMaskedText, maskSensitiveTextNodes } from '../../modules/utils/privacy-mask.js';
+import { mountWindowTitleStrip } from '../../modules/utils/window-title-strip.js';
 import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { attachModalResize } from '../../modules/utils/modal-resize.js';
 import { prepareModalOpenOrigin, playModalOpenMotion, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
@@ -56,6 +58,7 @@ interface StaticAnalysisRunResult {
 interface StaticAnalysisBridge {
   ensureTool: (opts?: { force?: boolean }) => Promise<ScaToolStatus>;
   checkJava: () => Promise<JavaStatus>;
+  setPrivacyMode: (enabled: boolean) => Promise<unknown>;
   chooseFile: () => Promise<{ success: boolean; canceled?: boolean; path?: string; error?: string }>;
   resolveDroppedFile: (file: File) => string | null;
   run: (payload: { inputPath: string; severity?: string; categories?: string[] }) => Promise<{ success: boolean; runId?: string; error?: string }>;
@@ -257,7 +260,7 @@ function readCategories(): string[] | undefined {
 }
 
 function appendConsole(text: string): void {
-  els.consoleOutput.textContent += text;
+  appendMaskedText(els.consoleOutput, text);
   els.consoleOutput.scrollTop = els.consoleOutput.scrollHeight;
 }
 
@@ -424,6 +427,7 @@ function renderFilteredTable(): void {
   } else {
     els.resultNote.hidden = true;
     els.resultsTableBody.innerHTML = buildRowsHtml(visibleRows);
+    maskSensitiveTextNodes(els.resultsTableBody);
   }
 }
 
@@ -719,5 +723,6 @@ async function main(): Promise<void> {
 // App-wide instant tooltip for every `[title]`/`[data-tip]`/`[data-tip-html]` in this window —
 // same rich `.rds-tip` popover the main window and Settings use instead of the slow native one.
 attachInstantTooltips(document.body);
+mountWindowTitleStrip(() => getBridge().setPrivacyMode(false));
 
 void main();

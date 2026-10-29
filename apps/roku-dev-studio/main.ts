@@ -122,7 +122,7 @@ const {
 } = require('./main/fiddle-window');
 const { openActionScriptsViewerWindow } = require('./main/action-scripts-viewer-window');
 const { registerPortTerminalIpc } = require('./main/port-terminal-window');
-const { broadcastPrivacyModeToAllWindows } = require('./main/privacy-broadcast');
+const { broadcastPrivacyModeToAllWindows, registerPrivacyModeForNewWindows } = require('./main/privacy-broadcast');
 const { S, setLocale, getLocale, effectiveLocale } = require('@shared/strings/index.js');
 const { broadcastLocaleToAllWindows } = require('./main/locale-broadcast');
 const { registerBsFiddleIpc } = require('./main/ipc/bs-fiddle-handlers');
@@ -1074,6 +1074,8 @@ app.whenReady().then(() => {
     debugLoggingEnabled,
     logFile
   };
+  // Windows opened while Privacy Mode is on (Ports, Static Analysis, …) get the body class on load.
+  registerPrivacyModeForNewWindows(app, () => appState.privacyModeEnabled);
 
   // Cold-launch "Open With" a log file or network session: macOS queued a path via
   // 'open-file' before we were ready (see the top-level handler), or we were

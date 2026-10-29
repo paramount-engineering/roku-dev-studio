@@ -9,6 +9,7 @@
  */
 
 import type { BrowserWindow as ElectronBrowserWindow } from 'electron';
+import { childWindowFrameOptions } from './child-window-frame';
 import { S } from '../shared/strings/index';
 import { setupZoomGuards } from './window-zoom';
 import { mainError } from './log.js';
@@ -37,6 +38,7 @@ export function openStaticAnalysisWindow(parent: ElectronBrowserWindow | undefin
     minHeight: 500,
     title: S.staticAnalysis.windowTitle,
     backgroundColor: '#0a0a12',
+    ...childWindowFrameOptions(),
     show: false,
     webPreferences: {
       preload: preloadPath,

@@ -18,6 +18,7 @@ import { openMcpToolsModal } from './mcp-tools-modal.js';
 import { openMcpManualSetupModal, type McpManualFailure } from './mcp-manual-setup-modal.js';
 import { openSettingsDetailsModal, type SettingsDetailsAction } from './settings-details-modal.js';
 import { openToolRequestsModal } from './tool-requests-modal.js';
+import { maskSensitiveTextNodes, PRIVACY_SENSITIVE_CLASS } from '../../modules/utils/privacy-mask.js';
 import type { ToolRequestsSettingsApi } from '@shared/tool-requests-types.js';
 import { attachBackdropClickToClose, hasOpenEscapeLayer } from '../../modules/utils/modal-backdrop-click.js';
 import { animateHeight } from '../../modules/utils/dom.js';
@@ -532,10 +533,12 @@ function setFolderDisplay(path: string) {
   if (folderPath) {
     d.textContent = folderPath;
     d.classList.remove('empty');
+    d.classList.add(PRIVACY_SENSITIVE_CLASS);
     d.title = folderPath;
   } else {
     d.textContent = S.settings.noFolderSet;
     d.classList.add('empty');
+    d.classList.remove(PRIVACY_SENSITIVE_CLASS);
     d.title = '';
   }
 }
@@ -1669,6 +1672,7 @@ api.getState().then(function (state: any) {
   refreshConnectedPlaces();
   if (state.logFilePath && el('logPathHint')) {
     el('logPathHint').textContent = S.settings.logFilePath(state.logFilePath);
+    maskSensitiveTextNodes(el('logPathHint'));
   }
   setFolderDisplay(state.actionScriptDefaultSaveFolder || '');
   mcpClientDetections = Array.isArray(state.mcpClientDetections) ? state.mcpClientDetections : [];

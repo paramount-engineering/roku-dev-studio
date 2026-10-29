@@ -33,7 +33,7 @@ html, body {
 .sca-page {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100vh; /* the app title strip is the first flex child of this <body> */
   overflow: hidden;
 }
 
@@ -133,7 +133,9 @@ html, body {
 
 .sca-layout-left {
   min-width: 0;
-  overflow-y: auto;
+  /* The column itself never scrolls: the Options card shrinks to the space left under the file
+   * picker and only its Categories list scrolls (see .sca-options / .sca-categories). */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -292,7 +294,13 @@ html, body {
   pointer-events: none;
 }
 .sca-dropzone {
-  padding: 24px 16px;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
+  padding: 12px 14px;
   border: 2px dashed var(--border-hover);
   border-radius: var(--radius-lg);
   text-align: center;
@@ -308,11 +316,11 @@ html, body {
   border-color: var(--accent-purple);
   background: var(--accent-purple-dim);
 }
-.sca-dropzone-icon { color: var(--text-muted); margin-bottom: 8px; }
+.sca-dropzone-icon { color: var(--text-muted); grid-row: 1 / 3; }
 .sca-dropzone:hover .sca-dropzone-icon,
 .sca-dropzone.sca-dropzone-active .sca-dropzone-icon { color: var(--accent-purple); }
-.sca-dropzone-text { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
-.sca-dropzone-hint { font-size: var(--fs-sm); color: var(--text-muted); }
+.sca-dropzone-text { font-size: 13px; font-weight: 600; color: var(--text-primary); text-align: left; }
+.sca-dropzone-hint { font-size: var(--fs-sm); color: var(--text-muted); text-align: left; }
 .sca-selected-file-info {
   display: flex;
   align-items: center;
@@ -335,6 +343,10 @@ html, body {
 /* Options */
 .sca-options .sca-field { margin-bottom: 26px; }
 .sca-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-muted); }
+/* Options card: natural height while it fits, shrinks (never grows) when the window is short, and
+ * hands the squeeze to the Categories field so Severity stays put and the list alone scrolls. */
+.sca-options { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+.sca-options .sca-field:has(.sca-categories) { flex: 0 1 auto; min-height: 0; }
 .sca-field-label {
   font-weight: 700;
   font-size: 13px;
@@ -379,10 +391,24 @@ html, body {
 .sca-options.is-locked .sca-category-desc { opacity: 0.7; }
 
 /* Categories — checkbox + description stacked below */
-.sca-categories { display: flex; flex-direction: column; margin-top: 4px; }
+/* The list is its own inset panel under the "Categories" label — a darker well with a border, so the
+ * scrolling region reads as a child of the field rather than as the card body sliding under the label. */
+.sca-categories {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 2px 8px 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
 .sca-category-item { display: flex; flex-direction: column; gap: 2px; cursor: pointer; padding: 10px 0; }
-.sca-category-item:first-child { padding-top: 0; }
-.sca-category-item:last-child { padding-bottom: 0; }
+.sca-category-item:first-child { padding-top: 8px; }
+.sca-category-item:last-child { padding-bottom: 8px; }
 .sca-category-item:not(:first-child) { border-top: 1px solid var(--border); }
 .sca-category-row {
   display: inline-flex;

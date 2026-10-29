@@ -13,6 +13,7 @@
  */
 
 import type { BrowserWindow as ElectronBrowserWindow, IpcMain, IpcMainInvokeEvent } from 'electron';
+import { childWindowFrameOptions } from './child-window-frame';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
 import { setupZoomGuards } from './window-zoom';
@@ -276,6 +277,7 @@ export function openLogFileViewerWindow(
     minHeight: 400,
     title: S.logFileViewer.windowTitleWithFile(path.basename(resolved)),
     backgroundColor: '#0a0a12',
+    ...childWindowFrameOptions(),
     show: false,
     webPreferences: {
       preload: preloadPath,

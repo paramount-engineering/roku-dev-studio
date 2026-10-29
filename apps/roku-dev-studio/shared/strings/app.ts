@@ -707,6 +707,9 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
   // App menu (hamburger)
   developerMode: 'Developer Mode',
   privacyMode: 'Privacy Mode',
+  // Title-bar / window-header button shown only while Privacy Mode is on; clicking turns it off everywhere.
+  privacyModeOffTip: 'Privacy Mode on — click to turn off',
+  privacyModeOffAria: 'Turn Off Privacy Mode',
   debugLogging: 'Debug Logging',
   openDiagnosticLogsFolder: 'Open Diagnostic Logs Folder',
   openLogFile: 'Open Log File',

@@ -5,6 +5,7 @@ import type { ParsedNetworkEvent } from './shared/network-inspector/types';
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('roku', {
+  setPrivacyMode: (enabled: boolean) => ipcRenderer.invoke(IPC.SetPrivacyMode, enabled),
   /** Parse the file this window was opened with and return the whole session at once. `format` is
    *  the detected input kind; `notice` carries a non-fatal parse warning (e.g. odd pcap link type). */
   loadNetworkSession: () =>

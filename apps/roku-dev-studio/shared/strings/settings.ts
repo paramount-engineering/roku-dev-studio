@@ -374,7 +374,7 @@ export const settings = {
   developerModeDesc: 'Extra logging in the main window (same as File → Developer Mode).',
   developerModeAria: 'Developer mode',
   privacyMode: 'Privacy Mode',
-  privacyModeDesc: 'Mask IPs and Serial-Numbers in the UI (same as File → Privacy Mode).',
+  privacyModeDesc: 'Mask IPs, Serial Numbers, MAC Addresses and File Paths in the UI (same as File → Privacy Mode).',
   privacyModeAria: 'Privacy mode',
   debugLogging: 'Debug Logging to File',
   debugLogHint: 'Writes to the log file under app user data when enabled.',

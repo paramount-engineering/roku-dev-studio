@@ -28,6 +28,7 @@ import {
   QUERY_ENDPOINTS
 } from './modules/index.js';
 import { attachInstantTooltips } from './modules/utils/instant-tooltip.js';
+import { wirePrivacyModeButtons } from './modules/utils/privacy-mode-button.js';
 import { bindPanelDevice } from './modules/utils/device-debugger-flag.js';
 import { shouldAutoScan, groupAutoScanReasons, type AutoScanReason } from '@shared/auto-scan-policy.js';
 import {
@@ -159,6 +160,8 @@ async function initPrivacyMode() {
   window.roku.onPrivacyModeChanged((enabled) => {
     applyPrivacyMode(enabled);
   });
+  // Title-bar eye button: visible only while on, one click turns it off everywhere.
+  wirePrivacyModeButtons(() => window.roku.setPrivacyMode(false));
 }
 
 // Live language switch: main broadcasts the new preference; the shared `applyLocalePreference`

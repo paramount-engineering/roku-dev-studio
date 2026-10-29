@@ -79,6 +79,7 @@ import { applyFocusDecorations } from '../network-inspector/network-focus-decora
 import { S, applyI18n } from '@shared/strings/index.js';
 import { initLocaleForWindow } from '../../modules/utils/locale-live.js';
 import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
+import { mountWindowTitleStrip } from '../../modules/utils/window-title-strip.js';
 import { installCrashCapture } from '../../modules/errors/install.js';
 
 type RokuApi = {
@@ -96,6 +97,7 @@ type RokuApi = {
   showContextMenu?: (items: unknown) => Promise<{ action?: string } | null>;
   getPrivacyMode?: () => Promise<{ enabled: boolean }>;
   onPrivacyModeChanged?: (cb: (enabled: boolean) => void) => () => void;
+  setPrivacyMode?: (enabled: boolean) => Promise<unknown>;
   getSetting: (key: string) => Promise<{ success: boolean; value?: unknown }>;
   getAppInfo: () => Promise<{ version: string; platform: string; osRelease: string }>;
 };
@@ -845,6 +847,7 @@ async function main(): Promise<void> {
 // App-wide instant tooltip for every `[title]`/`[data-tip]`/`[data-tip-html]` in this window —
 // same rich `.rds-tip` popover the main window and Settings use instead of the slow native one.
 attachInstantTooltips(document.body);
+mountWindowTitleStrip(() => api.setPrivacyMode?.(false));
 
 /** Local escape (avoids importing the DOM util just for one string). */
 function escapeText(s: string): string {
