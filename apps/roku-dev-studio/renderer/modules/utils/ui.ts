@@ -172,7 +172,23 @@ export function showToast(
     toast.appendChild(row);
   }
   const body = document.createElement('div');
-  body.textContent = message;
+  // `code` spans (backtick-delimited, e.g. an MCP tool name) render as a mono chip instead of
+  // quoted text. Built from text nodes, never innerHTML — the message may come from an agent.
+  message.split('`').forEach((part, i) => {
+    if (!part) return;
+    if (i % 2 === 0) { body.append(part); return; }
+    const code = document.createElement('code');
+    code.textContent = part;
+    code.style.cssText = `
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      background: rgba(255,255,255,0.18);
+      padding: 1px 5px;
+      border-radius: var(--radius-xs);
+    `;
+    body.appendChild(code);
+  });
   if (openFilePath) body.style.cssText = 'flex: 1; min-width: 0;';
   row.appendChild(body);
   const dismiss = (): void => {

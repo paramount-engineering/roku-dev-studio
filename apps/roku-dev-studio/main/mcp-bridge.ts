@@ -1605,7 +1605,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await rokuApi.launch(ip, appId, params);
       notifyAgentAction({
         level: 'info',
-        summary: `AI agent launched app "${appId}" on ${deviceLabel(ip)}`
+        summary: `AI agent launched app \`${appId}\` on ${deviceLabel(ip)}`
       });
       sendJson(res, 200, { ip, appId, result });
     } catch (e) {
@@ -1649,7 +1649,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await rokuApi.deeplink(ip, appId, contentId, mediaType);
       notifyAgentAction({
         level: 'info',
-        summary: `AI agent deep-linked "${appId}" on ${deviceLabel(ip)}`
+        summary: `AI agent deep-linked \`${appId}\` on ${deviceLabel(ip)}`
       });
       sendJson(res, 200, { ip, appId, contentId, mediaType, result });
     } catch (e) {
@@ -1672,7 +1672,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await rokuApi.post(ip, endpoint);
       notifyAgentAction({
         level: 'destructive',
-        summary: `AI agent POSTed ${endpoint} to ${deviceLabel(ip)}`
+        summary: `AI agent POSTed \`${endpoint}\` to ${deviceLabel(ip)}`
       });
       sendJson(res, 200, { ip, endpoint, result });
     } catch (e) {
@@ -1724,7 +1724,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await rokuApi.sideloadChannel({ ip, filePath, password });
       notifyAgentAction({
         level: 'destructive',
-        summary: `AI agent sideloaded "${path.basename(filePath)}" on ${deviceLabel(ip)}`
+        summary: `AI agent sideloaded \`${path.basename(filePath)}\` on ${deviceLabel(ip)}`
       });
       sendJson(res, result.success ? 200 : 502, { ip, filePath, ...result });
     } catch (e) {
@@ -2022,7 +2022,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       if (tool !== 'get_action_script_run') {
         notifyAgentAction({
           level: 'destructive',
-          summary: `AI agent ran "${tool}" on ${deviceLabel(resolveIp(target))}`
+          summary: `AI agent ran \`${tool}\` on ${deviceLabel(resolveIp(target))}`
         });
       }
       sendJson(res, 200, result.data ?? {});
