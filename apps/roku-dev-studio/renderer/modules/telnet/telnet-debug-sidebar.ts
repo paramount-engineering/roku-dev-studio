@@ -461,6 +461,15 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     return e;
   };
   const managedList = (): BpEntry[] => [...bps.values()].filter((e) => e.managed);
+  /** A new session counts hits from zero; rows that were only ever hits go away. */
+  const resetHits = (): void => {
+    for (const [k, e] of bps) {
+      e.hit = false;
+      e.hitCount = 0;
+      if (!e.managed && !e.scanned) bps.delete(k);
+    }
+    renderBreakpoints();
+  };
 
   const renderBreakpoints = (): void => {
     if (!breakpointsBody) return;
@@ -520,6 +529,16 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
       rm.textContent = '×';
       rm.title = S.debugger.removeBreakpoint;
       rm.addEventListener('click', () => void removeManaged(e));
+      row.appendChild(rm);
+    } else if (!e.scanned) {
+      // Hit-only row (a STOP statement in a build that couldn't be scanned): nothing on the
+      // device to remove, the row itself is what goes.
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'telnet-debug-bp-remove';
+      rm.textContent = '×';
+      rm.title = S.debugger.removeBreakpoint;
+      rm.addEventListener('click', () => { bps.delete(keyOf(e.path, e.line)); renderBreakpoints(); });
       row.appendChild(rm);
     }
     row.appendChild(makeCopyLocBtn(`${e.path}:${e.line}`));
@@ -616,7 +635,8 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     if (isAttached()) {
       try { await debugApi.debuggerRemoveBreakpointsByLocation(ip, [{ filePath: e.path, lineNumber: e.line }]); } catch { /* ignore */ }
     }
-    if (!e.scanned && !e.hit) bps.delete(keyOf(e.path, e.line));
+    // The row goes with the breakpoint (its hit history is not worth a row); a scanned STOP stays.
+    if (!e.scanned) bps.delete(keyOf(e.path, e.line));
     renderBreakpoints();
     void persistManaged();
   };
@@ -1442,15 +1462,15 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
       if (variablesBody) renderEmpty(variablesBody, S.debugger.waitingForStop);
       renderWatches();
     }
-    // On (re)attach, refresh the scanned STOPs and push managed breakpoints.
-    if (isAttached() && !wasAttached) { void loadScanned(); void sendManaged(); }
+    // On (re)attach, start the hit counts over, refresh the scanned STOPs and push managed breakpoints.
+    if (isAttached() && !wasAttached) { resetHits(); void loadScanned(); void sendManaged(); }
     wasAttached = isAttached();
     updateControls();
     updateVisibility();
   });
 
   const stoppedUnsub = roku.onDebuggerStopped((data) => {
-    const d = (data ?? {}) as { ip?: string; stackFrames?: unknown; variables?: unknown; threads?: unknown; isRemote?: boolean; serverUrl?: string };
+    const d = (data ?? {}) as { ip?: string; reason?: string; stackFrames?: unknown; variables?: unknown; threads?: unknown; isRemote?: boolean; serverUrl?: string };
     if (!originMatches(d)) return;
     state = 'stopped';
     syncSectionsForState(true); // reveal Call Stack + Variables now that they have data
@@ -1476,16 +1496,21 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     // Main flushes queued breakpoints while halted — they're registered now, so drop
     // the pending 'Q' badge.
     for (const e of bps.values()) if (e.queued) e.queued = false;
-    // Record the stop location as a "hit" breakpoint (deduped with scanned/managed).
+    // Count the stop as a breakpoint hit only when it landed on one (managed or scanned) or the
+    // device says a STOP statement halted it. A Pause, a step or a crash stops anywhere — those
+    // must not grow the Breakpoints list (they used to: "main.brs:17 ×13" was the Pause line).
     const top = lastFrames[0];
     const path = pick(top, 'filePath', 'fileName', 'file', 'path');
     const line = parseInt(pick(top, 'lineNumber', 'line'), 10);
     if (path && Number.isFinite(line) && line > 0) {
-      const e = upsert(path, line);
-      e.hit = true;
-      e.hitCount += 1;
       const fn = pick(top, 'functionName', 'function', 'name');
-      if (fn) e.function = fn;
+      const known = bps.get(keyOf(path, line));
+      if ((known && (known.managed || known.scanned)) || /stop.?statement/i.test(String(d.reason ?? ''))) {
+        const e = known ?? upsert(path, line);
+        e.hit = true;
+        e.hitCount += 1;
+        if (fn) e.function = fn;
+      }
       // Where we halted, for the status-dot tooltip (e.g. "renderScene() — main.brs:42").
       lastStopLoc = `${fn ? `${fn} — ` : ''}${path.replace(/^pkg:\//i, '')}:${line}`;
     }
