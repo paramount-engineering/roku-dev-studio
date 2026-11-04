@@ -37,6 +37,11 @@ const PROBE_INTERVAL_MS = 800;
 /** At the entry halt, wait this long for the renderer's initial breakpoint push to
  *  arrive before flushing + continuing — breakpoints only register while stopped. */
 const ENTRY_BREAKPOINT_GRACE_MS = 600;
+/** Detach while halted: the Continue ack comes back before the device has actually resumed its
+ *  threads, and closing the socket inside that window makes OS 16 exit the channel (EXIT_USER_NAV,
+ *  ~80 ms after "remote debugger disconnected") — seen when the stop was a breakpoint that had just
+ *  been removed. An explicit Continue followed by a pause before Detach always survives. */
+const DETACH_RESUME_SETTLE_MS = 750;
 
 /**
  * Neutral event kinds emitted via the injected `emit` callback. A host maps these
@@ -250,6 +255,7 @@ export class DebugSessionController {
     const s = this.sessions.get(ip);
     if (!s) return;
     this.sessions.delete(ip);
+    const wasHalted = s.client.halted;
     try {
       // continue() itself no-ops when nothing is halted; bounded so an unresponsive device
       // can't hang detach() indefinitely. Best-effort — destroy() below still runs either way.
@@ -257,6 +263,7 @@ export class DebugSessionController {
     } catch {
       /* best-effort */
     }
+    if (wasHalted) await sleep(DETACH_RESUME_SETTLE_MS); // see DETACH_RESUME_SETTLE_MS
     try {
       await s.client.destroy();
     } catch (e) {
