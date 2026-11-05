@@ -141,6 +141,32 @@ describe('runSideloadChain — failures never delete', () => {
     assert.deepEqual(calls.filter((c) => c.startsWith('install:')), ['install:Replace']);
   });
 
+  it('a rejected package is a failure even though the installer page also says "Application Received"', async () => {
+    // The dev installer prints the upload line first, then the verdict — one body, both phrases.
+    const body = '<html><font color="red">Application Received: 461259 bytes stored.</font><br>' +
+      '<font color="red">Install Failure: No manifest. Invalid package.</font></html>';
+    const { t, calls } = fakeTransport([{ statusCode: 200, text: body }]);
+    const r = await run(t);
+    assert.equal(r.success, false);
+    assert.equal(r.error, 'No manifest. Invalid package.');
+    assert.deepEqual(calls.filter((c) => c.startsWith('install:')), ['install:Replace']);
+  });
+
+  it('reads the installer page\'s structured messages when present (real 16.0.4 reply, HTTP 400)', async () => {
+    const body = '<html><font color="red">Application Received: 461259 bytes stored.</font><br>' +
+      '<font color="red">Install Failure: No manifest. Invalid package.</font>' +
+      '<script>document.addEventListener("DOMContentLoaded", function (event) {' +
+      ' var params = JSON.parse(\'{"messages":[{"text":"Application Received: 461259 bytes stored.","text_type":"text","type":"success"},' +
+      '{"text":"Install Failure: No manifest. Invalid package.","text_type":"text","type":"error"}],' +
+      '"metadata":{"dev_id":"d2777d411ed53ad5e1902a46bfd0fab3003dd81f","dev_key":true,"voice_sdk":false},"packages":[]}\');' +
+      '});</script></html>';
+    const { t, calls } = fakeTransport([{ statusCode: 400, text: body }]);
+    const r = await run(t);
+    assert.equal(r.success, false);
+    assert.equal(r.error, 'No manifest. Invalid package.');
+    assert.deepEqual(calls.filter((c) => c.startsWith('install:')), ['install:Replace']);
+  });
+
   it('surfaces an unrecognized body after the Install retry instead of a fallback Delete', async () => {
     const { t, calls } = fakeTransport([{ statusCode: 200, text: 'weird' }, { statusCode: 200, text: 'still weird' }]);
     const r = await run(t);

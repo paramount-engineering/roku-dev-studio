@@ -78,9 +78,13 @@ const CLOSE_POLL_MS = 200;
 
 /**
  * Roku's installer answers HTTP 200 with an HTML body even on failure, so the outcome is decided
- * by these body phrases.
+ * by these body phrases. An explicit "Install Failure" wins outright: the installer page reports
+ * the upload ("Application Received: N bytes stored.") and THEN the verdict, so a rejected package
+ * (no manifest, bad zip …) carries a success phrase and the failure in the same body — read
+ * success-first, that reported "installed" for a device that has nothing on it.
  */
 export function isInstallSuccessReply(text: string): boolean {
+  if (/Install Failure/i.test(text)) return false;
   return text.includes('Install Success') || text.includes('Application Received') || text.includes('Conversion complete');
 }
 
@@ -93,7 +97,31 @@ export function isIdenticalBuildReply(text: string): boolean {
   return /identical to previous version/i.test(text);
 }
 
+/**
+ * Current firmware's installer page also carries its verdict as data — a `messages` array inside
+ * a `JSON.parse('…')` in the page script, each entry `{ text, type: "success" | "error" }`
+ * (captured 2026-11-05 from a 16.0.4 device for a manifest-less zip, HTTP 400:
+ * `[{text:"Application Received: 461259 bytes stored.",type:"success"},
+ *   {text:"Install Failure: No manifest. Invalid package.",type:"error"}]`). Returns the first
+ * error-typed text, or null when the page has no such array (older firmware) or no error entry.
+ */
+export function installerErrorMessage(response: string): string | null {
+  const m = response.match(/JSON\.parse\('(\{"messages":.*?\})'\)/);
+  if (!m) return null;
+  try {
+    const parsed = JSON.parse(m[1]) as { messages?: Array<{ text?: unknown; type?: unknown }> };
+    const err = parsed.messages?.find((e) => e && e.type === 'error' && typeof e.text === 'string');
+    return err ? String(err.text) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parsePluginInstallResponse(response: string): SideloadResult {
+  const structuredError = installerErrorMessage(response);
+  if (structuredError) {
+    return { success: false, error: structuredError.replace(/^Install Failure:\s*/i, '').trim() || 'Installation failed' };
+  }
   if (isInstallSuccessReply(response)) {
     return { success: true, message: 'Channel installed successfully!' };
   }
