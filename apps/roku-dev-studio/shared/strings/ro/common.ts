@@ -39,4 +39,5 @@ export const common = {
   // Shared error copy
   error: 'Eroare',
   couldNotOpenFile: 'Fișierul selectat nu a putut fi deschis.',
+  cannotBeUndone: 'Această acțiune nu poate fi anulată.',
 };

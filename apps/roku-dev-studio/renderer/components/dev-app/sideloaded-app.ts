@@ -55,8 +55,8 @@ export function setupSideloadedApp(
     sideloadedAppCard.style.display = 'block';
     setSafeHTML(sideloadedAppDetails, `
       <div style="display: flex; align-items: center; gap: 12px;">
-        <div class="sideloaded-app-icon-wrapper loading motion-keep" style="width:80px;height:45px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;">
-          <img class="sideloaded-app-icon" style="width:100%;height:100%;object-fit:cover;display:none;">
+        <div class="sideloaded-app-icon-wrapper loading motion-keep">
+          <img class="sideloaded-app-icon" style="display:none;" alt="">
           <span class="sideloaded-icon-placeholder">${icon('tv', 'icon-lg', 'icon-muted')}</span>
         </div>
         <div>
@@ -78,18 +78,26 @@ export function setupSideloadedApp(
       iconPlaceholder instanceof HTMLElement &&
       iconWrapper instanceof HTMLElement
     ) {
+      // No icon (fetch failed, device returned none, or the bytes don't decode): the shimmer stops and
+      // the muted TV glyph stays as the tile's empty state — never a broken-image box.
+      const showPlaceholder = (): void => {
+        iconImg.style.display = 'none';
+        iconPlaceholder.style.display = '';
+        iconWrapper.classList.remove('loading');
+      };
+      iconImg.onload = () => {
+        iconImg.style.display = 'block';
+        iconPlaceholder.style.display = 'none';
+        iconWrapper.classList.remove('loading');
+      };
+      iconImg.onerror = showPlaceholder;
       api.getIcon('dev').then((result: { success?: boolean; dataUrl?: string }) => {
         if (result.success && result.dataUrl) {
-          iconImg.src = result.dataUrl;
-          iconImg.style.display = 'block';
-          iconPlaceholder.style.display = 'none';
-          iconWrapper.classList.remove('loading');
+          iconImg.src = result.dataUrl; // shimmer keeps running until onload/onerror
         } else {
-          iconWrapper.classList.remove('loading');
+          showPlaceholder();
         }
-      }).catch(() => {
-        iconWrapper.classList.remove('loading');
-      });
+      }).catch(showPlaceholder);
     }
 
     if (deleteBtn) deleteBtn.style.display = 'inline-flex';

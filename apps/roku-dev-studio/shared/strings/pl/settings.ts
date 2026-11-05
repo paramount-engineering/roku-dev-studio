@@ -18,8 +18,6 @@ export const settings = {
   logFilePath: (path: string): string => `Plik dziennika: ${path}`,
 
   // Password storage / keychain
-  keychainUnencryptedConfirm:
-    'Twój system nie zapewnia prawdziwego pęku kluczy szyfrowania. Włączenie tej opcji powoduje przechowywanie haseł jako zakodowanego zwykłego tekstu na dysku, bez szyfrowania. Kontynuować?',
   keychainOff: 'Przełącznik szyfrowania jest wyłączony — zapamiętane hasła są przechowywane jako zwykły tekst na dysku.',
   keychainDefaultBackend: 'Systemowy pęk kluczy',
   keychainEncrypted: (backend: string): string => `Przechowywanie: zaszyfrowane przez ${backend}.`,
@@ -270,9 +268,7 @@ export const settings = {
   niCheckingRemote: 'Sprawdzanie lokalizacji zdalnej…',
   niCouldNotReachRemote: 'Nie można połączyć się z lokalizacją zdalną.',
 
-  // Network Inspector — enable confirm + save status
-  niConfirmEnable:
-    'Inspektor sieci będzie przechwytywać ruch Roku i przechowywać go lokalnie na tym komputerze — przez serwer proxy MITM oraz, jeśli skonfigurowano, przez przechwytywanie hotspotu / sieci współdzielonej. Kontynuować?',
+  // Network Inspector — save status
   niSaved: 'Ustawienia Inspektor sieci zapisane.',
   niSavedRemote: 'Zapisano w lokalizacji zdalnej.',
   niRemoteSaveFailed: 'Zapis zdalny nie powiódł się',

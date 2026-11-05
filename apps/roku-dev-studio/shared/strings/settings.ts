@@ -15,8 +15,6 @@ export const settings = {
   logFilePath: (path: string): string => `Log file: ${path}`,
 
   // Password storage / keychain
-  keychainUnencryptedConfirm:
-    'Your system does not provide a real encryption keyring. Enabling this stores passwords as encoded plaintext on disk, not encrypted. Continue?',
   keychainOff: 'Encryption toggle is off — remembered passwords are stored as plaintext on disk.',
   keychainDefaultBackend: 'System Keychain',
   keychainEncrypted: (backend: string): string => `Storage: encrypted via ${backend}.`,
@@ -294,9 +292,7 @@ export const settings = {
   niCheckingRemote: 'Checking Remote Location…',
   niCouldNotReachRemote: 'Could not reach the Remote Location.',
 
-  // Network Inspector — enable confirm + save status
-  niConfirmEnable:
-    'Network Inspector will capture Roku traffic and store it locally on this machine — through the MITM proxy and, if set up, hotspot/shared-network capture. Continue?',
+  // Network Inspector — save status
   niSaved: 'Network Inspector settings saved.',
   niSavedRemote: 'Saved to Remote Location.',
   niRemoteSaveFailed: 'Remote Save Failed',

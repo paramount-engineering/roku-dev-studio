@@ -52,7 +52,8 @@ export const fiddle = {
   ready: 'Gata.',
 
   // Reset-code confirm
-  resetConfirm: 'Resetezi editorul la Snippetul implicit? Modificările nesalvate se vor pierde.',
+  resetTitle: 'Resetezi editorul?',
+  resetBody: 'Editorul revine la snippetul implicit. Modificările nesalvate se pierd.',
 
   // Editor bootstrap status
   loadingEditor: 'Se încarcă editorul...',

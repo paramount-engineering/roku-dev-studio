@@ -1886,13 +1886,6 @@ if (el('optAutoScanEnabled')) el('optAutoScanEnabled').addEventListener('change'
 var optKeychain = el('optRememberPasswordsInKeychain') as HTMLInputElement | null;
 if (optKeychain) {
   optKeychain.addEventListener('change', function () {
-    if (optKeychain!.checked && keychainSnap && keychainSnap.status === 'unencrypted') {
-      var ok = window.confirm(S.settings.keychainUnencryptedConfirm);
-      if (!ok) {
-        optKeychain!.checked = false;
-        setToggle('optRememberPasswordsInKeychain', false);
-      }
-    }
     updateKeychainStatusHint(!!optKeychain!.checked, keychainSnap);
   });
 }
@@ -1909,13 +1902,6 @@ if (el('niPlace')) {
 var optNi = el('optNetworkInspector') as HTMLInputElement | null;
 if (optNi) {
   optNi.addEventListener('change', function () {
-    if (optNi!.checked) {
-      var ok = window.confirm(S.settings.niConfirmEnable);
-      if (!ok) {
-        optNi!.checked = false;
-        setToggle('optNetworkInspector', false);
-      }
-    }
     updateNetworkInspectorStatusLine({ networkInspectorEnabled: !!optNi!.checked });
   });
 }

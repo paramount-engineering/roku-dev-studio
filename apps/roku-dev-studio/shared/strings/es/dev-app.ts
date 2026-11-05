@@ -53,6 +53,11 @@ export const devApp = {
   unknown: 'Desconocido',
   noChannelSideloaded: 'Actualmente no hay ninguna App cargada con sideload',
   launching: 'Iniciando',
+  selectPackageToReplace: 'Seleccionar paquete para reemplazar',
+  passwordRequired: 'Se requiere la contraseña de desarrollador',
+  deleting: 'Eliminando…',
+  deleted: 'Eliminado',
+  deleteFailed: 'Error al eliminar',
   launch: 'Iniciar',
 
   // ── Sideloading (sideloading.ts) ──────────────────────────────────────────
@@ -69,6 +74,7 @@ export const devApp = {
   install: 'Instalar',
   unknownError: 'Error desconocido',
   deleteSideloadedChannelConfirm: '¿Eliminar la App cargada con sideload?',
+  deleteSideloadedChannelBody: 'Quita la app cargada con sideload y su registro de desarrollo del dispositivo. Esta acción no se puede deshacer.',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Ingrese su contraseña de desarrollador',

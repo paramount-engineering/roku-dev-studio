@@ -18,8 +18,6 @@ export const settings = {
   logFilePath: (path: string): string => `Fișier jurnal: ${path}`,
 
   // Password storage / keychain
-  keychainUnencryptedConfirm:
-    'Sistemul dumneavoastră nu oferă un breloc de chei real pentru criptare. Activarea acestei opțiuni stochează parolele ca text simplu codificat pe disc, necriptate. Continuați?',
   keychainOff: 'Comutatorul de criptare este dezactivat — parolele memorate sunt stocate ca text simplu pe disc.',
   keychainDefaultBackend: 'Breloc de chei al sistemului',
   keychainEncrypted: (backend: string): string => `Stocare: criptată prin ${backend}.`,
@@ -269,9 +267,7 @@ export const settings = {
   niCheckingRemote: 'Se verifică locația la distanță…',
   niCouldNotReachRemote: 'Nu s-a putut contacta locația la distanță.',
 
-  // Network Inspector — enable confirm + save status
-  niConfirmEnable:
-    'Inspector de rețea va captura traficul Roku și îl va stoca local pe acest computer — prin proxy MITM și, dacă este configurată, prin captura hotspot/rețea partajată. Continuați?',
+  // Network Inspector — save status
   niSaved: 'Setările Inspector de rețea au fost salvate.',
   niSavedRemote: 'Salvat în locația la distanță.',
   niRemoteSaveFailed: 'Salvarea la distanță a eșuat',

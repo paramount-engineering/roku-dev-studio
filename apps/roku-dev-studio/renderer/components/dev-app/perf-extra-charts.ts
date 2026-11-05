@@ -81,6 +81,13 @@ const COL_FPS = '#2dd4bf';
 const COL_REG_USED = '#fb923c';
 const COL_RDV_COUNT = '#a78bfa';
 const COL_RDV_MS = '#f87171';
+/** Line colours the header strip's sparklines reuse so a tile matches its card. */
+export const EXTRA_SPARK_COLORS: Record<'fps' | 'registry' | 'rendezvous' | 'sgnodes', string> = {
+  fps: COL_FPS,
+  registry: COL_REG_USED,
+  rendezvous: COL_RDV_COUNT,
+  sgnodes: '#4ade80'
+};
 /** Beacon pairs the firmware reports (`<name>-initiate` / `<name>-complete`), in display order. */
 const BEACON_KEYS = [
   'app-launch', 'app-compile', 'app-load', 'app-splash', 'app-resume', 'app-suspend', 'app-exit',

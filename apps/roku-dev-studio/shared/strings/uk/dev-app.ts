@@ -53,6 +53,11 @@ export const devApp = {
   unknown: 'Невідомо',
   noChannelSideloaded: 'Наразі жоден застосунок не завантажено через sideload',
   launching: 'Запуск',
+  selectPackageToReplace: 'Виберіть пакет для заміни',
+  passwordRequired: 'Потрібен пароль розробника',
+  deleting: 'Видалення…',
+  deleted: 'Видалено',
+  deleteFailed: 'Помилка видалення',
   launch: 'Запустити',
 
   // ── Sideloading (sideloading.ts) ──────────────────────────────────────────
@@ -69,6 +74,7 @@ export const devApp = {
   install: 'Встановити',
   unknownError: 'Невідома помилка',
   deleteSideloadedChannelConfirm: 'Видалити завантажений через sideload застосунок?',
+  deleteSideloadedChannelBody: 'Видаляє завантажений через sideload застосунок і його реєстр розробника з пристрою. Цю дію не можна скасувати.',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Введіть пароль розробника',

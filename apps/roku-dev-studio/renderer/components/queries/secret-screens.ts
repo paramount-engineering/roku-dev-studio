@@ -5,6 +5,7 @@ import {
   closeModalWithOriginMotion
 } from '../../modules/utils/modal-origin-motion.js';
 import { attachBackdropClickToClose } from '../../modules/utils/modal-backdrop-click.js';
+import { confirmModal } from '../../modules/utils/confirm-modal.js';
 import { S } from '@shared/strings/index.js';
 
 interface SecretSegment {
@@ -249,7 +250,13 @@ async function sendSecretSequence(modal: HTMLElement, sequenceId: string, block:
   if (!cardBlock) return;
 
   if (def.reboot) {
-    const ok = window.confirm(S.queries.confirmReboot);
+    const ok = await confirmModal({
+      title: S.queries.rebootTitle,
+      body: S.queries.rebootBody,
+      confirmLabel: S.queries.rebootAction,
+      danger: true,
+      opener: cardBlock.querySelector<HTMLElement>('.secret-sequence-btn')
+    });
     if (!ok) return;
   }
 

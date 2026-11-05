@@ -19,6 +19,7 @@ import {
   type SavedScriptMeta
 } from './saved-scripts-store.js';
 import { promptSaveScriptName } from './save-script-modal.js';
+import { confirmModal } from '../../modules/utils/confirm-modal.js';
 import { openApplyToDeviceModal, type ApplyDeviceOption } from './apply-to-device-modal.js';
 import { showToast } from '../../modules/utils/ui.js';
 import { installCrashCapture } from '../../modules/errors/install.js';
@@ -181,7 +182,14 @@ async function main(): Promise<void> {
   deleteBtn?.addEventListener('click', async () => {
     if (!openScript) return;
     const target = openScript;
-    if (!window.confirm(S.actionScripts.viewerDeleteConfirm(target.name))) return;
+    const confirmed = await confirmModal({
+      title: S.actionScripts.viewerDeleteConfirm(target.name),
+      body: S.common.cannotBeUndone,
+      confirmLabel: S.common.delete,
+      danger: true,
+      opener: deleteBtn
+    });
+    if (!confirmed) return;
     const ok = await deleteSavedScript(target.id);
     if (!ok) {
       showToast(S.actionScripts.errFailedToReadFile, 'error');

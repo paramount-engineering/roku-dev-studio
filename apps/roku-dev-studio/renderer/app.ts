@@ -15,6 +15,7 @@ import {
   hydrateSecretCache,
   showStatusMessage,
   showToast,
+  setErrorLine,
   DEFAULT_RALE_PORT,
   SCREENSHOT_DEBOUNCE_DELAY,
   CONNECTION_CHECK_INTERVAL,
@@ -58,6 +59,7 @@ import {
   openModalOverlayActiveFromOpener
 } from './modules/utils/modal-origin-motion.js';
 import { attachBackdropClickToClose, attachEscToClose, hasOpenEscapeLayer } from './modules/utils/modal-backdrop-click.js';
+import { confirmModal } from './modules/utils/confirm-modal.js';
 import { scrollBehavior } from './modules/utils/dom.js';
 import { installCrashCapture } from './modules/errors/install.js';
 import { wireHelpSettingsLinks } from './modules/utils/help-settings-link.js';
@@ -1944,11 +1946,16 @@ function createRemoteLocationSection(location) {
     refreshRemoteLocation(location.id);
   });
   
-  section.querySelector('.delete-location')?.addEventListener('click', (e) => {
+  section.querySelector('.delete-location')?.addEventListener('click', async (e) => {
     e.stopPropagation();
-    if (confirm(S.app.confirmRemoveLocation(location.name))) {
-      removeRemoteLocation(location.id);
-    }
+    const ok = await confirmModal({
+      title: S.app.confirmRemoveLocation(location.name),
+      body: S.app.removeLocationBody,
+      confirmLabel: S.common.remove,
+      danger: true,
+      opener: e.currentTarget as HTMLElement
+    });
+    if (ok) removeRemoteLocation(location.id);
   });
   
   return section;
@@ -7455,10 +7462,10 @@ async function manualConnect() {
       
       elements.manualIp.value = '';
     } else {
-      alert(S.app.couldNotConnectToIp(ip));
+      showToast(S.app.couldNotConnectToIp(ip), 'error');
     }
   } catch (error) {
-    alert(S.app.connectionError(errMessage(error)));
+    showToast(S.app.connectionError(errMessage(error)), 'error');
   }
 
   if (elements.manualConnectBtn) {
@@ -7525,6 +7532,7 @@ function setupRemoteLocationModal() {
   let activeTab: 'relay' | 'rce' = 'relay';
 
   const addLocationForm = locationModal.querySelector('.add-location-form');
+  const addLocationError = locationModal.querySelector<HTMLElement>('.add-location-error');
 
   function setActiveTab(tab: 'relay' | 'rce') {
     activeTab = tab;
@@ -7565,6 +7573,11 @@ function setupRemoteLocationModal() {
     if (!locationModal.classList.contains('active')) return;
     closeModalWithOriginMotion(locationModal, () => {
       locationModal.classList.remove('active');
+      // Hidden surface: reset without animateHeight so a reopen starts clean.
+      if (addLocationError) {
+        addLocationError.hidden = true;
+        addLocationError.textContent = '';
+      }
     });
   }
 
@@ -7606,7 +7619,7 @@ function setupRemoteLocationModal() {
       closeModal();
     } catch (e) {
       rendererError('Failed to add remote location:', e);
-      alert(errMessage(e) || S.app.failedToConnectRelay);
+      setErrorLine(addLocationForm, addLocationError, errMessage(e) || S.app.failedToConnectRelay);
     }
     confirmButton.disabled = false;
     confirmButton.textContent = S.app.addLocation;
@@ -7636,7 +7649,7 @@ function setupRemoteLocationModal() {
       closeModal();
     } catch (e) {
       rendererError('Failed to add RCE location:', e);
-      alert(errMessage(e) || S.app.failedToConnectRelay);
+      setErrorLine(addLocationForm, addLocationError, errMessage(e) || S.app.failedToConnectRelay);
     }
     confirmButton.disabled = false;
     confirmButton.textContent = S.app.addLocation;
@@ -8846,7 +8859,7 @@ async function init() {
     viewLogsBtn.addEventListener('click', async () => {
       const openResult = await window.roku.openLogFile();
       if (!openResult.success) {
-        alert(S.app.couldNotOpenLogFile(openResult.error));
+        showToast(S.app.couldNotOpenLogFile(openResult.error), 'error');
       }
     });
   }

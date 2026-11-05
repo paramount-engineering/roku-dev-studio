@@ -52,7 +52,8 @@ export const fiddle = {
   ready: 'Gotowe.',
 
   // Reset-code confirm
-  resetConfirm: 'Zresetować edytor do domyślnego Snippet? Niezapisane zmiany zostaną utracone.',
+  resetTitle: 'Zresetować edytor?',
+  resetBody: 'Edytor wróci do domyślnego snippetu. Niezapisane zmiany zostaną utracone.',
 
   // Editor bootstrap status
   loadingEditor: 'Ładowanie edytora...',

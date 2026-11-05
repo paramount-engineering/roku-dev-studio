@@ -24,15 +24,17 @@ export const queries = {
 
   // Remove Plugin
   enterAppId: 'Wprowadź App ID',
-  confirmRemovePlugin: (appId: string): string =>
-    `Usunąć wtyczkę „${appId}”?\n\nSpowoduje to usunięcie aplikacji z tego urządzenia oraz ze wszystkich urządzeń powiązanych z tym samym kontem Roku.`,
+  removePluginTitle: (appId: string): string => `Usunąć wtyczkę „${appId}”?`,
+  removePluginBody: 'Usuwa aplikację z tego urządzenia oraz ze wszystkich urządzeń powiązanych z tym samym kontem Roku. Tej operacji nie można cofnąć.',
   noResponseReceived: 'Nie otrzymano odpowiedzi',
   noResponseFromCommand: 'Nie otrzymano odpowiedzi z polecenia',
 
   // Secret Screens modal
   runSequence: 'Wykonaj sekwencję',
   keySequenceAria: (title: string): string => `Sekwencja klawiszy ${title}`,
-  confirmReboot: 'Spowoduje to wysłanie sekwencji klawiszy, która ponownie uruchamia Roku. Kontynuować?',
+  rebootTitle: 'Uruchomić ponownie Roku?',
+  rebootBody: 'Wysyła sekwencję klawiszy, która ponownie uruchamia urządzenie.',
+  rebootAction: 'Uruchom ponownie',
 
   // Secret screen titles
   developerSettings: 'Ustawienia programisty',

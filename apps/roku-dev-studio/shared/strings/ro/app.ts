@@ -34,6 +34,7 @@ export const app = {
   serverOffline: 'Server offline',
   noRokuDevicesFound: 'Nu s-au găsit dispozitive Roku',
   confirmRemoveLocation: (name: string): string => `Eliminați locația „${name}”?`,
+  removeLocationBody: 'Dispozitivele sale sunt deconectate, iar detaliile de conectare salvate sunt uitate. Această acțiune nu poate fi anulată.',
 
   // Add-location flow (errors surfaced via alert)
   locationHostExists: (host: string, name: string): string =>
@@ -376,6 +377,10 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   perfCpu: 'CPU',
   perfMem: 'Mem',
   perfObj: 'Obj',
+  perfFps: 'FPS',
+  perfNodes: 'Noduri',
+  perfReg: 'Reg',
+  perfRdv: 'Rdv',
   devicePerfPaused: 'Performanța dispozitivului este în pauză până când Dev App este în prim-plan.',
   devicePerfPausedShort: 'Performanța dispozitivului în pauză',
   launch: 'Lansează',

@@ -763,3 +763,9 @@ body {
   font-family: var(--font-mono); font-size: var(--fs-mono);
   background: rgba(255, 255, 255, 0.1); padding: 1px 4px; border-radius: var(--radius-xs);
 }
+
+/* Confirm dialog (programmatic; modules/utils/confirm-modal.ts). Motion comes from
+ * modal-origin-motion, so the local .modal keyframe is switched off here. */
+.confirm-modal { width: min(440px, 92vw); max-width: 440px; animation: none; }
+.confirm-modal-body { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--text-secondary); }
+.confirm-modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); }

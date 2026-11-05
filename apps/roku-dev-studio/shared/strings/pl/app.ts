@@ -30,6 +30,7 @@ export const app = {
   serverOffline: 'Serwer offline',
   noRokuDevicesFound: 'Nie znaleziono urządzeń Roku',
   confirmRemoveLocation: (name: string): string => `Usunąć lokalizację "${name}"?`,
+  removeLocationBody: 'Jej urządzenia zostaną rozłączone, a zapisane dane połączenia usunięte. Tej operacji nie można cofnąć.',
 
   // Add-location flow (errors surfaced via alert)
   locationHostExists: (host: string, name: string): string =>
@@ -373,6 +374,10 @@ WiFi MAC: ${d.wifiMac || 'N/D'}`,
   perfCpu: 'CPU',
   perfMem: 'Pam',
   perfObj: 'Obj',
+  perfFps: 'FPS',
+  perfNodes: 'Węzły',
+  perfReg: 'Rej.',
+  perfRdv: 'Rdv',
   devicePerfPaused: 'Wydajność urządzenia jest wstrzymana, dopóki Dev App nie będzie na pierwszym planie.',
   devicePerfPausedShort: 'Wydajność urządzenia wstrzymana',
   launch: 'Uruchom',

@@ -39,4 +39,5 @@ export const common = {
   // Shared error copy
   error: 'Error',
   couldNotOpenFile: 'Could not open the selected file.',
+  cannotBeUndone: "This can't be undone.",
 } as const;

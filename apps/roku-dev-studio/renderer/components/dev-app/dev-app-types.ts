@@ -72,7 +72,6 @@ export interface SideloadElements {
   deleteBtn: HTMLButtonElement | null;
   statusDiv: HTMLElement;
   rememberCheckbox: HTMLInputElement | null;
-  deleteStatusDiv: HTMLElement | null;
   dropZone: HTMLElement | null;
   selectedFileInfo: HTMLElement | null;
   clearFileBtn: HTMLButtonElement | null;

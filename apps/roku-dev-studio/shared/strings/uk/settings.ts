@@ -18,8 +18,6 @@ export const settings = {
   logFilePath: (path: string): string => `Файл журналу: ${path}`,
 
   // Password storage / keychain
-  keychainUnencryptedConfirm:
-    'Ваша система не надає справжнього сховища ключів для шифрування. Увімкнення цієї опції зберігає паролі як закодований відкритий текст на диску, без шифрування. Продовжити?',
   keychainOff: 'Перемикач шифрування вимкнено — збережені паролі зберігаються як відкритий текст на диску.',
   keychainDefaultBackend: 'Системне сховище ключів',
   keychainEncrypted: (backend: string): string => `Сховище: зашифровано за допомогою ${backend}.`,
@@ -276,9 +274,7 @@ export const settings = {
   niCheckingRemote: 'Перевірка віддаленого розташування…',
   niCouldNotReachRemote: 'Не вдалося зв’язатися з віддаленим розташуванням.',
 
-  // Network Inspector — enable confirm + save status
-  niConfirmEnable:
-    'Інспектор мережі захоплюватиме трафік Roku та зберігатиме його локально на цьому комп’ютері — через проксі MITM і, якщо налаштовано, захоплення через точку доступу/спільну мережу. Продовжити?',
+  // Network Inspector — save status
   niSaved: 'Налаштування Інспектор мережі збережено.',
   niSavedRemote: 'Збережено у віддаленому розташуванні.',
   niRemoteSaveFailed: 'Не вдалося зберегти на віддаленому сервері',

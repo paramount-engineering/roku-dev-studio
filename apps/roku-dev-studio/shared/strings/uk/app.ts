@@ -40,6 +40,7 @@ export const app = {
   serverOffline: 'Сервер офлайн',
   noRokuDevicesFound: 'Пристроїв Roku не знайдено',
   confirmRemoveLocation: (name: string): string => `Видалити розташування «${name}»?`,
+  removeLocationBody: 'Її пристрої буде від’єднано, а збережені дані підключення — забуто. Цю дію не можна скасувати.',
 
   // Add-location flow (errors surfaced via alert)
   locationHostExists: (host: string, name: string): string =>
@@ -389,6 +390,10 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   perfCpu: 'CPU',
   perfMem: 'Пам’ять',
   perfObj: 'Об’єкти',
+  perfFps: 'FPS',
+  perfNodes: 'Вузли',
+  perfReg: 'Реєстр',
+  perfRdv: 'Rdv',
   devicePerfPaused: 'Продуктивність пристрою призупинено, доки Dev App не буде на передньому плані.',
   devicePerfPausedShort: 'Продуктивність пристрою призупинено',
   launch: 'Запустити',

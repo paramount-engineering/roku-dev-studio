@@ -24,15 +24,17 @@ export const queries = {
 
   // Remove Plugin
   enterAppId: 'Введіть App ID',
-  confirmRemovePlugin: (appId: string): string =>
-    `Видалити плагін «${appId}»?\n\nЦе видалить програму з цього пристрою та з усіх пристроїв, прив’язаних до того самого облікового запису Roku.`,
+  removePluginTitle: (appId: string): string => `Видалити плагін «${appId}»?`,
+  removePluginBody: 'Видаляє застосунок із цього пристрою та з усіх пристроїв, прив’язаних до того самого облікового запису Roku. Цю дію не можна скасувати.',
   noResponseReceived: 'Відповідь не отримано',
   noResponseFromCommand: 'Відповідь від команди не отримано',
 
   // Secret Screens modal
   runSequence: 'Виконати послідовність',
   keySequenceAria: (title: string): string => `Послідовність клавіш ${title}`,
-  confirmReboot: 'Це надсилає послідовність клавіш, яка перезавантажує Roku. Продовжити?',
+  rebootTitle: 'Перезавантажити Roku?',
+  rebootBody: 'Надсилає послідовність клавіш, яка перезавантажує пристрій.',
+  rebootAction: 'Перезавантажити',
 
   // Secret screen titles
   developerSettings: 'Налаштування розробника',

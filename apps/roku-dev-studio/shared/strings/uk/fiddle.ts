@@ -52,7 +52,8 @@ export const fiddle = {
   ready: 'Готово.',
 
   // Reset-code confirm
-  resetConfirm: 'Скинути редактор до типового Snippet? Незбережені зміни буде втрачено.',
+  resetTitle: 'Скинути редактор?',
+  resetBody: 'Редактор повернеться до типового snippet. Незбережені зміни буде втрачено.',
 
   // Editor bootstrap status
   loadingEditor: 'Завантаження редактора...',

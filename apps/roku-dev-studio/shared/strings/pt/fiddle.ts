@@ -40,7 +40,8 @@ export const fiddle = {
   ready: 'Pronto.',
 
   // Reset-code confirm
-  resetConfirm: 'Redefinir o editor para o Snippet padrão? As alterações não salvas serão perdidas.',
+  resetTitle: 'Redefinir o editor?',
+  resetBody: 'O editor volta ao snippet padrão. As alterações não salvas são perdidas.',
 
   // Editor bootstrap status
   loadingEditor: 'Carregando editor...',

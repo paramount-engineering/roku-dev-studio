@@ -24,15 +24,17 @@ export const queries = {
 
   // Remove Plugin
   enterAppId: 'Introduceți un App ID',
-  confirmRemovePlugin: (appId: string): string =>
-    `Eliminați pluginul „${appId}”?\n\nAceasta va elimina aplicația de pe acest dispozitiv și de pe toate dispozitivele conectate la același cont Roku.`,
+  removePluginTitle: (appId: string): string => `Eliminați pluginul „${appId}”?`,
+  removePluginBody: 'Elimină aplicația de pe acest dispozitiv și de pe toate dispozitivele conectate la același cont Roku. Această acțiune nu poate fi anulată.',
   noResponseReceived: 'Nu s-a primit niciun răspuns',
   noResponseFromCommand: 'Nu s-a primit niciun răspuns de la comandă',
 
   // Secret Screens modal
   runSequence: 'Execută secvența',
   keySequenceAria: (title: string): string => `Secvență de taste ${title}`,
-  confirmReboot: 'Aceasta trimite secvența de taste care repornește Roku. Continuați?',
+  rebootTitle: 'Reporniți Roku?',
+  rebootBody: 'Trimite secvența de taste care repornește dispozitivul.',
+  rebootAction: 'Repornește',
 
   // Secret screen titles
   developerSettings: 'Setări dezvoltator',

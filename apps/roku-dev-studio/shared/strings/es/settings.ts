@@ -18,8 +18,6 @@ export const settings = {
   logFilePath: (path: string): string => `Archivo de registro: ${path}`,
 
   // Password storage / keychain
-  keychainUnencryptedConfirm:
-    'Su sistema no proporciona un llavero de cifrado real. Al habilitar esto, las contraseñas se almacenan como texto plano codificado en el disco, sin cifrar. ¿Continuar?',
   keychainOff: 'El interruptor de cifrado está desactivado — las contraseñas recordadas se almacenan como texto plano en el disco.',
   keychainDefaultBackend: 'Llavero del sistema',
   keychainEncrypted: (backend: string): string => `Almacenamiento: cifrado mediante ${backend}.`,
@@ -266,9 +264,7 @@ export const settings = {
   niCheckingRemote: 'Verificando la ubicación remota…',
   niCouldNotReachRemote: 'No se pudo comunicar con la ubicación remota.',
 
-  // Network Inspector — enable confirm + save status
-  niConfirmEnable:
-    'Inspector de red capturará el tráfico de Roku y lo almacenará localmente en esta máquina — a través del proxy MITM y, si está configurada, la captura de hotspot/red compartida. ¿Continuar?',
+  // Network Inspector — save status
   niSaved: 'Configuración de Inspector de red guardada.',
   niSavedRemote: 'Guardado en la ubicación remota.',
   niRemoteSaveFailed: 'Error al guardar en remoto',

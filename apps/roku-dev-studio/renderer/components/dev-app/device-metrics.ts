@@ -68,7 +68,7 @@ import {
   typeViewMode
 } from './objects-bars.js';
 import { lastNonNull, makeRing, maxFiniteAcross, pushRing, resizeRingPreserve } from './metrics-rings.js';
-import { createPerfExtraCharts, isExtraChartId } from './perf-extra-charts.js';
+import { createPerfExtraCharts, isExtraChartId, EXTRA_SPARK_COLORS, type ExtraRingsSnapshot } from './perf-extra-charts.js';
 import { openPerfChartsModal } from './perf-charts-modal.js';
 import { PERF_CHART_IDS, isPerfChartId, perfChartLabel, type PerfChartId } from './perf-chart-ids.js';
 import { pollDevAppForegroundAfterLaunch } from './dev-app-foreground-sync.js';
@@ -815,6 +815,76 @@ export function setupRemoteTabMetrics(
     return { nowMs, historyMs, maxSampleGapMs };
   }
 
+  /** The header strip's tiles: the first three charts of the card's own order, skipping Beacons
+   *  (timestamped events, not a series). Three is the slot count in the markup. */
+  function stripChartIds(): PerfChartId[] {
+    return chartOrder.filter((id) => id !== 'beacons').slice(0, 3);
+  }
+
+  type StripSeries = { id: string; color: string; values: Array<number | null>; yConstant?: number };
+  /** Latest value + sparkline inputs for one strip tile. Peaks size the axis so a flat line never
+   *  pins to the top; counts round up to a friendly ceiling the way the Objects card does. */
+  function stripTile(id: PerfChartId, x: ExtraRingsSnapshot | null): { label: string; value: string; series: StripSeries[]; yMax: number } {
+    const peak = (...rings: Array<Array<number | null>>) => maxFiniteAcross(...rings) ?? 0;
+    const countCeiling = (p: number, floor: number) => (p > 0 ? Math.max(floor, Math.ceil((p * 1.12 + floor / 2) / floor) * floor) : floor);
+    switch (id) {
+      case 'cpu': {
+        const tot = ringCpuUser.map((u, i) => {
+          const s = ringCpuSys[i];
+          if (u == null || s == null) return null;
+          return Math.min(100, u + s);
+        });
+        const last = lastNonNull(tot);
+        return { label: S.app.perfCpu, value: last != null ? `${last.toFixed(1)}%` : '—', series: [{ id: 'tot', color: COL_CPU_TOTAL, values: tot }], yMax: 100 };
+      }
+      case 'memory': {
+        const memModeRaw = wrap.querySelector('.remote-mem-mode-btn.is-active')?.getAttribute('data-mem-mode');
+        const memMode: MemMode = graphicsSeen && memModeRaw === 'graphics' ? 'graphics' : 'system';
+        const used = memMode === 'graphics' ? ringGfxTexture : ringMemUsed;
+        const limit = memMode === 'graphics' ? lastGfxTextureMaxBytes : lastChanperfMemLimitBytes;
+        const limitLine: StripSeries[] = limit != null && Number.isFinite(limit) && limit > 0 ? [{ id: 'lim', color: 'rgba(226, 232, 240, 0.72)', values: [], yConstant: limit }] : [];
+        const peakBytes = memMode === 'graphics' ? maxFiniteAcross(ringGfxTexture, ringGfxSystem) : maxFiniteAcross(ringMemUsed, ringMemRes, ringMemAnon, ringMemShared, ringMemFile, ringMemSwap);
+        const last = lastNonNull(used);
+        return {
+          label: S.app.perfMem,
+          value: last != null ? fmtMb(last) : '—',
+          series: [{ id: 'used', color: memMode === 'graphics' ? COL_GFX_TEXTURE : COL_MEM_USED, values: used }, ...limitLine],
+          yMax: memChartYAxisMaxBytes({ peakSampleBytes: peakBytes, chanperfLimitBytes: limit })
+        };
+      }
+      case 'objects': {
+        const last = lastNonNull(ringObjTotal);
+        let value = '—';
+        if (currentObjectsMode() === 'memory' && lastObjectTotalBytes != null && lastObjectTotalBytes > 0) value = fmtMemCell(lastObjectTotalBytes);
+        else if (last != null) value = String(Math.round(last));
+        return { label: S.app.perfObj, value, series: [{ id: 'tot', color: '#fbbf24', values: ringObjTotal }], yMax: countCeiling(peak(ringObjTotal), 100) };
+      }
+      case 'fps': {
+        const vals = x?.fps ?? [];
+        const last = lastNonNull(vals);
+        return { label: S.app.perfFps, value: last != null ? String(Math.round(last)) : '—', series: [{ id: 'fps', color: EXTRA_SPARK_COLORS.fps, values: vals }], yMax: Math.max(60, Math.ceil(peak(vals) * 1.1 / 10) * 10) };
+      }
+      case 'sgnodes': {
+        const vals = x?.sgTotal ?? [];
+        const last = lastNonNull(vals);
+        return { label: S.app.perfNodes, value: last != null ? Math.round(last).toLocaleString() : '—', series: [{ id: 'sg', color: EXTRA_SPARK_COLORS.sgnodes, values: vals }], yMax: countCeiling(peak(vals), 100) };
+      }
+      case 'registry': {
+        const used = x?.regUsed ?? [];
+        const lastUsed = lastNonNull(used);
+        const lastMax = lastNonNull(x?.regMax ?? []);
+        const value = lastUsed == null ? '—' : lastMax != null && lastMax > 0 ? `${Math.round((lastUsed / lastMax) * 100)}%` : `${(lastUsed / 1024).toFixed(1)} KB`;
+        const limitLine: StripSeries[] = lastMax != null && lastMax > 0 ? [{ id: 'lim', color: 'rgba(226, 232, 240, 0.72)', values: [], yConstant: lastMax }] : [];
+        return { label: S.app.perfReg, value, series: [{ id: 'used', color: EXTRA_SPARK_COLORS.registry, values: used }, ...limitLine], yMax: Math.max(lastMax ?? 0, peak(used) * 1.05, 1) };
+      }
+      default: {
+        const vals = x?.rdvCount ?? [];
+        const last = lastNonNull(vals);
+        return { label: S.app.perfRdv, value: last != null ? String(Math.round(last)) : '—', series: [{ id: 'rdv', color: EXTRA_SPARK_COLORS.rendezvous, values: vals }], yMax: Math.max(5, Math.ceil(peak(vals) * 1.2)) };
+      }
+    }
+  }
+
   /**
    * Header mini-panel: when Device Performance is on, show on non-Remote inner tabs only
    * (Remote already has the full card set; no duplicate summary there).
@@ -825,9 +895,6 @@ export function setupRemoteTabMetrics(
     const btn = panel.querySelector('[data-device-panel-perf-btn]');
     const liveRow = panel.querySelector('[data-perf-strip-live]');
     const pausedEl = panel.querySelector('[data-perf-strip-paused]');
-    const elCpu = panel.querySelector('[data-strip-cpu]');
-    const elMem = panel.querySelector('[data-strip-mem]');
-    const elObj = panel.querySelector('[data-strip-obj]');
 
     /* Same as "Show Device Performance" on: solo layout means strip stays hidden. */
     const performanceOn = wrap.getAttribute('data-remote-layout') === 'performance';
@@ -860,109 +927,31 @@ export function setupRemoteTabMetrics(
     liveRow.hidden = false;
     pausedEl.hidden = true;
 
-    const lastU = lastNonNull(ringCpuUser);
-      const lastS = lastNonNull(ringCpuSys);
-      const lastT =
-        lastU != null && lastS != null
-          ? Math.min(100, lastU + lastS)
-          : lastU != null || lastS != null
-            ? Math.min(100, (lastU ?? 0) + (lastS ?? 0))
-            : null;
-      const memModeRaw = wrap
-        .querySelector('.remote-mem-mode-btn.is-active')
-        ?.getAttribute('data-mem-mode');
-      const memMode: MemMode = graphicsSeen && memModeRaw === 'graphics' ? 'graphics' : 'system';
-      const lastUsed = memMode === 'graphics' ? lastNonNull(ringGfxTexture) : lastNonNull(ringMemUsed);
-
-      const totalLast = lastNonNull(ringObjTotal);
-      const objectsMode = currentObjectsMode();
-      let objStr = '—';
-      if (objectsMode === 'memory' && lastObjectTotalBytes != null && lastObjectTotalBytes > 0) {
-        objStr = fmtMemCell(lastObjectTotalBytes);
-      } else if (totalLast != null) {
-        objStr = String(Math.round(totalLast));
-      }
-
-      if (elCpu) elCpu.textContent = lastT != null ? `${lastT.toFixed(1)}%` : '—';
-      if (elMem) elMem.textContent = lastUsed != null ? fmtMb(lastUsed) : '—';
-      if (elObj) elObj.textContent = objStr;
-
-      const { nowMs: sparkNow, historyMs: sparkHist, maxSampleGapMs: sparkGap } =
-        computeChartFrameTiming();
-
-      const sparkCpu = panel.querySelector('[data-strip-spark="cpu"]');
-      const sparkMem = panel.querySelector('[data-strip-spark="mem"]');
-      const sparkObj = panel.querySelector('[data-strip-spark="obj"]');
-
-      const cpuTotalRingSp = ringCpuUser.map((u, i) => {
-        const s = ringCpuSys[i];
-        if (u == null || s == null) return null;
-        return Math.min(100, u + s);
-      });
-      if (sparkCpu instanceof SVGSVGElement) {
-        drawSparklineTimeseries(sparkCpu, {
-          series: [{ id: 'tot', color: COL_CPU_TOTAL, values: cpuTotalRingSp }],
+    const frame = computeChartFrameTiming();
+    const ids = stripChartIds();
+    const x = ids.some(isExtraChartId) ? extra.snapshot() : null;
+    panel.querySelectorAll<HTMLElement>('[data-strip-slot]').forEach((item, i) => {
+      const id = ids[i];
+      item.hidden = !id;
+      if (!id) return;
+      const tile = stripTile(id, x);
+      const lbl = item.querySelector('[data-strip-lbl]');
+      const val = item.querySelector('[data-strip-val]');
+      if (lbl) lbl.textContent = tile.label;
+      if (val) val.textContent = tile.value;
+      const svg = item.querySelector('[data-strip-spark]');
+      if (svg instanceof SVGSVGElement) {
+        drawSparklineTimeseries(svg, {
+          series: tile.series,
           yMin: 0,
-          yMax: 100,
+          yMax: tile.yMax,
           sampleAt: ringSampleAt,
-          historyMs: sparkHist,
-          nowMs: sparkNow,
-          maxSampleGapMs: sparkGap
+          historyMs: frame.historyMs,
+          nowMs: frame.nowMs,
+          maxSampleGapMs: frame.maxSampleGapMs
         });
       }
-
-      const sparkLimitBytes = memMode === 'graphics' ? lastGfxTextureMaxBytes : lastChanperfMemLimitBytes;
-      const memLimitLineForSpark =
-        sparkLimitBytes != null && Number.isFinite(sparkLimitBytes) && sparkLimitBytes > 0
-          ? [
-              {
-                id: 'lim',
-                color: 'rgba(226, 232, 240, 0.72)',
-                values: [] as Array<number | null>,
-                yConstant: sparkLimitBytes
-              }
-            ]
-          : [];
-      const peakMemH =
-        memMode === 'graphics'
-          ? maxFiniteAcross(ringGfxTexture, ringGfxSystem)
-          : maxFiniteAcross(ringMemUsed, ringMemRes, ringMemAnon, ringMemShared, ringMemFile, ringMemSwap);
-      const memYMaxH = memChartYAxisMaxBytes({
-        peakSampleBytes: peakMemH,
-        chanperfLimitBytes: sparkLimitBytes
-      });
-      const memSeriesForSpark =
-        memMode === 'graphics'
-          ? [{ id: 'texture', color: COL_GFX_TEXTURE, values: ringGfxTexture }, ...memLimitLineForSpark]
-          : [{ id: 'used', color: COL_MEM_USED, values: ringMemUsed }, ...memLimitLineForSpark];
-      if (sparkMem instanceof SVGSVGElement) {
-        drawSparklineTimeseries(sparkMem, {
-          series: memSeriesForSpark,
-          yMin: 0,
-          yMax: memYMaxH,
-          sampleAt: ringSampleAt,
-          historyMs: sparkHist,
-          nowMs: sparkNow,
-          maxSampleGapMs: sparkGap
-        });
-      }
-
-      const maxO = ringObjTotal.reduce<number>((m, v) => (v != null && v > m ? v : m), 0);
-      const yMaxObjH =
-        (totalLast ?? 0) > 0 || maxO > 0
-          ? Math.max(100, Math.ceil((maxO * 1.12 + 50) / 100) * 100)
-          : 100;
-      if (sparkObj instanceof SVGSVGElement) {
-        drawSparklineTimeseries(sparkObj, {
-          series: [{ id: 'tot', color: '#fbbf24', values: ringObjTotal }],
-          yMin: 0,
-          yMax: yMaxObjH,
-          sampleAt: ringSampleAt,
-          historyMs: sparkHist,
-          nowMs: sparkNow,
-          maxSampleGapMs: sparkGap
-        });
-      }
+    });
 
     if (btn instanceof HTMLButtonElement) {
       btn.title = S.devApp.latestDevicePerfTitle;
@@ -2615,11 +2604,9 @@ export function setupRemoteTabMetrics(
     if (perfGrid instanceof HTMLElement) perfGrid.dataset.visibleCount = String(n);
     const none = wrap.querySelector('[data-perf-grid-empty]');
     if (none instanceof HTMLElement) none.hidden = n > 0;
-    // A chart that is not on the card is not collected, so its header-strip cell goes too.
-    for (const [attr, id] of [['cpu', 'cpu'], ['mem', 'memory'], ['obj', 'objects']] as const) {
-      const item = panel.querySelector(`[data-strip-${attr}]`)?.closest('.device-panel-perf-item');
-      if (item instanceof HTMLElement) item.hidden = !chartOrder.includes(id);
-    }
+    // The header strip follows the card: its three tiles are the first three tileable charts of
+    // this order (a chart that is not on the card is not collected either).
+    syncDevicePanelPerfStrip();
     extra.setEnabled(new Set(chartOrder));
     flipCards();
   }

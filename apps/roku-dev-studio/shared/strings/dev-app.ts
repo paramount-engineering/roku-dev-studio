@@ -50,6 +50,11 @@ export const devApp = {
   unknown: 'Unknown',
   noChannelSideloaded: 'No App currently sideloaded',
   launching: 'Launching',
+  selectPackageToReplace: 'Select Package to Replace',
+  passwordRequired: 'Developer Password required',
+  deleting: 'Deleting…',
+  deleted: 'Deleted',
+  deleteFailed: 'Delete Failed',
   launch: 'Launch',
 
   // ── Sideloading (sideloading.ts) ──────────────────────────────────────────
@@ -67,6 +72,7 @@ export const devApp = {
   autoConnectDebuggerTitle: 'Install with the debug protocol (8081) enabled and attach the Debugger.',
   unknownError: 'Unknown error',
   deleteSideloadedChannelConfirm: 'Delete Sideloaded App?',
+  deleteSideloadedChannelBody: "Removes the sideloaded app and its dev registry from the device. This can't be undone.",
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Please enter your developer password',

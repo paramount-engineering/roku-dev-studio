@@ -8846,20 +8846,27 @@
       font-size: 14px !important;
     }
     
+    /* Dev App card: the dashed zone wraps the installed-app row and the install line (see the card markup). */
     .install-drop-zone {
       border: 2px dashed var(--border);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      text-align: center;
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
       cursor: pointer;
       transition: all 0.2s;
       background: var(--bg-primary);
     }
     
-    .install-drop-zone:hover,
+    /* The whole zone lights up only for a drag-over (it IS the drop target). A plain hover lights just
+       the install line below — the actionable row — so the installed app above it is not swallowed by
+       the highlight. With a package picked the Install button owns the action and nothing tints. */
     .install-drop-zone.install-drop-zone--dragover {
       border-color: var(--accent-purple);
       background: var(--accent-purple-dim);
+    }
+    .install-drop-zone.has-file { cursor: default; }
+    .install-drop-zone:not(.has-file):not(.install-drop-zone--dragover):hover .install-line-idle {
+      background: var(--accent-purple-dim);
+      color: var(--text-primary);
     }
 
     /* Dragging an Installed Apps tile over an App ID field (see app-id-drag-drop.ts). */
@@ -9711,7 +9718,8 @@
     }
     /* Author `display:flex` must not defeat the HTML `hidden` attribute (see .rale-update-label[hidden]). */
     .device-panel-perf-live[hidden],
-    .device-panel-perf-paused[hidden] {
+    .device-panel-perf-paused[hidden],
+    .device-panel-perf-item[hidden] {
       display: none !important;
     }
     .device-panel-perf-live {
@@ -14030,7 +14038,12 @@
     
     /* Sideload Section */
     .sideloaded-app-info { display: flex; align-items: center; gap: 16px; }
-    .sideloaded-app-icon { width: 80px; height: 45px; border-radius: var(--radius-sm); object-fit: cover; background: var(--bg-tertiary); }
+    .sideloaded-app-icon-wrapper {
+      width: 96px; height: 54px; flex-shrink: 0; box-sizing: border-box;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-tertiary);
+    }
+    .sideloaded-app-icon { width: 100%; height: 100%; object-fit: cover; }
     
     .sideloaded-app-icon-wrapper.loading {
       background: linear-gradient(110deg, var(--bg-tertiary) 0%, var(--bg-tertiary) 40%, var(--bg-elevated) 50%, var(--bg-tertiary) 60%, var(--bg-tertiary) 100%);
@@ -14042,11 +14055,11 @@
       animation: iconPulse 1.2s ease-in-out infinite;
       opacity: 0.4;
     }
-    .sideloaded-app-details { flex: 1; }
-    .sideloaded-app-name { font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+    .sideloaded-app-details { flex: 1; min-width: 0; }
+    .sideloaded-app-name { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text-primary); margin-bottom: 4px; overflow-wrap: anywhere; }
     .sideloaded-app-meta { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
-    .sideloaded-app-meta span { margin-right: 16px; }
-    .sideloaded-none { color: var(--text-muted); font-size: 13px; padding: 12px 0; }
+    .sideloaded-app-meta span + span { margin-left: 16px; }
+    .sideloaded-none { color: var(--text-muted); font-size: 13px; padding: 12px 0; text-align: center; }
     
     .auth-status { font-size: var(--fs-sm); font-weight: 600; padding: 4px 10px; border-radius: var(--radius-lg); max-width: 100%; }
     .auth-status.authenticated { background: var(--accent-green-dim); color: var(--accent-green); }
@@ -14062,14 +14075,27 @@
     .selected-file-name { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
     .selected-file-name.has-file { color: var(--accent-cyan); }
     .sideload-actions { display: flex; gap: 12px; margin-top: 8px; }
-    /* Dev App install control, picked state: a split button — Install (label over the file name) + ×.
+    /* The install line: one 30px slot under the app row inside the dashed zone. Exactly one child shows at a
+       time — idle text, the Install split, or a transient status — so picking, installing and the result never
+       change the card's height. */
+    .install-line { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
+    .install-line > * { height: 30px; box-sizing: border-box; }
+    .install-line-idle { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); transition: background 0.15s, color 0.15s; }
+    .install-line-idle[hidden] { display: none; }
+    .install-line-status { display: block; line-height: 30px; text-align: center; padding: 0 8px; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .install-line-status[hidden] { display: none; }
+    .install-line-status.error { background: var(--accent-red-dim); color: var(--accent-red); }
+    .install-line-status.warning { background: var(--accent-amber-dim); color: var(--accent-amber); }
+    .install-line-status.info { background: var(--bg-tertiary); color: var(--text-secondary); }
+    .install-line-status.success { background: var(--accent-green-dim); color: var(--accent-green); }
+    /* Picked state: a one-row split button — Install label, file name beside it (ellipsized), × to clear.
        The generic .selected-file-info pill styling is undone here; the file name inherits the button's color. */
-    .selected-file-info.install-split { padding: 0; margin: 0 0 6px; background: none; border-radius: 0; align-items: stretch; gap: 0; }
-    .install-split-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 10px; font-size: 12px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
-    .install-split-label { display: inline-flex; align-items: center; gap: 4px; }
+    .selected-file-info.install-split { padding: 0; margin: 0; background: none; border-radius: 0; align-items: stretch; gap: 0; }
+    .install-split-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 12px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .install-split-label { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .install-split .selected-file-name,
-    .install-split .selected-file-name.has-file { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-mono); font-weight: 400; color: inherit; opacity: 0.85; }
-    .install-split-clear { flex: 0 0 auto; padding: 0 10px; font-size: 12px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .install-split .selected-file-name.has-file { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-mono); font-weight: 400; color: inherit; opacity: 0.85; }
+    .install-split-clear { flex: 0 0 auto; padding: 0 8px; font-size: 12px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
     /* While installing, the (disabled, greyed) Install button carries its own indeterminate progress: a tint
        that grows from the left edge to the right, fades, and starts over. No separate bar. motion-keep: a
        status loop, so it keeps running under Reduce Motion (see design-tokens.css). */
@@ -15020,6 +15046,13 @@
     .action-scripts-save-modal-list-item.is-current { color: var(--accent-purple); background: var(--bg-hover); }
     .action-scripts-save-modal-empty { padding: 20px 10px; text-align: center; font-size: 12px; color: var(--text-muted); }
     .action-scripts-save-modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); }
+
+    /* Confirm dialog (programmatic; modules/utils/confirm-modal.ts) */
+    .confirm-modal { width: min(440px, 92vw); max-width: 440px; }
+    .confirm-modal-body { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--text-secondary); }
+    .confirm-modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
+    /* Add Location modal: inline submit error (replaces the old blocking alert). */
+    .add-location-error { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--accent-red); }
 
     /* Apply-to-Device picker modal (apply-to-device-modal.ts) */
     .apply-to-device-modal { width: min(460px, 92vw); max-width: 460px; }
@@ -18129,26 +18162,29 @@
         <div class="device-panel-right">
           <div class="device-panel-perf-wrap" data-device-panel-perf-wrap hidden>
           <button type="button" class="device-panel-perf-btn" data-device-panel-perf-btn title="Open Remote Section">
+            <!-- Three generic tiles: device-metrics.ts fills them with the first three charts of the device's
+                 Device Performance layout (card order, Beacons excluded — events, not a series). Labels come
+                 from S.app.perf* at render time. -->
             <span class="device-panel-perf-live" data-perf-strip-live>
-              <span class="device-panel-perf-item">
-                <svg class="device-panel-perf-spark" data-strip-spark="cpu" aria-hidden="true"></svg>
+              <span class="device-panel-perf-item" data-strip-slot="0" hidden>
+                <svg class="device-panel-perf-spark" data-strip-spark aria-hidden="true"></svg>
                 <span class="device-panel-perf-caption">
-                  <span class="device-panel-perf-lbl" data-i18n="app.perfCpu">CPU</span>
-                  <span class="device-panel-perf-val" data-strip-cpu>—</span>
+                  <span class="device-panel-perf-lbl" data-strip-lbl></span>
+                  <span class="device-panel-perf-val" data-strip-val>—</span>
                 </span>
               </span>
-              <span class="device-panel-perf-item">
-                <svg class="device-panel-perf-spark" data-strip-spark="mem" aria-hidden="true"></svg>
+              <span class="device-panel-perf-item" data-strip-slot="1" hidden>
+                <svg class="device-panel-perf-spark" data-strip-spark aria-hidden="true"></svg>
                 <span class="device-panel-perf-caption">
-                  <span class="device-panel-perf-lbl" data-i18n="app.perfMem">Mem</span>
-                  <span class="device-panel-perf-val" data-strip-mem>—</span>
+                  <span class="device-panel-perf-lbl" data-strip-lbl></span>
+                  <span class="device-panel-perf-val" data-strip-val>—</span>
                 </span>
               </span>
-              <span class="device-panel-perf-item">
-                <svg class="device-panel-perf-spark" data-strip-spark="obj" aria-hidden="true"></svg>
+              <span class="device-panel-perf-item" data-strip-slot="2" hidden>
+                <svg class="device-panel-perf-spark" data-strip-spark aria-hidden="true"></svg>
                 <span class="device-panel-perf-caption">
-                  <span class="device-panel-perf-lbl" data-i18n="app.perfObj">Obj</span>
-                  <span class="device-panel-perf-val" data-strip-obj>—</span>
+                  <span class="device-panel-perf-lbl" data-strip-lbl></span>
+                  <span class="device-panel-perf-val" data-strip-val>—</span>
                 </span>
               </span>
             </span>
@@ -18730,26 +18766,29 @@
                   <button class="btn btn-icon btn-secondary refresh-sideloaded-btn" title="Refresh" data-i18n-title="common.refresh" style="padding: 3px 5px; font-size: 12px;"><span class="icon icon-sm"><svg><use href="#icon-refresh"/></svg></span></button>
                 </div>
               </div>
-              <div class="card-body" style="padding: 10px 12px;">
-                <div class="sideloaded-app-info" style="margin-bottom: 6px;">
-                  <div class="sideloaded-app-details" style="font-size: 12px;" data-i18n="app.noChannelSideloaded">No app sideloaded</div>
-                  <div class="delete-sideload-status" style="font-size: 12px;"></div>
-                </div>
-                <div class="devapp-install-section" style="border-top: 1px solid var(--border); padding-top: 8px;">
-                  <div class="install-drop-zone select-file-btn" style="padding: 14px 12px; cursor: pointer; border-radius: var(--radius-sm); text-align: center; margin-bottom: 6px;">
-                    <div class="drop-zone-text" style="font-size: 12px;" data-i18n="app.selectPackage"><span class="icon icon-sm"><svg><use href="#icon-folder"/></svg></span> Select Package</div>
+              <div class="card-body" style="padding: 6px;">
+                <!-- One dashed zone holds the installed app AND the install control: click or drop a .zip anywhere on
+                     it to pick a package (installing always replaces the one sideload slot). Under the app row sits
+                     the install line — a fixed-height slot that shows exactly one of: the "Select Package" text, the
+                     Install button (file name inside, × clears) with its installing/result states, or a transient
+                     status — so picking, installing and the outcome never change the card's height. -->
+                <div class="install-drop-zone select-file-btn">
+                  <div class="sideloaded-app-info">
+                    <div class="sideloaded-app-details" style="font-size: 12px;" data-i18n="app.noChannelSideloaded">No app sideloaded</div>
                   </div>
-                  <!-- Picked a package: the zone's slot becomes the Install button itself, file name inside it,
-                       × beside it clears the pick and brings the drop zone back. -->
-                  <div class="selected-file-info install-split" style="display: none;">
-                    <button class="btn btn-primary sideload-btn install-split-main" disabled>
-                      <span class="install-split-label" data-i18n="app.install"><span class="icon icon-xs"><svg><use href="#icon-rocket"/></svg></span> Install</span>
-                      <span class="selected-file-name install-split-file"></span>
-                    </button>
-                    <button class="btn btn-icon btn-secondary clear-file-btn install-split-clear" title="Clear" data-i18n-title="common.clear"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span></button>
+                  <div class="install-line">
+                    <!-- Idle text is set from JS (sideloading.ts): "Select Package" / "Select Package to Replace". -->
+                    <div class="install-line-idle drop-zone-text"><span class="icon icon-sm"><svg><use href="#icon-folder"/></svg></span> <span class="install-line-idle-text" data-i18n="app.selectPackage">Select Package</span></div>
+                    <div class="selected-file-info install-split" style="display: none;">
+                      <button class="btn btn-primary sideload-btn install-split-main" disabled>
+                        <span class="install-split-label" data-i18n="app.install"><span class="icon icon-xs"><svg><use href="#icon-rocket"/></svg></span> Install</span>
+                        <span class="selected-file-name install-split-file"></span>
+                      </button>
+                      <button class="btn btn-icon btn-secondary clear-file-btn install-split-clear" title="Clear" data-i18n-title="common.clear"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span></button>
+                    </div>
+                    <div class="sideload-status install-line-status" hidden></div>
                   </div>
                   <input type="hidden" class="sideload-file-path">
-                  <div class="sideload-status" style="font-size: 12px; margin-top: 4px;"></div>
                 </div>
               </div>
               <!-- Card footer: the per-device flags honored on Install and Launch (device.consoleAutoConnect /

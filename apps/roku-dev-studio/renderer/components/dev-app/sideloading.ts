@@ -1,7 +1,8 @@
 // Sideloading functionality
 
 import { icon, setSafeHTML } from '../../modules/utils/index.js';
-import { showStatusMessage, showToast } from '../../modules/utils/ui.js';
+import { showToast } from '../../modules/utils/ui.js';
+import { confirmModal } from '../../modules/utils/confirm-modal.js';
 import { savePassword, removePassword, getStoredPassword } from '../../modules/utils/storage.js';
 import { SCREENSHOT_AFTER_LAUNCH_DELAY } from '../../modules/utils/constants.js';
 import type { DevAppApi, DevicePanelRoot, SideloadElements } from './dev-app-types.js';
@@ -20,6 +21,7 @@ import {
   setPanelDebuggerEnabled
 } from '../../modules/utils/device-debugger-flag.js';
 import { autoConnectConsoleBeforeLaunch } from './console-auto-connect.js';
+import { loadAppsAndInputs } from './apps-and-inputs.js';
 
 /**
  * Setup sideloading functionality
@@ -38,6 +40,8 @@ import { autoConnectConsoleBeforeLaunch } from './console-auto-connect.js';
  */
 /** How long the Install button shows "Installed" / "Install Failed" before reverting to the picker. */
 const INSTALL_RESULT_HOLD_MS = 1800;
+/** After Delete: re-read /query/apps this often until the dev app is gone (bounded). */
+const DELETE_SETTLE = { attempts: 8, intervalMs: 500 } as const;
 
 export function setupSideloading(
   panel: DevicePanelRoot,
@@ -56,13 +60,59 @@ export function setupSideloading(
     deleteBtn,
     statusDiv,
     rememberCheckbox,
-    deleteStatusDiv,
     dropZone,
     selectedFileInfo,
     clearFileBtn
   } = elements;
   
   let selectedFilePath = '';
+  let installing = false;
+  let appInstalled = false;
+  let lineStatusTimer = 0;
+
+  // The whole dashed zone is the picker and the drop target (dropZone and selectFileBtn are that element).
+  const zone = dropZone || selectFileBtn;
+  const idleLine = panel.querySelector('.install-line-idle') as HTMLElement | null;
+  const idleText = panel.querySelector('.install-line-idle-text') as HTMLElement | null;
+  const launchBtn = panel.querySelector('.launch-sideload-btn') as HTMLButtonElement | null;
+
+  /** Idle wording follows the device: "Select Package" with nothing sideloaded, "… to Replace" once there is.
+   *  data-i18n is kept in step so the locale-switch DOM pass re-resolves the right key. */
+  function applyIdleText(): void {
+    if (!idleText) return;
+    idleText.dataset.i18n = appInstalled ? 'devApp.selectPackageToReplace' : 'app.selectPackage';
+    idleText.textContent = appInstalled ? S.devApp.selectPackageToReplace : S.app.selectPackage;
+  }
+  panel.addEventListener('dev-app-sideload-state', (e: Event) => {
+    appInstalled = !!(e as CustomEvent<{ installed?: boolean }>).detail?.installed;
+    applyIdleText();
+  });
+  applyIdleText();
+
+  /** Exactly one child of the install line shows: a transient status, else the Install split, else the idle text. */
+  function syncLine(): void {
+    const hasStatus = !statusDiv.hidden;
+    if (selectedFileInfo) selectedFileInfo.style.display = !hasStatus && selectedFilePath ? 'flex' : 'none';
+    if (idleLine) idleLine.hidden = hasStatus || !!selectedFilePath;
+    zone.classList.toggle('has-file', !!selectedFilePath);
+  }
+  /** Pick/validation feedback lives in the line for a beat (full text in the tooltip), then the line restores. */
+  function showLineStatus(message: string, tone: 'error' | 'warning' | 'info' | 'success', holdMs = 3200): void {
+    window.clearTimeout(lineStatusTimer);
+    statusDiv.textContent = message;
+    statusDiv.title = message;
+    statusDiv.className = `sideload-status install-line-status ${tone}`;
+    statusDiv.hidden = false;
+    syncLine();
+    lineStatusTimer = window.setTimeout(clearLineStatus, holdMs);
+  }
+  function clearLineStatus(): void {
+    window.clearTimeout(lineStatusTimer);
+    statusDiv.hidden = true;
+    statusDiv.textContent = '';
+    statusDiv.removeAttribute('title');
+    syncLine();
+  }
 
   // "Enable Debugger": the flag lives on the device (device.debuggerEnabled, stamped by
   // modules/utils/device-debugger-flag.ts); this checkbox just mirrors it and writes through it.
@@ -113,52 +163,66 @@ export function setupSideloading(
 
     if (fileNameSpan) {
       fileNameSpan.textContent = `${result.fileName} (${sizeText})`;
-      fileNameSpan.title = result.filePath;
       fileNameSpan.classList.add('has-file');
     }
 
-    if (dropZone) dropZone.style.display = 'none';
-    if (selectedFileInfo) selectedFileInfo.style.display = 'flex';
+    clearLineStatus();
     updateSideloadButton();
   }
   
-  /** Back to the picker: no file, drop zone up, Install control hidden. */
+  /** Back to the picker: no file, idle text back in the line. */
   function clearSelectedFile() {
     selectedFilePath = '';
     if (filePathInput) filePathInput.value = '';
     if (fileNameSpan) {
       fileNameSpan.textContent = '';
-      fileNameSpan.title = '';
       fileNameSpan.classList.remove('has-file');
     }
-    if (dropZone) dropZone.style.display = 'block';
-    if (selectedFileInfo) selectedFileInfo.style.display = 'none';
+    syncLine();
     updateSideloadButton();
   }
 
-  // Function to update sideload button state
+  // Install is live as soon as a package is picked. A missing developer password is explained on click
+  // (line status + focus on the Auth card's field) rather than by a silently disabled button, which
+  // gave no clue why a replace could not start.
   function updateSideloadButton() {
     const hasFile = selectedFilePath || (filePathInput && filePathInput.value.trim());
-    const hasPassword = getPassword();
-    sideloadBtn.disabled = !(hasFile && hasPassword);
+    sideloadBtn.disabled = !hasFile;
+    // The button owns one tooltip (shared instant tooltip reads data-tip): why Install will not go through
+    // yet, if so, plus the picked file's full path. One owner — a title on the file-name span would win the
+    // hover there and hide the password hint.
+    const tip: string[] = [];
+    if (hasFile && !getPassword()) tip.push(S.devApp.passwordRequired);
+    if (selectedFilePath) tip.push(selectedFilePath);
+    if (tip.length) {
+      sideloadBtn.setAttribute('data-tip', tip.join('\n'));
+    } else {
+      sideloadBtn.removeAttribute('data-tip');
+      sideloadBtn.removeAttribute('title');
+    }
   }
   
-  // Listen for password changes
+  // Listen for password changes — typed (input) and programmatic (stored-password autoload / verify /
+  // import, all of which end in the Auth card's dev-auth-changed broadcast).
   const passwordInput = panel.querySelector('.dev-password');
   if (passwordInput) {
     passwordInput.addEventListener('input', updateSideloadButton);
   }
+  panel.addEventListener('dev-auth-changed', updateSideloadButton);
   
-  // File selection (click)
-  selectFileBtn.addEventListener('click', async () => {
+  // File selection (click anywhere on the zone while idle). With a package picked the Install split owns the
+  // line — its own buttons handle themselves and their clicks must not bubble into a re-pick (× would clear
+  // the pick and then immediately reopen the picker).
+  selectFileBtn.addEventListener('click', async (e) => {
+    if (selectedFilePath || installing) return;
+    if (e.target instanceof Element && e.target.closest('.install-split')) return;
     const result = await window.roku.selectSideloadFile();
     if (result && result.success) {
       applySelectedFile(result);
-      statusDiv.innerHTML = '';
     } else if (result && !result.canceled && result.error) {
       // Surface validation failures (wrong type, missing file, etc.) instead of
       // silently dropping the selection so the user knows why nothing appeared.
-      showStatusMessage(statusDiv, result.error, 'error');
+      showLineStatus(result.error, 'error');
     }
   });
 
@@ -170,6 +234,7 @@ export function setupSideloading(
     dropZone.addEventListener('dragenter', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (installing) return;
       dragDepth += 1;
       dropZone.classList.add(dragOverClass);
     });
@@ -195,22 +260,22 @@ export function setupSideloading(
       e.stopPropagation();
       dragDepth = 0;
       dropZone.classList.remove(dragOverClass);
+      if (installing) return;
 
       const file = e.dataTransfer?.files?.[0];
       if (!file) return;
 
       const resolveDropped = window.roku.resolveDroppedSideloadFile;
       if (typeof resolveDropped !== 'function') {
-        showStatusMessage(statusDiv, S.devApp.dragDropUnavailable, 'error');
+        showLineStatus(S.devApp.dragDropUnavailable, 'error');
         return;
       }
 
       const result = await resolveDropped(file);
       if (result && result.success) {
         applySelectedFile(result);
-        statusDiv.innerHTML = '';
       } else if (result?.error) {
-        showStatusMessage(statusDiv, result.error, 'error');
+        showLineStatus(result.error, 'error');
       }
     });
   }
@@ -227,18 +292,25 @@ export function setupSideloading(
     const withDebug = !!(debugCheckbox && debugCheckbox.checked);
     const serialNumber = getSerialNumber();
 
-    if (!filePath || !password) {
-      showStatusMessage(statusDiv, S.devApp.selectFileAndPassword, 'warning');
+    if (!filePath) {
+      showLineStatus(S.devApp.selectFileAndPassword, 'warning');
+      return;
+    }
+    if (!password) {
+      showLineStatus(S.devApp.passwordRequired, 'warning');
+      if (passwordInput instanceof HTMLInputElement) passwordInput.focus();
       return;
     }
 
     // The button is the progress indicator: disabled + greyed, with a growing tint sweeping it
     // (.is-installing, index.html). The pick can't be cleared out from under a running install.
+    installing = true;
+    if (launchBtn) launchBtn.disabled = true;
     sideloadBtn.disabled = true;
     sideloadBtn.classList.add('is-installing', 'motion-keep');
     if (clearFileBtn) clearFileBtn.disabled = true;
     setInstallLabel(S.devApp.installing);
-    statusDiv.innerHTML = '';
+    clearLineStatus();
     let sideloadSucceeded = false;
     let outcome: { ok: boolean; text: string };
 
@@ -286,6 +358,8 @@ export function setupSideloading(
       sideloadBtn.classList.remove('is-result', 'is-result-success', 'is-result-error');
       setInstallLabel(icon('rocket', 'icon-xs') + ' ' + S.devApp.install);
       if (clearFileBtn) clearFileBtn.disabled = false;
+      installing = false;
+      if (launchBtn) launchBtn.disabled = false;
       clearSelectedFile();
     }, INSTALL_RESULT_HOLD_MS);
     setTimeout(() => {
@@ -308,29 +382,41 @@ export function setupSideloading(
     }, 500);
   });
   
-  // Delete
-  if (deleteBtn && deleteStatusDiv) {
-    const delStatus = deleteStatusDiv;
+  // Delete — reports through the same install line as Install (status while the device works,
+  // short verdict after, full text in the toast), so nothing is rendered beside the app row.
+  if (deleteBtn) {
     deleteBtn.addEventListener('click', async () => {
       const password = getPassword();
       const serialNumber = getSerialNumber();
       if (!password) {
-        showStatusMessage(delStatus, S.devApp.pleaseEnterDeveloperPassword, 'warning');
+        showLineStatus(S.devApp.passwordRequired, 'warning');
+        if (passwordInput instanceof HTMLInputElement) passwordInput.focus();
         return;
       }
-      if (!confirm(S.devApp.deleteSideloadedChannelConfirm)) return;
+      const confirmed = await confirmModal({
+        title: S.devApp.deleteSideloadedChannelConfirm,
+        body: S.devApp.deleteSideloadedChannelBody,
+        confirmLabel: S.common.delete,
+        danger: true,
+        opener: deleteBtn
+      });
+      if (!confirmed) return;
 
       deleteBtn.disabled = true;
       deleteBtn.style.opacity = '0.5';
+      if (launchBtn) launchBtn.disabled = true;
+      // The device takes several seconds to uninstall; hold the line until the verdict replaces it.
+      showLineStatus(S.devApp.deleting, 'info', 60000);
       let deleteSucceeded = false;
+      let outcome: { ok: boolean; text: string };
 
       try {
         const result = await api.deleteSideload(password);
         if (result.success) {
           deleteSucceeded = true;
-          showStatusMessage(delStatus, '✓ ' + result.message, 'success');
+          outcome = { ok: true, text: result.message || S.devApp.deleted };
         } else {
-          showStatusMessage(delStatus, '✗ ' + result.error, 'error');
+          outcome = { ok: false, text: result.error || S.devApp.unknownError };
           if (result.authFailed && serialNumber) {
             const stored = getStoredPassword(serialNumber);
             if (stored && stored === password) {
@@ -339,19 +425,30 @@ export function setupSideloading(
           }
         }
       } catch (error: unknown) {
-        showStatusMessage(delStatus, '✗ ' + errMessage(error), 'error');
+        outcome = { ok: false, text: errMessage(error) || S.devApp.unknownError };
       }
 
+      showLineStatus((outcome.ok ? '✓ ' : '✗ ') + (outcome.ok ? S.devApp.deleted : S.devApp.deleteFailed), outcome.ok ? 'success' : 'error');
+      showToast(outcome.text, outcome.ok ? 'success' : 'error', undefined, panel);
       deleteBtn.disabled = false;
       deleteBtn.style.opacity = '1';
-      setTimeout(() => {
-        void (async () => {
-          await Promise.resolve(checkSideloadedApp());
-          if (deleteSucceeded) {
-            await pollDevAppForegroundOnce(panel, api);
-          }
-        })();
-      }, 500);
+      // Settle the card from the device, not from the installer's reply: re-read /query/apps until
+      // the dev app is gone (or attempts run out), whatever the Delete call reported — a timeout or
+      // a slow relay hop still ends with the device actually uninstalling. Each read fans out to
+      // every subscriber of the shared fetch (this card, the Apps tab, Launch, the screenshot gate),
+      // so nothing needs a manual Refresh afterwards.
+      void (async () => {
+        for (let i = 0; i < DELETE_SETTLE.attempts; i++) {
+          await new Promise((r) => setTimeout(r, DELETE_SETTLE.intervalMs));
+          const apps = await loadAppsAndInputs(api);
+          if (!apps.success || !apps.apps.some((a) => a.id === 'dev')) break;
+        }
+        if (deleteSucceeded) {
+          await pollDevAppForegroundOnce(panel, api);
+        }
+        // Launch stays off until the row has settled, so it cannot flash live for a build that is going away.
+        if (launchBtn) launchBtn.disabled = false;
+      })();
     });
   }
 }

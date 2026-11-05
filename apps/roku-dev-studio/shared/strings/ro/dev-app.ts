@@ -53,6 +53,11 @@ export const devApp = {
   unknown: 'Necunoscut',
   noChannelSideloaded: 'Nicio aplicație încărcată momentan',
   launching: 'Se lansează',
+  selectPackageToReplace: 'Selectează pachetul de înlocuire',
+  passwordRequired: 'Este necesară parola de dezvoltator',
+  deleting: 'Se șterge…',
+  deleted: 'Șters',
+  deleteFailed: 'Ștergere eșuată',
   launch: 'Lansează',
 
   // ── Sideloading (sideloading.ts) ──────────────────────────────────────────
@@ -69,6 +74,7 @@ export const devApp = {
   install: 'Instalează',
   unknownError: 'Eroare necunoscută',
   deleteSideloadedChannelConfirm: 'Ștergi aplicația încărcată?',
+  deleteSideloadedChannelBody: 'Elimină aplicația încărcată și registrul ei de dezvoltare de pe dispozitiv. Această acțiune nu poate fi anulată.',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Introdu parola de dezvoltator',

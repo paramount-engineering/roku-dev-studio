@@ -37,4 +37,5 @@ export const common = {
   // Shared error copy
   error: 'Błąd',
   couldNotOpenFile: 'Nie udało się otworzyć wybranego pliku.',
+  cannotBeUndone: 'Tej operacji nie można cofnąć.',
 };

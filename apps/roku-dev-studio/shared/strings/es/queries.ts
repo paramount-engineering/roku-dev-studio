@@ -25,15 +25,17 @@ export const queries = {
 
   // Remove Plugin
   enterAppId: 'Ingrese un App ID',
-  confirmRemovePlugin: (appId: string): string =>
-    `¿Quitar el plugin "${appId}"?\n\nEsto quitará la app de este dispositivo y de todos los dispositivos vinculados a la misma cuenta de Roku.`,
+  removePluginTitle: (appId: string): string => `¿Quitar el plugin "${appId}"?`,
+  removePluginBody: 'Quita la app de este dispositivo y de todos los dispositivos vinculados a la misma cuenta de Roku. Esta acción no se puede deshacer.',
   noResponseReceived: 'No se recibió respuesta',
   noResponseFromCommand: 'No se recibió respuesta del comando',
 
   // Secret Screens modal
   runSequence: 'Ejecutar secuencia',
   keySequenceAria: (title: string): string => `Secuencia de teclas de ${title}`,
-  confirmReboot: 'Esto envía la secuencia de teclas que reinicia el Roku. ¿Continuar?',
+  rebootTitle: '¿Reiniciar el Roku?',
+  rebootBody: 'Envía la secuencia de teclas que reinicia el dispositivo.',
+  rebootAction: 'Reiniciar',
 
   // Secret screen titles
   developerSettings: 'Configuración de desarrollador',

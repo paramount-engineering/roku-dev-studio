@@ -39,4 +39,5 @@ export const common = {
   // Shared error copy
   error: 'Error',
   couldNotOpenFile: 'No se pudo abrir el archivo seleccionado.',
+  cannotBeUndone: 'Esta acción no se puede deshacer.',
 };

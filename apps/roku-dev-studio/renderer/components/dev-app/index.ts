@@ -43,7 +43,6 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
   const launchSideloadBtn = panel.querySelector('.launch-sideload-btn');
   const statusDiv = panel.querySelector('.sideload-status');
   const rememberCheckbox = panel.querySelector('.remember-password-checkbox');
-  const deleteStatusDiv = panel.querySelector('.delete-sideload-status');
   const sideloadedAppCard = panel.querySelector('.sideloaded-app-card');
   const sideloadedAppDetails = panel.querySelector('.sideloaded-app-details');
   const refreshSideloadedBtn = panel.querySelector('.refresh-sideloaded-btn');
@@ -256,7 +255,6 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
       deleteBtn: deleteBtn instanceof HTMLButtonElement ? deleteBtn : null,
       statusDiv,
       rememberCheckbox: rememberCheckbox instanceof HTMLInputElement ? rememberCheckbox : null,
-      deleteStatusDiv: deleteStatusDiv instanceof HTMLElement ? deleteStatusDiv : null,
       dropZone: dropZone instanceof HTMLElement ? dropZone : null,
       selectedFileInfo: selectedFileInfo instanceof HTMLElement ? selectedFileInfo : null,
       clearFileBtn: clearFileBtn instanceof HTMLButtonElement ? clearFileBtn : null

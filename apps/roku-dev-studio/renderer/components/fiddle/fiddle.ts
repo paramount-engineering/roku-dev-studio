@@ -18,6 +18,7 @@ import { rendererWarn, rendererError } from '../../modules/utils/logger.js';
 import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
 import { mountWindowTitleStrip } from '../../modules/utils/window-title-strip.js';
 import { setErrorLine } from '../../modules/utils/dom.js';
+import { confirmModal } from '../../modules/utils/confirm-modal.js';
 import { S, applyI18n } from '@shared/strings/index.js';
 import { initLocaleForWindow } from '../../modules/utils/locale-live.js';
 import { installCrashCapture } from '../../modules/errors/install.js';
@@ -823,11 +824,17 @@ async function handleRun(ctx: FiddleCtx): Promise<void> {
  * terminal so the window feels fully cleared. If the current content is already
  * the default (or the editor is empty) we skip the confirm.
  */
-function handleResetCode(ctx: FiddleCtx): void {
+async function handleResetCode(ctx: FiddleCtx): Promise<void> {
   const current = ctx.model.getValue();
   const isAlreadyDefault = current === defaultSnippet() || current.trim() === '';
   if (!isAlreadyDefault) {
-    const ok = window.confirm(S.fiddle.resetConfirm);
+    const ok = await confirmModal({
+      title: S.fiddle.resetTitle,
+      body: S.fiddle.resetBody,
+      confirmLabel: S.common.reset,
+      danger: true,
+      opener: ctx.els.clearCodeBtn
+    });
     if (!ok) return;
   }
   ctx.model.setValue(defaultSnippet());
@@ -888,7 +895,7 @@ function bindEvents(ctx: FiddleCtx): void {
     void handleStop(ctx);
   });
   ctx.els.clearBtn.addEventListener('click', () => clearTerminal(ctx));
-  ctx.els.clearCodeBtn.addEventListener('click', () => handleResetCode(ctx));
+  ctx.els.clearCodeBtn.addEventListener('click', () => void handleResetCode(ctx));
   ctx.els.refreshBtn.addEventListener('click', () => {
     if (ctx.els.refreshBtn.disabled) return;
     setRefreshScanning(ctx, true);

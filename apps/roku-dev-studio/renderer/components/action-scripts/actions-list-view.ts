@@ -592,7 +592,6 @@ export function renderBuilderSteps(
         onSelectStep(idx);
       };
       row.addEventListener('click', handleSelect);
-      row.addEventListener('dblclick', handleSelect);
       row.addEventListener('keydown', (e: KeyboardEvent) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();

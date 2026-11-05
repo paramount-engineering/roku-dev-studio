@@ -40,7 +40,8 @@ export const fiddle = {
   ready: 'Ready.',
 
   // Reset-code confirm
-  resetConfirm: 'Reset the editor to the default Snippet? Unsaved changes will be lost.',
+  resetTitle: 'Reset the Editor?',
+  resetBody: 'The editor returns to the default snippet. Unsaved changes are lost.',
 
   // Editor bootstrap status
   loadingEditor: 'Loading editor...',

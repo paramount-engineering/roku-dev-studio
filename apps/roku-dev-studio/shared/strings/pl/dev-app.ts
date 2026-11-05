@@ -53,6 +53,11 @@ export const devApp = {
   unknown: 'Nieznane',
   noChannelSideloaded: 'Obecnie nie wgrano żadnej aplikacji',
   launching: 'Uruchamianie',
+  selectPackageToReplace: 'Wybierz pakiet do zastąpienia',
+  passwordRequired: 'Wymagane hasło programisty',
+  deleting: 'Usuwanie…',
+  deleted: 'Usunięto',
+  deleteFailed: 'Usuwanie nie powiodło się',
   launch: 'Uruchom',
 
   // ── Sideloading (sideloading.ts) ──────────────────────────────────────────
@@ -69,6 +74,7 @@ export const devApp = {
   install: 'Zainstaluj',
   unknownError: 'Nieznany błąd',
   deleteSideloadedChannelConfirm: 'Usunąć wgraną aplikację?',
+  deleteSideloadedChannelBody: 'Usuwa wgraną aplikację i jej rejestr deweloperski z urządzenia. Tej operacji nie można cofnąć.',
 
   // Shared between screenshots + sideloading
   pleaseEnterDeveloperPassword: 'Wprowadź hasło programisty',

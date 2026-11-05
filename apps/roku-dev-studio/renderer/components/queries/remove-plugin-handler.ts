@@ -6,6 +6,7 @@
 // and deciding success/error coloring.
 
 import { escapeHtml } from '../../modules/utils/index.js';
+import { confirmModal } from '../../modules/utils/confirm-modal.js';
 import {
   runTelnetSystemCommandSession,
   processTelnetSystemCommandOutput
@@ -38,9 +39,14 @@ export function setupRemovePlugin(panel: HTMLElement, api: QueriesDeviceApi, out
       return;
     }
 
-    if (!confirm(S.queries.confirmRemovePlugin(appId))) {
-      return;
-    }
+    const confirmed = await confirmModal({
+      title: S.queries.removePluginTitle(appId),
+      body: S.queries.removePluginBody,
+      confirmLabel: S.common.remove,
+      danger: true,
+      opener: removePluginBtn
+    });
+    if (!confirmed) return;
 
     removePluginBtn.disabled = true;
     const iconElement = removePluginBtn.querySelector('.icon');
