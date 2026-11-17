@@ -1064,6 +1064,12 @@ export function drawTimeseriesChart(
     hover?: TimeseriesHoverOpts;
     /** Moments to mark across the plot (app beacons); named in the hover tooltip, not on the plot. */
     events?: TsEvent[];
+    /** Shaded area between two series (by id) wherever both have a sample — e.g. JS Heap's reclaimable band
+     *  between Used and Retained. Drawn under the lines. */
+    bands?: Array<{ upperId: string; lowerId: string; color: string }>;
+    /** Per-sample columns on their own scale (e.g. bytes allocated per poll behind a live-object line). Drawn
+     *  under the lines; values are read into the hover via `hover.sampleLines`. */
+    columns?: { values: Array<number | null>; color: string; yMax: number };
   }
 ): void {
   // Skip all work when the chart isn't on screen (hidden tab / collapsed panel).
@@ -1207,6 +1213,63 @@ export function drawTimeseriesChart(
   if (n < 1 && !hasYConstant) {
     removeChartHover(svg);
     return;
+  }
+
+  /** Plot coordinates of one series' included samples, keyed by ring index (shared by bands and columns). */
+  const plotPoints = (values: Array<number | null>, yMaxOverride?: number): Map<number, { x: number; y: number }> => {
+    const out = new Map<number, { x: number; y: number }>();
+    const span = yMaxOverride != null ? yMaxOverride - yMin || 1 : ySpan;
+    for (let i = 0; i < Math.min(n, values.length); i++) {
+      const ts = opts.sampleAt[i];
+      const v = values[i];
+      if (ts == null || v == null || !Number.isFinite(v)) continue;
+      const ageMs = nowMs - ts;
+      if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > historyMs) continue;
+      const x = xFromAgeMs(ageMs);
+      const y = pt + gh - ((v - yMin) / span) * gh;
+      if (Number.isFinite(x) && Number.isFinite(y)) out.set(i, { x, y });
+    }
+    return out;
+  };
+  if (opts.columns && opts.columns.values.length) {
+    const pts = plotPoints(opts.columns.values, Math.max(opts.columns.yMax, 1));
+    const w = Math.max(1.5, Math.min(8, (gw / n) * 0.7));
+    for (const { x, y } of pts.values()) {
+      const h = pt + gh - y;
+      if (h <= 0) continue;
+      lineG.appendChild(el('rect', { x: (x - w / 2).toFixed(2), y: y.toFixed(2), width: w.toFixed(2), height: h.toFixed(2), fill: opts.columns.color, rx: '1' }));
+    }
+  }
+  for (const band of opts.bands ?? []) {
+    const upper = series.find((s) => s.id === band.upperId);
+    const lower = series.find((s) => s.id === band.lowerId);
+    if (!upper || !lower) continue;
+    const up = plotPoints(upper.values);
+    const lo = plotPoints(lower.values);
+    // Contiguous runs where both series have a point become one polygon each, broken across the same
+    // wall-clock gaps the lines break on so a paused window is not bridged by a filled band.
+    let run: number[] = [];
+    let prevTs: number | null = null;
+    const flush = (): void => {
+      if (run.length >= 2) {
+        const top = run.map((i) => `${up.get(i)!.x.toFixed(2)},${up.get(i)!.y.toFixed(2)}`);
+        const bottom = [...run].reverse().map((i) => `${lo.get(i)!.x.toFixed(2)},${lo.get(i)!.y.toFixed(2)}`);
+        lineG.appendChild(el('polygon', { points: [...top, ...bottom].join(' '), fill: band.color, stroke: 'none' }));
+      }
+      run = [];
+    };
+    for (let i = 0; i < n; i++) {
+      const ts = opts.sampleAt[i];
+      if (ts == null || !up.has(i) || !lo.has(i)) {
+        flush();
+        prevTs = null;
+        continue;
+      }
+      if (prevTs != null && (ts < prevTs || ts - prevTs > maxGapMs)) flush();
+      run.push(i);
+      prevTs = ts;
+    }
+    flush();
   }
 
   for (const s of series) {

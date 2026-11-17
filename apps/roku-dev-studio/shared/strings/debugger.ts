@@ -23,6 +23,7 @@ export const debuggerStrings = {
   unsupportedByServerTitle: "This location's remote server does not support the BrightScript Debugger.",
 
   // Status labels
+  statusDotAria: 'Debugger Status',
   status: {
     idle: 'Not attached',
     connecting: 'Connecting…',
@@ -58,12 +59,26 @@ export const debuggerStrings = {
   variablesEmpty: 'No variables to show.',
   breakpointsEmpty: 'No breakpoints — add one, or they appear as STOPs are found / hit.',
 
+  // Exception breakpoints (Roku OS 14.1+, debug protocol 3.3) — two toggles in the Breakpoints header.
+  excGroupLabel: 'Exception Breakpoints',
+  excCaught: 'Caught',
+  excUncaught: 'Uncaught',
+  excCaughtTitle: 'Break where an exception is thrown even if a try/catch handles it (Roku OS 14.1+).',
+  excUncaughtTitle: 'Break where an exception is thrown that nothing catches (Roku OS 14.1+).',
+  excUnsupportedTitle: 'Exception breakpoints need Roku OS 14.1 or newer (debug protocol 3.3).',
+  excError: (msg: string): string => `Exception breakpoint: ${msg}`,
+
   // Breakpoints management
   addBreakpoint: 'Add Breakpoint',
   editBreakpoint: 'Edit Breakpoint',
   removeBreakpoint: 'Remove Breakpoint',
   breakpointPlaceholder: 'pkg:/source/main.brs:42',
   breakpointConditionPlaceholder: 'Condition (e.g. i = 500) — optional',
+  bpSkipHitsPlaceholder: 'Skip Hits',
+  bpSkipHitsTitle: 'Break only after this many hits (the device skips the first N).',
+  bpSkipHitsBadge: (n: number): string => `Breaks after ${n} hit${n === 1 ? '' : 's'} (the device skips the first ${n})`,
+  bpLogPlaceholder: 'Log message — {m.top.id} prints its value, then the app continues',
+  bpLogpoint: 'Logpoint (prints, then continues)',
   bpNeedsLine: 'Include a line number, e.g. pkg:/source/Main.brs:42',
   bpSourceScanned: 'STOP statement in source',
   bpSourceHit: 'Hit at runtime',
@@ -121,6 +136,21 @@ export const debuggerStrings = {
   // full remediation on demand: the dot's hover tooltip, and clicking either opens the modal.
   attachWhy: 'Why?',
   attachErrorTitle: 'Debugger Attach Failed',
+
+  // Runtime tabs at the top of the Console sidebar: BrightScript (8081) and, for RSG 2.0 apps, TypeScript (9999).
+  runtimeBrs: 'BRS',
+  runtimeTs: 'TS',
+  runtimeBrsSwitch: 'Enable BrightScript Debugger',
+  runtimeTsSwitch: 'Enable TypeScript Debugger',
+  runtimeOff: 'Off',
+  /** Hover text for the badge + port. Trusted template rendered as markup by the instant tooltip. */
+  runtimeBrsTipHtml: '<b>BrightScript Debugger</b> · Port 8081<br>Roku Debug Protocol<span class="rds-tip-hint">On: installs enable it and attach on every launch.</span>',
+  runtimeTsTipHtml: '<b>TypeScript Debugger</b> · Port 9999<br>Hermes Inspector of the RSG 2.0 app<span class="rds-tip-hint">On: installs wait for it and attach on every launch.</span>',
+  runtimeBrsOffHint: 'BrightScript debugging is off for this device. Turn it on to install with the debug protocol (8081) enabled and attach automatically on every launch — the same knob as Dev App → Auto Connect → BRS.',
+  runtimeTsOffHint: 'TypeScript debugging is off. Turn it on to install with the inspector wait (9999) and attach on every launch — the same knob as Dev App → Auto Connect → TS.',
+  tsExceptionPaused: (message: string): string => `Paused on an uncaught exception: ${message}`,
+  replPlaceholderTs: 'Evaluate JavaScript in the app (global scope) — e.g. showcase.state()',
+  tsPausedAlert: (device: string, loc: string): string => `${device} — TypeScript paused${loc ? ` at ${loc}` : ''}`,
 
   // Cross-tab stop alerts (a device halts while you're on another tab / section).
   stoppedAlert: (device: string, loc: string): string => `${device} stopped${loc ? ` at ${loc}` : ''}`,

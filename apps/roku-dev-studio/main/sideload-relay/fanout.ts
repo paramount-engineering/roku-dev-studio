@@ -46,6 +46,10 @@ const { rceSideload } = require('roku-dev-studio-rce') as typeof import('roku-de
 // this, so a fleet target with an already-open device panel never picked up its fresh debug
 // session automatically. Harmless no-op if no panel is open for that target.
 import { notifyDebuggerReattach } from '../ipc/debugger-handlers';
+// TypeScript (9999) analog of the reattach above for `inspect` targets — same call the single-device
+// paths make after install (dev-app-handlers.ts / rce-handlers.ts). Local + RCE only: a remote
+// location's relay attaches its own TS session.
+import { attachTsDebuggerWhenUp } from '../ipc/ts-debugger-handlers';
 import type { RceLiveInstance } from '../rce-device-registry';
 const fs = require('fs');
 const path = require('path');
@@ -76,11 +80,17 @@ export interface FanoutTarget {
    * access to the device — see `RemoteFanoutOps.sideload`'s 5th param).
    */
   remoteDebug?: boolean;
+  /**
+   * RSG 2.0 build AND the device's "TypeScript Debugger" flag is on: install with the OS 16 `inspect`
+   * field (+ `/launch/dev?inspect=true`) so the launch holds the TypeScript program for the Hermes
+   * inspector on 9999, then auto-attach (local/RCE here; a remote location's relay attaches itself).
+   */
+  inspect?: boolean;
 }
 
 /** Remote-server operations injected by the Electron layer for remote-target fan-out. */
 export interface RemoteFanoutOps {
-  sideload: (serverUrl: string, ip: string, filePath: string, password: string, remoteDebug?: boolean) => Promise<{ success: boolean; error?: string }>;
+  sideload: (serverUrl: string, ip: string, filePath: string, password: string, remoteDebug?: boolean, opts?: { inspect?: boolean }) => Promise<{ success: boolean; error?: string }>;
   ensureConsole: (serverUrl: string, ip: string) => Promise<{ success: boolean; error?: string }>;
   /** Quick liveness probe of a relay server (a few seconds at most). Absent = assume reachable. */
   isReachable?: (serverUrl: string) => Promise<boolean>;
@@ -194,6 +204,7 @@ export async function runFanout(opts: FanoutOptions, listener: RelayListener): P
         rceLive = rceInstance.instance;
       }
       emit();
+      if (target.inspect) mainLog(`[SideloadRelay ${target.ip}]`, 'inspect=1 — RSG 2.0 build + TypeScript Debugger on; the launch holds for the inspector on 9999');
 
       /** Console step — runs BEFORE install so the tab's Console (and the relay's device tap) is
        *  already listening when the channel compiles/launches, and so a failed install still
@@ -236,10 +247,11 @@ export async function runFanout(opts: FanoutOptions, listener: RelayListener): P
         // `remotedebug=1` field the local/remote branches below pass, just via rceSideload's own
         // parameter instead of an extraFields array (see rceSideload's doc comment).
         const rceOpts = { instanceApiUrl, rceToken: token, devPassword: target.password, log: (m: string) => mainLog(`[SideloadRelay ${target.name}]`, m) };
-        let r = await rceSideload(rceOpts, zipData, path.basename(packagePath), target.remoteDebug);
+        const rceInstall = () => rceSideload(rceOpts, zipData, path.basename(packagePath), target.remoteDebug, { inspect: target.inspect });
+        let r = await rceInstall();
         if (!r.success && retryOnFailure) {
           mainWarn(`[SideloadRelay] RCE install failed on ${target.name} (${r.error}); retrying once`);
-          r = await rceSideload(rceOpts, zipData, path.basename(packagePath), target.remoteDebug);
+          r = await rceInstall();
         }
         result.install = step(r.success ? 'ok' : 'error', r.success ? undefined : r.error || 'Install failed', Date.now() - installStart);
         emit();
@@ -258,6 +270,7 @@ export async function runFanout(opts: FanoutOptions, listener: RelayListener): P
             /* best-effort */
           }
         }
+        if (target.inspect) void attachTsDebuggerWhenUp(target.ip);
         result.done = true;
         emit();
         return;
@@ -275,17 +288,23 @@ export async function runFanout(opts: FanoutOptions, listener: RelayListener): P
         emit();
         return;
       }
+      // Honor the per-device "Enable Debugger" preference so the fleet's debug-enabled devices open
+      // port 8081, and the RSG 2.0 + "TypeScript Debugger" combo so the launch holds for 9999.
+      const extraFields = [
+        ...(target.remoteDebug ? [{ name: 'remotedebug', value: '1' }] : []),
+        ...(target.inspect ? [{ name: 'inspect', value: '1' }] : [])
+      ];
       const doInstall = () =>
         isRemote
-          ? opts.remoteOps!.sideload(target.serverUrl!, target.ip, packagePath, target.password, target.remoteDebug)
+          ? opts.remoteOps!.sideload(target.serverUrl!, target.ip, packagePath, target.password, target.remoteDebug, { inspect: target.inspect })
           : rokuApi.sideloadChannel({
               ip: target.ip,
               filePath: packagePath,
               password: target.password,
               log: (m: string) => mainLog(`[SideloadRelay ${target.ip}]`, m),
-              // Honor the per-device "Enable Debugger" preference so the
-              // fleet's debug-enabled devices open port 8081.
-              ...(target.remoteDebug ? { extraFields: [{ name: 'remotedebug', value: '1' }] } : {})
+              ...(extraFields.length ? { extraFields } : {}),
+              // An identical build relaunches instead of reinstalling — with the TypeScript flag on, hold it for 9999.
+              ...(target.inspect ? { launchPath: '/launch/dev?inspect=true' } : {})
             });
       // Courtesy pre-open with NO lease holder: the renderer's relay auto-connect
       // (registerRelayAutoConnect → panel.connectTelnet in renderer/app.ts) claims the 'main-ui'
@@ -347,6 +366,7 @@ export async function runFanout(opts: FanoutOptions, listener: RelayListener): P
             /* best-effort */
           }
         }
+        if (target.inspect && !isRemote) void attachTsDebuggerWhenUp(target.ip, target.serial);
       } else if (isRemote) {
         result.console = step('skipped', CONSOLE_SKIPPED_INSTALL_FAILED);
       }

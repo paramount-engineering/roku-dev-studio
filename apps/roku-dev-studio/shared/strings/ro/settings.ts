@@ -158,11 +158,13 @@ export const settings = {
     list_app_connector_functions: "Listează funcțiile RALE disponibile ale aplicației în execuție și parametrii acestora.",
     rale_command: 'Execută orice comandă RALE predefinită, inclusiv operații distructive asupra registrului.',
     rale_get_node_by_id: 'Obținere doar-citire a unui nod SceneGraph după id.',
+    query_app_ui: 'Read the rendered SceneGraph tree (ECP /query/app-ui): node types, names, text, bounds and focus for BrightScript and TypeScript apps, no App Connector needed.', // i18n-todo
     debugger_attach: 'Deschide o sesiune de depanare BrightScript (aplicația trebuie lansată cu depanare activată).',
     debugger_status: 'Returnează starea sesiunii fără blocare.',
     debugger_set_breakpoints: 'Adaugă puncte de întrerupere — se înregistrează imediat dacă execuția e oprită.',
     debugger_list_breakpoints: 'Listează punctele de întrerupere urmărite și starea lor (verificat / în așteptare).',
     debugger_remove_breakpoints: 'Elimină punctele de întrerupere după fișier și linie.',
+    debugger_set_exception_breakpoints: 'Break where exceptions are thrown — caught, uncaught, or both (Roku OS 14.1+).', // i18n-todo
     debugger_pause: 'Solicită oprirea unei aplicații în execuție.',
     debugger_continue: 'Reia execuția dintr-o stare oprită.',
     debugger_step: 'Execută pas cu pas thread-ul oprit (over / in / out).',
@@ -171,6 +173,17 @@ export const settings = {
     debugger_get_variables: 'Returnează variabilele din domeniul unui cadru al stivei.',
     debugger_evaluate: 'Execută o expresie BrightScript în cadrul oprit (REPL).',
     debugger_detach: 'Închide sesiunea de depanare.',
+    ts_debugger_attach: 'Connect to the Hermes inspector (port 9999) of the running RSG 2.0 TypeScript app.', // i18n-todo
+    ts_debugger_status: 'Session state, reason, call frames while paused and the last JS heap sample.', // i18n-todo
+    ts_debugger_evaluate: 'Run a JavaScript expression in the attached TypeScript app.', // i18n-todo
+    ts_debugger_console: 'console.* output since attach, cursor-paged.', // i18n-todo
+    ts_debugger_errors: 'Uncaught TypeScript exceptions with compiled-code frames.', // i18n-todo
+    ts_debugger_heap_snapshot: 'Save a Hermes heap snapshot (.heapsnapshot) of the attached TypeScript app.', // i18n-todo
+    ts_debugger_pause: 'Pause the TypeScript program.', // i18n-todo
+    ts_debugger_continue: 'Resume the paused TypeScript program.', // i18n-todo
+    ts_debugger_step: 'Step the paused TypeScript program over, in or out.', // i18n-todo
+    ts_debugger_detach: 'Close the TypeScript debug session.', // i18n-todo
+    decode_stack_trace: 'Map a Hermes TypeScript stack trace to .tsx lines through the project source map.', // i18n-todo
     network_inspector_status: 'Raportează starea capturii / MITM și cerințele preliminare de configurare.',
     network_inspector_list_events: 'Listează evenimentele de rețea capturate ca rezumate ușoare, filtrabile.',
     network_inspector_get_event_detail: 'Obține headerele și corpul complet pentru un eveniment capturat.',
@@ -283,6 +296,7 @@ export const settings = {
     CONNECTION_CHECK_INTERVAL: { title: 'Verificare activitate dispozitiv', hint: 'Cât de des sunt interogate dispozitivele conectate: informații despre dispozitiv, starea ECP și dacă Dev App este în prim-plan.' },
     DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Rată de eșantionare', hint: 'Cadența interogării Chanperf + numărul de obiecte. Mai mic = date mai proaspete, mai mult trafic ECP; necesită Mod dezvoltator și Control by Mobile Apps.' },
     DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Durată istoric grafic', hint: 'Cât de departe în trecut afișează graficele CPU și System Memory' },
+    TS_DEBUGGER_HEAP_POLL_MS: { title: 'TypeScript Heap Poll', hint: 'How often the TypeScript Debugger asks Hermes for JS heap usage while attached — one Runtime.getHeapUsage request on the debugger socket per tick.' }, // i18n-todo
     TOAST_DISPLAY_DURATION: { title: 'Durată toast', hint: 'Vizibilitate toast de succes/eroare.' },
     STATUS_MESSAGE_DURATION: { title: 'Durată mesaj de stare', hint: 'Vizibilitate linie de stare din antet.' },
   },

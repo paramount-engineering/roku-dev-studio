@@ -106,7 +106,9 @@ export function processTelnetSystemCommandOutput(output: string, command: string
   processed = filteredLines.join('\n');
 
   processed = processed.replace(/^>\s*/gm, '');
-  processed = processed.replace(/>\s*$/, '');
+  // The trailing console prompt is a lone `>` on its own line — never the closing `>` of an XML
+  // response such as `sgnodes <id>` (that used to lose its last character and never highlight).
+  processed = processed.replace(/(^|\n)>\s*$/, '');
 
   processed = processed.replace(/^\n+/, '').replace(/\n+$/, '');
 

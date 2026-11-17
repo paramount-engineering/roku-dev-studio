@@ -257,6 +257,7 @@ body {
 .telnet-log-line.filtered-out {
   display: none;
 }
+.telnet-log-line.mark { color: var(--accent-soft); font-weight: 600; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .telnet-log-line.crash {
   color: #ff4757;
   font-weight: bold;

@@ -1,0 +1,98 @@
+/**
+ * RSG 2.0 (TypeScript) app info remembered per device — what the last installed package's manifest
+ * said (`ts_path`, `rsg_version`, `hbc_source_map_sha`) and, when the zip was picked from inside an
+ * SDK project, where that project lives. ONE predicate + ONE mutator for every consumer (the
+ * main-process sideload path writes it; the Dev App card, Console Monitor decode and the TypeScript
+ * debugger read it), keyed by `deviceKey()` like every other per-device setting — see
+ * shared/platform/debugger-enabled.ts for why the raw IP is never the key.
+ *
+ * Whether a TypeScript app is RUNNING right now is not persisted here: that is a live probe of the
+ * Hermes inspector port (main/ipc/ts-app-handlers.ts), stamped on the device object as
+ * `device.tsAppRunning` by renderer/modules/utils/device-rsg-app.ts.
+ */
+import { deviceKey } from 'roku-dev-studio-platform/device-ref';
+
+/** App-settings key holding `{ [deviceKey]: RsgAppInfo }`. */
+export const RSG_APP_INFO_KEY = 'rsg-app-info';
+
+export interface RsgAppInfoRef {
+  serial?: string | null;
+  ip?: string | null;
+}
+
+/** Manifest facts read from the installed zip. */
+export interface RsgManifestInfo {
+  title?: string;
+  /** `ts_path` — `pkg:/source/compiled/index.js` (JavaScript) or `…/index.hbc` (Hermes bytecode). */
+  tsPath?: string;
+  /** `rsg_version` — `2.0` for an SDK app. */
+  rsgVersion?: string;
+  /** `hbc_source_map_sha` — names the source map that decodes this build's stack traces. */
+  sourceMapSha?: string;
+}
+
+/**
+ * Manifest facts plus the project the zip came from, when RDS could find one. `projectRoot` and
+ * `bundleDir` are persisted on purpose — the owner-accepted exception to the "no app paths in
+ * settings" rule — so source-map decode (crash / frame → `.tsx` line) still works after a restart;
+ * they reference the user's own project folder, never a copy of the app.
+ */
+export interface RsgAppInfo extends RsgManifestInfo {
+  /** Folder holding `roku-config.*` — found by walking up from the zip's folder. */
+  projectRoot?: string;
+  /** The build's `bundle/` dir (source maps live under `bundle/source/compiled/`). */
+  bundleDir?: string;
+  /** When it was installed (ms since epoch). */
+  at?: number;
+}
+
+type RsgAppInfoMap = Record<string, RsgAppInfo>;
+
+/** Coerce a raw setting value into the map (anything else → empty). */
+export function asRsgAppInfoMap(value: unknown): RsgAppInfoMap {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: RsgAppInfoMap = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (k && v && typeof v === 'object' && !Array.isArray(v)) out[k] = v as RsgAppInfo;
+  }
+  return out;
+}
+
+function keyOf(ref: RsgAppInfoRef): string {
+  return deviceKey({ serial: ref.serial ?? undefined, ip: ref.ip ?? '' });
+}
+
+/** The device's remembered info — by its identity key, else by a raw-IP entry. */
+export function getRsgAppInfo(value: unknown, ref: RsgAppInfoRef): RsgAppInfo | undefined {
+  const map = asRsgAppInfoMap(value);
+  const key = keyOf(ref);
+  if (key && map[key]) return map[key];
+  const ip = (ref.ip ?? '').trim();
+  return ip ? map[ip] : undefined;
+}
+
+/**
+ * The map with the device's entry replaced (`info`) or removed (`null` — the device now runs a
+ * BrightScript-only package). Drops a redundant raw-IP entry either way. Returns a NEW object.
+ */
+export function withRsgAppInfo(value: unknown, ref: RsgAppInfoRef, info: RsgAppInfo | null): RsgAppInfoMap {
+  const map = { ...asRsgAppInfoMap(value) };
+  const key = keyOf(ref);
+  const ip = (ref.ip ?? '').trim();
+  if (ip && ip !== key) delete map[ip];
+  if (!key) return map;
+  if (info) map[key] = info;
+  else delete map[key];
+  return map;
+}
+
+/** A manifest describes an RSG 2.0 app when it carries a `ts_path` or an `rsg_version` of 2.x. */
+export function isRsgManifest(info: RsgManifestInfo | undefined | null): boolean {
+  if (!info) return false;
+  return !!(info.tsPath && info.tsPath.trim()) || /^2(\.|$)/.test((info.rsgVersion ?? '').trim());
+}
+
+/** `ts_path` points at Hermes bytecode — retail devices refuse to launch it without the `rsg_typescript` token. */
+export function isHermesBytecodeTsPath(tsPath: string | undefined | null): boolean {
+  return /\.hbc\s*$/i.test(tsPath ?? '');
+}

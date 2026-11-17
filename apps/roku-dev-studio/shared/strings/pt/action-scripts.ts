@@ -85,6 +85,11 @@ export const actionScripts = {
   sourceActiveApp: 'App ativo',
   sourceRaleNodeField: 'Campo de nó RALE',
   sourceVariables: 'Variáveis',
+  sourceAppUiNode: 'App UI Node', // i18n-todo
+  labelNodeName: 'Node Name', // i18n-todo
+  labelNodeType: 'Node Type', // i18n-todo
+  placeholderNodeName: 'name attribute, e.g. titleLabel', // i18n-todo
+  placeholderNodeType: 'Optional, e.g. Label', // i18n-todo
 
   // Value-with-operator label (Builder compare cells)
   labelValue: 'Valor',
@@ -323,6 +328,8 @@ export const actionScripts = {
       lado RALE de uma condição de Esperar, mas avaliada uma vez para bifurcar.
     </p>
   `,
+  helpBodyWaitAppUi: `<p>Polls ECP <code>/query/app-ui</code> — the rendered SceneGraph tree — until one attribute of a node matches the comparison (operator + value). Find the node by its <strong>name</strong> (its SceneGraph id), its <strong>type</strong>, or both.</p><p>Works for BrightScript and TypeScript (RSG 2.0) Apps and needs no App Connector. <code>exists</code>, <code>visible</code> and <code>focused</code> compare against <code>true</code> / <code>false</code>; a missing node only satisfies <code>exists</code> checks, every other attribute keeps polling until the node appears.</p>`, // i18n-todo
+  helpBodyIfAppUi: `<p>One-shot check of an <strong>App UI node</strong> attribute from <code>/query/app-ui</code> (name and/or type, attribute, operator, value). Same shape as the App UI side of a Wait condition, but evaluated once for branching.</p>`, // i18n-todo
   helpBodyIfVariables: `
     <p>
       Compara um valor armazenado em uma <strong>variável de script</strong> (de um comando RALE ou de uma atribuição de função do app anterior)
@@ -556,6 +563,13 @@ export const actionScripts = {
   ifDetailVariableEmpty: 'Variável: não definida',
   ifDetailActiveApp: (attr: string): string => `App ativo ${attr}`,
   ifDetailActiveAppEmpty: 'App ativo: não definido',
+  waitDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
+  waitDetailAppUiIncomplete: 'App UI Node: incomplete', // i18n-todo
+  ifDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
+  ifDetailAppUiEmpty: 'App UI Node: not set', // i18n-todo
+  logWaitingAppUiNode: (line: string): string => `Waiting for App UI node: ${line}`, // i18n-todo
+  pollAppUiValue: (value: string): string => `value "${value}"`, // i18n-todo
+  pollAppUiNodeMissing: 'node not found', // i18n-todo
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Aguardando ${ms} ms...`,

@@ -18,6 +18,13 @@ import {
   type AppsAndInputsResult,
   type AppsAndInputsFailure
 } from './apps-and-inputs.js';
+import {
+  RSG_APP_CHANGED_EVENT,
+  clearRsgAppInfo,
+  getPanelRsgApp,
+  isPanelTsAppRunning,
+  markRsgAppDetected
+} from '../../modules/utils/device-rsg-app.js';
 
 /**
  * Setup sideloaded app display
@@ -42,7 +49,12 @@ export function setupSideloadedApp(
     launchSideloadBtn
   } = elements;
   
+  /** Name of the dev app currently rendered ('' when the slot is empty) — what a detection is recorded against. */
+  let currentAppName = '';
+
   function renderNoChannel(): void {
+    currentAppName = '';
+    void clearRsgAppInfo(panel); // empty slot: nothing RSG 2.0 is installed any more
     sideloadedAppCard.style.display = 'block';
     setSafeHTML(sideloadedAppDetails, `<div class="sideloaded-none">${S.devApp.noChannelSideloaded}</div>`);
     if (deleteBtn) deleteBtn.style.display = 'none';
@@ -52,21 +64,28 @@ export function setupSideloadedApp(
   }
 
   function renderInstalled(appName: string, version: string): void {
+    currentAppName = appName;
+    // A record from an earlier package (RDS install or detection) names its app; a different name in the
+    // dev slot means that package was replaced outside RDS, so the record is stale (decided against the
+    // persisted record, not this tab's stamp — see clearRsgAppInfo).
+    void clearRsgAppInfo(panel, appName);
     sideloadedAppCard.style.display = 'block';
+    // Two rows, two columns: tile | name over badge | version. Without a badge (a BrightScript app) the
+    // tile spans both rows (CSS: .sideloaded-app-grid without .has-rsg).
     setSafeHTML(sideloadedAppDetails, `
-      <div style="display: flex; align-items: center; gap: 12px;">
+      <div class="sideloaded-app-grid">
         <div class="sideloaded-app-icon-wrapper loading motion-keep">
           <img class="sideloaded-app-icon" style="display:none;" alt="">
           <span class="sideloaded-icon-placeholder">${icon('tv', 'icon-lg', 'icon-muted')}</span>
         </div>
-        <div>
-          <div class="sideloaded-app-name">${escapeHtml(appName)}</div>
-          <div class="sideloaded-app-meta">
-            <span>${S.devApp.versionLabel} ${escapeHtml(version)}</span>
-          </div>
+        <div class="sideloaded-app-name">${escapeHtml(appName)}</div>
+        <span class="rsg-badge" hidden>${icon('code', 'icon-xs')}<span>${S.devApp.rsgBadge}</span></span>
+        <div class="sideloaded-app-meta">
+          <span>${S.devApp.versionLabel} ${escapeHtml(version)}</span>
         </div>
       </div>
     `);
+    syncRsgBadge();
 
     // Load icon
     const iconImg = sideloadedAppDetails.querySelector('.sideloaded-app-icon');
@@ -104,6 +123,29 @@ export function setupSideloadedApp(
     checkIfDevAppActive();
     panel.dispatchEvent(new CustomEvent('dev-app-sideload-state', { detail: { installed: true } }));
   }
+
+  // RSG 2.0 chip beside the app tile: shown when the installed package is an SDK app or a TypeScript app is
+  // in the foreground (stamped device state from modules/utils/device-rsg-app.ts, followed via its change
+  // event — nothing here re-derives it). The detected project is kept for the decode /
+  // rebuild features, not shown on the card.
+  function syncRsgBadge(): void {
+    const rsgBadge = sideloadedAppDetails.querySelector('.rsg-badge') as HTMLElement | null;
+    if (!rsgBadge) return;
+    const running = isPanelTsAppRunning(panel);
+    const info = getPanelRsgApp(panel);
+    // One look whether or not the app is running — the Launch button already says that.
+    rsgBadge.hidden = !running && !info;
+    rsgBadge.title = S.devApp.rsgBadgePackageTitle;
+    rsgBadge.closest('.sideloaded-app-grid')?.classList.toggle('has-rsg', !rsgBadge.hidden);
+  }
+  panel.addEventListener(RSG_APP_CHANGED_EVENT, () => {
+    // A TypeScript app answering on 9999 that RDS has no record of (installed outside RDS, then RDS connected):
+    // remember it under the dev app's name so the chip and the TS knob stay after it exits.
+    if (isPanelTsAppRunning(panel) && !getPanelRsgApp(panel) && currentAppName) {
+      void markRsgAppDetected(panel, currentAppName);
+    }
+    syncRsgBadge();
+  });
 
   // Single render path for every source — the initial/refresh checks below, or a notification that
   // some OTHER tab (Apps, Remote) triggered a reload of the shared apps+inputs fetch.

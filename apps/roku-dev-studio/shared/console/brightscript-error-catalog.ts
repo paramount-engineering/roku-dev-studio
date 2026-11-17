@@ -40,6 +40,7 @@ export type BrsErrorCategory =
   | 'Network/HTTP'
   | 'Deploy'
   | 'Debugger'
+  | 'TypeScript/Hermes'
   | 'Other';
 
 export type BrsErrorSeverity = 'error' | 'warning' | 'info';
@@ -75,6 +76,8 @@ const DBG_TROUBLESHOOT = `${DBG}#troubleshooting-common-development-errors`;
 const DBG_SCENEGRAPH = `${DBG}#scenegraph-applications`;
 const DBG_CONSOLE_8085 = `${DBG}#brightscript-console-port-8085-commands`;
 const DBG_PORTS = `${DBG}#debug-ports`;
+/** RSG 2.0 SDK (TypeScript on Hermes) getting-started page — the only official doc for the SDK's console lines. */
+const RSG_TS_DOCS = 'https://developer.roku.com/dev/docs/rsg-sdk-standing-docs-getting-started-first-app';
 /** GetLastRunRuntimeError() — the section that documents the `ERR_*` / `&hXX` runtime error codes. */
 const ERR_CODES =
   'https://developer.roku.com/docs/references/brightscript/language/runtime-functions.md#getlastrunruntimeerror-as-integer';
@@ -810,6 +813,85 @@ export const BRS_ERROR_CATALOG: readonly BrsErrorEntry[] = [
     fix: 'See the crash + backtrace in Console Monitor; guard the faulting call with try/catch or fix the faulting line.',
     docsUrl: DBG_CONSOLE_8085,
     severity: 'error'
+  },
+  // --- RSG 2.0 (TypeScript on Hermes) --- lines the SDK runtime and the firmware's `sdkl` thread print.
+  // Observed on OS 16.0.4 (two-cowboys example); see .discussion-docs/rsg-2-sdk-how-it-works.md §4.5.
+  {
+    id: 'ts-hbc-not-permitted',
+    title: 'Compiled Hermes bytecode refused',
+    category: 'TypeScript/Hermes',
+    signatures: ['tse.run.hbc.raw.err', 'compiled hbc not permitted'],
+    meaning: 'The app\'s manifest ts_path points at a Hermes bytecode file (.hbc) and this device will not run it; the app exits right after launch.',
+    cause: 'The package was built with `rk dev --compile-ts` (or a dist-build bytecode bundle) and the device has no Roku-issued rsg_typescript token.',
+    fix: 'Build and sideload the JavaScript bundle instead (`rk dev --no-sideload`, zip dist-dev/pkg-dir). Bytecode needs a per-device token Roku issues out of band.',
+    docsUrl: RSG_TS_DOCS,
+    severity: 'error'
+  },
+  {
+    id: 'ts-debugger-wait-timeout',
+    title: 'No TypeScript debugger connected in time',
+    category: 'TypeScript/Hermes',
+    signatures: ['[tse.cdp.cdp.wait.timeout]'],
+    meaning: 'The app was launched with inspect=true, waited about five seconds for a debugger on port 9999, and then continued without one.',
+    cause: 'Nothing connected to the Hermes inspector during the wait window.',
+    fix: 'Attach the TS Debugger before launching, or launch without the inspect flag if you do not need to break on startup.',
+    docsUrl: RSG_TS_DOCS,
+    severity: 'warning'
+  },
+  {
+    id: 'ts-debugger-wait',
+    title: 'Waiting for a TypeScript debugger',
+    category: 'TypeScript/Hermes',
+    signatures: ['[tse.cdp.cdp.wait]'],
+    meaning: 'The app is holding its TypeScript program until a debugger connects on port 9999 (launched with inspect=true).',
+    cause: 'Expected when a debugger launch is requested; it is not an error.',
+    fix: 'Nothing to fix. Connect a debugger within the window or wait for the timeout line.',
+    docsUrl: RSG_TS_DOCS,
+    severity: 'info'
+  },
+  {
+    id: 'ts-debugger-connected',
+    title: 'TypeScript debugger connected',
+    category: 'TypeScript/Hermes',
+    signatures: ['[tse.cdp.cdp.cont]'],
+    meaning: 'A Chrome DevTools Protocol client connected to the Hermes inspector and the program resumed.',
+    cause: 'A debugger attached during the inspect wait window.',
+    fix: 'Nothing to fix.',
+    docsUrl: RSG_TS_DOCS,
+    severity: 'info'
+  },
+  {
+    id: 'ts-component-render-error',
+    title: 'A TypeScript component threw while rendering',
+    category: 'TypeScript/Hermes',
+    signatures: ['error in ts component:'],
+    meaning: 'A component function threw inside the SDK\'s ErrorBoundary; that anchor renders nothing and the rest of the app keeps running.',
+    cause: 'An exception in a component body or in a reactive expression (often reading a property of an undefined input or a missing node).',
+    fix: 'Read the stack printed after this line; decode it against the build\'s source map (`rk decode-stack`) to get the .tsx line, and guard the input.',
+    docsUrl: RSG_TS_DOCS,
+    severity: 'error'
+  },
+  {
+    id: 'ts-uncaught-exception',
+    title: 'Uncaught TypeScript exception',
+    category: 'TypeScript/Hermes',
+    signatures: ['source_map_sha='],
+    meaning: 'The TypeScript program ended on an uncaught JavaScript exception; this line names the build\'s source-map SHA. The frames are printed only when the app calls enableExceptionTagging(); while the TypeScript Debugger is attached, its Errors carry them.',
+    cause: 'An exception escaped every handler on the Program thread.',
+    fix: 'Decode the stack with the matching build\'s source map (`rk decode-stack`), then add a try/catch or fix the faulting expression.',
+    docsUrl: RSG_TS_DOCS,
+    severity: 'error'
+  },
+  {
+    id: 'ts-sourcemap-tag',
+    title: 'Source-map-tagged stack trace',
+    category: 'TypeScript/Hermes',
+    signatures: ['[sourcemap:'],
+    meaning: 'The stack above this tag was produced by a build whose source map has this SHA; the tag lets a decoder pick the right map.',
+    cause: 'enableExceptionTagging() is on, so every Error.stack carries its build\'s SHA.',
+    fix: 'Nothing to fix. Keep the dist-*/bundle/source/compiled map of that build to decode the frames.',
+    docsUrl: RSG_TS_DOCS,
+    severity: 'info'
   }
 ] as const;
 
@@ -829,6 +911,7 @@ export const BRS_ERROR_CATEGORIES: readonly BrsErrorCategory[] = [
   'Network/HTTP',
   'Deploy',
   'Debugger',
+  'TypeScript/Hermes',
   'Other'
 ];
 
@@ -958,6 +1041,8 @@ export interface BrsCrashFrame {
   file?: string;
   /** 1-based source line within `file`. */
   line?: number;
+  /** Column, only for Hermes (TypeScript) frames: `index.js:5079:11`, or the byte offset of an `index.hbc:1:38588` frame. */
+  column?: number;
 }
 
 /**
@@ -986,6 +1071,9 @@ export interface BrsCrash {
   exited?: boolean;
   /** Channel name from the exit line (`Exiting '<app>'`), when known. */
   app?: string;
+  /** Hermes (TypeScript) crashes: the build's source-map SHA from the `[SourceMap: …]` tag or the
+   *  runtime's `source_map_sha=` line, which picks the map that decodes `backtrace` to .tsx lines. */
+  sourceMapSha?: string;
   /** The raw dump text (error line + backtrace), for copy. */
   raw: string;
   /** Console/log line positions every occurrence of this crash block occupied — same index space as
@@ -1026,7 +1114,19 @@ const FRAME_LOCATION = /^\s*file\/line:\s*(.+?)\((\d+)\)\s*$/i;
 const RUNTIME_ERROR_LINE = /^(.*?)\s*\(runtime error (&h[0-9a-f]+)\)\s+in\s+(.+?)\((\d+)\)\s*$/i;
 /** Roku's definitive fatal-crash exit line: `… UI: Exiting 'AVIA Reference App', id 'dev',
  *  EXIT_BRIGHTSCRIPT_CRASH, thrd 1538`. May appear with a Micro Debugger dump or on its own. */
-const EXIT_CRASH_LINE = /EXIT_BRIGHTSCRIPT_CRASH/;
+const EXIT_CRASH_LINE = /EXIT_(?:BRIGHTSCRIPT_CRASH|JAVASCRIPT_EXCEPTION)/;
+/** Roku's log prefix on SDK-thread lines: `11-06 18-42-05.017 [ERROR] [dev.plugin.dev] [1] TypeError: …`. */
+const SDK_LOG_PREFIX = /^(?:\d{2}-\d{2}\s+[\d:.-]+\s+)?(?:\[[A-Z]+\]\s+)?(?:\[[^\]]*\]\s+)*/;
+/** A JavaScript error head: `TypeError: Cannot read property 'host' of null` (after the prefix). */
+const JS_ERROR_HEAD = /^(?:[A-Z][A-Za-z]*Error|Error)\b(?::|$)/;
+/** A Hermes (TypeScript) stack frame: `    at deepPropertyAccess (/source/compiled/index.js:5079:11)`,
+ *  `    at /source/compiled/index.js:5139:16`, or the bytecode form
+ *  `    at function-name-stripped (address at /source/compiled/index.hbc:1:38588)`. */
+const HERMES_FRAME = /\bat\s+(?:(.+?)\s+\()?(?:address at )?(\/[^\s():]+):(\d+):(\d+)\)?\s*$/;
+/** The SDK's exception tag that trails a stack: `    [SourceMap: <sha>]` or `[SourceMap: index:<sha>]` (bundle-named). */
+const SOURCEMAP_TAG = /\[SourceMap:\s*(?:[\w-]+:)?([0-9a-f]{8,})/i;
+/** The runtime's line after an uncaught exception: `source_map_sha=<sha>` (or `<lib>:<sha>` for a DCL). */
+const SOURCEMAP_SHA_LINE = /source_map_sha=(?:[\w-]+:)?([0-9a-f]{8,})/i;
 /** A fatal exit within this many lines AFTER a dump is treated as the SAME crash (marks it `exited`);
  *  beyond it, the exit stands alone. Generous because thread-teardown noise sits between them. */
 const EXIT_CORRELATION_WINDOW = 150;
@@ -1129,6 +1229,10 @@ export function createCrashScanner(): {
   /** The dump crash emitted most recently, so a fatal-exit line right after it marks the SAME crash. */
   let lastCrash: BrsCrash | null = null;
   let lastCrashEnd = -Infinity;
+  /** Hermes stacks seen WITHOUT the runtime's `source_map_sha=` re-log. A bare `at …` stack is also what a
+   *  caught `console.error(e.stack)` / ErrorBoundary prints, so one only counts as a crash once correlated —
+   *  the re-log folds in (`finish()`) or a fatal exit marks it `exited`. */
+  const tsStackOnly = new Set<BrsCrash>();
 
   const emit = (crash: BrsCrash): void => {
     const key = crashKey(crash);
@@ -1167,7 +1271,9 @@ export function createCrashScanner(): {
       lastCrash.indices.push(index);
       return;
     }
-    const message = app ? `App exited — BrightScript crash (${app})` : 'App exited — BrightScript crash';
+    const js = /EXIT_JAVASCRIPT_EXCEPTION/.test(text);
+    const what = js ? 'JavaScript exception' : 'BrightScript crash';
+    const message = app ? `App exited — ${what} (${app})` : `App exited — ${what}`;
     const key = `exit||${message}`;
     const existing = dedup.get(key);
     if (existing) {
@@ -1186,8 +1292,53 @@ export function createCrashScanner(): {
     }
   };
 
-  return {
-    push(text, index) {
+  // Hermes (TypeScript) crash: Hermes prints `TypeError: …` and then its `at …` frames, optionally a
+  // `[SourceMap: …]` tag and the runtime's `source_map_sha=` line. Frames are self-identifying, so the
+  // block starts on the first frame and takes the line just before it as the message.
+  let tsBlock: { text: string; index: number }[] = [];
+  let prev: { text: string; index: number } | null = null;
+
+  const finalizeTs = (): void => {
+    const lines = tsBlock;
+    tsBlock = [];
+    const backtrace: BrsCrashFrame[] = [];
+    let sourceMapSha: string | undefined;
+    for (const l of lines) {
+      const m = HERMES_FRAME.exec(l.text);
+      if (m) {
+        backtrace.push({ depth: 0, func: (m[1] ?? '').trim() || '(anonymous)', file: m[2]!, line: Number(m[3]), column: Number(m[4]) });
+        continue;
+      }
+      const tag = SOURCEMAP_TAG.exec(l.text) ?? SOURCEMAP_SHA_LINE.exec(l.text);
+      if (tag && !sourceMapSha) sourceMapSha = tag[1]!.toLowerCase();
+    }
+    if (backtrace.length === 0 && !sourceMapSha) return;
+    // Roku numbering: the highest depth is the crash site; Hermes prints the crash site first.
+    backtrace.forEach((f, i) => { f.depth = backtrace.length - 1 - i; });
+    const head = lines[0]!;
+    const message = HERMES_FRAME.test(head.text) || SOURCEMAP_SHA_LINE.test(head.text)
+      ? 'Uncaught exception (TypeScript)'
+      : head.text.replace(SDK_LOG_PREFIX, '').replace(/^\s*(?:\[TS\]:?\s*)?/, '').trim() || 'Uncaught exception (TypeScript)';
+    // The runtime's `[ERROR] [dev.plugin.dev] TypeError: …` + `source_map_sha=…` re-log of the same throw
+    // (printed before OR after the stack) is merged by the order-independent fold in `finish()`.
+    const site = backtrace[0];
+    const crash: BrsCrash = {
+      message,
+      ...(site?.file ? { file: site.file } : {}),
+      ...(site?.line !== undefined ? { line: site.line } : {}),
+      backtrace,
+      count: 1,
+      raw: lines.map((b) => b.text).join('\n'),
+      indices: lines.map((b) => b.index),
+      ...(sourceMapSha ? { sourceMapSha } : {})
+    };
+    emit(crash);
+    const stored = lastCrash!;
+    if (lines.some((l) => SOURCEMAP_SHA_LINE.test(l.text))) tsStackOnly.delete(stored);
+    else if (backtrace.length > 0 && stored === crash) tsStackOnly.add(stored);
+  };
+
+  const pushBrs = (text: string, index: number): void => {
       const trimmed = text.trim();
       // A fatal-exit line can interleave with (or follow) a dump; close any open block first so it can
       // correlate against the completed crash.
@@ -1216,10 +1367,61 @@ export function createCrashScanner(): {
       finalize();
       // The line that ended the block may itself start the next dump.
       if (CRASH_START.test(trimmed) || RUNTIME_ERROR_LINE.test(trimmed)) start(text, index);
+  };
+
+  return {
+    push(text, index) {
+      if (tsBlock.length > 0) {
+        if (HERMES_FRAME.test(text) || SOURCEMAP_TAG.test(text) || SOURCEMAP_SHA_LINE.test(text)) {
+          tsBlock.push({ text, index });
+          return;
+        }
+        finalizeTs(); // this line ends the Hermes block and is processed normally below
+      } else if (block.length === 0 && HERMES_FRAME.test(text)) {
+        tsBlock = prev ? [prev, { text, index }] : [{ text, index }];
+        prev = null;
+        return;
+      } else if (block.length === 0 && SOURCEMAP_SHA_LINE.test(text) && prev && JS_ERROR_HEAD.test(prev.text.replace(SDK_LOG_PREFIX, ''))) {
+        // Stack-less uncaught exception: `TypeError: …` then `source_map_sha=…` (the runtime prints the
+        // frames only when the app enabled exception tagging). Two lines, one crash.
+        tsBlock = [prev, { text, index }];
+        prev = null;
+        finalizeTs();
+        return;
+      }
+      pushBrs(text, index);
+      prev = { text, index };
     },
     finish() {
+      finalizeTs();
       finalize();
-      return Array.from(dedup.values()).sort((a, b) => b.count - a.count);
+      const all = Array.from(dedup.values());
+      // Fold a stack-less uncaught-exception re-log into the stack-ful crash of the SAME exception
+      // (same message + source-map SHA, within the correlation window). The device prints BOTH the
+      // Hermes stack (with a `[SourceMap: …]` tag) and the `[ERROR] [dev.plugin.dev]` + `source_map_sha=`
+      // line pair for one throw, in EITHER order. Without it the same TypeError shows up twice in crashes[].
+      const stackful = all.filter((c) => c.backtrace.length > 0);
+      const near = (a: BrsCrash, b: BrsCrash): boolean =>
+        a.indices.some((i) => b.indices.some((j) => Math.abs(i - j) <= EXIT_CORRELATION_WINDOW));
+      const folded = new Set<BrsCrash>();
+      for (const bare of all) {
+        if (bare.backtrace.length > 0) continue;
+        const host = stackful.find(
+          (c) =>
+            c.message === bare.message &&
+            (!bare.sourceMapSha || !c.sourceMapSha || c.sourceMapSha === bare.sourceMapSha) &&
+            near(c, bare)
+        );
+        if (!host) continue;
+        host.indices.push(...bare.indices);
+        if (!host.sourceMapSha && bare.sourceMapSha) host.sourceMapSha = bare.sourceMapSha;
+        if (!host.exited && bare.exited) host.exited = true;
+        if (!host.app && bare.app) host.app = bare.app;
+        tsStackOnly.delete(host); // the re-log correlates it
+        folded.add(bare);
+      }
+      // An uncorrelated Hermes stack is a logged (caught) error, not a crash — the catalog findings cover it.
+      return all.filter((c) => !folded.has(c) && !(tsStackOnly.has(c) && !c.exited)).sort((a, b) => b.count - a.count);
     }
   };
 }

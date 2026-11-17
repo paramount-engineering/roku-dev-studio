@@ -25,6 +25,12 @@ export interface ConsoleFindBarMarkupOptions {
    * avoid advertising a shortcut it doesn't wire up.
    */
   altShortcutHints?: boolean;
+  /**
+   * Include the level floor (All Levels / Warnings & Errors / Errors Only) beside the mode select. Only
+   * surfaces whose lines carry real levels want it — the Ports window's 9999 tab (`console.warn/error`
+   * from the TypeScript app). BrightScript consoles and whole-file logs leave it out.
+   */
+  levelFilter?: boolean;
 }
 
 const iconSpan = (symbolId: string): string =>
@@ -47,7 +53,16 @@ export function buildConsoleFindBarElement(opts: ConsoleFindBarMarkupOptions = {
     `<select class="telnet-mode-select" aria-label="${S.consoleLog.modeSelectAria}" data-i18n-aria-label="consoleLog.modeSelectAria">` +
       `<option value="find" data-i18n="consoleLog.modeFind">${S.consoleLog.modeFind}</option>` +
       `<option value="filter" data-i18n="consoleLog.modeFilter">${S.consoleLog.modeFilter}</option>` +
+      `<option value="exclude" data-i18n="consoleLog.modeExclude">${S.consoleLog.modeExclude}</option>` +
     `</select>` +
+    // Level floor for Filter / Exclude (disabled in Find) — opt-in, see `levelFilter`.
+    (opts.levelFilter
+      ? `<select class="telnet-mode-select telnet-level-select" aria-label="${S.consoleLog.levelSelectAria}" data-i18n-aria-label="consoleLog.levelSelectAria">` +
+          `<option value="all" data-i18n="consoleLog.levelAll">${S.consoleLog.levelAll}</option>` +
+          `<option value="warnings" data-i18n="consoleLog.levelWarnings">${S.consoleLog.levelWarnings}</option>` +
+          `<option value="errors" data-i18n="consoleLog.levelErrors">${S.consoleLog.levelErrors}</option>` +
+        `</select>`
+      : '') +
     `<div class="telnet-find-input-wrapper">` +
       `<input type="text" class="telnet-find-input" placeholder="${S.consoleLog.queryPlaceholder}" data-i18n-placeholder="consoleLog.queryPlaceholder" spellcheck="false" aria-label="${S.consoleLog.queryAria}" data-i18n-aria-label="consoleLog.queryAria">` +
       `<div class="telnet-find-options">` +

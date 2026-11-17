@@ -10,6 +10,7 @@ import {
 } from '../action-scripts/action-registry.js';
 import type { ObjectCountRow, ProcStatParsed, ObjectCountGroup } from './remote-metrics-charts.js';
 import type { ExtraRingsSnapshot } from './perf-extra-charts.js';
+import type { TsRingsSnapshot } from './perf-ts-charts.js';
 import { domToPng } from '../../vendor/modern-screenshot.mjs';
 import { S } from '@shared/strings/index.js';
 
@@ -29,6 +30,9 @@ const SEL_SG = 'section.remote-card.remote-card-sgnodes';
 const SEL_REG = 'section.remote-card.remote-card-registry';
 const SEL_RDV = 'section.remote-card.remote-card-rendezvous';
 const SEL_BCN = 'section.remote-card.remote-card-beacons';
+const SEL_JSHEAP = 'section.remote-card.remote-card-jsheap';
+const SEL_JSCPU = 'section.remote-card.remote-card-jscpu';
+const SEL_JSALLOC = 'section.remote-card.remote-card-jsalloc';
 
 /** Chart-card selectors, keyed the same way as the chart-info / export button `data-chart-*` attributes. */
 export const PERFORMANCE_CARD_SELECTORS = {
@@ -39,7 +43,10 @@ export const PERFORMANCE_CARD_SELECTORS = {
   sgnodes: SEL_SG,
   registry: SEL_REG,
   rendezvous: SEL_RDV,
-  beacons: SEL_BCN
+  beacons: SEL_BCN,
+  jsheap: SEL_JSHEAP,
+  jscpu: SEL_JSCPU,
+  jsalloc: SEL_JSALLOC
 } as const;
 
 /** One capture per extra Resource Monitor card (they have no mode switches worth a second shot). */
@@ -49,6 +56,13 @@ const EXTRA_CAPTURE_ITEMS: Record<'fps' | 'sgnodes' | 'registry' | 'rendezvous' 
   registry: { sel: SEL_REG, caption: S.devApp.captionRegistryUsage },
   rendezvous: { sel: SEL_RDV, caption: S.devApp.captionRendezvous },
   beacons: { sel: SEL_BCN, caption: S.devApp.captionBeacons }
+};
+/** Hermes (RSG 2.0) cards — captured as currently shown; hidden on BrightScript-only devices, so the
+ *  "not configured" skip below covers them. */
+const TS_CAPTURE_ITEMS: Record<'jsheap' | 'jscpu' | 'jsalloc', PerformanceCaptureItem> = {
+  jsheap: { sel: SEL_JSHEAP, caption: S.devApp.captionJsHeap },
+  jscpu: { sel: SEL_JSCPU, caption: S.devApp.captionJsCpu },
+  jsalloc: { sel: SEL_JSALLOC, caption: S.devApp.captionJsAllocations }
 };
 
 type PerformanceCaptureItem = {
@@ -104,6 +118,10 @@ function performanceCapturePlan(chart: DevicePerformanceChartId): PerformanceCap
     case 'rendezvous':
     case 'beacons':
       return [EXTRA_CAPTURE_ITEMS[chart]];
+    case 'jsheap':
+    case 'jscpu':
+    case 'jsalloc':
+      return [TS_CAPTURE_ITEMS[chart]];
     case 'aboveAll':
       return [
         { sel: SEL_CPU, caption: S.devApp.captionCpuGraph, cpuMode: 'percent' },
@@ -126,7 +144,10 @@ function performanceCapturePlan(chart: DevicePerformanceChartId): PerformanceCap
         EXTRA_CAPTURE_ITEMS.sgnodes,
         EXTRA_CAPTURE_ITEMS.registry,
         EXTRA_CAPTURE_ITEMS.rendezvous,
-        EXTRA_CAPTURE_ITEMS.beacons
+        EXTRA_CAPTURE_ITEMS.beacons,
+        TS_CAPTURE_ITEMS.jsheap,
+        TS_CAPTURE_ITEMS.jscpu,
+        TS_CAPTURE_ITEMS.jsalloc
       ];
     default: {
       const _exhaustive: never = chart;
@@ -161,6 +182,8 @@ export type MetricsRingSnapshot = {
   ringObjectGroups: Array<ObjectCountGroup[] | null>;
   /** Frame Rate / SceneGraph Nodes / Registry / Rendezvous / Beacons rings + latest tables. */
   extra: ExtraRingsSnapshot;
+  /** Hermes (RSG 2.0) cards — own time base (`ts.sampleAt`, the TypeScript Heap Poll cadence). */
+  ts: TsRingsSnapshot;
   /** Plugin memory cap (chanperf) per poll — carried forward like `lastChanperfMemLimitBytes`. */
   ringMemLimit: Array<number | null>;
   /** Estimated total BrightScript object memory across ALL types (not just the Top-10) per poll. */
@@ -206,6 +229,19 @@ function snapHasExtraSignal(snap: MetricsRingSnapshot, only?: DevicePerformanceC
     beacons: () => x.beacons.length > 0 || x.tracking.beacons
   };
   return only ? (by[only]?.() ?? false) : Object.values(by).some((f) => f());
+}
+
+/** A Hermes card (or any of them) has data in its own rings (perf-ts-charts.ts). */
+function snapHasTsSignal(snap: MetricsRingSnapshot, only?: 'jsheap' | 'jscpu' | 'jsalloc'): boolean {
+  const t = snap.ts;
+  if (!t) return false;
+  const has = (r: Array<number | null>) => r.some((v) => v != null);
+  const by = {
+    jsheap: () => has(t.heapUsed),
+    jscpu: () => has(t.cpuBusy),
+    jsalloc: () => has(t.allocBytes)
+  };
+  return only ? by[only]() : Object.values(by).some((f) => f());
 }
 
 function sleep(ms: number, shouldStop?: () => boolean): Promise<boolean> {
@@ -546,7 +582,8 @@ export async function runDevicePerformanceCaptureStep(
   function satisfiedForWait(snap: MetricsRingSnapshot): boolean {
     if (chart === 'objects') return snapHasObjectSignal(snap);
     if (chart === 'cpu' || chart === 'memory') return snapHasChanperf(snap);
-    if (chart === 'aboveAll') return snapHasChanperf(snap) || snapHasObjectSignal(snap) || snapHasExtraSignal(snap);
+    if (chart === 'jsheap' || chart === 'jscpu' || chart === 'jsalloc') return snapHasTsSignal(snap, chart);
+    if (chart === 'aboveAll') return snapHasChanperf(snap) || snapHasObjectSignal(snap) || snapHasExtraSignal(snap) || snapHasTsSignal(snap);
     return snapHasExtraSignal(snap, chart);
   }
 

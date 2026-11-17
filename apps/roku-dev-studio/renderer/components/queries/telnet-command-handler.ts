@@ -7,6 +7,7 @@ import {
   runTelnetSystemCommandSession
 } from '../../modules/utils/telnet-system-command-run.js';
 import type { OutputArea } from '../../modules/ui/output-area.js';
+import { detectStructuredKind } from '../../modules/ui/structured-body.js';
 import { S } from '@shared/strings/index.js';
 
 export function setupTelnetCommands(
@@ -65,7 +66,10 @@ export function setupTelnetCommands(
 
         outputArea.show();
 
-        if (processedOutput && processedOutput.length > 0) {
+        if (processedOutput && detectStructuredKind(processedOutput) !== 'text') {
+          // `sgnodes …`, `r2d2_bitmaps` and friends answer in XML — same folding/highlighting as ECP.
+          outputArea.displayStructured(processedOutput);
+        } else if (processedOutput && processedOutput.length > 0) {
           outputArea.originalContent = processedOutput;
           outputArea.display(
             `<pre style="margin: 0; white-space: pre; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #e0e0e0; line-height: 1.5; overflow-x: auto;">${escapeHtml(processedOutput)}</pre>`,
@@ -87,8 +91,6 @@ export function setupTelnetCommands(
             true
           );
         }
-
-        checkOutputExpansion(outputArea.container);
       } catch (error: unknown) {
         await api.telnetSystemDisconnect().catch(() => {});
         const msg = error instanceof Error ? error.message : String(error);
@@ -111,13 +113,4 @@ export function setupTelnetCommands(
   });
 
   return { runTelnetCommand };
-}
-
-function checkOutputExpansion(queryOutput: HTMLElement | null) {
-  if (!queryOutput) return;
-  if (queryOutput.scrollHeight > 200) {
-    queryOutput.classList.add('expanded');
-  } else {
-    queryOutput.classList.remove('expanded');
-  }
 }

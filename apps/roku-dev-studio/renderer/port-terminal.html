@@ -8,6 +8,7 @@
        .telnet-log-line, .telnet-find-bar, .rds-tip, theme vars) matches the main window exactly.
        See scripts/build/transpile-renderer.ts. -->
   <link rel="stylesheet" href="design-tokens.css" />
+  <link rel="stylesheet" href="scroll-to-bottom.css" />
   <link rel="stylesheet" href="./dist/port-terminal.css" />
   <style>
     html, body { height: 100%; margin: 0; }
@@ -61,8 +62,10 @@
     .pt-picker { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
     .pt-picker h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0.01em; }
     .pt-picker-hint { margin: 0; color: var(--text-muted); font-size: 13px; }
-    .pt-picker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 280px)); gap: 12px; justify-content: center; width: 100%; max-width: 900px; margin-top: 6px; }
+    /* Flex, not grid: a short last row centres itself — one card sits under the middle column, two straddle it. */
+    .pt-picker-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; max-width: 900px; margin-top: 6px; }
     .pt-picker-card {
+      flex: 0 0 280px; max-width: 100%; box-sizing: border-box;
       display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px 16px;
       border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary);
       font: inherit; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.1s;
@@ -72,8 +75,8 @@
     .pt-picker-card-port { margin-left: auto; font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: 12px; color: var(--text-muted); }
     .pt-picker-card-desc { color: var(--text-secondary, #aaa); font-size: 12.5px; line-height: 1.4; }
     .pt-picker-badge { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: rgba(34, 197, 94, 0.18); color: var(--accent-green, #22c55e); }
-    /* Taller than the port cards, so it always takes the second row, centred under the middle card. */
-    .pt-picker-card--custom { cursor: default; grid-row: 2; grid-column: 2; }
+    /* Appended last, so it lands in the (centred) last row with whatever port cards wrapped there. */
+    .pt-picker-card--custom { cursor: default; }
     .pt-picker-card--custom:hover { transform: none; }
     .pt-custom-row { display: flex; gap: 8px; margin-top: 4px; }
     .pt-custom-input {
@@ -99,6 +102,9 @@
        `.telnet-body-split` row the Console tab uses, so its sidebar/resize/REPL CSS applies as-is. */
     .pt-pane .telnet-body-split { flex: 1 1 0; min-height: 0; }
     .pt-pane .telnet-body-split .telnet-output-container { flex: 1 1 0; min-width: 0; position: relative; }
+    /* Console column of a debug split: output + its input row stacked, to the RIGHT of the sidebar,
+       so the eval/REPL row ends under the logs rather than spanning under the sidebar too. */
+    .pt-pane .telnet-body-main { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
     .pt-input-row { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); background: var(--bg-secondary); }
     .pt-input-row[hidden] { display: none; }
     .pt-prompt { align-self: center; color: var(--accent-purple); font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
@@ -106,7 +112,6 @@
       flex: 1 1 auto; min-width: 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
       background: #0a0a0f; color: var(--text-primary); font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: 12.5px;
     }
-    .pt-input:focus { outline: none; border-color: var(--accent-purple); }
     .pt-input:disabled { opacity: 0.5; }
   </style>
 </head>
@@ -128,6 +133,9 @@
       </symbol>
       <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </symbol>
+      <symbol id="icon-recycle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
       </symbol>
       <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
@@ -225,7 +233,7 @@
                     </div>
                     <div class="telnet-debug-toolbar-right">
                       <span class="telnet-debug-statustext" data-debug-statustext></span>
-                      <span class="telnet-debug-statusdot motion-keep" data-debug-status role="img" aria-label="Debugger status"></span>
+                      <span class="telnet-debug-statusdot motion-keep" data-debug-status role="img" aria-label="Debugger status" data-i18n-aria-label="debugger.statusDotAria"></span>
                       <button type="button" class="telnet-debug-why" data-debug-why hidden title="Debugger Attach Failed" data-i18n-title="debugger.attachErrorTitle" data-i18n="debugger.attachWhy">Why?</button>
                       <button type="button" class="telnet-debug-btn telnet-debug-btn--relaunch" data-debug-cmd="restart" data-debug-relaunch hidden title="Re-sideload the last debug build with the debugger enabled — a fresh run waits on 8081 and attaches" data-i18n-title="debugger.relaunchTitle" data-i18n="debugger.relaunch">Relaunch</button>
                       <button type="button" class="telnet-debug-btn telnet-debug-btn--primary telnet-debug-btn--attach" data-debug-cmd="attach" data-i18n="debugger.attach">Attach</button>
@@ -246,12 +254,17 @@
                         <button type="button" class="telnet-debug-section-chevron" data-debug-collapse="breakpoints" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
                         <span data-i18n="debugger.breakpointsTitle">Breakpoints</span>
                       </span>
+                      <span class="telnet-debug-exc-group" role="group" aria-label="Exception Breakpoints" data-i18n-aria-label="debugger.excGroupLabel"><button type="button" class="telnet-debug-exc" data-debug-exc="caught" aria-pressed="false" title="Break where an exception is thrown even if a try/catch handles it (Roku OS 14.1+)." data-i18n-title="debugger.excCaughtTitle" data-i18n="debugger.excCaught">Caught</button><button type="button" class="telnet-debug-exc" data-debug-exc="uncaught" aria-pressed="false" title="Break where an exception is thrown that nothing catches (Roku OS 14.1+)." data-i18n-title="debugger.excUncaughtTitle" data-i18n="debugger.excUncaught">Uncaught</button></span>
                       <button type="button" class="telnet-debug-bp-add" data-debug-bp-add title="Add Breakpoint" data-i18n-title="debugger.addBreakpoint" aria-label="Add Breakpoint">+</button>
                     </div>
                     <div class="telnet-debug-bp-addrow" data-debug-bp-addrow hidden>
                       <div class="telnet-debug-bp-fields">
                         <input type="text" class="telnet-debug-bp-input" data-debug-bp-input placeholder="pkg:/source/main.brs:42" data-i18n-placeholder="debugger.breakpointPlaceholder" />
                         <input type="text" class="telnet-debug-bp-input telnet-debug-bp-cond" data-debug-bp-cond placeholder="Condition (e.g. i = 500) — optional" data-i18n-placeholder="debugger.breakpointConditionPlaceholder" />
+                        <div class="telnet-debug-bp-extra">
+                          <input type="number" min="0" step="1" class="telnet-debug-bp-input telnet-debug-bp-hits" data-debug-bp-hits placeholder="Skip hits" data-i18n-placeholder="debugger.bpSkipHitsPlaceholder" title="Break only after this many hits (the device skips the first N)." data-i18n-title="debugger.bpSkipHitsTitle" />
+                          <input type="text" class="telnet-debug-bp-input telnet-debug-bp-log" data-debug-bp-log placeholder="Log message — {m.top.id} prints its value, then the app continues" data-i18n-placeholder="debugger.bpLogPlaceholder" />
+                        </div>
                       </div>
                       <button type="button" class="telnet-debug-bp-submit" data-debug-bp-submit data-i18n="common.add">Add</button>
                     </div>
@@ -285,11 +298,90 @@
                 </div>
               </aside>
   </template>
-  <template id="ptDebugReplTemplate">
-    <div class="telnet-debug-repl" data-debug-repl aria-hidden="true">
-      <span class="telnet-debug-repl-caret" aria-hidden="true">›</span>
-      <input type="text" class="telnet-debug-repl-input" data-debug-repl-input spellcheck="false" autocomplete="off" placeholder="Evaluate BrightScript in the current frame — e.g. print m.top" data-i18n-placeholder="debugger.replPlaceholder" aria-label="Debug Console" data-i18n-aria-label="debugger.replTitle" />
-    </div>
+  <!-- 9999 tab: the TypeScript (Hermes CDP) debugger sidebar — same chrome classes as the 8081 sidebar,
+       its own hooks (data-tsd-*) because the session and its controls are different. -->
+  <template id="ptTsDebugSidebarTemplate">
+              <aside class="telnet-debug-sidebar tsd-sidebar" data-tsd-sidebar>
+                <div class="telnet-debug-inner">
+                  <div class="telnet-debug-toolbar">
+                    <div class="telnet-debug-toolbar-exec" data-tsd-exec hidden>
+                      <button type="button" class="telnet-debug-btn telnet-debug-iconbtn" data-tsd-cmd="resume" title="Resume" data-i18n-title="debugger.continue" aria-label="Resume" data-i18n-aria-label="debugger.continue" disabled><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span></button>
+                      <button type="button" class="telnet-debug-btn telnet-debug-iconbtn" data-tsd-cmd="pause" title="Pause" data-i18n-title="debugger.pause" aria-label="Pause" data-i18n-aria-label="debugger.pause" disabled><span class="icon icon-xs"><svg><use href="#icon-pause"/></svg></span></button>
+                      <span class="telnet-debug-toolbar-sep" aria-hidden="true"></span>
+                      <button type="button" class="telnet-debug-btn" data-tsd-cmd="stepOver" title="Step Over" data-i18n-title="debugger.stepOver" data-i18n="debugger.stepOverShort" disabled>Over</button>
+                      <button type="button" class="telnet-debug-btn" data-tsd-cmd="stepIn" title="Step In" data-i18n-title="debugger.stepIn" data-i18n="debugger.stepInShort" disabled>In</button>
+                      <button type="button" class="telnet-debug-btn" data-tsd-cmd="stepOut" title="Step Out" data-i18n-title="debugger.stepOut" data-i18n="debugger.stepOutShort" disabled>Out</button>
+                    </div>
+                    <div class="telnet-debug-toolbar-right">
+                      <span class="telnet-debug-statustext" data-tsd-statustext></span>
+                      <span class="telnet-debug-statusdot motion-keep" data-tsd-status role="img" aria-label="Debugger status" data-i18n-aria-label="debugger.statusDotAria"></span>
+                      <button type="button" class="telnet-debug-btn telnet-debug-btn--primary" data-tsd-cmd="attach" data-i18n="debugger.attach">Attach</button>
+                      <button type="button" class="telnet-debug-btn telnet-debug-btn--primary" data-tsd-cmd="detach" data-i18n="debugger.detach" hidden>Detach</button>
+                    </div>
+                  </div>
+                  <p class="tsd-hint" data-tsd-hint></p>
+                  <div class="telnet-debug-section" data-tsd-section="callstack" style="flex: 0 1 160px;">
+                      <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-tsd-section-header="callstack" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                        <span class="telnet-debug-section-title">
+                          <button type="button" class="telnet-debug-section-chevron" data-tsd-collapse="callstack" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
+                          <span data-i18n="portTerminal.tsCallStack">Call Stack</span>
+                        </span>
+                      </div>
+                      <div class="telnet-debug-section-body tsd-frames" data-tsd-frames></div>
+                    </div>
+                    <div class="telnet-debug-section" data-tsd-section="breakpoints" style="flex: 0 1 150px;">
+                      <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-tsd-section-header="breakpoints" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                        <span class="telnet-debug-section-title">
+                          <button type="button" class="telnet-debug-section-chevron" data-tsd-collapse="breakpoints" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
+                          <span data-i18n="debugger.breakpointsTitle">Breakpoints</span>
+                        </span>
+                        <span class="telnet-debug-exc-group" role="group" aria-label="Exception Breakpoints" data-i18n-aria-label="debugger.excGroupLabel"><button type="button" class="telnet-debug-exc" data-tsd-exc="caught" aria-pressed="false" title="Pause where an exception is thrown, even if a try/catch handles it." data-i18n-title="portTerminal.tsExcCaughtTitle" data-i18n="debugger.excCaught">Caught</button><button type="button" class="telnet-debug-exc" data-tsd-exc="uncaught" aria-pressed="true" title="Pause where an exception is thrown that nothing catches." data-i18n-title="portTerminal.tsExcUncaughtTitle" data-i18n="debugger.excUncaught">Uncaught</button></span>
+                      </div>
+                      <div class="tsd-bp-add">
+                        <div class="telnet-debug-bp-fields">
+                          <input type="text" class="telnet-debug-bp-input" data-tsd-bp-input placeholder="src/components/sun.tsx:31" data-i18n-placeholder="portTerminal.tsBreakpointPlaceholder" spellcheck="false" />
+                          <input type="text" class="telnet-debug-bp-input telnet-debug-bp-cond" data-tsd-bp-cond placeholder="Condition (e.g. count > 3) — optional" data-i18n-placeholder="portTerminal.tsBreakpointConditionPlaceholder" spellcheck="false" />
+                        </div>
+                        <button type="button" class="telnet-debug-bp-submit" data-tsd-bp-add data-i18n="common.add">Add</button>
+                      </div>
+                      <p class="tsd-hint" data-tsd-bp-hint hidden></p>
+                      <div class="telnet-debug-section-body tsd-breakpoints" data-tsd-breakpoints></div>
+                    </div>
+                    <div class="telnet-debug-section" data-tsd-section="watch" style="flex: 0 1 110px;">
+                      <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-tsd-section-header="watch" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                        <span class="telnet-debug-section-title">
+                          <button type="button" class="telnet-debug-section-chevron" data-tsd-collapse="watch" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
+                          <span data-i18n="debugger.watchTitle">Watch</span>
+                        </span>
+                      </div>
+                      <div class="tsd-bp-add">
+                        <input type="text" class="telnet-debug-bp-input" data-tsd-watch-input placeholder="Expression (e.g. props.items.length)" data-i18n-placeholder="portTerminal.tsWatchPlaceholder" spellcheck="false" />
+                        <button type="button" class="telnet-debug-bp-submit" data-tsd-watch-add data-i18n="common.add">Add</button>
+                      </div>
+                      <div class="telnet-debug-section-body tsd-watches" data-tsd-watches></div>
+                    </div>
+                    <div class="telnet-debug-section" data-tsd-section="variables" style="flex: 1 1 0;">
+                      <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row" data-tsd-section-header="variables">
+                        <span class="telnet-debug-section-title">
+                          <button type="button" class="telnet-debug-section-chevron" data-tsd-collapse="variables" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
+                          <span data-i18n="debugger.variablesTitle">Variables</span>
+                        </span>
+                      </div>
+                      <div class="telnet-debug-section-body tsd-variables" data-tsd-variables></div>
+                    </div>
+                    <!-- Heap footer: label · bar · value on one line, cadence + Settings link under it. -->
+                    <div class="tsd-heap-footer">
+                      <span class="tsd-heap-label" data-i18n="portTerminal.tsHeap">JS Heap</span>
+                      <div class="tsd-heap-bar"><i data-tsd-heap-bar></i></div>
+                      <span class="tsd-heap-value" data-tsd-heap-value></span>
+                      <span class="tsd-heap-actions">
+                        <button type="button" class="tsd-heap-snap" data-tsd-heap-gc hidden title="Collect Garbage" data-i18n-title="app.collectGarbage" aria-label="Collect Garbage" data-i18n-aria-label="app.collectGarbage"><span class="icon icon-xs"><svg><use href="#icon-recycle"/></svg></span></button>
+                        <button type="button" class="tsd-heap-snap" data-tsd-heap-snapshot hidden title="Save a heap snapshot (.heapsnapshot for Chrome DevTools → Memory)" data-i18n-title="portTerminal.tsHeapSnapshotTitle" aria-label="Save Heap Snapshot" data-i18n-aria-label="portTerminal.tsHeapSnapshot"><span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span></button>
+                      </span>
+                      <span class="tsd-heap-hint" data-tsd-heap-hint></span>
+                    </div>
+                </div>
+              </aside>
   </template>
 
   <script type="module" src="./dist/components/port-terminal/port-terminal.js"></script>

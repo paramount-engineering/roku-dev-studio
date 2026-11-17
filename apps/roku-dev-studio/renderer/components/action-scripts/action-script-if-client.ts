@@ -50,3 +50,17 @@ export function evaluateIfStepOnce(step, variables, api, raleCommand) {
 export function validateIfConditionShape(cond, mediaPlayerStateValues) {
   return getApi().validateIfConditionShape(cond, mediaPlayerStateValues);
 }
+
+/** `app-ui-node` condition helpers (roku-dev-studio-api/lib/app-ui-tree via preload). */
+export function checkAppUiNodeCondition(cond): string | null {
+  return getApi().checkAppUiNodeCondition(cond);
+}
+export function evaluateAppUiNodeCondition(
+  cond,
+  xml
+): { ok: false; error: string } | { ok: true; found: boolean; actual: string; pass: boolean } {
+  return getApi().evaluateAppUiNodeCondition(cond, xml);
+}
+export function describeAppUiNodeCondition(cond): string {
+  return getApi().describeAppUiNodeCondition(cond);
+}

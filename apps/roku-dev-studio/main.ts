@@ -864,6 +864,9 @@ function parseEcpAppTitles(xml: string): string[] {
 app.whenReady().then(() => {
   registerStripAuxWindowMenus(app);
   initSettings(app);
+  // RDS keeps no on-disk store or copy of a loaded app (CLAUDE.md rule) — remove the debug-relaunch/
+  // copies earlier builds made. The matching 'debug-last-sideload-zip' setting is dropped by loadSettings().
+  (require('./main/debug-sideload-memory') as typeof import('./main/debug-sideload-memory')).cleanupLegacyDebugRelaunchCopies();
   const earlySettings = loadSettings();
   // The last language preference broadcast to renderers. Tracked in memory (NOT re-read from the
   // settings file) so the SetLocale handler can no-op an unchanged save: the Settings save persists
@@ -1316,6 +1319,7 @@ let fiddleQuitCleanupDone = false;
 app.on('before-quit', (event: Electron.Event) => {
   try {
     (require('./main/ipc/debugger-handlers') as { teardownDebuggerSessions: () => void }).teardownDebuggerSessions();
+    (require('./main/ipc/ts-debugger-handlers') as { teardownTsDebuggerSessions: () => void }).teardownTsDebuggerSessions();
   } catch {
     /* best-effort teardown */
   }

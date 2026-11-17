@@ -25,6 +25,7 @@ import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
 import { icon } from '../../modules/utils/dom.js';
 import { setupTelnetDebugSidebar, type DebugSidebarHandle } from '../../modules/telnet/telnet-debug-sidebar.js';
 import { bindPanelDevice } from '../../modules/utils/device-debugger-flag.js';
+import { mountTsDebuggerSidebar, type TsDebuggerSidebarApi, type TsDebuggerSidebarHandle, type TsDebuggerStatusPayload } from './ts-debugger-sidebar.js';
 
 type Unsubscribe = () => void;
 type Ack = { success: boolean; error?: string; reused?: boolean };
@@ -47,6 +48,9 @@ interface PortsInfo {
   ports?: number[];
   debuggerState?: string;
   debugProtocolPort?: number;
+  /** 9999 — present in `ports` while a TypeScript (RSG 2.0) app answers or a session is held (local and RCE devices). */
+  tsDebuggerPort?: number;
+  tsDebuggerState?: string;
   /** Custom-port rule (RCE only — see `customPortRule` in main); null = no custom card. */
   custom?: { reserved: number[]; rceFixed: number[]; rceRange: [number, number] } | null;
 }
@@ -59,11 +63,30 @@ interface PortsRokuApi {
   send: (port: number, command: string) => Promise<Ack>;
   holdDebuggerStream: () => Promise<Ack>;
   releaseDebuggerStream: () => Promise<Ack>;
+  holdTsDebuggerStream: () => Promise<Ack>;
+  releaseTsDebuggerStream: () => Promise<Ack>;
   onTelnetSystemData: (cb: (p: { ip: string; port?: number; data: string; serverUrl?: string }) => void) => Unsubscribe;
   onTelnetSystemDisconnected: (cb: (p: { ip: string; port?: number; hadError?: boolean; serverUrl?: string }) => void) => Unsubscribe;
   onDebuggerWire: (cb: (p: WireFrame) => void) => Unsubscribe;
   onDebuggerState: (cb: (p: { ip?: string; state?: string; serverUrl?: string }) => void) => Unsubscribe;
   onDebuggerOutput: (cb: (p: { ip?: string; text?: string; serverUrl?: string }) => void) => Unsubscribe;
+  // TypeScript (RSG 2.0) debugger — Hermes CDP session main holds for this device (shared/ipc/ts-debugger-bridge.ts).
+  tsDebuggerAttach: (ip: string, serial?: string) => Promise<Ack>;
+  tsDebuggerDetach: (ip: string) => Promise<Ack>;
+  tsDebuggerStatus: (ip: string) => Promise<Ack & { data?: TsDebuggerStatusPayload }>;
+  tsDebuggerEvaluate: (ip: string, expression: string, frameIndex?: number) => Promise<Ack & { data?: { text: string; error?: string } }>;
+  tsDebuggerConsole: (ip: string, afterCursor?: number) => Promise<Ack & { ok?: boolean; data?: { lines: TsConsoleLine[]; cursor: number } }>;
+  tsDebuggerPause: (ip: string) => Promise<Ack>;
+  tsDebuggerResume: (ip: string) => Promise<Ack>;
+  tsDebuggerStepOver: (ip: string) => Promise<Ack>;
+  tsDebuggerStepIn: (ip: string) => Promise<Ack>;
+  tsDebuggerStepOut: (ip: string) => Promise<Ack>;
+  tsDebuggerSetBreakpoint: (ip: string, file: string, line: number, condition?: string) => Promise<Ack>;
+  tsDebuggerRemoveBreakpoint: (ip: string, id: string) => Promise<Ack>;
+  onTsDebuggerState: (cb: (p: TsDebuggerStatusPayload) => void) => Unsubscribe;
+  onTsDebuggerConsole: (cb: (p: { ip?: string; type?: string; text?: string; timestamp?: number; seq?: number }) => void) => Unsubscribe;
+  onTsDebuggerException: (cb: (p: { ip?: string; text?: string; description?: string; frames?: Array<{ functionName: string; url: string; line: number; column: number }> }) => void) => Unsubscribe;
+  onTsDebuggerHeap: (cb: (p: { ip?: string; usedSize?: number; totalSize?: number }) => void) => Unsubscribe;
   copyToClipboard: (text: string) => Promise<unknown>;
   saveTextFile: (opts: { content: string; defaultName?: string; dialogTitle?: string }) => Promise<unknown>;
   openExternal: (url: string) => Promise<unknown>;
@@ -71,6 +94,30 @@ interface PortsRokuApi {
   getAppInfo: () => Promise<AppInfo>;
   getLocale: () => Promise<string>;
   onLocaleChanged: (cb: (pref: string) => void) => Unsubscribe;
+  openSettings?: (section?: string, highlightId?: string) => void;
+  tsDebuggerHeapSnapshot?: TsDebuggerSidebarApi['tsDebuggerHeapSnapshot'];
+  tsDebuggerCollectGarbage?: TsDebuggerSidebarApi['tsDebuggerCollectGarbage'];
+  tsDebuggerVariables?: TsDebuggerSidebarApi['tsDebuggerVariables'];
+  tsDebuggerSetExceptionBreakpoints?: TsDebuggerSidebarApi['tsDebuggerSetExceptionBreakpoints'];
+  tsDebuggerSetWatches?: TsDebuggerSidebarApi['tsDebuggerSetWatches'];
+  // Remote (RDS Relay) variants — the 9999 session runs on the relay; main proxies these.
+  remoteTsDebuggerAttach: (serverUrl: string, ip: string, serial?: string) => Promise<Ack & { data?: TsDebuggerStatusPayload }>;
+  remoteTsDebuggerDetach: (serverUrl: string, ip: string) => Promise<Ack>;
+  remoteTsDebuggerConsole: (serverUrl: string, ip: string, afterCursor?: number) => Promise<Ack & { ok?: boolean; data?: { lines: TsConsoleLine[]; cursor: number } }>;
+  remoteTsDebuggerEvaluate: (serverUrl: string, ip: string, expression: string, frameIndex?: number) => Promise<Ack & { data?: { text: string; error?: string } }>;
+  remoteTsDebuggerPause: (serverUrl: string, ip: string) => Promise<Ack>;
+  remoteTsDebuggerResume: (serverUrl: string, ip: string) => Promise<Ack>;
+  remoteTsDebuggerStepOver: (serverUrl: string, ip: string) => Promise<Ack>;
+  remoteTsDebuggerStepIn: (serverUrl: string, ip: string) => Promise<Ack>;
+  remoteTsDebuggerStepOut: (serverUrl: string, ip: string) => Promise<Ack>;
+  remoteTsDebuggerSetBreakpoint: (serverUrl: string, ip: string, file: string, line: number, condition?: string) => Promise<Ack>;
+  remoteTsDebuggerRemoveBreakpoint: (serverUrl: string, ip: string, id: string) => Promise<Ack>;
+  remoteTsDebuggerVariables?: (serverUrl: string, ip: string, objectId: string) => ReturnType<NonNullable<TsDebuggerSidebarApi['tsDebuggerVariables']>>;
+  remoteTsDebuggerSetExceptionBreakpoints?: (serverUrl: string, ip: string, caught: boolean, uncaught: boolean) => Promise<Ack>;
+  remoteTsDebuggerSetWatches?: (serverUrl: string, ip: string, watches: string[]) => Promise<Ack>;
+  remoteTsDebuggerCollectGarbage?: (serverUrl: string, ip: string) => ReturnType<NonNullable<TsDebuggerSidebarApi['tsDebuggerCollectGarbage']>>;
+  remoteTsDebuggerHeapSnapshot?: (serverUrl: string, ip: string, dialogTitle?: string) => ReturnType<NonNullable<TsDebuggerSidebarApi['tsDebuggerHeapSnapshot']>>;
+  onTsDebuggerWire: (cb: (p: TsWireFrame) => void) => Unsubscribe;
 }
 
 interface WireFrame {
@@ -85,7 +132,21 @@ interface WireFrame {
   detail?: string;
 }
 
-type TabKind = 'console' | 'wire';
+/** One Hermes CDP frame from main (`ts-debugger:wire`) — the 9999 tab's opt-in protocol trace. */
+interface TsWireFrame {
+  ip?: string;
+  dir?: 'out' | 'in';
+  requestId?: number;
+  name?: string;
+  bytes?: number;
+  at?: number;
+  error?: string;
+  detail?: string;
+}
+
+type TabKind = 'console' | 'wire' | 'cdp';
+/** One `console.*` line from the attached TypeScript app; `seq` is main's session-wide counter. */
+type TsConsoleLine = { type?: string; text: string; seq?: number };
 
 interface Tab {
   port: number;
@@ -108,11 +169,47 @@ interface Tab {
   debug?: { handle: DebugSidebarHandle; dispose: () => void };
   /** 8081 tab only: a REPL Execute is in flight — channel output is shown until its response frame. */
   replPending?: boolean;
+  /** 9999 tab only: the TypeScript debugger sidebar. */
+  tsd?: TsDebuggerSidebarHandle;
+  /** 9999 tab only: highest console `seq` shown, so the open-time backfill and live pushes never double up. */
+  tsSeq?: number;
+  /** 9999 tab only: the open-time backfill in flight — live pushes queue behind it to keep order. */
+  tsBackfill?: Promise<void>;
+  /** 9999 tab only: protocol frames are interleaved into the output (toolbar toggle, off by default). */
+  trace?: boolean;
   /** Console tabs: a multi-line XML document in progress (see `trackXmlBlock`). */
   xmlBlock?: { start: number; depth: number; lines: string[] };
 }
 
 const rokuApi = window.roku as unknown as PortsRokuApi;
+
+// The 9999 (CDP) tab runs the session locally for a local/RCE device and ON the relay for a remote one.
+// `device.serverUrl` (set when the window receives its device, so read lazily) selects which; one routing
+// layer so the sidebar, REPL and backfill don't each branch. For a relay device the main process proxies
+// these to /device/:ip/ts-debugger/*.
+const tsSv = (): string | null => device.serverUrl || null;
+const tsAttachRoute = (ip: string, serial?: string) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerAttach(sv, ip, serial) : rokuApi.tsDebuggerAttach(ip, serial); };
+const tsConsoleRoute = (ip: string, after: number) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerConsole(sv, ip, after) : rokuApi.tsDebuggerConsole(ip, after); };
+const tsEvaluateRoute = (ip: string, expr: string, frame?: number) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerEvaluate(sv, ip, expr, frame) : rokuApi.tsDebuggerEvaluate(ip, expr, frame); };
+const tsSidebarApi: TsDebuggerSidebarApi = {
+  get hostResolvesSourceMap() { return !!tsSv(); }, // relay session reports no map; main pre-resolves positions
+  tsDebuggerAttach: (ip) => tsAttachRoute(ip, device.serialNumber),
+  tsDebuggerDetach: (ip) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerDetach(sv, ip) : rokuApi.tsDebuggerDetach(ip); },
+  tsDebuggerPause: (ip) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerPause(sv, ip) : rokuApi.tsDebuggerPause(ip); },
+  tsDebuggerResume: (ip) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerResume(sv, ip) : rokuApi.tsDebuggerResume(ip); },
+  tsDebuggerStepOver: (ip) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerStepOver(sv, ip) : rokuApi.tsDebuggerStepOver(ip); },
+  tsDebuggerStepIn: (ip) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerStepIn(sv, ip) : rokuApi.tsDebuggerStepIn(ip); },
+  tsDebuggerStepOut: (ip) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerStepOut(sv, ip) : rokuApi.tsDebuggerStepOut(ip); },
+  tsDebuggerSetBreakpoint: (ip, f, l, c) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerSetBreakpoint(sv, ip, f, l, c) : rokuApi.tsDebuggerSetBreakpoint(ip, f, l, c); },
+  tsDebuggerRemoveBreakpoint: (ip, id) => { const sv = tsSv(); return sv ? rokuApi.remoteTsDebuggerRemoveBreakpoint(sv, ip, id) : rokuApi.tsDebuggerRemoveBreakpoint(ip, id); },
+  tsDebuggerEvaluate: (ip, e, fr) => tsEvaluateRoute(ip, e, fr),
+  tsDebuggerVariables: (ip, o) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerVariables?.(sv, ip, o) : rokuApi.tsDebuggerVariables?.(ip, o)) ?? Promise.resolve({ ok: true, data: [] }); },
+  tsDebuggerSetExceptionBreakpoints: (ip, c, u) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerSetExceptionBreakpoints?.(sv, ip, c, u) : rokuApi.tsDebuggerSetExceptionBreakpoints?.(ip, c, u)) ?? Promise.resolve({}); },
+  tsDebuggerSetWatches: (ip, w) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerSetWatches?.(sv, ip, w) : rokuApi.tsDebuggerSetWatches?.(ip, w)) ?? Promise.resolve({}); },
+  openSettings: rokuApi.openSettings,
+  tsDebuggerHeapSnapshot: (ip, title) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerHeapSnapshot?.(sv, ip, title) : rokuApi.tsDebuggerHeapSnapshot?.(ip, title)) ?? Promise.resolve({ ok: true, data: { canceled: true } }); },
+  tsDebuggerCollectGarbage: (ip) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerCollectGarbage?.(sv, ip) : rokuApi.tsDebuggerCollectGarbage?.(ip)) ?? Promise.resolve({ ok: false, error: S.portTerminal.tsEvalUnavailable }); }
+};
 
 installCrashCapture({
   windowName: 'port-terminal',
@@ -132,6 +229,8 @@ let device: PortsDevice = { ip: '' };
 let availablePortList: number[] = [];
 let debugProtocolPort = 8081;
 let debuggerStateNow = 'disconnected';
+let tsDebuggerPort = 9999;
+let tsDebuggerStateNow: TsDebuggerStatusPayload = { state: 'disconnected' };
 let customRule: PortsInfo['custom'] = null;
 const tabs = new Map<number, Tab>();
 let activePort: number | typeof PICKER_KEY | null = null;
@@ -153,6 +252,7 @@ const PICKER_KEY = 'picker' as const;
 function portName(port: number): string {
   if (port === DEFAULT_CONSOLE_PORT) return S.portTerminal.port8080Name;
   if (port === debugProtocolPort) return S.portTerminal.port8081Name;
+  if (port === tsDebuggerPort) return S.portTerminal.port9999Name;
   if (port === 8087) return S.portTerminal.port8087Name;
   return S.portTerminal.customPortName;
 }
@@ -170,6 +270,7 @@ function customPortProblem(port: number): string | null {
 function portDesc(port: number): string {
   if (port === DEFAULT_CONSOLE_PORT) return S.portTerminal.port8080Desc;
   if (port === debugProtocolPort) return S.portTerminal.port8081Desc;
+  if (port === tsDebuggerPort) return S.portTerminal.port9999Desc;
   if (port === 8087) return S.portTerminal.port8087Desc;
   return '';
 }
@@ -541,7 +642,7 @@ async function openTab(port: number): Promise<void> {
     closePickerTab();
     return;
   }
-  const kind: TabKind = port === debugProtocolPort ? 'wire' : 'console';
+  const kind: TabKind = port === debugProtocolPort ? 'wire' : port === tsDebuggerPort ? 'cdp' : 'console';
 
   // Tab strip button
   const tabEl = document.createElement('button');
@@ -587,7 +688,7 @@ async function openTab(port: number): Promise<void> {
   statusEl.append(statusDot, statusTextEl);
   const findHost = document.createElement('div');
   findHost.className = 'pt-find-host';
-  const findBar = buildConsoleFindBarElement();
+  const findBar = buildConsoleFindBarElement({ levelFilter: kind === 'cdp' }); // levels only mean something for the TS app's console.*
   findHost.appendChild(findBar);
   const actions = document.createElement('div');
   actions.className = 'pt-toolbar-actions';
@@ -597,6 +698,13 @@ async function openTab(port: number): Promise<void> {
     toggle.setAttribute('data-telnet-debug-toggle', '');
     toggle.setAttribute('aria-pressed', 'false');
     actions.appendChild(toggle);
+  }
+  let traceBtn: HTMLButtonElement | null = null;
+  if (kind === 'cdp') {
+    // Opt-in CDP trace — the 8081 tab shows its protocol by default, but here the app's console is the main content.
+    traceBtn = makeToolbarButton('debug-run', S.portTerminal.tsTraceToggle, 'telnet-debug-toggle');
+    traceBtn.setAttribute('aria-pressed', 'false');
+    actions.appendChild(traceBtn);
   }
   const copyBtn = makeToolbarButton('copy', S.app.copyAllLogs);
   const saveBtn = makeToolbarButton('download', S.app.saveLogsToFile);
@@ -612,32 +720,49 @@ async function openTab(port: number): Promise<void> {
   outputEl.className = 'telnet-output';
   outputWrap.appendChild(outputEl);
   // 8081: the Console tab's debugger sidebar (cloned from the page template) on the left of the
-  // protocol trace, plus its slide-up REPL under the trace — the `.telnet-body-split` row and all
-  // of its CSS come from the shared stylesheet unchanged.
+  // protocol trace — the `.telnet-body-split` row and all of its CSS come from the shared stylesheet
+  // unchanged. Its REPL is this window's full-width input row (below), like the 9999 tab's eval.
   let bodyEl: HTMLElement = outputWrap;
+  // For the split tabs the console output + its input row live in this column, to the RIGHT of the
+  // (resizable) debug sidebar — so the eval/REPL row aligns under the logs, not under the sidebar.
+  let mainColumn: HTMLElement | null = null;
   if (kind === 'wire') {
     const split = document.createElement('div');
     split.className = 'telnet-body-split';
     const asideTpl = document.getElementById('ptDebugSidebarTemplate') as HTMLTemplateElement | null;
-    const replTpl = document.getElementById('ptDebugReplTemplate') as HTMLTemplateElement | null;
     if (asideTpl) {
       const frag = asideTpl.content.cloneNode(true) as DocumentFragment;
       applyI18n(frag);
       split.appendChild(frag);
     }
-    if (replTpl) {
-      const frag = replTpl.content.cloneNode(true) as DocumentFragment;
+    mainColumn = document.createElement('div');
+    mainColumn.className = 'telnet-body-main';
+    mainColumn.appendChild(outputWrap);
+    split.appendChild(mainColumn);
+    bodyEl = split;
+  }
+  // 9999: the TypeScript debugger sidebar (status, pause/step, call stack, heap) on the left of the
+  // console / exception / eval output.
+  if (kind === 'cdp') {
+    const split = document.createElement('div');
+    split.className = 'telnet-body-split';
+    const asideTpl = document.getElementById('ptTsDebugSidebarTemplate') as HTMLTemplateElement | null;
+    if (asideTpl) {
+      const frag = asideTpl.content.cloneNode(true) as DocumentFragment;
       applyI18n(frag);
-      outputWrap.appendChild(frag);
+      split.appendChild(frag);
     }
-    split.appendChild(outputWrap);
+    mainColumn = document.createElement('div');
+    mainColumn.className = 'telnet-body-main';
+    mainColumn.appendChild(outputWrap);
+    split.appendChild(mainColumn);
     bodyEl = split;
   }
 
   let inputEl: HTMLInputElement | null = null;
   const inputRow = document.createElement('form');
   inputRow.className = 'pt-input-row';
-  if (kind === 'console') {
+  if (kind === 'console' || kind === 'cdp' || kind === 'wire') {
     const prompt = document.createElement('span');
     prompt.className = 'pt-prompt';
     prompt.textContent = '>';
@@ -646,7 +771,7 @@ async function openTab(port: number): Promise<void> {
     inputEl.type = 'text';
     inputEl.autocomplete = 'off';
     inputEl.spellcheck = false;
-    inputEl.placeholder = S.portTerminal.inputPlaceholder;
+    inputEl.placeholder = kind === 'cdp' ? S.portTerminal.tsEvalPlaceholder : kind === 'wire' ? S.debugger.replPlaceholder : S.portTerminal.inputPlaceholder;
     inputEl.disabled = true;
     const sendBtn = document.createElement('button');
     sendBtn.type = 'submit';
@@ -657,7 +782,13 @@ async function openTab(port: number): Promise<void> {
     inputRow.hidden = true;
   }
 
-  paneEl.append(toolbar, bodyEl, inputRow);
+  // Split tabs: the input row goes inside the console column so it ends under the logs, not the sidebar.
+  if (mainColumn) {
+    paneEl.append(toolbar, bodyEl);
+    mainColumn.appendChild(inputRow);
+  } else {
+    paneEl.append(toolbar, bodyEl, inputRow);
+  }
   panesEl.appendChild(paneEl);
 
   const entries: ConsoleLogFileEntry[] = [];
@@ -669,6 +800,7 @@ async function openTab(port: number): Promise<void> {
     historyStorage: inMemorySessionStore,
     historyScope: `port-terminal:${port}`,
     preservePlaceholder: true,
+    tailFollow: true,
     onSelectAll: () => void copyAll(tab)
   });
 
@@ -688,7 +820,13 @@ async function openTab(port: number): Promise<void> {
     lastAutoReconnectAt: 0
   };
   tabs.set(port, tab);
+  traceBtn?.addEventListener('click', () => {
+    tab.trace = !tab.trace;
+    traceBtn!.setAttribute('aria-pressed', String(!!tab.trace));
+    traceBtn!.classList.toggle('telnet-debug-toggle--active', !!tab.trace);
+  });
   if (kind === 'wire') tab.debug = mountDebugSidebar(tab);
+  if (kind === 'cdp') tab.tsd = mountTsDebuggerSidebar(tab.paneEl, device.ip, tsSidebarApi);
 
   copyBtn.addEventListener('click', () => void copyAll(tab));
   saveBtn.addEventListener('click', () => {
@@ -712,7 +850,35 @@ async function openTab(port: number): Promise<void> {
     const command = inputEl.value;
     if (!command.trim()) return;
     inputEl.value = '';
+    if (tab.kind === 'wire') {
+      const handle = tab.debug?.handle;
+      if (!handle) return;
+      finalizeTail(tab);
+      echoCommand(tab, command);
+      // Main forwards the device's print output (io-output) before it resolves the Execute invoke, and IPC
+      // to one renderer is ordered — so the gate is open exactly for this evaluation's output and closes
+      // when the call settles, success or failure.
+      tab.replPending = true;
+      void handle.repl
+        .execute(command)
+        .then((r) => { for (const err of r.errors) pushEntry(tab, err, 'error'); })
+        .catch((err: unknown) => pushEntry(tab, err instanceof Error ? err.message : String(err), 'error'))
+        .finally(() => { tab.replPending = false; });
+      return;
+    }
     echoCommand(tab, command);
+    if (tab.kind === 'cdp') {
+      void tsEvaluateRoute(device.ip, command, tab.tsd?.selectedFrame()).then((r) => {
+        if (!r.success && !(r as { ok?: boolean }).ok) {
+          pushEntry(tab, S.portTerminal.tsEvalError(r.error || ''), 'error');
+          return;
+        }
+        const d = (r as { data?: { text: string; error?: string } }).data;
+        if (d?.error) pushEntry(tab, S.portTerminal.tsEvalError(d.error), 'error');
+        else pushEntry(tab, d?.text ?? '', 'log');
+      });
+      return;
+    }
     void rokuApi.send(port, command).then((r) => {
       if (!r.success) pushSystemLine(tab, S.portTerminal.sendFailed(r.error || ''), 'error');
     });
@@ -723,7 +889,60 @@ async function openTab(port: number): Promise<void> {
   refreshPickerClosable();
 
   if (kind === 'console') await connectConsole(tab);
+  else if (kind === 'cdp') await openTsDebugger(tab);
   else await openWire(tab);
+}
+/** 9999: show the console lines main already holds (the main window attaches at startup, so most output
+ *  predates this tab) and the session's current state, then attach if nobody has. The session is shared
+ *  with the Console pane — closing this tab leaves it attached, like the 8081 tab. */
+async function openTsDebugger(tab: Tab): Promise<void> {
+  if (device.serverUrl) await rokuApi.holdTsDebuggerStream();
+  applyTsDebuggerState(tab, tsDebuggerStateNow);
+  const live = tsDebuggerStateNow.state === 'attached' || tsDebuggerStateNow.state === 'paused';
+  tab.tsBackfill = tsConsoleRoute(device.ip, 0).then((r) => {
+    if (!tabs.has(tab.port)) return;
+    for (const line of r.data?.lines ?? []) pushTsConsole(tab, line);
+    if (live) announceTsState(tab, tsDebuggerStateNow);
+  }, () => undefined).finally(() => { tab.tsBackfill = undefined; });
+  await tab.tsBackfill;
+  if (!live) {
+    const r = await tsAttachRoute(device.ip, device.serialNumber);
+    if (!tabs.has(tab.port)) return;
+    if (!r.success && !(r as { ok?: boolean }).ok) pushSystemLine(tab, S.portTerminal.connectFailed(r.error || ''), 'error');
+  }
+}
+function pushTsConsole(tab: Tab, line: TsConsoleLine): void {
+  if (typeof line.seq === 'number') {
+    if (line.seq <= (tab.tsSeq ?? 0)) return;
+    tab.tsSeq = line.seq;
+  }
+  // Same parse as the 8085 rows — error/warning colouring from the text, JSON/XML badges — with the CDP
+  // level taking precedence whenever the app said more than `log`.
+  const parsed = parseConsoleLine(line.text);
+  const t = line.type;
+  const level = t === 'error' || t === 'assert' ? 'error' : t === 'warning' ? 'warning' : t === 'debug' ? 'debug' : '';
+  tab.entries.push({
+    text: parsed.text,
+    timestamp: null,
+    type: level || parsed.type || 'log',
+    ...(parsed.structuredTargets ? { structuredTargets: parsed.structuredTargets } : {})
+  });
+  tab.surface.notifyAppended();
+}
+function announceTsState(tab: Tab, st: TsDebuggerStatusPayload): void {
+  const live = st.state === 'attached' || st.state === 'paused';
+  const label = (tab.tsd && tab.statusTextEl.textContent) || st.state || '';
+  pushSystemLine(tab, S.portTerminal.debuggerState(label), live ? 'info' : 'warning');
+}
+function applyTsDebuggerState(tab: Tab, st: TsDebuggerStatusPayload): void {
+  const live = st.state === 'attached' || st.state === 'paused';
+  const visual = st.state === 'connecting' ? 'connecting' : live ? 'connected' : 'disconnected';
+  tab.tsd?.applyStatus(st);
+  setTabState(tab, visual, st.state === 'paused' ? S.portTerminal.tsStatusPaused : undefined);
+  if (tab.inputEl) {
+    tab.inputEl.disabled = !live;
+    tab.inputEl.placeholder = st.state === 'paused' ? S.portTerminal.tsEvalPlaceholderFrame : S.portTerminal.tsEvalPlaceholder;
+  }
 }
 
 async function connectConsole(tab: Tab): Promise<void> {
@@ -766,37 +985,10 @@ function mountDebugSidebar(tab: Tab): { handle: DebugSidebarHandle; dispose: () 
     detachOnCleanup: false
   });
   const disposers: Array<() => void> = [() => handle.cleanup()];
-  const replEl = tab.paneEl.querySelector<HTMLElement>('[data-debug-repl]');
-  const replInput = tab.paneEl.querySelector<HTMLInputElement>('[data-debug-repl-input]');
-  const outputWrap = tab.paneEl.querySelector<HTMLElement>('.telnet-output-container');
-  if (replEl && replInput) {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Enter') return;
-      const src = replInput.value.trim();
-      if (!src) return;
-      replInput.value = '';
-      finalizeTail(tab);
-      pushEntry(tab, `› ${src}`, 'info');
-      // Main forwards the device's print output (io-output) before it resolves the Execute
-      // invoke, and IPC to one renderer is ordered — so the gate is open exactly for this
-      // evaluation's output and closes when the call settles, success or failure. Closing only on
-      // the response frame left it stuck open when an Execute never got answered (session not
-      // attached yet), which flooded the trace with the whole channel log.
-      tab.replPending = true;
-      void handle.repl
-        .execute(src)
-        .then((r) => { for (const err of r.errors) pushEntry(tab, err, 'error'); })
-        .catch((err: unknown) => pushEntry(tab, err instanceof Error ? err.message : String(err), 'error'))
-        .finally(() => { tab.replPending = false; });
-    };
-    replInput.addEventListener('keydown', onKey);
-    const off = handle.repl.onAvailabilityChange((stopped) => {
-      replEl.classList.toggle('telnet-debug-repl--open', stopped);
-      replEl.setAttribute('aria-hidden', String(!stopped));
-      outputWrap?.classList.toggle('telnet-output-container--repl', stopped);
-    });
-    disposers.push(off, () => replInput.removeEventListener('keydown', onKey));
-  }
+  // The input row evaluates in the selected frame — only while halted (Roku's EXECUTE needs a stopped thread).
+  disposers.push(handle.repl.onAvailabilityChange((stopped) => {
+    if (tab.inputEl) tab.inputEl.disabled = !stopped;
+  }));
   return {
     handle,
     dispose: () => {
@@ -812,10 +1004,12 @@ async function closeTab(port: number): Promise<void> {
   if (!tab) return;
   tabs.delete(port);
   tab.debug?.dispose();
+  tab.tsd?.dispose();
   tab.surface.dispose();
   tab.tabEl.remove();
   tab.paneEl.remove();
   if (tab.kind === 'console') void rokuApi.disconnect(port);
+  else if (tab.kind === 'cdp') { if (device.serverUrl) void rokuApi.releaseTsDebuggerStream(); } // a view of the shared session, like 8081
   else if (device.serverUrl) void rokuApi.releaseDebuggerStream();
 
   refreshPickerClosable();
@@ -912,6 +1106,51 @@ rokuApi.onDebuggerState((p) => {
   if (tab && changed) applyDebuggerState(tab, p.state, true);
 });
 
+rokuApi.onTsDebuggerState((p) => {
+  if (!isForThisDevice(p) || typeof p.state !== 'string') return;
+  const prev = tsDebuggerStateNow.state;
+  tsDebuggerStateNow = p;
+  const tab = tabs.get(tsDebuggerPort);
+  if (!tab) return;
+  applyTsDebuggerState(tab, p);
+  if (p.state !== prev) announceTsState(tab, p);
+});
+rokuApi.onTsDebuggerConsole((p) => {
+  if (!isForThisDevice(p) || typeof p.text !== 'string') return;
+  const tab = tabs.get(tsDebuggerPort);
+  if (!tab) return;
+  const line = p as TsConsoleLine;
+  if (tab.tsBackfill) void tab.tsBackfill.then(() => pushTsConsole(tab, line));
+  else pushTsConsole(tab, line);
+});
+rokuApi.onTsDebuggerException((p) => {
+  if (!isForThisDevice(p)) return;
+  const tab = tabs.get(tsDebuggerPort);
+  if (!tab) return;
+  const head = p.description || p.text || S.portTerminal.tsExceptionLabel;
+  for (const line of head.split('\n')) if (line.trim()) pushEntry(tab, line, 'error');
+  // The description usually already carries the `at …` frames; add structured ones only when it did not.
+  if (!/\bat\s/.test(head)) {
+    for (const f of p.frames ?? []) pushEntry(tab, `    at ${f.functionName || S.portTerminal.tsAnonymousFn} (${f.url}:${f.line}:${f.column})`, 'error');
+  }
+});
+rokuApi.onTsDebuggerHeap((p) => {
+  if (!isForThisDevice(p) || typeof p.usedSize !== 'number' || typeof p.totalSize !== 'number') return;
+  tabs.get(tsDebuggerPort)?.tsd?.applyHeap({ usedSize: p.usedSize, totalSize: p.totalSize });
+});
+rokuApi.onTsDebuggerWire((f) => {
+  if (!isForThisDevice(f)) return;
+  const tab = tabs.get(tsDebuggerPort);
+  if (!tab?.trace) return;
+  const d = new Date(typeof f.at === 'number' ? f.at : Date.now());
+  const ts = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+  const id = f.requestId ? ` #${f.requestId}` : '';
+  const bytes = typeof f.bytes === 'number' ? `  ${S.portTerminal.wireBytes(f.bytes)}` : '';
+  const err = f.error ? `  ${S.portTerminal.tsWireError(f.error)}` : '';
+  const detail = f.detail ? `  ${f.detail}` : '';
+  // `debug` so the level floor (Warnings & Errors / Errors Only) hides the trace along with the app's debug output.
+  pushEntry(tab, `${ts}  ${f.dir === 'out' ? '→' : '←'} ${f.name || '?'}${id}${bytes}${err}${detail}`, f.error ? 'error' : 'debug');
+});
 // ── Boot ──────────────────────────────────────────────────────────────────────────────────────
 
 newTabBtn.addEventListener('click', () => openPickerTab());
@@ -938,6 +1177,8 @@ async function main(): Promise<void> {
   customRule = info.custom ?? null;
   if (typeof info.debugProtocolPort === 'number') debugProtocolPort = info.debugProtocolPort;
   if (typeof info.debuggerState === 'string') debuggerStateNow = info.debuggerState;
+  if (typeof info.tsDebuggerPort === 'number') tsDebuggerPort = info.tsDebuggerPort;
+  if (typeof info.tsDebuggerState === 'string') tsDebuggerStateNow = { state: info.tsDebuggerState as TsDebuggerStatusPayload['state'] };
   renderHeader();
   openPickerTab();
 }

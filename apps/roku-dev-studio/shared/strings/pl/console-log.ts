@@ -48,9 +48,14 @@ export const consoleLog = {
   urlSpanTitle: 'Kliknij, aby wyświetlić podgląd. ⌘+kliknięcie lub Ctrl+kliknięcie, aby otworzyć w przeglądarce.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
-  modeSelectAria: 'Tryb znajdowania lub filtrowania',
+  modeSelectAria: 'Find, Filter or Exclude mode', // i18n-todo
   modeFind: 'Znajdź',
   modeFilter: 'Filtruj',
+  modeExclude: 'Exclude', // i18n-todo
+  levelSelectAria: 'Log Level', // i18n-todo
+  levelAll: 'All Levels', // i18n-todo
+  levelWarnings: 'Warnings & Errors', // i18n-todo
+  levelErrors: 'Errors Only', // i18n-todo
   queryPlaceholder: 'Znajdź...',
   queryAria: 'Zapytanie znajdowania lub filtrowania',
   // Option-button tooltips: `alt` appends the (Alt+…) shortcut hint the main window binds.
@@ -76,6 +81,7 @@ export const consoleLog = {
   filteringRemote: 'Filtrowanie…',
   searchFailed: 'Wyszukiwanie nie powiodło się',
   filterFailed: 'Filtrowanie nie powiodło się',
+  linesKept: (n: number, capped: boolean): string => `${n.toLocaleString()} line${n === 1 ? '' : 's'} kept${capped ? ' (capped)' : ''}`, // i18n-todo
   linesMatched: (n: number, capped: boolean): string => {
     const mod10 = n % 10;
     const mod100 = n % 100;
@@ -180,6 +186,7 @@ export const consoleLog = {
   // Localizable copy for each catalog entry, keyed by the entry `id`. Prose translated to
   // Polish; BrightScript/Roku technical tokens, code literals, and message signatures are
   // kept verbatim.
+  crashSourceMap: (sha: string): string => `Source map ${sha}`, // i18n-todo
   errors: {
     'type-mismatch': {
       title: 'Niezgodność typów',
@@ -505,6 +512,48 @@ export const consoleLog = {
       cause: 'Nieprzechwycony błąd wykonania w wątku bez procedury obsługi.',
       fix: 'Zobacz awarię + ślad stosu w Monitorze konsoli; zabezpiecz wadliwe wywołanie za pomocą try/catch lub popraw wadliwy wiersz.',
     },
+    'ts-hbc-not-permitted': {
+      title: 'Compiled Hermes bytecode refused', // i18n-todo
+      meaning: "The app's manifest ts_path points at a Hermes bytecode file (.hbc) and this device will not run it; the app exits right after launch.", // i18n-todo
+      cause: 'The package was built with `rk dev --compile-ts` (or a dist-build bytecode bundle) and the device has no Roku-issued rsg_typescript token.', // i18n-todo
+      fix: 'Build and sideload the JavaScript bundle instead (`rk dev --no-sideload`, zip dist-dev/pkg-dir). Bytecode needs a per-device token Roku issues out of band.', // i18n-todo
+    },
+    'ts-debugger-wait-timeout': {
+      title: 'No TypeScript debugger connected in time', // i18n-todo
+      meaning: 'The app was launched with inspect=true, waited about five seconds for a debugger on port 9999, and then continued without one.', // i18n-todo
+      cause: 'Nothing connected to the Hermes inspector during the wait window.', // i18n-todo
+      fix: 'Attach the TS Debugger before launching, or launch without the inspect flag if you do not need to break on startup.', // i18n-todo
+    },
+    'ts-debugger-wait': {
+      title: 'Waiting for a TypeScript debugger', // i18n-todo
+      meaning: 'The app is holding its TypeScript program until a debugger connects on port 9999 (launched with inspect=true).', // i18n-todo
+      cause: 'Expected when a debugger launch is requested; it is not an error.', // i18n-todo
+      fix: 'Nothing to fix. Connect a debugger within the window or wait for the timeout line.', // i18n-todo
+    },
+    'ts-debugger-connected': {
+      title: 'TypeScript debugger connected', // i18n-todo
+      meaning: 'A Chrome DevTools Protocol client connected to the Hermes inspector and the program resumed.', // i18n-todo
+      cause: 'A debugger attached during the inspect wait window.', // i18n-todo
+      fix: 'Nothing to fix.', // i18n-todo
+    },
+    'ts-component-render-error': {
+      title: 'A TypeScript component threw while rendering', // i18n-todo
+      meaning: "A component function threw inside the SDK's ErrorBoundary; that anchor renders nothing and the rest of the app keeps running.", // i18n-todo
+      cause: 'An exception in a component body or in a reactive expression (often reading a property of an undefined input or a missing node).', // i18n-todo
+      fix: "Read the stack printed after this line; decode it against the build's source map (`rk decode-stack`) to get the .tsx line, and guard the input.", // i18n-todo
+    },
+    'ts-uncaught-exception': {
+      title: 'Uncaught TypeScript exception', // i18n-todo
+      meaning: 'The TypeScript program ended on an uncaught JavaScript exception; this line names the build\'s source-map SHA. The frames are printed only when the app calls enableExceptionTagging(); while the TypeScript Debugger is attached, its Errors carry them.', // i18n-todo
+      cause: 'An exception escaped every handler on the Program thread.', // i18n-todo
+      fix: "Decode the stack with the matching build's source map (`rk decode-stack`), then add a try/catch or fix the faulting expression.", // i18n-todo
+    },
+    'ts-sourcemap-tag': {
+      title: 'Source-map-tagged stack trace', // i18n-todo
+      meaning: 'The stack above this tag was produced by a build whose source map has this SHA; the tag lets a decoder pick the right map.', // i18n-todo
+      cause: "enableExceptionTagging() is on, so every Error.stack carries its build's SHA.", // i18n-todo
+      fix: 'Nothing to fix. Keep the dist-*/bundle/source/compiled map of that build to decode the frames.', // i18n-todo
+    },
   },
 
   // Distinct catalog category values (BrsErrorCategory). Short natural Polish labels.
@@ -518,6 +567,7 @@ export const consoleLog = {
     'Network/HTTP': 'Sieć/HTTP',
     'Deploy': 'Wdrażanie',
     'Debugger': 'Debugger',
+    'TypeScript/Hermes': 'TypeScript/Hermes', // i18n-todo
     'Other': 'Inne',
   },
 };

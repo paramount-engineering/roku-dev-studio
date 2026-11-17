@@ -11,6 +11,9 @@
         <span data-chart-info-title="registry" data-i18n="modals.chartInfo.registryTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#registry-usage" hidden>Chart Info: Registry Usage</span>
         <span data-chart-info-title="rendezvous" data-i18n="modals.chartInfo.rendezvousTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#scenegraph-rendezvous" hidden>Chart Info: SceneGraph Rendezvous</span>
         <span data-chart-info-title="beacons" data-i18n="modals.chartInfo.beaconsTitle" data-docs-href="https://developer.roku.com/docs/developer-program/dev-tools/resource-monitor.md#displaying-app-and-media-events" hidden>Chart Info: App Beacons</span>
+        <span data-chart-info-title="jsheap" data-i18n="modals.chartInfo.jsheapTitle" hidden>Chart Info: JS Heap</span>
+        <span data-chart-info-title="jscpu" data-i18n="modals.chartInfo.jscpuTitle" hidden>Chart Info: JS CPU</span>
+        <span data-chart-info-title="jsalloc" data-i18n="modals.chartInfo.jsallocTitle" hidden>Chart Info: JS Allocations</span>
       </span>
       <div class="modal-header-actions">
         <!-- Roku Resource Monitor docs, deep-linked to the active chart's section (app.ts copies the
@@ -101,6 +104,33 @@
             <tr><th><span class="chart-info-term"><span data-i18n="devApp.beaconColWhen">Completed</span></span></th><td data-i18n="modals.chartInfo.beaconsCompletedDesc">Wall-clock time the complete beacon arrived. Dashes mean the beacon has not fired since tracking started.</td></tr>
         </tbody></table>
       </div>
+      <div data-chart-info-pane="jsheap" hidden>
+        <p data-i18n="modals.chartInfo.jsheapIntro">Hermes JavaScript heap of the RSG 2.0 app, read from the inspector on port 9999 at the TypeScript Heap Poll cadence (Settings → Timing & Network). One inspector session is shared with the TypeScript debugger.</p>
+        <table class="chart-info-legend-table"><tbody>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:var(--accent-purple-soft)"></span><span data-i18n="app.legendUsed">Used</span></span></th><td data-i18n="modals.chartInfo.jsheapUsedDesc">Bytes the JavaScript heap holds right now, garbage included; it saws between collections.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:var(--accent-green)"></span><span data-i18n="app.legendRetained">Retained</span></span></th><td data-i18n="modals.chartInfo.jsheapRetainedDesc">Where Used fell to at the last collection — what the app really keeps. A floor that climbs over time is the leak signal.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:color-mix(in srgb, var(--accent-amber) 45%, transparent)"></span><span data-i18n="app.legendGarbage">Garbage</span></span></th><td data-i18n="modals.chartInfo.jsheapGarbageDesc">The band between Retained and Used: memory the next collection will reclaim.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#60a5fa"></span><span data-i18n="app.legendTotal">Total</span></span></th><td data-i18n="modals.chartInfo.jsheapTotalDesc">The heap the engine has reserved (1 MB at launch on Roku OS 16).</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:var(--accent-amber)"></span><span data-i18n="app.legendGc">GC</span></span></th><td data-i18n="modals.chartInfo.jsheapGcDesc">A garbage collection — forced with the header button, or detected as a drop of a quarter or more between two polls.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-clear-results"/></svg></span><span data-i18n="app.collectGarbage">Collect Garbage</span></span></th><td data-i18n="modals.chartInfo.jsheapToolsDesc">Force a collection to separate retained from reclaimable memory; save a .heapsnapshot to Downloads to open in Chrome DevTools → Memory.</td></tr>
+        </tbody></table>
+      </div>
+      <div data-chart-info-pane="jscpu" hidden>
+        <p data-i18n="modals.chartInfo.jscpuIntro">The Hermes sampling profiler runs between polls; each poll stops it, reads the window and starts it again. Activity plots the shares over the chart history; Functions ranks self time over the same window.</p>
+        <table class="chart-info-legend-table"><tbody>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:var(--accent-red-soft)"></span><span data-i18n="app.legendJsBusy">JS Busy</span></span></th><td data-i18n="modals.chartInfo.jscpuBusyDesc">Share of the poll window the JavaScript thread was doing anything (JavaScript, native and host calls together).</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#60a5fa"></span><span data-i18n="app.legendNative">Native</span></span></th><td data-i18n="modals.chartInfo.jscpuNativeDesc">Share spent in the engine’s native built-ins (array and string methods, JSON, …).</td></tr>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:#4ade80"></span><span data-i18n="app.legendHost">Host</span></span></th><td data-i18n="modals.chartInfo.jscpuHostDesc">Share spent in host calls — SceneGraph node and platform bridges invoked from TypeScript.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-bars"/></svg></span><span data-i18n="app.jsModeFunctions">Functions</span></span></th><td data-i18n="modals.chartInfo.jscpuFunctionsDesc">Top 10 functions by self time over the history window, with the share of busy time next to each bar. Locations map to .tsx when RDS knows the app’s source map, otherwise to the compiled index.js.</td></tr>
+        </tbody></table>
+      </div>
+      <div data-chart-info-pane="jsalloc" hidden>
+        <p data-i18n="modals.chartInfo.jsallocIntro">Allocation sampling from the Hermes inspector, polled at the TypeScript Heap Poll cadence. Timeline shows how much the app allocates between polls; Functions shows where the bytes come from.</p>
+        <table class="chart-info-legend-table"><tbody>
+            <tr><th><span class="chart-info-term"><span class="remote-legend-swatch" style="background:color-mix(in srgb, #4ade80 55%, transparent)"></span><span data-i18n="app.legendAllocatedPerPoll">Allocated / Poll</span></span></th><td data-i18n="modals.chartInfo.jsallocColumnsDesc">Bytes allocated since the previous poll (sampled every 1 KB). Steady columns while JS Heap’s Retained floor stays flat is healthy turnover; columns that climb with it point at a leak.</td></tr>
+            <tr><th><span class="chart-info-term"><span class="icon icon-xs"><svg><use href="#icon-bars"/></svg></span><span data-i18n="app.jsModeFunctions">Functions</span></span></th><td data-i18n="modals.chartInfo.jsallocFunctionsDesc">Top 10 allocating functions over the history window by sampled bytes, with each function’s share.</td></tr>
+        </tbody></table>
+      </div>
     </div>
     <div class="modal-footer chart-info-modal-footer">
       <div data-chart-info-footer="cpu">
@@ -127,6 +157,18 @@
       </div>
       <div data-chart-info-footer="beacons" hidden>
         <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#general-ecp-commands" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>POST /fwbeacons/track/&lt;app-id&gt;</code></a> · <a href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md#queryfwbeacons-example" class="chart-info-learn-more-link" rel="noopener noreferrer"><code>GET /query/fwbeacons</code></a></p>
+      </div>
+      <div data-chart-info-footer="jsheap" hidden>
+        <p class="chart-info-source" data-chart-info-poll></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://chromedevtools.github.io/devtools-protocol/tot/Runtime/#method-getHeapUsage" class="chart-info-learn-more-link" rel="noopener noreferrer">Runtime.getHeapUsage · HeapProfiler.collectGarbage (Hermes inspector)</a></p>
+      </div>
+      <div data-chart-info-footer="jscpu" hidden>
+        <p class="chart-info-source" data-chart-info-poll></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://chromedevtools.github.io/devtools-protocol/tot/Profiler/#method-start" class="chart-info-learn-more-link" rel="noopener noreferrer">Profiler.start / Profiler.stop (Hermes inspector)</a></p>
+      </div>
+      <div data-chart-info-footer="jsalloc" hidden>
+        <p class="chart-info-source" data-chart-info-poll></p>
+        <p class="chart-info-source"><span data-i18n="modals.chartInfo.dataSource">Data source:</span> <a href="https://chromedevtools.github.io/devtools-protocol/tot/HeapProfiler/#method-startSampling" class="chart-info-learn-more-link" rel="noopener noreferrer">HeapProfiler.startSampling / HeapProfiler.stopSampling (Hermes inspector)</a></p>
       </div>
     </div>
   </div>

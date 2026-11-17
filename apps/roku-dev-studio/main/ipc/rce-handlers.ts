@@ -15,9 +15,11 @@ import type { DebugTelnetConnectResult } from '../../shared/ipc/debug-telnet-con
 import { S } from '../../shared/strings/index';
 import { singleFlight } from 'roku-dev-studio-platform/async-patterns';
 import { RceManagementClient, RceEcpClient, connectRceSocket, rceSideload, rceDeleteSideload, rceVerifyDevAuth, rceCaptureScreenshot } from 'roku-dev-studio-rce';
-import type { RceDevice, RceSocket, WatchDeviceStateHandle } from 'roku-dev-studio-rce';
+import type { RceDevice, RceSideloadResult, RceSocket, WatchDeviceStateHandle } from 'roku-dev-studio-rce';
 import { resolveSideloadPackageFile, computeSideloadDebugFlags } from './dev-app-handlers';
+import { recordRsgAppInfo } from '../rsg-project-detect';
 import { notifyDebuggerReattach } from './debugger-handlers';
+import { attachTsDebuggerWhenUp, devLaunchInspect } from './ts-debugger-handlers';
 import {
   getRceAccountNames as getAccountNames,
   getRceAccountToken as getAccountToken,
@@ -241,6 +243,54 @@ async function openRceDebugTelnet(name: string, instanceApiUrl: string, ip: stri
   });
 
   return { success: true, connectionId: ip };
+}
+
+/**
+ * The one RCE sideload implementation — the Dev App tab's `IPC.RceSideload` and the MCP bridge's
+ * `sideload` op (`main/mcp-bridge.ts`'s `runOpForRce`) both call this. Same path-safety gate as the
+ * physical sideload (`resolveSideloadPackageFile` — a caller with a main-produced temp zip approves it
+ * first via `approveSideloadPath`), the same persisted "Enable Debugger" + STOP-auto-detect
+ * (`computeSideloadDebugFlags`), then the physical path's post-install bookkeeping: the RSG 2.0 record
+ * (source map for crash / frame decode), the TypeScript auto-attach and the debugger reattach.
+ * `ip` is the device's serial stand-in that keys all of that per-device state.
+ */
+export async function sideloadToRceInstance({ instanceApiUrl, token, ip, filePath, password, remoteDebug }: {
+  instanceApiUrl: string;
+  token: string;
+  ip?: string;
+  filePath: string;
+  password: string;
+  remoteDebug?: boolean;
+}): Promise<RceSideloadResult> {
+  const resolvedFile = resolveSideloadPackageFile(filePath);
+  if (!resolvedFile.success) return resolvedFile;
+  const { rememberDebugZip } = require('../debug-sideload-memory') as typeof import('../debug-sideload-memory');
+  const { debugEnabled, discovered, tsDebugEnabled } = computeSideloadDebugFlags(ip || '', undefined, resolvedFile.filePath, remoteDebug, resolvedFile.manifest);
+  try {
+    const zipData = fs.readFileSync(resolvedFile.filePath);
+    const result = await rceSideload(
+      { instanceApiUrl, rceToken: token, devPassword: password, log: (m: string) => mainLog('[sideload rce]', m) },
+      zipData,
+      resolvedFile.fileName,
+      debugEnabled,
+      { inspect: tsDebugEnabled }
+    );
+    if (result.success && ip) {
+      recordRsgAppInfo(ip, undefined, resolvedFile.filePath, resolvedFile.manifest);
+      if (tsDebugEnabled) void attachTsDebuggerWhenUp(ip);
+    }
+    if (debugEnabled && result.success && ip) {
+      try {
+        rememberDebugZip(ip, resolvedFile.filePath);
+        notifyDebuggerReattach(ip, { discovered });
+      } catch {
+        /* best-effort */
+      }
+    }
+    return result;
+  } catch (error: unknown) {
+    return { success: false, error: errorMessage(error) };
+  }
 }
 
 /** Record the RCE user id for accounts stored before it was kept — one call each, once. */
@@ -508,8 +558,22 @@ export function setupRceHandlers(): void {
     withEcpClient(name, instanceApiUrl, (client) => client.devSettingsCombo())
   );
 
-  ipcMain.handle(IPC.RceLaunch, async (_e: IpcMainInvokeEvent, { name, instanceApiUrl, appId, params }: EcpCallPayload & { appId: string; params?: string }) =>
-    withEcpClient(name, instanceApiUrl, (client) => client.launch(appId, params))
+  ipcMain.handle(IPC.RceLaunch, async (_e: IpcMainInvokeEvent, { name, instanceApiUrl, appId, params, ip }: EcpCallPayload & { appId: string; params?: string; ip?: string }) =>
+    withEcpClient(name, instanceApiUrl, async (client) => {
+      // Auto Connect → TS, same as the physical launch (roku-commands.ts): a dev-app launch carries `inspect=true`
+      // when the device's TypeScript flag is on and its dev slot holds a known RSG 2.0 package, and main attaches
+      // through the tunnel once the inspector answers. `ip` is the RCE serial stand-in those records are keyed by.
+      const ts = appId === 'dev' && ip ? devLaunchInspect(ip) : { inspect: false };
+      let query = params;
+      if (ts.inspect) {
+        const q = new URLSearchParams(params ?? '');
+        q.set('inspect', 'true');
+        query = q.toString();
+      }
+      const r = await client.launch(appId, query);
+      if (ts.inspect && ip) void attachTsDebuggerWhenUp(ip);
+      return r;
+    })
   );
 
   ipcMain.handle(IPC.RceQuery, async (_e: IpcMainInvokeEvent, { name, instanceApiUrl, endpoint }: EcpCallPayload & { endpoint: string }) =>
@@ -588,36 +652,7 @@ export function setupRceHandlers(): void {
       const token = getAccountToken(name);
       if (!token) return { success: false, error: S.app.rceNoStoredAccount(name) };
       if (!instanceApiUrl) return { success: false, error: S.app.rceNoInstanceUrl };
-      // Same path-safety gate physical sideload uses — a direct IPC call can't upload an
-      // arbitrary path the user never picked via the OS dialog/drop zone.
-      const resolvedFile = resolveSideloadPackageFile(filePath);
-      if (!resolvedFile.success) return resolvedFile;
-      // Same persisted "Enable Debugger" preference + STOP-auto-detect the local/LAN-relay
-      // sideload path uses (dev-app-handlers.ts's computeSideloadDebugFlags) — an RCE device should
-      // remember this opt-in across sideloads exactly like a physical one does, not just honor
-      // whatever the checkbox happened to be this one time.
-      const { rememberDebugZip } = require('../debug-sideload-memory') as typeof import('../debug-sideload-memory');
-      const { debugEnabled, discovered } = computeSideloadDebugFlags(ip || '', undefined, resolvedFile.filePath, remoteDebug);
-      try {
-        const zipData = fs.readFileSync(resolvedFile.filePath);
-        const result = await rceSideload(
-          { instanceApiUrl, rceToken: token, devPassword: password, log: (m: string) => mainLog('[sideload rce]', m) },
-          zipData,
-          resolvedFile.fileName,
-          debugEnabled
-        );
-        if (debugEnabled && result.success && ip) {
-          try {
-            rememberDebugZip(ip, resolvedFile.filePath);
-            notifyDebuggerReattach(ip, { discovered });
-          } catch {
-            /* best-effort */
-          }
-        }
-        return result;
-      } catch (error: unknown) {
-        return { success: false, error: errorMessage(error) };
-      }
+      return sideloadToRceInstance({ instanceApiUrl, token, ip, filePath, password, remoteDebug });
     }
   );
 

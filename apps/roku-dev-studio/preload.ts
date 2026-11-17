@@ -1,9 +1,15 @@
 import type { IpcRendererEvent } from 'electron';
 import { IPC } from './shared/ipc/channels';
 import { debuggerBridge } from './shared/ipc/debugger-bridge';
+import { tsDebuggerBridge } from './shared/ipc/ts-debugger-bridge';
 import type { ActionScriptWriteFilePayload } from './shared/ipc/payloads';
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
+// The main window hosts every device panel, and each panel subscribes to the shared push channels
+// (debugger / ts-debugger state, perf, console, …) and disposes them on close. With several device
+// tabs open that legitimately exceeds Node's default 10-listener-per-event cap, which only emits a
+// warning — raise it so a real leak still trips it, well above realistic panel counts.
+ipcRenderer.setMaxListeners(200);
 // Resolved at esbuild bundle time (see scripts/build/transpile-main-process.ts). Do not use bare
 // `roku-dev-studio-api/...` here — workspace hoisting breaks it; the bundle inlines these files.
 const {
@@ -13,6 +19,7 @@ const {
 const actionScriptWaitCore = require('../../packages/roku-dev-studio-api/dist/lib/action-script-wait-core.js');
 const actionScriptVariables = require('../../packages/roku-dev-studio-api/dist/lib/action-script-variables.js');
 const actionScriptIfEval = require('../../packages/roku-dev-studio-api/dist/lib/action-script-if-eval.js');
+const appUiTree = require('../../packages/roku-dev-studio-api/dist/lib/app-ui-tree.js');
 const actionScriptValidator = require('../../packages/roku-dev-studio-api/dist/lib/validate-action-script.js');
 const actionScriptRaleCommandArgs = require('../../packages/roku-dev-studio-api/dist/lib/rale-command-args.js');
 const actionScriptNodeFieldConstants = require('../../packages/roku-dev-studio-api/dist/lib/action-script-node-field-constants.js');
@@ -81,6 +88,16 @@ contextBridge.exposeInMainWorld('roku', {
   
   // Query device info
   query: (ip: string, endpoint: string) => ipcRenderer.invoke(IPC.RokuQuery, { ip, endpoint }),
+  /** Hermes inspector probe (port 9999): `{ running }` — true only while an RSG 2.0 app is in the foreground. */
+  tsAppProbe: (ip: string) => ipcRenderer.invoke(IPC.TsAppProbe, { ip }),
+  /** RSG 2.0 Rebuild & Install: run the detected project's rk, zip pkg-dir, sideload (progress via onRsgRebuildOutput). */
+  rsgRebuildInstall: (ip: string, serial: string | undefined, password: string | undefined) =>
+    ipcRenderer.invoke(IPC.RsgRebuildInstall, { ip, serial, password }),
+  onRsgRebuildOutput: (callback: (p: { ip: string; line: string; stream: 'stdout' | 'stderr' | 'rds' }) => void) => {
+    const handler = (_e: IpcRendererEvent, p: { ip: string; line: string; stream: 'stdout' | 'stderr' | 'rds' }) => callback(p);
+    ipcRenderer.on(IPC.RsgRebuildOutput, handler);
+    return () => ipcRenderer.removeListener(IPC.RsgRebuildOutput, handler);
+  },
   
   // POST request (for sgrendezvous track/untrack, etc.)
   post: (ip: string, endpoint: string) => ipcRenderer.invoke(IPC.RokuPost, { ip, endpoint }),
@@ -117,7 +134,7 @@ contextBridge.exposeInMainWorld('roku', {
     ipcRenderer.invoke(IPC.RokuSideload, { ip, filePath, password, remoteDebug, serial }),
   deleteSideload: (ip: string, password: string | undefined) =>
     ipcRenderer.invoke(IPC.RokuDeleteSideload, { ip, password }),
-  launchDemoApp: (payload: { ip: string; serial?: string; isRemote?: boolean; serverUrl?: string | null; password: string }) =>
+  launchDemoApp: (payload: { ip: string; serial?: string; isRemote?: boolean; serverUrl?: string | null; password: string; app?: 'brs' | 'ts' }) =>
     ipcRenderer.invoke(IPC.DemoAppLaunch, payload),
   /** The Settings window's "Demo App" button asked main to open the picker here. */
   onDemoAppOpenRequested: (callback: () => void) => {
@@ -348,8 +365,8 @@ contextBridge.exposeInMainWorld('roku', {
     ipcRenderer.invoke(IPC.RceKeypress, { name, instanceApiUrl, key }),
   rceDevSettingsCombo: (name: string, instanceApiUrl: string) =>
     ipcRenderer.invoke(IPC.RceDevSettingsCombo, { name, instanceApiUrl }),
-  rceLaunch: (name: string, instanceApiUrl: string, appId: string, params?: string) =>
-    ipcRenderer.invoke(IPC.RceLaunch, { name, instanceApiUrl, appId, params }),
+  rceLaunch: (name: string, instanceApiUrl: string, appId: string, params?: string, ip?: string) =>
+    ipcRenderer.invoke(IPC.RceLaunch, { name, instanceApiUrl, appId, params, ip }),
   rceQuery: (name: string, instanceApiUrl: string, endpoint: string) =>
     ipcRenderer.invoke(IPC.RceQuery, { name, instanceApiUrl, endpoint }),
   rcePost: (name: string, instanceApiUrl: string, endpoint: string) =>
@@ -643,6 +660,8 @@ contextBridge.exposeInMainWorld('roku', {
   // ============================================
   // One shared definition for both windows that host the debug sidebar (see shared/ipc/debugger-bridge.ts).
   ...debuggerBridge(ipcRenderer),
+  // TypeScript (RSG 2.0) debugger — same single-definition pattern (shared/ipc/ts-debugger-bridge.ts).
+  ...tsDebuggerBridge(ipcRenderer),
   // Remote server debugger event stream lease (device panels hold it while open):
   remoteDebuggerStreamConnect: (serverUrl: string, holder?: string) =>
     ipcRenderer.invoke(IPC.RemoteDebuggerStreamConnect, { serverUrl, holder }),
@@ -1015,7 +1034,11 @@ contextBridge.exposeInMainWorld('actionScriptIf', {
   validateIfConditionShape: (cond: unknown, mediaPlayerStateValues: unknown) =>
     actionScriptIfEval.validateIfConditionShape(cond, mediaPlayerStateValues || []),
   RALE_NODE_FIELD_OPERATORS: actionScriptNodeFieldConstants.RALE_NODE_FIELD_OPERATORS,
-  OPS_NEED_VALUE: Array.from(actionScriptNodeFieldConstants.OPS_NEED_VALUE)
+  OPS_NEED_VALUE: Array.from(actionScriptNodeFieldConstants.OPS_NEED_VALUE),
+  // `app-ui-node` conditions (ECP /query/app-ui) — pure helpers shared with the headless runner.
+  checkAppUiNodeCondition: (cond: unknown) => appUiTree.checkAppUiNodeCondition(cond),
+  evaluateAppUiNodeCondition: (cond: unknown, xml: unknown) => appUiTree.evaluateAppUiNodeCondition(cond, xml),
+  describeAppUiNodeCondition: (cond: unknown) => appUiTree.describeAppUiNodeCondition(cond)
 });
 
 const rdsPlatform =
@@ -1162,6 +1185,7 @@ contextBridge.exposeInMainWorld('rdsMcpBridge', {
     callback: (payload: {
       level: 'info' | 'destructive';
       summary: string;
+      ip?: string | null;
       details?: Record<string, unknown>;
     }) => void
   ) => {
@@ -1170,6 +1194,7 @@ contextBridge.exposeInMainWorld('rdsMcpBridge', {
       payload: {
         level: 'info' | 'destructive';
         summary: string;
+        ip?: string | null;
         details?: Record<string, unknown>;
       }
     ) => callback(payload);

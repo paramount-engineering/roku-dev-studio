@@ -30,3 +30,15 @@ export function resolveRemoteDeviceIp(serial: string | undefined | null, fallbac
   if (!serial) return fallbackIp;
   return bySerial.get(serial)?.ip || fallbackIp;
 }
+
+/** The serial of the remote-location device last seen at `ip` this run, or undefined. Lets per-device
+ *  records keyed by serial (RSG source map, debugger flags) resolve for relay devices the local
+ *  discovery registry never sees. */
+export function resolveRemoteDeviceSerial(ip: string | undefined | null): string | undefined {
+  if (!ip) return undefined;
+  let best: { serial: string; lastSeen: number } | undefined;
+  for (const [serial, rec] of bySerial) {
+    if (rec.ip === ip && (!best || rec.lastSeen > best.lastSeen)) best = { serial, lastSeen: rec.lastSeen };
+  }
+  return best?.serial;
+}

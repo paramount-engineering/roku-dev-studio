@@ -1,0 +1,25 @@
+{
+  "name": "roku-dev-studio-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Roku Dev Studio Showcase — the demo channel as one RSG 2.0 project. Try Demo App installs either the BrightScript files alone (Showcase) or the same files plus the TypeScript shelf in src/ (Showcase TS: a decodable TypeScript crash and the TS Debugger hooks). Built by scripts/build-demo-ts.mjs with the SDK's rk in a temp dir; only what the build adds is committed under dist-ts/.",
+  "main": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "type-check": "rk gen-types && tsc --noEmit"
+  },
+  "dependencies": {
+    "@roku-sdk/components": "^2.19.0",
+    "@roku-sdk/interfaces": "^2.19.0",
+    "@roku-sdk/rsg-ts": "^2.19.0",
+    "@roku-sdk/solid": "^2.19.0",
+    "@roku-sdk/tooling": "^2.19.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "license": "MIT"
+}

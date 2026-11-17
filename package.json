@@ -40,7 +40,8 @@
     "typecheck:renderer": "npm run typecheck:renderer -w roku-dev-studio",
     "typecheck:remote-server": "npm run typecheck -w roku-dev-studio-remote-server",
     "typecheck": "npm run typecheck:platform && npm run typecheck:api && npm run typecheck:mcp && npm run typecheck:network-inspector && npm run typecheck:rce && npm run typecheck:electron && npm run typecheck:renderer && npm run typecheck:scripts -w roku-dev-studio && npm run typecheck:remote-server && npm run renderer:solid:typecheck -w roku-dev-studio",
-    "test": "npm test --workspaces --if-present"
+    "test": "npm test --workspaces --if-present",
+    "build:demo-ts": "node scripts/build-demo-ts.mjs"
   },
   "license": "MIT"
 }

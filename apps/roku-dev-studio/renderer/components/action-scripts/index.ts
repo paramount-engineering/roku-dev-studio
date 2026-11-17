@@ -651,6 +651,10 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     try {
       const dev = (device || {}) as Record<string, unknown>;
       const isRemote = !!(dev.isRemote || dev.remoteLocationId);
+      // An RCE device also carries a remoteLocationId; the tab's api adapter `kind` tells the three sources apart
+      // (same labels as the device-list snapshot in renderer/app.ts).
+      const source: 'local' | 'remote' | 'rce' =
+        (api as { kind?: string } | undefined)?.kind === 'rce' ? 'rce' : isRemote ? 'remote' : 'local';
       pushMcpBridgeState({
         selectedDevice: {
           ip: typeof dev.ip === 'string' ? dev.ip : null,
@@ -664,7 +668,7 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
                 ? dev.userDeviceName
                 : null,
           softwareVersion: typeof dev.softwareVersion === 'string' ? dev.softwareVersion : null,
-          source: isRemote ? 'remote' : 'local',
+          source,
           remoteLocationId: typeof dev.remoteLocationId === 'string' ? dev.remoteLocationId : null,
           isTabFocused: true,
           isTabOpen: true,

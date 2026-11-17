@@ -7,6 +7,8 @@ type StatusType = 'info' | 'success' | 'error' | 'warning';
 
 type ToastDeviceContext = {
   name: string;
+  /** Relay location / RCE account for a non-local device (the panel stamps `data-location` on `.device-ip`); null when local. */
+  location: string | null;
   /** Hardware photo URL when the panel is currently showing one, else null. */
   imgSrc: string | null;
   /** Sprite glyph id (`#icon-tv` / `#icon-stb`) — used when there's no photo, or it fails to load. */
@@ -29,7 +31,8 @@ function readDeviceToastContext(panel: Element | null | undefined): ToastDeviceC
   const imgSrc = img instanceof HTMLImageElement && img.src ? img.src : null;
   const use = iconRoot?.querySelector('svg use');
   const glyphHref = use?.getAttribute('href') || use?.getAttribute('xlink:href') || '#icon-tv';
-  return { name, imgSrc, glyphHref };
+  const location = panel.querySelector('.device-ip')?.getAttribute('data-location') || null;
+  return { name, location, imgSrc, glyphHref };
 }
 
 /**
@@ -63,7 +66,8 @@ export function showStatusMessage(
  * that raised it) — the toast gets a pointer cursor and dismisses itself when clicked.
  * Pass `devicePanel` (a `.device-panel` element) when the toast is *about* one specific device
  * — with several devices connected, a bare message is otherwise ambiguous about which one it
- * concerns. Adds a small header row with that device's icon + name, mirroring its panel header.
+ * concerns. Adds a small header row with that device's icon + name (+ its relay location / RCE account
+ * when the device is not local), mirroring its panel header.
  * Pass `openFilePath` (the absolute path just written to disk) to add an "Open" button that
  * launches it with the OS default app via `window.roku.openFile` — a separate button from
  * `onClick`'s whole-toast click (some callers already use that for unrelated navigation).
@@ -158,7 +162,7 @@ export function showToast(
       setSafeHTML(iconWrap, glyphHtml);
     }
     const nameEl = document.createElement('span');
-    nameEl.textContent = deviceCtx.name;
+    nameEl.textContent = deviceCtx.location ? S.app.atLocation(deviceCtx.name, deviceCtx.location) : deviceCtx.name;
     nameEl.style.cssText = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
     header.appendChild(iconWrap);
     header.appendChild(nameEl);

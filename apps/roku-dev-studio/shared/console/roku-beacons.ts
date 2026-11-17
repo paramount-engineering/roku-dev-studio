@@ -46,6 +46,13 @@ export const DEBUGGER_WAITING_RE = /\[plg\.dbg\.conn\.wait\]\s*Waiting for debug
 export const DEBUGGER_CLAIMED_RE = /\[plg\.dbg\.conn\.(ok|timeout)\]/i;
 /** `[plg.dbg.conn.ok] remote debugger connected` — a socket debugger owns this channel run's output. */
 export const DEBUGGER_ATTACHED_RE = /\[plg\.dbg\.conn\.ok\]/i;
+/** RSG 2.0 (TypeScript) app launched with `inspect`: holding its program for a CDP client on port 9999 —
+ *  `sdkl [tse.cdp.cdp.wait] Waiting for debugger to connect...` (observed OS 16.0.4). The TypeScript
+ *  Debugger's attach cue, the analog of {@link DEBUGGER_WAITING_RE} for 8081. */
+export const TS_DEBUGGER_WAITING_RE = /\[tse\.cdp\.cdp\.wait\]/i;
+/** How that wait ended — `[tse.cdp.cdp.cont]` (a client connected) or `[tse.cdp.cdp.wait.timeout]` — seen in
+ *  the same burst as the cue, it is REPLAYED history, not a live wait. */
+export const TS_DEBUGGER_CLAIMED_RE = /\[tse\.cdp\.cdp\.(cont|wait\.timeout)\]/i;
 
 /**
  * One Initiate/Complete beacon pair the Roku OS (or `signalBeacon()`) emits around a lifecycle event —

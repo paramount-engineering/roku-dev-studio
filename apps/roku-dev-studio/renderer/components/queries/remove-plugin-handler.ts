@@ -121,8 +121,6 @@ export function setupRemovePlugin(panel: HTMLElement, api: QueriesDeviceApi, out
       );
     }
 
-    checkOutputExpansion(outputArea.container);
-
     removePluginBtn.disabled = false;
     if (iconElement) iconElement.classList.remove('icon-loading');
   });
@@ -132,13 +130,4 @@ export function setupRemovePlugin(panel: HTMLElement, api: QueriesDeviceApi, out
       removePluginBtn.click();
     }
   });
-}
-
-function checkOutputExpansion(queryOutput: HTMLElement | null) {
-  if (!queryOutput) return;
-  if (queryOutput.scrollHeight > 200) {
-    queryOutput.classList.add('expanded');
-  } else {
-    queryOutput.classList.remove('expanded');
-  }
 }

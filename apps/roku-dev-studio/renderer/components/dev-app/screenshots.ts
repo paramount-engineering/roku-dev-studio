@@ -350,6 +350,11 @@ export function setupScreenshots(
   if (screenshotContainer instanceof HTMLElement) {
     screenshotContainer.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      // RCE Screen Relay: the container holds the LIVE video, not a captured still. Copy/Save/Clear
+      // Screenshot don't apply here (the inline buttons are hidden for the same reason — per-shot
+      // actions live in the session gallery), and `currentScreenshotUrl` is set once Capture is used,
+      // so without this guard the screenshot menu would wrongly pop over the live feed.
+      if (isRce) return;
       if (!currentScreenshotUrl) return; // nothing to act on — no menu, mirrors the hidden buttons
       void (async () => {
         const items = [

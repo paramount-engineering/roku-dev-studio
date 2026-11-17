@@ -10,7 +10,8 @@ import {
   KEYPRESS_GROUPS,
   MEDIA_PLAYER_STATES,
   ACTIVE_APP_IF_ATTRIBUTES,
-  SYSTEM_TELNET_PRESETS
+  SYSTEM_TELNET_PRESETS,
+  APP_UI_NODE_ATTRIBUTES
 } from './action-registry.js';
 import { listRaleCommandsForBuilder } from './rale-command-param-ui.js';
 import { RALE_NODE_FIELD_OPERATORS } from './action-script-if-client.js';
@@ -32,8 +33,6 @@ import { S } from '@shared/strings/index.js';
  * @param {HTMLElement | null} ctx.builderAddSection
  * @param {() => void} ctx.removeHoistedWaitRalePanel
  * @param {() => HTMLElement | null} ctx.queryWaitRalePanel
- * @param {() => void} ctx.copyWaitTimingMediaPlayerToRale
- * @param {() => void} ctx.copyWaitTimingRaleToMediaPlayer
  * @param {(el: HTMLElement, preset: object | null) => void} ctx.refreshActionScriptRaleFields
  * @param {() => unknown[]} ctx.getRaleFunctions
  */
@@ -43,8 +42,6 @@ export function createRenderStepFields(ctx) {
     builderAddSection,
     removeHoistedWaitRalePanel,
     queryWaitRalePanel,
-    copyWaitTimingMediaPlayerToRale,
-    copyWaitTimingRaleToMediaPlayer,
     refreshActionScriptRaleFields,
     getRaleFunctions
   } = ctx;
@@ -384,6 +381,9 @@ export function createRenderStepFields(ctx) {
       const opOptions = RALE_NODE_FIELD_OPERATORS.map(
         (op) => `<option value="${escapeAttr(op)}">${escapeHtml(op)}</option>`
       ).join('');
+      const appUiAttrOptions = APP_UI_NODE_ATTRIBUTES.map(
+        (a) => `<option value="${escapeAttr(a.value)}">${escapeHtml(a.label)}</option>`
+      ).join('');
       setSafeHTML(
         builderStepFields,
         `
@@ -400,6 +400,7 @@ export function createRenderStepFields(ctx) {
           <select class="builder-field-wait-source action-scripts-select" data-wait-prev-src="">
             <option value="media-player">${S.actionScripts.sourceMediaPlayer}</option>
             <option value="rale-node-field">${S.actionScripts.sourceRaleNodeField}</option>
+            <option value="app-ui-node">${S.actionScripts.sourceAppUiNode}</option>
           </select>
         </div>
         <div class="builder-wait-mp-row builder-wait-condition-rows" style="display: none;">
@@ -453,6 +454,38 @@ export function createRenderStepFields(ctx) {
             </div>
           </div>
         </div>
+        <div class="builder-wait-appui-panel builder-wait-condition-rows" style="display: none;">
+          <div class="builder-wait-rale-inner">
+            <div class="builder-wait-rale-row-main">
+              <div class="builder-field-group">
+                <label>${S.actionScripts.labelNodeName}</label>
+                <input type="text" class="builder-field-wait-appui-node action-scripts-select" placeholder="${escapeAttr(S.actionScripts.placeholderNodeName)}">
+              </div>
+              <div class="builder-field-group">
+                <label>${S.actionScripts.labelNodeType}</label>
+                <input type="text" class="builder-field-wait-appui-type action-scripts-select" placeholder="${escapeAttr(S.actionScripts.placeholderNodeType)}">
+              </div>
+              <div class="builder-field-group">
+                <label>${S.actionScripts.labelAttribute}</label>
+                <select class="builder-field-wait-appui-attribute action-scripts-select">${appUiAttrOptions}</select>
+              </div>
+            </div>
+            <div class="builder-wait-rale-row-bottom">
+              <div class="builder-field-group builder-wait-rale-value-cell">
+                <label>${S.actionScripts.labelValue}</label>
+                ${renderValueBoxHtml('builder-field-wait-appui-operator', opOptions, 'builder-field-wait-appui-caseInsensitive', 'builder-field-wait-appui-value', S.actionScripts.placeholderCompareString)}
+              </div>
+              <div class="builder-field-group">
+                <label>${S.actionScripts.labelTimeout}</label>
+                ${renderUnitBoxHtml(`<input type="number" class="builder-field-timeoutMs builder-wait-timeout--appui" value="300000" placeholder="300000" min="0">`, S.actionScripts.unitMs)}
+              </div>
+              <div class="builder-field-group">
+                <label>${S.actionScripts.labelPollInterval}</label>
+                ${renderUnitBoxHtml(`<input type="number" class="builder-field-pollIntervalMs builder-wait-poll--appui" value="2000" placeholder="2000" min="0">`, S.actionScripts.unitMs)}
+              </div>
+            </div>
+          </div>
+        </div>
       `
       );
       const waitMode = builderStepFields.querySelector('.builder-field-wait-mode');
@@ -460,15 +493,27 @@ export function createRenderStepFields(ctx) {
       const conditionRows = builderStepFields.querySelectorAll('.builder-wait-condition-rows');
       const mpRow = builderStepFields.querySelector('.builder-wait-mp-row');
       const waitSource = builderStepFields.querySelector('.builder-field-wait-source');
+      // Each source panel has its own Timeout / Poll inputs; switching source carries the values over.
+      const TIMING_SUFFIX = { 'media-player': 'mp', 'rale-node-field': 'rale', 'app-ui-node': 'appui' };
+      function copyWaitTiming(from, to) {
+        for (const kind of ['timeout', 'poll']) {
+          const a = builderStepFields.querySelector(`.builder-wait-${kind}--${from}`);
+          const b = builderStepFields.querySelector(`.builder-wait-${kind}--${to}`);
+          if (a && b) b.value = a.value;
+        }
+      }
+      const appUiPanel = builderStepFields.querySelector('.builder-wait-appui-panel');
       function toggleWaitSource() {
         const src = waitSource && waitSource.value;
         const prev = waitSource && waitSource.dataset.waitPrevSrc;
-        if (prev === 'rale-node-field' && src === 'media-player') copyWaitTimingRaleToMediaPlayer();
-        if (prev === 'media-player' && src === 'rale-node-field') copyWaitTimingMediaPlayerToRale();
+        if (prev && src && prev !== src && TIMING_SUFFIX[prev] && TIMING_SUFFIX[src]) {
+          copyWaitTiming(TIMING_SUFFIX[prev], TIMING_SUFFIX[src]);
+        }
         if (waitSource) waitSource.dataset.waitPrevSrc = src || '';
         if (mpRow) mpRow.style.display = src === 'media-player' ? 'flex' : 'none';
         const ralePanel = queryWaitRalePanel();
         if (ralePanel) ralePanel.style.display = src === 'rale-node-field' ? 'flex' : 'none';
+        if (appUiPanel) appUiPanel.style.display = src === 'app-ui-node' ? 'flex' : 'none';
         syncValueBoxes(builderStepFields);
       }
       function toggleWaitMode() {
@@ -497,6 +542,9 @@ export function createRenderStepFields(ctx) {
       const activeAppAttrOptions = ACTIVE_APP_IF_ATTRIBUTES.map(
         (a) => `<option value="${escapeAttr(a.value)}">${escapeHtml(a.label)}</option>`
       ).join('');
+      const appUiAttrOptions = APP_UI_NODE_ATTRIBUTES.map(
+        (a) => `<option value="${escapeAttr(a.value)}">${escapeHtml(a.label)}</option>`
+      ).join('');
       // Header: "If [All are true | Any is true]" + Add Condition; then one block per condition.
       // The single-condition markup lives in builder-step-helpers.ts (`renderIfConditionRowHtml`) so
       // populate / collect operate per row — see builder-step-form.ts.
@@ -513,7 +561,7 @@ export function createRenderStepFields(ctx) {
         <div class="builder-if-conditions"></div>
       `
       );
-      const rowOpts = { stateOptions, opOptions, activeAppAttrOptions };
+      const rowOpts = { stateOptions, opOptions, activeAppAttrOptions, appUiAttrOptions };
       const list = builderStepFields.querySelector('.builder-if-conditions');
       if (list) addIfConditionRow(list, rowOpts);
       // The form's populate path (editing a step with N conditions) rebuilds the rows with these options.

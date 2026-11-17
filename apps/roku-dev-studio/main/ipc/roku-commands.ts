@@ -12,6 +12,7 @@ import type {
 } from '../../shared/ipc/payloads';
 import { IPC } from '../../shared/ipc/channels';
 import { withReachabilityHint } from '../device-connection-suspect';
+import { attachTsDebuggerWhenUp, devLaunchInspect } from './ts-debugger-handlers';
 
 const {
   keypress,
@@ -27,6 +28,17 @@ const {
 
 type IpOnly = { ip: string };
 
+/** Launch params arrive as a query string or an object; return a query string with `key=value` added. */
+function withQueryParam(params: unknown, key: string, value: string): string {
+  const q = typeof params === 'string'
+    ? new URLSearchParams(params)
+    : params && typeof params === 'object'
+      ? new URLSearchParams(params as Record<string, string>)
+      : new URLSearchParams();
+  q.set(key, value);
+  return q.toString();
+}
+
 /**
  * Setup basic Roku command IPC handlers
  */
@@ -37,7 +49,15 @@ function setupRokuCommands(_mainWindow: BrowserWindow | undefined, _getDeviceInf
     withReachabilityHint(ip, () => keypress(ip, key)));
 
   ipcMain.handle(IPC.RokuLaunch, async (_event: IpcMainInvokeEvent, { ip, appId, params }: IpAppParamsPayload) =>
-    withReachabilityHint(ip, () => launch(ip, appId, params)));
+    withReachabilityHint(ip, async () => {
+      // Auto Connect → TS: a dev-app launch from RDS carries `inspect=true` and main attaches the TypeScript
+      // Debugger as soon as the inspector answers — the 9999 analog of what `remotedebug` + the 8081 cue do.
+      const ts = appId === 'dev' ? devLaunchInspect(ip) : { inspect: false };
+      const query = ts.inspect ? withQueryParam(params, 'inspect', 'true') : params;
+      const r = await launch(ip, appId, query);
+      if (ts.inspect) void attachTsDebuggerWhenUp(ip, ts.serial);
+      return r;
+    }));
 
   ipcMain.handle(IPC.RokuQuery, async (_event: IpcMainInvokeEvent, { ip, endpoint }: IpEndpointPayload) =>
     withReachabilityHint(ip, () => query(ip, endpoint)));

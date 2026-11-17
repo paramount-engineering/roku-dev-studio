@@ -21,7 +21,7 @@
  * (e.g. device-metrics-performance-step switch) still narrow to `never`.
  */
 type DevicePerformanceChartTuple = readonly [
-  'objects', 'cpu', 'memory', 'fps', 'sgnodes', 'registry', 'rendezvous', 'beacons', 'aboveAll'
+  'objects', 'cpu', 'memory', 'fps', 'sgnodes', 'registry', 'rendezvous', 'beacons', 'jsheap', 'jscpu', 'jsalloc', 'aboveAll'
 ];
 
 type CatalogsShape = {
@@ -38,6 +38,7 @@ type CatalogsShape = {
   IF_SOURCES: readonly string[];
   MEDIA_PLAYER_STATES: ReadonlyArray<{ value: string; label: string }>;
   ACTIVE_APP_IF_ATTRIBUTES: ReadonlyArray<{ value: string; label: string }>;
+  APP_UI_NODE_ATTRIBUTES: ReadonlyArray<{ value: string; label: string }>;
   DEVICE_PERFORMANCE_CHART_IDS: DevicePerformanceChartTuple;
 };
 
@@ -74,6 +75,7 @@ export const SYSTEM_TELNET_COMMANDS = SYSTEM_TELNET_PRESETS.map((p) => p.telnetC
 export const WAIT_SOURCES = getCatalogs().WAIT_SOURCES;
 export const IF_SOURCES = getCatalogs().IF_SOURCES;
 export const ACTIVE_APP_IF_ATTRIBUTES = getCatalogs().ACTIVE_APP_IF_ATTRIBUTES;
+export const APP_UI_NODE_ATTRIBUTES = getCatalogs().APP_UI_NODE_ATTRIBUTES;
 export const MEDIA_PLAYER_STATES = getCatalogs().MEDIA_PLAYER_STATES;
 export const KEYPRESS_GROUPS = getCatalogs().KEYPRESS_GROUPS;
 export const KEYPRESS_OPTIONS = getCatalogs().KEYPRESS_OPTIONS;

@@ -1,0 +1,19 @@
+# Managed by roku-config.ts manifestEntries at build time.
+
+
+title=Roku Dev Studio Showcase TS
+major_version=1
+minor_version=1
+build_version=00000
+ui_resolutions=fhd
+mm_icon_focus_hd=pkg:/images/channel_icon_hd.png
+mm_icon_focus_sd=pkg:/images/channel_icon_hd.png
+mm_icon_focus_fhd=pkg:/images/channel_icon_fhd.png
+splash_screen_hd=pkg:/images/splash.png
+splash_screen_fhd=pkg:/images/splash.png
+splash_color=#0a0a12
+splash_min_time=1
+run_as_process=1
+rsg_version=2.0
+ts_path=pkg:/source/compiled/index.js
+hbc_source_map_sha=02a444abb9ff8dcb76506e186729d6bda30944a7248075c69edab77540ed4094

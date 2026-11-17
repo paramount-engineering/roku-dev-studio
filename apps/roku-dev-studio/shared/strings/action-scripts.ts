@@ -84,6 +84,11 @@ export const actionScripts = {
   sourceActiveApp: 'Active App',
   sourceRaleNodeField: 'RALE Node Field',
   sourceVariables: 'Variables',
+  sourceAppUiNode: 'App UI Node',
+  labelNodeName: 'Node Name',
+  labelNodeType: 'Node Type',
+  placeholderNodeName: 'name attribute, e.g. titleLabel',
+  placeholderNodeType: 'Optional, e.g. Label',
 
   // Value-with-operator label (Builder compare cells)
   labelValue: 'Value',
@@ -322,6 +327,24 @@ export const actionScripts = {
       RALE side of a Wait condition, but evaluated once for branching.
     </p>
   `,
+  helpBodyWaitAppUi: `
+    <p>
+      Polls ECP <code>/query/app-ui</code> — the rendered SceneGraph tree — until one attribute of a node matches
+      the comparison (operator + value). Find the node by its <strong>name</strong> (its SceneGraph id), its
+      <strong>type</strong>, or both.
+    </p>
+    <p>
+      Works for BrightScript and TypeScript (RSG 2.0) Apps and needs no App Connector. <code>exists</code>,
+      <code>visible</code> and <code>focused</code> compare against <code>true</code> / <code>false</code>; a missing
+      node only satisfies <code>exists</code> checks, every other attribute keeps polling until the node appears.
+    </p>
+  `,
+  helpBodyIfAppUi: `
+    <p>
+      One-shot check of an <strong>App UI node</strong> attribute from <code>/query/app-ui</code> (name and/or type,
+      attribute, operator, value). Same shape as the App UI side of a Wait condition, but evaluated once for branching.
+    </p>
+  `,
   helpBodyIfVariables: `
     <p>
       Compares a value stored in a <strong>script variable</strong> (from a previous RALE Command or App Function assign)
@@ -556,6 +579,13 @@ export const actionScripts = {
   ifDetailVariableEmpty: 'Variable: not set',
   ifDetailActiveApp: (attr: string): string => `Active App ${attr}`,
   ifDetailActiveAppEmpty: 'Active App: not set',
+  waitDetailAppUi: (line: string): string => `App UI Node: ${line}`,
+  waitDetailAppUiIncomplete: 'App UI Node: incomplete',
+  ifDetailAppUi: (line: string): string => `App UI Node: ${line}`,
+  ifDetailAppUiEmpty: 'App UI Node: not set',
+  logWaitingAppUiNode: (line: string): string => `Waiting for App UI node: ${line}`,
+  pollAppUiValue: (value: string): string => `value "${value}"`,
+  pollAppUiNodeMissing: 'node not found',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Waiting ${ms} ms...`,

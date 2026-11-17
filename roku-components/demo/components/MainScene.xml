@@ -17,6 +17,9 @@
                color="0xf1f5f9ff" font="font:MediumBoldSystemFont" />
         <Rectangle translation="[60, 140]" width="1800" height="2" color="0x8b5cf6cc" />
 
+        <!-- rds:ts-anchor — the TypeScript (RSG 2.0) build replaces this comment with its <ShowcaseShelf> anchor
+             node (scripts/build-demo-ts.mjs); the BrightScript build ships the comment as-is. -->
+
         <Rectangle id="focusHighlight" translation="[52, 164]" width="1816" height="98" color="0x8b5cf633" />
 
         <Label id="tileLabel0" translation="[84, 186]" width="1740" text="" color="0xf1f5f9ff" font="font:MediumBoldSystemFont" />

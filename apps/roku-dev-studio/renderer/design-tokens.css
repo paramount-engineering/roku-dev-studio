@@ -50,6 +50,12 @@
   --accent-cyan: #2fcde8;
   --accent-cyan-dim: color-mix(in srgb, var(--accent-cyan) 15%, transparent);
 
+  /* Debugger runtime badges (Console sidebar tabs, Ports window). Brand colors, deliberately not the
+     accent: TypeScript's blue and Roku's purple identify the runtime, the shared ring ties the pair. */
+  --runtime-brs: #662d91;
+  --runtime-ts: #3178c6;
+  --runtime-ring: #f08a3c;
+
   /* Semantic (quieter than the accent) */
   --accent-green: #17b47c;
   --accent-green-soft: #5fe3b2;
@@ -65,6 +71,8 @@
   --text-primary: #f2f4fa;
   --text-secondary: #9fa8bd;
   --text-muted: #8690a6;
+  /* Text/knobs painted on a solid accent or runtime badge (white in every theme). */
+  --text-on-accent: #fff;
 
   /* Names that used to exist only as var(--x, #hex) fallbacks before the tokens file. Defined here so
      the properties that reference them stay valid (the Floating Remote shell is var(--surface)). */
@@ -126,7 +134,7 @@
    input, so the input's own ring would draw a second frame inside the first. Add a wrapper class
    here when a new component takes that shape. Buttons/selects inside keep their ring — it says
    which segment has keyboard focus. */
-:is(.telnet-find-bar, .find-bar-field, .mkw-bar-box, .ni-find-box, .builder-value-box, .text-input-wrap, .sr-pw-field, .device-hardware-image-modal-relay-pw-field):focus-within :is(input, textarea):focus-visible {
+:is(.telnet-find-bar, .find-bar-field, .mkw-bar-box, .ni-find-box, .builder-value-box, .text-input-wrap, .sr-pw-field, .device-hardware-image-modal-relay-pw-field, .query-box):focus-within :is(input, textarea):focus-visible {
   outline: none;
 }
 

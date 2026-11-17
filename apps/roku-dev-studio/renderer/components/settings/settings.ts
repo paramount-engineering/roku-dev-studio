@@ -118,7 +118,8 @@ const TIMING_KEYS = [
   'SCREENSHOT_DEBOUNCE_DELAY',
   'SCREENSHOT_AFTER_LAUNCH_DELAY',
   'TELNET_TIMEOUT',
-  'CONNECTION_CHECK_INTERVAL'
+  'CONNECTION_CHECK_INTERVAL',
+  'TS_DEBUGGER_HEAP_POLL_MS'
 ];
 const NI_MAX_RAW_PACKETS_DEFAULT = DEFAULT_MAX_RAW_PACKETS_PER_DEVICE;
 const NI_MAX_RAW_PACKETS_MIN = MIN_MAX_RAW_PACKETS_PER_DEVICE;
@@ -583,6 +584,7 @@ function buildTimingRowsForKeys(containerId: string, keys: string[], state: any)
     var hint = lbl.hint || m.hint || '';
     var row = document.createElement('div');
     row.className = 'timing-row';
+    row.id = 'timingRow-' + key; // hotlink target: openSettings('timing', 'timingRow-<KEY>') pulses the row
     var val = values[key] != null ? values[key] : compileDefaults[key];
     // Display-unit rows (minutes / seconds) convert the stored ms value and carry their own bounds.
     var dispVal = val, dispMin = m.min, dispMax = m.max, unitAttr = '', step = '';

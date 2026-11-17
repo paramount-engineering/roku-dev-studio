@@ -2,6 +2,7 @@
 // Handles device discovery, tab management, and multi-device control
 
 // Import modules
+import { DEBUG_RUNTIME_FOCUS_EVENT } from './modules/telnet/telnet-debug-runtimes.js';
 import {
   escapeHtml,
   icon,
@@ -31,6 +32,9 @@ import {
 import { attachInstantTooltips } from './modules/utils/instant-tooltip.js';
 import { wirePrivacyModeButtons } from './modules/utils/privacy-mode-button.js';
 import { bindPanelDevice } from './modules/utils/device-debugger-flag.js';
+import { debugEventTargetsDevice } from '@shared/ipc/debug-telnet-connection-id.js';
+import { bindRsgAppPanel, RSG_APP_CHANGED_EVENT } from './modules/utils/device-rsg-app.js';
+import { isRsgManifest } from '@shared/platform/rsg-app-info.js';
 import { shouldAutoScan, groupAutoScanReasons, type AutoScanReason } from '@shared/auto-scan-policy.js';
 import {
   openTryDemoAppModal,
@@ -566,6 +570,7 @@ type DeviceSnap = {
   isTabFocused: boolean;
   isTabOpen: boolean;
   isReachable: boolean;
+  rsg2: boolean;
 };
 
 function snapDevice(
@@ -601,7 +606,11 @@ function snapDevice(
     remoteLocationId: extras.remoteLocationId,
     isTabFocused: extras.isTabFocused,
     isTabOpen: extras.isTabOpen,
-    isReachable: extras.isReachable
+    isReachable: extras.isReachable,
+    // RSG 2.0 (TypeScript/Hermes) app on this device — the live 9999 probe (local) OR the persisted
+    // install manifest (`ts_path`/`rsg_version`, works local + remote). Both are stamped on this same
+    // device object by device-rsg-app.ts. Discovered-not-connected devices have neither → false.
+    rsg2: dev.tsAppRunning === true || isRsgManifest((dev.rsgApp as Parameters<typeof isRsgManifest>[0]) ?? undefined)
   };
 }
 
@@ -694,7 +703,8 @@ function pushDeviceListToMcpBridge(): void {
             remoteLocationId: focused.remoteLocationId,
             isTabFocused: true,
             isTabOpen: true,
-            isReachable: focused.isReachable
+            isReachable: focused.isReachable,
+            rsg2: focused.rsg2
           }
         : null
     });
@@ -1161,7 +1171,12 @@ function createApiAdapter(isRemote, ip, serverUrl: string | null | undefined = n
     // negotiation needed). A remote device depends on that location's server actually
     // having the debug protocol wired in (see `capabilities.debugger` in
     // roku-remote-server.ts's /capabilities, computed from DEBUGGER_ENDPOINTS_AVAILABLE).
-    debuggerSupported: !useRemote || capabilities?.['debugger'] !== false
+    debuggerSupported: !useRemote || capabilities?.['debugger'] !== false,
+    // The TypeScript (Hermes 9999) debugger + JS charts: local devices always (RDS's own session); a
+    // remote device only when its relay explicitly advertises the `tsDebugger` capability (its session
+    // runs on the relay — a server without the routes must read as unsupported, unlike `debugger`).
+    // Lights up the Console TS tab AND the JS Heap/CPU/Allocations cards.
+    tsDebuggerSupported: !useRemote || capabilities?.['tsDebugger'] === true
   };
 
   for (const spec of ADAPTER_METHOD_SPECS) {
@@ -1237,8 +1252,11 @@ function createRceApiAdapter(accountName: string, device: { id: number; ip: stri
     // consoles (control port 8081, IO port per the device's own IOPortOpened negotiation) — see
     // rce-socket.ts's createRceDebugSocketFactory and debugger-handlers.ts's DebuggerAttach.
     debuggerSupported: true,
+    // TypeScript debugger: main tunnels the Hermes inspector (9999) through the same bridge
+    // (ts-app-handlers.ts's hermesCreateConnection), so the Console's TS tab and the Ports 9999 tab apply.
+    tsDebuggerSupported: true,
     keypress: wrap('keypress', (key: unknown) => roku.rceKeypress(accountName, instanceApiUrl(), key)),
-    launch: wrap('launch', (appId: unknown, params?: unknown) => roku.rceLaunch(accountName, instanceApiUrl(), appId, params)),
+    launch: wrap('launch', (appId: unknown, params?: unknown) => roku.rceLaunch(accountName, instanceApiUrl(), appId, params, device.ip)),
     query: wrap('query', (endpoint: unknown) => roku.rceQuery(accountName, instanceApiUrl(), endpoint)),
     post: wrap('post', (endpoint: unknown) => roku.rcePost(accountName, instanceApiUrl(), endpoint)),
     inputText: wrap('inputText', (text: unknown) => roku.rceInputText(accountName, instanceApiUrl(), text)),
@@ -6272,6 +6290,20 @@ function createDevicePanel(device, tabId, isRemote = false, serverUrl = null, lo
   // "Enable Debugger" lives on the device object from here on (device.debuggerEnabled) — see
   // modules/utils/device-debugger-flag.ts. Panel modules read it / listen for its change event.
   bindPanelDevice(panel, device);
+  // RSG 2.0: the manifest info main stamped at install + the live TypeScript-app probe (device.rsgApp,
+  // device.tsAppRunning) — see modules/utils/device-rsg-app.ts. The live probe needs a route to 9999:
+  // local devices dial it, RCE devices tunnel it; relay locations only get the installed record.
+  bindRsgAppPanel(panel, device, {
+    // Local dials 9999, RCE tunnels it; a relay device probes via its server only when that server
+    // explicitly advertises the `tsDebugger` capability (an older server never gets a wasted 503).
+    probe:
+      !isRemote ||
+      isRceDevice(device) ||
+      (isRemote && !!device.serverUrl && (device.capabilities as { tsDebugger?: unknown } | null | undefined)?.tsDebugger === true)
+  });
+  // Detection resolves/changes asynchronously (the setting read after connect, the live probe, an
+  // install) — re-push so the MCP snapshot's `rsg2` flag tracks it instead of going stale.
+  panel.addEventListener(RSG_APP_CHANGED_EVENT, () => pushDeviceListToMcpBridge());
   
   // Add remote-specific data attributes
   if (isRemote) {
@@ -6311,7 +6343,9 @@ function createDevicePanel(device, tabId, isRemote = false, serverUrl = null, lo
     const location = state.remoteLocations.get(locationId);
     setDynamicHTML(nameText, devicePanelNameHtml(device, true));
     if (ipEl) {
-      setDynamicText(ipEl, S.app.atLocation(device.ip, location?.name || S.app.remote));
+      const locationName = location?.name || S.app.remote;
+      setDynamicText(ipEl, S.app.atLocation(device.ip, locationName));
+      ipEl.setAttribute('data-location', locationName); // toasts about this device read it (utils/ui.ts showToast)
     }
   } else {
     setDynamicText(nameText, device.deviceName || device.modelName || S.app.unknownRoku);
@@ -6566,8 +6600,14 @@ function setupRemoteControls(panel, device, api) {
   setupRemoteTabMetrics(panel, api, {
     developerEnabled: device.developerEnabled === true,
     deviceKey: metricsDeviceKey,
+    ip,
+    serial: serial || undefined,
     softwareVersion: typeof device.softwareVersion === 'string' ? device.softwareVersion : null,
     isRemote: api.isRemote === true,
+    // Same capability the Console TS tab gates on (telnet-console-panel.ts): local + RCE have a 9999
+    // route; a relay device only when its server advertises it. Lights up the JS Heap/CPU/Allocations cards.
+    tsSupported: api.tsDebuggerSupported ?? !api.isRemote,
+    serverUrl: api.serverUrl,
     deviceName: typeof device.name === 'string' ? device.name : ''
   });
   setupFpsDisplayToggle(panel, api as unknown as TelnetSystemRunApi);
@@ -7320,7 +7360,7 @@ document.addEventListener('keydown', async (e) => {
       const activePanel = document.getElementById(state.activeTabId);
       if (activePanel) {
         const queryTab = activePanel.querySelector('[data-inner-content="query"]');
-        const findInput = activePanel.querySelector('.query-bottom .find-bar:not([hidden]) .find-bar-input');
+        const findInput = activePanel.querySelector('.query-main .find-bar:not([hidden]) .find-bar-input');
         if (
           queryTab &&
           queryTab.classList.contains('active') &&
@@ -7744,8 +7784,12 @@ function setupChartInfoModal(): void {
   if (!(modal instanceof HTMLElement) || !(closeBtn instanceof HTMLElement)) return;
   chartInfoModalWired = true;
 
+  // The open modal's poll line tracks its card's data-poll-ms: one observer, re-targeted per open.
+  let refillPoll: (() => void) | null = null;
+  const pollObserver = new MutationObserver(() => refillPoll?.());
   const closeChartInfoModal = () => {
     if (!modal.classList.contains('active')) return;
+    pollObserver.disconnect();
     closeModalWithOriginMotion(modal, () => {
       modal.classList.remove('active');
       modal.setAttribute('aria-hidden', 'true');
@@ -7792,7 +7836,33 @@ function setupChartInfoModal(): void {
     // Header docs button → the Resource Monitor section for this chart (carried on its title span).
     const docsBtn = modal.querySelector('[data-chart-info-docs]');
     const docsHref = modal.querySelector(`[data-chart-info-title="${chart}"]`)?.getAttribute('data-docs-href');
-    if (docsBtn instanceof HTMLAnchorElement && docsHref) docsBtn.href = docsHref;
+    if (docsBtn instanceof HTMLAnchorElement) {
+      // The Hermes (RSG 2.0) charts are not Resource Monitor data — no docs target, so no button.
+      docsBtn.hidden = !docsHref;
+      if (docsHref) docsBtn.href = docsHref;
+    }
+    // Hermes charts sample on the TypeScript Heap Poll cadence; the card stamps the live value (perf-ts-charts.ts)
+    // and re-stamps it when the Settings value changes, so an open modal follows along.
+    const card = btn.closest<HTMLElement>('[data-perf-chart]');
+    const pollEls = modal.querySelectorAll<HTMLElement>(`[data-chart-info-footer="${chart}"] [data-chart-info-poll]`);
+    refillPoll = (): void => {
+      const pollMs = Number(card?.dataset.pollMs);
+      pollEls.forEach((el) => {
+        el.hidden = !(Number.isFinite(pollMs) && pollMs > 0);
+        if (el.hidden) return;
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'help-settings-link';
+        link.dataset.settingsSection = 'timing';
+        link.dataset.settingsHighlight = 'timingRow-TS_DEBUGGER_HEAP_POLL_MS';
+        link.title = S.portTerminal.tsHeapSettingsTitle;
+        link.textContent = S.settings.timingLabels.TS_DEBUGGER_HEAP_POLL_MS.title;
+        el.replaceChildren(document.createTextNode(`${S.portTerminal.tsHeapPolled(pollMs / 1000)} · `), link);
+      });
+    };
+    refillPoll();
+    pollObserver.disconnect();
+    if (card) pollObserver.observe(card, { attributes: true, attributeFilter: ['data-poll-ms'] });
     const opener = btn instanceof HTMLElement ? btn : null;
     modal.setAttribute('aria-hidden', 'false');
     openModalOverlayActiveFromOpener(modal, opener);
@@ -8571,11 +8641,11 @@ async function init() {
   
   // BrightScript Fiddle: build a snapshot of currently discovered+connected devices and
   // push it to any open Fiddle window. The main menu's "Open Fiddle" action lands here.
-  function buildFiddleDeviceSnapshot(): Array<{ id: string; ip: string; serial?: string; name: string; modelName?: string; isRemote: boolean; serverUrl?: string | null; password?: string }> {
-    const out: Array<{ id: string; ip: string; serial?: string; name: string; modelName?: string; isRemote: boolean; serverUrl?: string | null; password?: string }> = [];
+  function buildFiddleDeviceSnapshot(): Array<{ id: string; ip: string; serial?: string; name: string; modelName?: string; isRemote: boolean; serverUrl?: string | null; password?: string; softwareVersion?: string }> {
+    const out: Array<{ id: string; ip: string; serial?: string; name: string; modelName?: string; isRemote: boolean; serverUrl?: string | null; password?: string; softwareVersion?: string }> = [];
     const seen = new Set<string>();
 
-    const pushDevice = (device: { ip?: string; deviceName?: string; friendlyModelName?: string; modelName?: string; serialNumber?: string; isRemote?: boolean; serverUrl?: string; developerEnabled?: boolean; kind?: string }) => {
+    const pushDevice = (device: { ip?: string; deviceName?: string; friendlyModelName?: string; modelName?: string; serialNumber?: string; isRemote?: boolean; serverUrl?: string; developerEnabled?: boolean; kind?: string; softwareVersion?: string }) => {
       if (!device || !device.ip) return;
       // RCE devices are included here too (as of the serial-based dispatch fix in
       // bs-fiddle-handlers.ts / demo-app-handlers.ts) — `device.ip` is already the device's serial
@@ -8593,6 +8663,7 @@ async function init() {
         id,
         ip: device.ip,
         serial: device.serialNumber,
+        softwareVersion: device.softwareVersion,
         name: device.deviceName || device.friendlyModelName || device.modelName || 'Roku',
         modelName: device.modelName || device.friendlyModelName,
         isRemote: !!device.isRemote,
@@ -8623,7 +8694,8 @@ async function init() {
       serial: d.serial,
       isRemote: d.isRemote,
       serverUrl: d.serverUrl,
-      password: d.password
+      password: d.password,
+      softwareVersion: d.softwareVersion
     }));
   }
 
@@ -9518,12 +9590,14 @@ function clearDebugStopForPanel(panel: HTMLElement): void {
 }
 
 /** Jump to a device's Console section (activate its tab, then open the telnet inner-tab). */
-function focusDeviceConsole(tabId: string): void {
+function focusDeviceConsole(tabId: string, runtime: 'brs' | 'ts' = 'brs'): void {
   activateTab(tabId);
   const panel = document.getElementById(tabId);
   (panel?.querySelector('.inner-tab[data-inner-tab="telnet"]') as HTMLElement | null)?.click();
-  // Pull the eye to where the halt data lands: pulse the Variables section header once.
-  const varHeader = panel?.querySelector<HTMLElement>('[data-debug-section-header="variables"]');
+  // Open the sidebar on the runtime that halted (telnet-debug-runtimes.ts listens).
+  panel?.dispatchEvent(new CustomEvent(DEBUG_RUNTIME_FOCUS_EVENT, { detail: { runtime } }));
+  // Pull the eye to where the halt data lands: pulse that runtime's Variables section header once.
+  const varHeader = panel?.querySelector<HTMLElement>(runtime === 'ts' ? '[data-tsd-section-header="variables"]' : '[data-debug-section-header="variables"]');
   if (varHeader) {
     varHeader.classList.remove('telnet-debug-section-header--attn');
     void varHeader.offsetWidth; // reflow so the finite pulse restarts on a repeat stop
@@ -9564,8 +9638,9 @@ function registerDebugStopAlerts(): void {
     const panel = tabId ? document.getElementById(tabId) : null;
     const consoleBtn = panel?.querySelector('.inner-tab[data-inner-tab="telnet"]') ?? null;
     const consoleActive = !!consoleBtn?.classList.contains('active');
-    // Suppress when the user is already watching this device's Console (active tab + focused).
-    if (state.activeTabId === tabId && consoleActive && document.hasFocus()) return;
+    // Suppress when the user is already watching this device's Console (active tab + focused) with the
+    // BrightScript runtime tab showing (the sidebar pulses the BRS tab when TypeScript's is in front).
+    if (state.activeTabId === tabId && consoleActive && document.hasFocus() && (panel?.dataset.debugActiveRuntime ?? 'brs') === 'brs') return;
 
     const isError = d.reason === 'RuntimeError' || d.reason === 'CaughtRuntimeError';
     const loc = debugStopLocation(d);
@@ -9574,7 +9649,42 @@ function registerDebugStopAlerts(): void {
     markTabDebugStop(tab, loc);
     consoleBtn?.classList.add('inner-tab--attn');
     const msg = isError ? S.debugger.stoppedAlertError(name, loc) : S.debugger.stoppedAlert(name, loc);
-    showToast(msg, isError ? 'error' : 'warning', tabId ? () => focusDeviceConsole(tabId) : undefined, panel);
+    showToast(msg, isError ? 'error' : 'warning', tabId ? () => focusDeviceConsole(tabId, 'brs') : undefined, panel);
+  });
+
+  // The TypeScript runtime's analog: a Hermes pause (breakpoint, Pause, uncaught exception) while this
+  // device's Console isn't what's on screen. Same suppression rule, same tab mark, same click target.
+  if (!roku.onTsDebuggerState) return;
+  const tsPaused = new Set<string>();
+  roku.onTsDebuggerState((raw: unknown) => {
+    const p = (raw ?? {}) as { ip?: string; isRemote?: boolean; serverUrl?: string | null; state?: string; callFrames?: Array<{ url?: string; line?: number; original?: { file: string; line: number } | null }> };
+    const ip = (p.ip || '').trim();
+    if (!ip) return;
+    // Relay frames are tagged with their server; a local tab at the same private IP must not take them.
+    const pausedKey = p.serverUrl ? `${p.serverUrl}|${ip}` : ip;
+    const wasPaused = tsPaused.has(pausedKey);
+    if (p.state === 'paused') tsPaused.add(pausedKey); else tsPaused.delete(pausedKey);
+    if (p.state !== 'paused' || wasPaused) return;
+
+    const tab = Array.from(document.querySelectorAll<HTMLElement>(`.tab-item[data-ip="${ip}"]`)).find((t) => {
+      const panelEl = t.dataset.tabId ? document.getElementById(t.dataset.tabId) : null;
+      return !!panelEl && debugEventTargetsDevice(p, { ip, isRemote: panelEl.dataset.isRemote === 'true', serverUrl: panelEl.dataset.serverUrl || null });
+    }) ?? null;
+    if (!tab) return;
+    const tabId = tab.dataset.tabId || '';
+    const panel = tabId ? document.getElementById(tabId) : null;
+    const consoleBtn = panel?.querySelector('.inner-tab[data-inner-tab="telnet"]') ?? null;
+    const consoleActive = !!consoleBtn?.classList.contains('active');
+    if (state.activeTabId === tabId && consoleActive && document.hasFocus() && panel?.dataset.debugActiveRuntime === 'ts') return;
+
+    const top = p.callFrames?.[0];
+    const loc = top?.original
+      ? `${top.original.file.split('/').pop() || top.original.file}:${top.original.line}`
+      : top?.url ? `${top.url.split('/').pop() || top.url}${top.line ? `:${top.line}` : ''}` : '';
+    const name = (tab.dataset.deviceName || tab.dataset.ip || ip).trim();
+    markTabDebugStop(tab, loc);
+    consoleBtn?.classList.add('inner-tab--attn');
+    showToast(S.debugger.tsPausedAlert(name, loc), 'warning', tabId ? () => focusDeviceConsole(tabId, 'ts') : undefined, panel);
   });
 }
 
@@ -9616,7 +9726,10 @@ function runInit() {
     const variant = payload.level === 'destructive' ? 'warning' : 'info';
     // A new Agent Tool Request: the toast deep-links to it (Settings → MCP Server → the modal, that row).
     const toolRequestId = typeof payload.details?.toolRequestId === 'string' ? payload.details.toolRequestId : null;
-    showToast(payload.summary, variant, toolRequestId ? () => window.roku?.openSettings?.('mcp-server', 'toolRequestsRow', toolRequestId) : undefined);
+    // Device-targeted action: head the toast with that device's panel identity (icon, name, location).
+    const tab = typeof payload.ip === 'string' && payload.ip ? deviceTabForIp(payload.ip) : null;
+    const panel = tab?.dataset.tabId ? document.getElementById(tab.dataset.tabId) : null;
+    showToast(payload.summary, variant, toolRequestId ? () => window.roku?.openSettings?.('mcp-server', 'toolRequestsRow', toolRequestId) : undefined, panel);
   });
   // App-wide instant tooltip for every `[title]`/`[data-tip]`/`[data-tip-html]` in this window,
   // covering both the static template and anything appended later (event-delegated on body) —

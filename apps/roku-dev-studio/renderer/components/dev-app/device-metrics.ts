@@ -69,8 +69,10 @@ import {
 } from './objects-bars.js';
 import { lastNonNull, makeRing, maxFiniteAcross, pushRing, resizeRingPreserve } from './metrics-rings.js';
 import { createPerfExtraCharts, isExtraChartId, EXTRA_SPARK_COLORS, type ExtraRingsSnapshot } from './perf-extra-charts.js';
+import { createPerfTsCharts, type TsRingsSnapshot } from './perf-ts-charts.js';
+import { RSG_APP_CHANGED_EVENT } from '../../modules/utils/device-rsg-app.js';
 import { openPerfChartsModal } from './perf-charts-modal.js';
-import { PERF_CHART_IDS, isPerfChartId, perfChartLabel, type PerfChartId } from './perf-chart-ids.js';
+import { PERF_CHART_IDS, isPerfChartId, isRsgPerfChartId, perfChartLabel, type PerfChartId } from './perf-chart-ids.js';
 import { pollDevAppForegroundAfterLaunch } from './dev-app-foreground-sync.js';
 import { activeAppPollerFor } from './active-app-poller.js';
 import { loadAppsAndInputs } from './apps-and-inputs.js';
@@ -246,8 +248,16 @@ export type RemoteTabMetricsContext = {
   softwareVersion?: string | null;
   /** Reached through an RDS Relay (per-thread objects then depend on the relay forwarding query strings). */
   isRemote?: boolean;
+  /** RDS can reach this device's Hermes inspector (port 9999) — gates the RSG 2.0 (JS Heap/CPU/Allocations)
+   *  cards. True for local and RCE; a relay device only when its server advertises the TS debugger. */
+  tsSupported?: boolean;
+  /** Relay device server URL — routes the JS cards' perf lease to the relay's /ts-debugger/*. */
+  serverUrl?: string | null;
   /** Display name for titles ("Configure Device Performance — <name>"). */
   deviceName?: string;
+  /** Device address + serial for the Hermes (RSG 2.0) cards' inspector session (perf-ts-charts.ts). */
+  ip?: string;
+  serial?: string;
 };
 
 /**
@@ -351,6 +361,9 @@ export function setupRemoteTabMetrics(
     ringSlotCount,
     ringSampleAt: () => ringSampleAt
   });
+  /** JS Heap / JS CPU / JS Allocations (RSG 2.0): own rings at the TypeScript Heap Poll cadence, data pushed from
+   *  main's shared inspector session; this loop only keeps its lease in step and hands it the chart frame. */
+  const tsCharts = createPerfTsCharts({ wrap, panel, ip: ctx.ip ?? '', serial: ctx.serial, tsSupported: ctx.tsSupported === true, serverUrl: ctx.serverUrl ?? null });
   /** Plugin memory cap (chanperf `memLimitBytes`) per poll — mirrors the carried-forward
    *  `lastChanperfMemLimitBytes` (same value the chart's reference line plots), not raw per-tick
    *  chanperf output, so a transient chanperf gap doesn't punch a null into the exported series. */
@@ -818,7 +831,8 @@ export function setupRemoteTabMetrics(
   /** The header strip's tiles: the first three charts of the card's own order, skipping Beacons
    *  (timestamped events, not a series). Three is the slot count in the markup. */
   function stripChartIds(): PerfChartId[] {
-    return chartOrder.filter((id) => id !== 'beacons').slice(0, 3);
+    // Beacons have no series; the Hermes cards sample on their own clock (TypeScript Heap Poll) — neither tiles.
+    return chartOrder.filter((id) => id !== 'beacons' && !isRsgPerfChartId(id)).slice(0, 3);
   }
 
   type StripSeries = { id: string; color: string; values: Array<number | null>; yConstant?: number };
@@ -1198,6 +1212,7 @@ export function setupRemoteTabMetrics(
 
     const { nowMs, historyMs, maxSampleGapMs } = computeChartFrameTiming();
     extra.render({ nowMs, historyMs, maxSampleGapMs, foreground: devAppForeground, pausedText: pausedText() });
+    tsCharts.render({ nowMs, historyMs, maxSampleGapMs, foreground: devAppForeground, pausedText: pausedText(), events: extra.chartEvents() });
 
     const perfUpdated = root.querySelector('[data-perf-updated]');
     if (perfUpdated instanceof HTMLElement) {
@@ -1601,6 +1616,7 @@ export function setupRemoteTabMetrics(
       const nowMs = Date.now();
       pushRing(ringSampleAt, nowMs);
       await extra.sample(objectCountsAppId, nowMs);
+      void tsCharts.sync();
       if (full) {
         pushRing(ringCpuUser, full.cpuUser);
         pushRing(ringCpuSys, full.cpuSys);
@@ -2041,6 +2057,12 @@ export function setupRemoteTabMetrics(
         snap.ringGfxSystem.some((v) => v != null)
       );
     }
+    if (isRsgPerfChartId(kind)) {
+      const t = snap.ts;
+      if (kind === 'jsheap') return t.heapUsed.some((v) => v != null);
+      if (kind === 'jscpu') return t.cpuBusy.some((v) => v != null);
+      return t.allocBytes.some((v) => v != null);
+    }
     if (isExtraChartId(kind)) {
       const x = snap.extra;
       if (kind === 'fps') return x.fps.some((v) => v != null);
@@ -2073,6 +2095,7 @@ export function setupRemoteTabMetrics(
       }
       return { rows, byTs };
     };
+    if (isRsgPerfChartId(kind)) return buildTsChartExport(kind, snap.ts);
     switch (kind) {
       case 'fps': {
         const t = series(['fps'], (i) => [x.fps[i]]);
@@ -2115,6 +2138,41 @@ export function setupRemoteTabMetrics(
         };
       }
     }
+  }
+
+  /** JS Heap / JS CPU / JS Allocations export on their own time base (TypeScript Heap Poll cadence). */
+  function buildTsChartExport(kind: 'jsheap' | 'jscpu' | 'jsalloc', t: TsRingsSnapshot): { csv: string; json: unknown } {
+    const rows: unknown[][] = [];
+    const byTs: Record<string, unknown> = {};
+    for (let i = 0; i < t.sampleAt.length; i++) {
+      const ts = t.sampleAt[i];
+      if (ts == null) continue;
+      const iso = exportIsoTs(ts);
+      if (kind === 'jsheap') {
+        rows.push([iso, t.heapUsed[i], t.retained[i], t.heapTotal[i], t.gc[i] === 1 ? 1 : 0]);
+        byTs[iso] = { used: t.heapUsed[i], retained: t.retained[i], total: t.heapTotal[i], gc: t.gc[i] === 1 };
+      } else if (kind === 'jscpu') {
+        rows.push([iso, t.cpuBusy[i], t.cpuNative[i], t.cpuHost[i]]);
+        byTs[iso] = { busy: t.cpuBusy[i], native: t.cpuNative[i], host: t.cpuHost[i] };
+      } else {
+        rows.push([iso, t.allocBytes[i]]);
+        byTs[iso] = { allocatedBytes: t.allocBytes[i] };
+      }
+    }
+    const fnRows = (list: TsRingsSnapshot['cpuFunctions']) => list.map((f, i) => [i + 1, f.name, f.location, Math.round(f.value * 100) / 100, Math.round(f.sharePct * 10) / 10]);
+    if (kind === 'jsheap') {
+      return { csv: `JS Heap by Sample\n${rowsToCsv(['Timestamp', 'Used (bytes)', 'Retained (bytes)', 'Total (bytes)', 'GC'], rows)}`, json: { session: t.session, heapPollMs: t.heapPollMs, samples: byTs } };
+    }
+    if (kind === 'jscpu') {
+      return {
+        csv: `JS CPU by Sample\n${rowsToCsv(['Timestamp', 'Busy %', 'Native %', 'Host %'], rows)}\n\nTop Functions (self time over the window)\n${rowsToCsv(['Rank', 'Function', 'Location', 'Self (ms)', 'Share of Busy %'], fnRows(t.cpuFunctions))}`,
+        json: { session: t.session, heapPollMs: t.heapPollMs, samples: byTs, functions: t.cpuFunctions }
+      };
+    }
+    return {
+      csv: `JS Allocations by Sample\n${rowsToCsv(['Timestamp', 'Allocated Since Previous (bytes)'], rows)}\n\nTop Allocating Functions (over the window)\n${rowsToCsv(['Rank', 'Function', 'Location', 'Bytes', 'Share %'], fnRows(t.allocFunctions))}`,
+      json: { session: t.session, heapPollMs: t.heapPollMs, samples: byTs, functions: t.allocFunctions }
+    };
   }
 
   function chartExportFileStem(kind: ChartExportKind): string {
@@ -2270,6 +2328,29 @@ export function setupRemoteTabMetrics(
     }
   }
 
+  /** JS Heap → Hermes `.heapsnapshot` (Chrome DevTools → Memory → Load). Main streams the snapshot (100+ MB)
+   *  straight into the file the save dialog picks — locally or via the relay — so the JSON never lands in the renderer. */
+  async function exportHeapSnapshot(): Promise<void> {
+    const ip = ctx.ip;
+    type SnapshotResult = { ok?: boolean; data?: { path?: string; bytes?: number; canceled?: boolean }; error?: string };
+    const api = window.roku as unknown as {
+      tsDebuggerHeapSnapshot?: (ip: string, dialogTitle?: string) => Promise<SnapshotResult>;
+      remoteTsDebuggerHeapSnapshot?: (serverUrl: string, ip: string, dialogTitle?: string) => Promise<SnapshotResult>;
+    } | undefined;
+    const sv = ctx.serverUrl;
+    const call = sv ? api?.remoteTsDebuggerHeapSnapshot : api?.tsDebuggerHeapSnapshot;
+    if (!ip || !call) return;
+    try {
+      const title = S.devApp.exportHeapSnapshotDialogTitle;
+      const r = await (sv ? api!.remoteTsDebuggerHeapSnapshot!(sv, ip, title) : api!.tsDebuggerHeapSnapshot!(ip, title));
+      if (r?.data?.canceled) return;
+      if (r?.ok && r.data?.path) showToast(S.devApp.exportedTo(r.data.path), 'success', undefined, panel, r.data.path);
+      else showToast(S.devApp.exportFailed(r?.error ?? S.queries.unknownError), 'error', undefined, panel);
+    } catch (e) {
+      showToast(S.devApp.exportFailed(errMessage(e)), 'error', undefined, panel);
+    }
+  }
+
   async function exportChartAsImage(kind: ChartExportKind): Promise<void> {
     try {
       const dataUrl = await capturePerformanceCardPngForExport(() => wrap, PERFORMANCE_CARD_SELECTORS[kind]);
@@ -2314,7 +2395,9 @@ export function setupRemoteTabMetrics(
     menu.className = 'chart-export-menu';
     menu.setAttribute('role', 'menu');
 
-    const items: Array<{ label: string; action: 'json' | 'csv' | 'image' }> = [
+    const items: Array<{ label: string; action: 'json' | 'csv' | 'image' | 'heapsnapshot' }> = [
+      // JS Heap: the Hermes .heapsnapshot first — same save dialog as the data exports, no silent Downloads drop.
+      ...(kind === 'jsheap' ? [{ label: S.devApp.exportHeapSnapshot, action: 'heapsnapshot' as const }] : []),
       { label: S.devApp.exportAsJson, action: 'json' },
       { label: S.devApp.exportAsCsv, action: 'csv' },
       { label: S.devApp.exportAsImage, action: 'image' }
@@ -2329,6 +2412,7 @@ export function setupRemoteTabMetrics(
         e.stopPropagation();
         closeExportMenu();
         if (item.action === 'image') void exportChartAsImage(kind);
+        else if (item.action === 'heapsnapshot') void exportHeapSnapshot();
         else void exportChartAsText(kind, item.action);
       });
       menu.appendChild(btn);
@@ -2592,11 +2676,13 @@ export function setupRemoteTabMetrics(
   /** Applies `chartOrder`: hidden cards, CSS `order`, and the two "no empty cell" rules — a single
    *  card centers in the whole grid, the last card of an odd set centers in its own row. */
   function applyChartVisibility(): void {
-    const n = chartOrder.length;
+    // The Hermes cards stay on the layout but only take a slot while an RSG 2.0 app is in front.
+    const visible = chartOrder.filter((id) => !isRsgPerfChartId(id) || tsCharts.available());
+    const n = visible.length;
     for (const id of PERF_CHART_IDS) {
       const el = perfChartSections.get(id);
       if (!el) continue;
-      const idx = chartOrder.indexOf(id);
+      const idx = visible.indexOf(id);
       el.hidden = idx < 0;
       el.style.order = idx < 0 ? '' : String(idx + 1);
       el.toggleAttribute('data-perf-last-odd', idx >= 0 && n > 1 && n % 2 === 1 && idx === n - 1);
@@ -2608,8 +2694,11 @@ export function setupRemoteTabMetrics(
     // this order (a chart that is not on the card is not collected either).
     syncDevicePanelPerfStrip();
     extra.setEnabled(new Set(chartOrder));
+    tsCharts.setEnabled(new Set(chartOrder));
     flipCards();
   }
+  // An RSG 2.0 app arriving in / leaving the foreground shows or hides the Hermes cards.
+  panel.addEventListener(RSG_APP_CHANGED_EVENT, () => applyChartVisibility(), { signal: wrapUiAc.signal });
   function persistChartLayout(): void {
     if (!deviceKey) return;
     void setDevicePerformanceLayoutPref(deviceKey, {
@@ -2735,6 +2824,7 @@ export function setupRemoteTabMetrics(
     const wantPerformance = developerEnabled && pressed;
     wrap.setAttribute('data-remote-layout', wantPerformance ? 'performance' : 'solo');
     extra.setLayoutShown(wantPerformance);
+    tsCharts.setLayoutShown(wantPerformance);
     metricsPaused = wantPerformance && devAppForeground === false;
     updateDevicePanelPausedNav();
 
@@ -2971,6 +3061,7 @@ export function setupRemoteTabMetrics(
         (slot) => slot?.map((g) => ({ ...g, rows: g.rows.map((row) => ({ ...row })) })) ?? null
       ),
       extra: extra.snapshot(),
+      ts: tsCharts.snapshot(),
       ringMemLimit: c(ringMemLimit),
       ringObjTotalBytes: c(ringObjTotalBytes),
       ringFaultsMinorPerSec: c(ringFaultsMinorPerSec),
@@ -3023,7 +3114,11 @@ export function setupRemoteTabMetrics(
     const wantReg = charts.includes('registry');
     const wantRdv = charts.includes('rendezvous');
     const wantBeacons = charts.includes('beacons');
+    const wantJsHeap = charts.includes('jsheap');
+    const wantJsCpu = charts.includes('jscpu');
+    const wantJsAlloc = charts.includes('jsalloc');
     const x = snap.extra;
+    const t = snap.ts;
 
     const rawWindowSec =
       typeof args?.windowSec === 'number' && Number.isFinite(args.windowSec)
@@ -3167,6 +3262,10 @@ export function setupRemoteTabMetrics(
     if (wantReg) legend.r = { name: 'registry', u: 'Registry bytes used', l: 'Registry limit in bytes' };
     if (wantRdv) legend.v = { name: 'rendezvous', c: 'Rendezvous events since the previous poll', ms: 'Blocked time in that interval (ms)', sites: 'Top-level `rendezvousSites`: call sites within the window [{file, line, count, blockedMs, lastAt}], most blocked first' };
     if (wantBeacons) legend.b = { name: 'beacons', beacons: 'Top-level `beacons`: latest firmware beacons [{key, label, initiate, complete, durationMs}]' };
+    if (wantJsHeap) legend.h = { name: 'jsheap', u: 'JS heap used (bytes)', rt: 'Retained — heap right after the last GC (bytes)', t: 'JS heap total (bytes)', gc: 'true on a sample where a garbage collection happened' };
+    if (wantJsCpu) legend.j = { name: 'jscpu', b: 'JS thread busy % of the poll window (JS + native + host)', n: 'native %', h: 'host %', functions: 'Top-level `jsFunctions`: top functions by self time over the window [{name, location, selfMs, samples, sharePct}]' };
+    if (wantJsAlloc) legend.a = { name: 'jsalloc', ab: 'bytes allocated since the previous poll', functions: 'Top-level `jsAllocFunctions`: top allocating functions over the window [{name, location, bytes, sharePct}]' };
+    if (wantJsHeap || wantJsCpu || wantJsAlloc) legend.jsSamples = 'Hermes (RSG 2.0) charts sample on the TypeScript Heap Poll cadence, so they carry their own `jsSamples` map keyed by ISO timestamp (h/j/a per entry) instead of joining `samples`; `jsSession` is the inspector state (off, connecting, attached, unreachable).';
 
     const firstTs = selected.length > 0 ? snap.ringSampleAt[selected[0]] : null;
     const lastTs = selected.length > 0 ? snap.ringSampleAt[selected[selected.length - 1]] : null;
@@ -3217,6 +3316,24 @@ export function setupRemoteTabMetrics(
     }
     if (wantRdv) data.rendezvousSites = x.rdvSites;
     if (wantRdv || wantBeacons) data.tracking = x.tracking;
+    if (wantJsHeap || wantJsCpu || wantJsAlloc) {
+      const js: Record<string, Record<string, unknown>> = {};
+      const sinceMs = Date.now() - windowSec * 1000;
+      for (let i = 0; i < t.sampleAt.length; i++) {
+        const ts = t.sampleAt[i];
+        if (ts == null || ts < sinceMs) continue;
+        const e: Record<string, unknown> = {};
+        if (wantJsHeap) e.h = { u: t.heapUsed[i], rt: t.retained[i], t: t.heapTotal[i], gc: t.gc[i] === 1 };
+        if (wantJsCpu) e.j = { b: t.cpuBusy[i], n: t.cpuNative[i], h: t.cpuHost[i] };
+        if (wantJsAlloc) e.a = { ab: t.allocBytes[i] };
+        js[exportIsoTs(ts)] = e;
+      }
+      data.jsSamples = js;
+      data.jsSession = t.session;
+      data.jsPollMs = t.heapPollMs;
+      if (wantJsCpu) data.jsFunctions = t.cpuFunctions.map((f) => ({ name: f.name, location: f.location, selfMs: Math.round(f.value * 100) / 100, samples: f.samples, sharePct: Math.round(f.sharePct * 10) / 10 }));
+      if (wantJsAlloc) data.jsAllocFunctions = t.allocFunctions.map((f) => ({ name: f.name, location: f.location, bytes: f.value, sharePct: Math.round(f.sharePct * 10) / 10 }));
+    }
     return data;
   }
 
@@ -3262,6 +3379,7 @@ export function setupRemoteTabMetrics(
 
   const destroy = (): void => {
     destroyed = true;
+    tsCharts.destroy();
     if (activeAppUnsubscribe) {
       activeAppUnsubscribe();
       activeAppUnsubscribe = null;

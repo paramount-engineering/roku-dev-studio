@@ -6,7 +6,7 @@
  *   Cmd/Ctrl+G  /  F3     → Next Match
  *   Shift+Cmd/Ctrl+G  /  Shift+F3
  *                         → Previous Match
- *   Cmd/Ctrl+Alt+F        → toggle Find ⇄ Filter mode
+ *   Cmd/Ctrl+Alt+F        → cycle mode Find → Filter → Exclude
  *   Cmd/Ctrl+A            → copy the entire log model to the clipboard (only
  *                           when `selectAllAction` is provided; otherwise the
  *                           native Cmd+A is left to the browser, which can
@@ -112,7 +112,7 @@ export function attachViewerShortcuts(opts: ViewerShortcutOpts): { dispose: () =
       return;
     }
 
-    // Cmd/Ctrl+Alt+F → toggle Find ⇄ Filter
+    // Cmd/Ctrl+Alt+F → cycle mode Find → Filter → Exclude
     if (cmd && e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F' || e.key === '∫')) {
       // macOS substitutes Alt-letter glyphs (Cmd+Alt+F yields key === '∫').
       // Both branches must be handled to keep the shortcut working on Mac.

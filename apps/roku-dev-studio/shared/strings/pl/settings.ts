@@ -159,11 +159,13 @@ export const settings = {
     list_app_connector_functions: "Wypisz dostępne funkcje RALE działającej aplikacji i ich parametry.",
     rale_command: 'Wykonaj dowolną wbudowaną komendę RALE, łącznie z destrukcyjnymi operacjami na rejestrze.',
     rale_get_node_by_id: 'Odczyt tylko-do-odczytu jednego węzła SceneGraph po id.',
+    query_app_ui: 'Read the rendered SceneGraph tree (ECP /query/app-ui): node types, names, text, bounds and focus for BrightScript and TypeScript apps, no App Connector needed.', // i18n-todo
     debugger_attach: 'Otwórz sesję debugowania BrightScript (aplikacja musi być uruchomiona z debugowaniem).',
     debugger_status: 'Zwróć stan sesji bez blokowania.',
     debugger_set_breakpoints: 'Dodaj pułapki (breakpointy) — rejestrują się natychmiast, jeśli zatrzymano.',
     debugger_list_breakpoints: 'Wypisz śledzone pułapki i ich stan (zweryfikowany / w kolejce).',
     debugger_remove_breakpoints: 'Usuń pułapki według pliku i linii.',
+    debugger_set_exception_breakpoints: 'Break where exceptions are thrown — caught, uncaught, or both (Roku OS 14.1+).', // i18n-todo
     debugger_pause: 'Poproś o zatrzymanie działającej aplikacji.',
     debugger_continue: 'Wznów wykonywanie z zatrzymanego stanu.',
     debugger_step: 'Wykonaj krok po kroku zatrzymany wątek (over / in / out).',
@@ -172,6 +174,17 @@ export const settings = {
     debugger_get_variables: 'Zwróć zmienne w zakresie danej ramki stosu.',
     debugger_evaluate: 'Wykonaj wyrażenie BrightScript w zatrzymanej ramce (REPL).',
     debugger_detach: 'Zamknij sesję debugowania.',
+    ts_debugger_attach: 'Connect to the Hermes inspector (port 9999) of the running RSG 2.0 TypeScript app.', // i18n-todo
+    ts_debugger_status: 'Session state, reason, call frames while paused and the last JS heap sample.', // i18n-todo
+    ts_debugger_evaluate: 'Run a JavaScript expression in the attached TypeScript app.', // i18n-todo
+    ts_debugger_console: 'console.* output since attach, cursor-paged.', // i18n-todo
+    ts_debugger_errors: 'Uncaught TypeScript exceptions with compiled-code frames.', // i18n-todo
+    ts_debugger_heap_snapshot: 'Save a Hermes heap snapshot (.heapsnapshot) of the attached TypeScript app.', // i18n-todo
+    ts_debugger_pause: 'Pause the TypeScript program.', // i18n-todo
+    ts_debugger_continue: 'Resume the paused TypeScript program.', // i18n-todo
+    ts_debugger_step: 'Step the paused TypeScript program over, in or out.', // i18n-todo
+    ts_debugger_detach: 'Close the TypeScript debug session.', // i18n-todo
+    decode_stack_trace: 'Map a Hermes TypeScript stack trace to .tsx lines through the project source map.', // i18n-todo
     network_inspector_status: 'Zgłoś stan przechwytywania / MITM oraz wymagania konfiguracyjne.',
     network_inspector_list_events: 'Wypisz przechwycone zdarzenia sieciowe jako lekkie, filtrowalne podsumowania.',
     network_inspector_get_event_detail: 'Pobierz pełne nagłówki i treść jednego przechwyconego zdarzenia.',
@@ -284,6 +297,7 @@ export const settings = {
     CONNECTION_CHECK_INTERVAL: { title: 'Sprawdzanie aktywności urządzenia', hint: 'Jak często odpytywane są połączone urządzenia: informacje o urządzeniu, stan ECP oraz to, czy Dev App jest na pierwszym planie.' },
     DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Częstotliwość próbkowania', hint: 'Częstotliwość odpytywania Chanperf i liczby obiektów. Mniej = świeższe dane, większy ruch ECP; wymaga Trybu dewelopera i Control by Mobile Apps.' },
     DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Czas historii wykresu', hint: 'Jak daleko wstecz sięgają wykresy CPU i System Memory' },
+    TS_DEBUGGER_HEAP_POLL_MS: { title: 'TypeScript Heap Poll', hint: 'How often the TypeScript Debugger asks Hermes for JS heap usage while attached — one Runtime.getHeapUsage request on the debugger socket per tick.' }, // i18n-todo
     TOAST_DISPLAY_DURATION: { title: 'Czas trwania Toast', hint: 'Widoczność powiadomień Toast o sukcesie/błędzie.' },
     STATUS_MESSAGE_DURATION: { title: 'Czas trwania komunikatu statusu', hint: 'Widoczność wiersza statusu w nagłówku.' },
   },

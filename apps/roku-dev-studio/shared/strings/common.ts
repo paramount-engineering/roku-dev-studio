@@ -9,6 +9,7 @@ export const common = {
   save: 'Save',
   open: 'Open',
   cancel: 'Cancel',
+  allFiles: 'All Files',
   close: 'Close',
   ok: 'OK',
   apply: 'Apply',

@@ -47,9 +47,14 @@ export const consoleLog = {
   urlSpanTitle: 'Click to preview. ⌘-click or Ctrl-click to open in the browser.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
-  modeSelectAria: 'Find or filter mode',
+  modeSelectAria: 'Find, Filter or Exclude mode',
   modeFind: 'Find',
   modeFilter: 'Filter',
+  modeExclude: 'Exclude',
+  levelSelectAria: 'Log Level',
+  levelAll: 'All Levels',
+  levelWarnings: 'Warnings & Errors',
+  levelErrors: 'Errors Only',
   queryPlaceholder: 'Find...',
   queryAria: 'Find or filter query',
   // Option-button tooltips: `alt` appends the (Alt+…) shortcut hint the main window binds.
@@ -75,6 +80,8 @@ export const consoleLog = {
   filteringRemote: 'Filtering…',
   searchFailed: 'Search failed',
   filterFailed: 'Filter failed',
+  linesKept: (n: number, capped: boolean): string =>
+    `${n.toLocaleString()} line${n === 1 ? '' : 's'} kept${capped ? ' (capped)' : ''}`,
   linesMatched: (n: number, capped: boolean): string =>
     `${n.toLocaleString()} lines${capped ? ' (capped)' : ''}`,
 
@@ -136,6 +143,7 @@ export const consoleLog = {
   // Localizable copy for each catalog entry, keyed by the entry `id`. English text is copied
   // VERBATIM from the catalog; the analytics modal prefers these and falls back to the entry
   // fields for any id not present here. BrightScript/Roku technical tokens are kept as-is.
+  crashSourceMap: (sha: string): string => `Source map ${sha}`,
   errors: {
     'type-mismatch': {
       title: 'Type mismatch',
@@ -461,6 +469,48 @@ export const consoleLog = {
       cause: 'An uncaught runtime error on a thread with no handler.',
       fix: 'See the crash + backtrace in Console Monitor; guard the faulting call with try/catch or fix the faulting line.',
     },
+    'ts-hbc-not-permitted': {
+      title: 'Compiled Hermes bytecode refused',
+      meaning: "The app's manifest ts_path points at a Hermes bytecode file (.hbc) and this device will not run it; the app exits right after launch.",
+      cause: 'The package was built with `rk dev --compile-ts` (or a dist-build bytecode bundle) and the device has no Roku-issued rsg_typescript token.',
+      fix: 'Build and sideload the JavaScript bundle instead (`rk dev --no-sideload`, zip dist-dev/pkg-dir). Bytecode needs a per-device token Roku issues out of band.',
+    },
+    'ts-debugger-wait-timeout': {
+      title: 'No TypeScript debugger connected in time',
+      meaning: 'The app was launched with inspect=true, waited about five seconds for a debugger on port 9999, and then continued without one.',
+      cause: 'Nothing connected to the Hermes inspector during the wait window.',
+      fix: 'Attach the TS Debugger before launching, or launch without the inspect flag if you do not need to break on startup.',
+    },
+    'ts-debugger-wait': {
+      title: 'Waiting for a TypeScript debugger',
+      meaning: 'The app is holding its TypeScript program until a debugger connects on port 9999 (launched with inspect=true).',
+      cause: 'Expected when a debugger launch is requested; it is not an error.',
+      fix: 'Nothing to fix. Connect a debugger within the window or wait for the timeout line.',
+    },
+    'ts-debugger-connected': {
+      title: 'TypeScript debugger connected',
+      meaning: 'A Chrome DevTools Protocol client connected to the Hermes inspector and the program resumed.',
+      cause: 'A debugger attached during the inspect wait window.',
+      fix: 'Nothing to fix.',
+    },
+    'ts-component-render-error': {
+      title: 'A TypeScript component threw while rendering',
+      meaning: "A component function threw inside the SDK's ErrorBoundary; that anchor renders nothing and the rest of the app keeps running.",
+      cause: 'An exception in a component body or in a reactive expression (often reading a property of an undefined input or a missing node).',
+      fix: "Read the stack printed after this line; decode it against the build's source map (`rk decode-stack`) to get the .tsx line, and guard the input.",
+    },
+    'ts-uncaught-exception': {
+      title: 'Uncaught TypeScript exception',
+      meaning: 'The TypeScript program ended on an uncaught JavaScript exception; this line names the build\'s source-map SHA. The frames are printed only when the app calls enableExceptionTagging(); while the TypeScript Debugger is attached, its Errors carry them.',
+      cause: 'An exception escaped every handler on the Program thread.',
+      fix: "Decode the stack with the matching build's source map (`rk decode-stack`), then add a try/catch or fix the faulting expression.",
+    },
+    'ts-sourcemap-tag': {
+      title: 'Source-map-tagged stack trace',
+      meaning: 'The stack above this tag was produced by a build whose source map has this SHA; the tag lets a decoder pick the right map.',
+      cause: "enableExceptionTagging() is on, so every Error.stack carries its build's SHA.",
+      fix: 'Nothing to fix. Keep the dist-*/bundle/source/compiled map of that build to decode the frames.',
+    },
   },
 
   // Distinct catalog category values (BrsErrorCategory). English value == the category string.
@@ -474,6 +524,7 @@ export const consoleLog = {
     'Network/HTTP': 'Network/HTTP',
     'Deploy': 'Deploy',
     'Debugger': 'Debugger',
+    'TypeScript/Hermes': 'TypeScript/Hermes',
     'Other': 'Other',
   },
 } as const;

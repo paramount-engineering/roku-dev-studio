@@ -113,26 +113,6 @@ export function setupBuilder(panel, api, context) {
     return builderStepFields?.querySelector('.builder-wait-rale-panel') || null;
   }
 
-  function copyWaitTimingMediaPlayerToRale() {
-    if (!builderStepFields) return;
-    const mT = builderStepFields.querySelector('.builder-wait-timeout--mp');
-    const mP = builderStepFields.querySelector('.builder-wait-poll--mp');
-    const rT = builderStepFields.querySelector('.builder-wait-timeout--rale');
-    const rP = builderStepFields.querySelector('.builder-wait-poll--rale');
-    if (mT && rT) rT.value = mT.value;
-    if (mP && rP) rP.value = mP.value;
-  }
-
-  function copyWaitTimingRaleToMediaPlayer() {
-    if (!builderStepFields) return;
-    const mT = builderStepFields.querySelector('.builder-wait-timeout--mp');
-    const mP = builderStepFields.querySelector('.builder-wait-poll--mp');
-    const rT = builderStepFields.querySelector('.builder-wait-timeout--rale');
-    const rP = builderStepFields.querySelector('.builder-wait-poll--rale');
-    if (mT && rT) mT.value = rT.value;
-    if (mP && rP) mP.value = rP.value;
-  }
-
   /**
    * RALE param UI for Action Scripts: always plain text fields (same param list as Execute Function).
    * App Connector may show registry dropdowns when connected; scripts run with runtime values only.
@@ -204,8 +184,6 @@ export function setupBuilder(panel, api, context) {
     builderAddSection,
     removeHoistedWaitRalePanel,
     queryWaitRalePanel,
-    copyWaitTimingMediaPlayerToRale,
-    copyWaitTimingRaleToMediaPlayer,
     refreshActionScriptRaleFields,
     getRaleFunctions: () => raleFunctions
   });

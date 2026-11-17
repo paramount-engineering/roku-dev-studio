@@ -56,5 +56,14 @@ export function migrateLegacySettingsKeys(settings: Record<string, unknown>): st
     moved(LEGACY_DEVICE_PERFORMANCE_REMEMBER_KEY, DEVICE_PERFORMANCE_REMEMBER_KEY);
   }
 
+  // 'debug-last-sideload-zip' persisted per-device paths to (and copies of) the user's app so Relaunch
+  // could re-sideload after a restart. That silent on-disk store/copy was never a disclosed feature and
+  // is gone (RDS keeps only an in-session reference now). Drop the key; the old copies under
+  // userData/debug-relaunch/ are removed separately by cleanupLegacyDebugRelaunchCopies() at startup.
+  if ('debug-last-sideload-zip' in settings) {
+    delete settings['debug-last-sideload-zip'];
+    log.push('[settings] removed debug-last-sideload-zip (RDS no longer keeps a local store/copy of loaded apps)');
+  }
+
   return log;
 }

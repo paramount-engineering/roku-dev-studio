@@ -3,6 +3,7 @@
  */
 
 import { parseAndValidateScript } from './validator.js';
+import { scrollToBottomFor } from '../../modules/utils/scroll-to-bottom.js';
 import { scrollBehavior } from '../../modules/utils/dom.js';
 import { withFlattenedFieldList } from '../inspector/node-lookup.js';
 import { stripFieldlistMetaForDisplay } from '../inspector/inspector-node-update-helpers.js';
@@ -384,7 +385,7 @@ export function setupExecutor(panel, api, context) {
     line.className = isError ? 'log-line log-error' : 'log-line';
     line.textContent = msg;
     currentResultCardBody.appendChild(line);
-    if (executorResults) executorResults.scrollTop = executorResults.scrollHeight;
+    if (executorResults) scrollToBottomFor(executorResults).notifyAppended();
   }
 
   function setWaitSpinner(show) {
@@ -395,7 +396,7 @@ export function setupExecutor(panel, api, context) {
       waitSpinnerEl.setAttribute('aria-live', 'polite');
       setSafeHTML(waitSpinnerEl, `<span class="executor-wait-spinner motion-keep" aria-hidden="true"></span><span class="executor-wait-spinner-label">${S.actionScripts.waiting}</span>`);
       currentResultCardBody.appendChild(waitSpinnerEl);
-      if (executorResults) executorResults.scrollTop = executorResults.scrollHeight;
+      if (executorResults) scrollToBottomFor(executorResults).notifyAppended();
     } else {
       if (waitSpinnerEl && waitSpinnerEl.parentNode) {
         waitSpinnerEl.remove();
@@ -418,7 +419,7 @@ export function setupExecutor(panel, api, context) {
     `);
     currentResultCardBody = block.querySelector('.executor-result-block-body');
     executorResults.appendChild(block);
-    executorResults.scrollTop = executorResults.scrollHeight;
+    scrollToBottomFor(executorResults).notifyAppended();
   }
 
   /**
@@ -498,7 +499,7 @@ export function setupExecutor(panel, api, context) {
       }
     }
     currentResultCardBody = null;
-    if (executorResults) executorResults.scrollTop = executorResults.scrollHeight;
+    if (executorResults) scrollToBottomFor(executorResults).notifyAppended();
   }
 
   /**
@@ -946,7 +947,7 @@ export function setupExecutor(panel, api, context) {
               p.className = 'executor-results-placeholder';
               p.textContent = S.actionScripts.connectingToAppConnector;
               executorResults.appendChild(p);
-              executorResults.scrollTop = executorResults.scrollHeight;
+              scrollToBottomFor(executorResults).notifyAppended();
             }
           }
           return appConnector.command(command, args);
@@ -1067,7 +1068,7 @@ export function setupExecutor(panel, api, context) {
             p.style.color = wasStopped ? 'var(--accent-red)' : 'var(--accent-green)';
             p.textContent = wasStopped ? S.actionScripts.runStopped : S.actionScripts.runCompleted;
             executorResults.appendChild(p);
-            executorResults.scrollTop = executorResults.scrollHeight;
+            scrollToBottomFor(executorResults).notifyAppended();
           }
         },
         onLog: (msg) => appendToResultCard(msg, false),

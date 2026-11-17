@@ -100,12 +100,7 @@ export function collectActionStepHelpContext(
       return { actionType: type, variantKey: 'wait:delay', subtitle: S.actionScripts.helpSubFixedDelay };
     }
     const src = selValue(root, '.builder-field-wait-source') || 'media-player';
-    const srcLabel =
-      src === 'rale-node-field'
-        ? S.actionScripts.sourceRaleNodeField
-        : src === 'media-player'
-          ? S.actionScripts.sourceMediaPlayer
-          : src;
+    const srcLabel = ifSourceLabels()[src] ?? src;
     return {
       actionType: type,
       variantKey: `wait:condition:${src}`,
@@ -189,10 +184,12 @@ const variantHelpBodies = (): Record<string, string> => ({
   'wait:delay': S.actionScripts.helpBodyWaitDelay,
   'wait:condition:media-player': S.actionScripts.helpBodyWaitMediaPlayer,
   'wait:condition:rale-node-field': S.actionScripts.helpBodyWaitRale,
+  'wait:condition:app-ui-node': S.actionScripts.helpBodyWaitAppUi,
   'if:media-player': S.actionScripts.helpBodyIfMediaPlayer,
   'if:active-app': S.actionScripts.helpBodyIfActiveApp,
   'if:rale-node-field': S.actionScripts.helpBodyIfRale,
   'if:variables': S.actionScripts.helpBodyIfVariables,
+  'if:app-ui-node': S.actionScripts.helpBodyIfAppUi,
   'raleCommand:__none__': S.actionScripts.helpBodyRaleNone,
   'appFunction:__none__': S.actionScripts.helpBodyAppFunctionNone,
   'keypress:__none__': S.actionScripts.helpBodyKeypressNone,
@@ -252,7 +249,8 @@ function ifSourceLabels(): Record<string, string> {
     'media-player': S.actionScripts.sourceMediaPlayer,
     'active-app': S.actionScripts.sourceActiveApp,
     'rale-node-field': S.actionScripts.sourceRaleNodeField,
-    variables: S.actionScripts.sourceVariables
+    variables: S.actionScripts.sourceVariables,
+    'app-ui-node': S.actionScripts.sourceAppUiNode
   };
 }
 

@@ -18,6 +18,7 @@ import { resolveRceDeviceBySerial, resolveRceInstanceBySerial } from '../rce-dev
 import { rceSideload } from 'roku-dev-studio-rce';
 import { notifyDebuggerReattach } from './debugger-handlers';
 import { computeSideloadDebugFlags } from './dev-app-handlers';
+import { attachTsDebuggerWhenUp } from './ts-debugger-handlers';
 
 const fs = require('fs');
 const path = require('path');
@@ -25,6 +26,10 @@ const FormData = require('form-data');
 
 const rdsApi = require('roku-dev-studio-api');
 const { buildDemoZip, sideloadChannel } = rdsApi;
+const { resolveDemoAssetsDir } = require('roku-dev-studio-api/lib/demo-channel-template') as {
+  resolveDemoAssetsDir: (...segments: string[]) => string;
+};
+import { readZipManifestInfo, recordRsgAppInfo } from '../rsg-project-detect';
 
 function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
@@ -36,6 +41,8 @@ export interface DemoAppLaunchPayload {
   isRemote?: boolean;
   serverUrl?: string | null;
   password: string;
+  /** Which bundled demo: the BrightScript Showcase (default) or the TypeScript (RSG 2.0) Showcase TS. */
+  app?: 'brs' | 'ts';
 }
 
 /** Single-attempt upload to a relay server's `/device/<ip>/sideload` — same
@@ -48,6 +55,8 @@ function sideloadRemoteUpload(opts: {
   zipPath: string;
   password: string;
   remoteDebug?: boolean;
+  /** RSG 2.0 + TypeScript flag on: the relay installs with `inspect=1` and attaches its own TS session. */
+  inspect?: boolean;
 }): Promise<{ success: boolean; error?: string }> {
   const fileName = path.basename(opts.zipPath);
   return new Promise((resolve) => {
@@ -59,6 +68,7 @@ function sideloadRemoteUpload(opts: {
       // Same `remotedebug` field relay-server.ts checks — see bs-fiddle-handlers.ts's identical
       // comment for the convention this matches.
       if (opts.remoteDebug) form.append('remotedebug', '1');
+      if (opts.inspect) form.append('inspect', '1');
       const url = new URL(opts.serverUrl);
       const httpModule = require(url.protocol === 'https:' ? 'https' : 'http');
       const req = httpModule.request(
@@ -114,9 +124,11 @@ export function registerDemoAppIpc(ipcMain: IpcMain): void {
     }
 
     let zipPath: string;
+    let tsManifest: ReturnType<typeof readZipManifestInfo>;
     try {
-      const built = await buildDemoZip();
+      const built = await buildDemoZip({ app: payload.app === 'ts' ? 'ts' : 'brs' });
       zipPath = built.zipPath;
+      if (payload.app === 'ts') tsManifest = readZipManifestInfo(zipPath);
     } catch (err) {
       mainWarn('[TryDemoApp] buildDemoZip failed:', errMsg(err));
       return { success: false, error: S.tryDemoApp.errPackageFailed(errMsg(err)) };
@@ -125,7 +137,7 @@ export function registerDemoAppIpc(ipcMain: IpcMain): void {
     // "Enable Debugger" — no checkbox of its own here (nor in Fiddle): both read the same
     // persisted per-device setting the Dev App tab's checkbox controls, via the exact
     // persisted-setting + STOP-auto-detect logic that path already uses.
-    const { debugEnabled } = computeSideloadDebugFlags(ip, payload.serial, zipPath, undefined);
+    const { debugEnabled, tsDebugEnabled } = computeSideloadDebugFlags(ip, payload.serial, zipPath, undefined, tsManifest);
 
     let sideloadRes: { success: boolean; error?: string; authFailed?: boolean } = {
       success: false,
@@ -138,23 +150,33 @@ export function registerDemoAppIpc(ipcMain: IpcMain): void {
           { instanceApiUrl: rceInstance.instance.instanceApiUrl, rceToken: rceInstance.instance.token, devPassword: password },
           zipData,
           path.basename(zipPath),
-          debugEnabled
+          debugEnabled,
+          { inspect: tsDebugEnabled }
         );
+        if (sideloadRes.success && tsDebugEnabled) void attachTsDebuggerWhenUp(ip, payload.serial);
       } else if (payload.isRemote && payload.serverUrl) {
         sideloadRes = await sideloadRemoteUpload({
           serverUrl: payload.serverUrl,
           ip,
           zipPath,
           password,
-          remoteDebug: debugEnabled
+          remoteDebug: debugEnabled,
+          inspect: tsDebugEnabled
         });
+        // No desktop-side TS attach: a relay device's session is relay-hosted (the relay auto-attaches on inspect).
       } else {
+        const extraFields = [
+          ...(debugEnabled ? [{ name: 'remotedebug', value: '1' }] : []),
+          ...(tsDebugEnabled ? [{ name: 'inspect', value: '1' }] : [])
+        ];
         sideloadRes = await sideloadChannel({
           ip,
           filePath: zipPath,
           password,
-          ...(debugEnabled ? { extraFields: [{ name: 'remotedebug', value: '1' }] } : {})
+          ...(extraFields.length ? { extraFields } : {}),
+          ...(tsDebugEnabled ? { launchPath: '/launch/dev?inspect=true' } : {})
         });
+        if (sideloadRes.success && tsDebugEnabled) void attachTsDebuggerWhenUp(ip, payload.serial);
       }
     } catch (err) {
       sideloadRes = { success: false, error: errMsg(err) };
@@ -168,6 +190,16 @@ export function registerDemoAppIpc(ipcMain: IpcMain): void {
         error: sideloadRes.error || S.tryDemoApp.errSideloadFailed,
         authFailed: !!sideloadRes.authFailed
       };
+    }
+
+    // Showcase TS: remember it as an RSG 2.0 package bound to the shipped source map (dist-ts/bundle/), so the
+    // Dev App chip, the TS toggle and crash / frame decode work exactly as for a project install. No projectRoot —
+    // the packaged resources dir is not a user project. The BrightScript demo clears any earlier record (the dev
+    // slot now holds a non-TypeScript app).
+    if (payload.app === 'ts') {
+      recordRsgAppInfo(ip, payload.serial, zipPath, tsManifest, { bundleDir: path.join(resolveDemoAssetsDir(), 'dist-ts', 'bundle') });
+    } else {
+      recordRsgAppInfo(ip, payload.serial, null);
     }
 
     // Debug port (8081) is now open — reattach the Telnet debug sidebar to this fresh run, same

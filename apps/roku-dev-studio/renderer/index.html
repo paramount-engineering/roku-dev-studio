@@ -7,6 +7,7 @@
   <title data-i18n="about.appName">Roku Dev Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="design-tokens.css">
+  <link rel="stylesheet" href="scroll-to-bottom.css">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
     
@@ -3656,7 +3657,7 @@
     /* Line-chart cards (CPU / Memory / Frame Rate / Registry / Rendezvous): plot flush with the card
        sides (no horizontal inset). */
     .remote-tab-metrics-root[data-remote-layout="performance"]
-      :is(.remote-card-cpu, .remote-card-mem, .remote-card-fps, .remote-card-registry, .remote-card-rendezvous)
+      :is(.remote-card-cpu, .remote-card-mem, .remote-card-fps, .remote-card-registry, .remote-card-rendezvous, .remote-card-jsheap, .remote-card-jscpu, .remote-card-jsalloc)
       .remote-card-chart-layout {
       padding: 0;
       gap: 0;
@@ -3819,8 +3820,8 @@
     }
     .remote-objects-mode-btn[data-objects-mode="memory"].is-active {
       color: var(--text-primary);
-      background: rgba(251, 146, 60, 0.12);
-      box-shadow: inset 0 -2px 0 0 #fb923c;
+      background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+      box-shadow: inset 0 -2px 0 0 var(--accent-amber);
     }
     /* CPU / Memory card headers: title left, mode-switch centered (hidden until the capability is
      * seen live — <proc-stat> for CPU, r2d2-bitmaps for Memory). Mirrors `.remote-card-objects-header`'s
@@ -5418,6 +5419,104 @@
       font-weight: 700;
       color: var(--text-secondary);
     }
+    /* RSG 2.0 tag on the Hermes chart tickets (Configure Device Performance) — TypeScript blue, same as the runtime tab. */
+    .perf-ticket-badge {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      padding: 0 6px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--runtime-ts) 22%, transparent);
+      color: color-mix(in srgb, var(--runtime-ts) 45%, white);
+      font: 700 var(--fs-mono) var(--font-mono);
+      letter-spacing: 0.04em;
+      line-height: 16px;
+    }
+    /* RSG 2.0 tag at the right of the Hermes card headers, before the header buttons — same pill as the Configure ticket. */
+    .remote-perf-state-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      align-self: center;
+      margin: 0 4px 0 6px;
+      padding: 0 8px;
+      border-radius: var(--radius-pill);
+      font: 700 var(--fs-mono) var(--font-mono);
+      letter-spacing: 0.04em;
+      line-height: 18px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: default;
+    }
+    .remote-perf-state-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .remote-perf-state-badge[data-tone="live"] { color: var(--accent-green-soft); background: var(--accent-green-dim); }
+    .remote-perf-state-badge[data-tone="connecting"] { color: var(--accent-amber-soft); background: var(--accent-amber-dim); }
+    .remote-perf-state-badge[data-tone="offline"] { color: var(--accent-red-soft); background: var(--accent-red-dim); }
+    .remote-perf-state-badge[hidden] { display: none !important; }
+    .remote-card-rsg-badge {
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      margin: 0 10px 0 6px;
+      padding: 0 7px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--runtime-ts) 22%, transparent);
+      color: color-mix(in srgb, var(--runtime-ts) 45%, white);
+      font: 700 var(--fs-mono) var(--font-mono);
+      letter-spacing: 0.04em;
+      line-height: 18px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    /* Chart Info footer: the cadence line and the data-source line read as two lines, not one block. */
+    .chart-info-modal-footer p.chart-info-source + p.chart-info-source {
+      margin-top: 8px;
+    }
+    /* The Top 10 badge hides outside the Functions view; its display rule would otherwise beat `hidden`. */
+    .remote-objects-top-badge[hidden] {
+      display: none !important;
+    }
+    /* JS CPU / JS Allocations view switch — same active tints as the Objects / SceneGraph Nodes switches
+       (chart views purple, the Functions list orange like Memory). */
+    .remote-objects-mode-btn[data-jscpu-mode="activity"].is-active,
+    .remote-objects-mode-btn[data-jsalloc-mode="timeline"].is-active {
+      color: var(--text-primary);
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      box-shadow: inset 0 -2px 0 0 var(--accent-purple-soft);
+    }
+    .remote-objects-mode-btn[data-jscpu-mode="functions"].is-active,
+    .remote-objects-mode-btn[data-jsalloc-mode="functions"].is-active {
+      color: var(--text-primary);
+      background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+      box-shadow: inset 0 -2px 0 0 var(--accent-amber);
+    }
+    /* JS CPU / JS Allocations: the Functions view reuses the Objects bar list; a hidden view must lose its flex display. */
+    .remote-ts-rm {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: hidden;
+      padding: 4px 6px 6px;
+    }
+    [data-jscpu-view][hidden],
+    [data-jsalloc-view][hidden] {
+      display: none !important;
+    }
+    .remote-ts-rm .remote-objects-rm-loc {
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-left: 6px;
+    }
+    .remote-ts-rm .remote-objects-rm-share {
+      color: var(--text-muted);
+      margin-left: 6px;
+    }
     .perf-tickets {
       display: flex;
       flex-direction: column;
@@ -5563,8 +5662,8 @@
     }
     .remote-objects-mode-btn[data-sgnodes-mode="memory"].is-active {
       color: var(--text-primary);
-      background: rgba(251, 146, 60, 0.12);
-      box-shadow: inset 0 -2px 0 0 #fb923c;
+      background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+      box-shadow: inset 0 -2px 0 0 var(--accent-amber);
     }
 
     @container remote-card (max-width: 380px) {
@@ -5676,6 +5775,15 @@
       object-fit: contain;
       display: block;
       background: #000;
+      /* Give the live WebRTC feed its own GPU compositing layer. Under the container's
+         `overflow: hidden` + `border-radius` clip, Electron/Chromium was only partially
+         invalidating the video surface on some frames — a stale region (e.g. the app's launch
+         splash) stayed frozen on one side while the rest updated live. The same stream renders
+         clean in a plain browser tab, so it's a compositing bug, not the stream. Promoting the
+         element to a dedicated layer forces a full repaint of every decoded frame. */
+      transform: translateZ(0);
+      will-change: transform;
+      backface-visibility: hidden;
     }
     /* Mute button + volume slider, in the Screenshot card header's left slot (replacing
        Copy/Save/Clear for RCE devices — see the markup comment). `flex-shrink: 0` so the header's
@@ -5981,194 +6089,361 @@
       accent-color: var(--accent-green);
     }
     
-    /* Query tab: a bit more width for Device (3×2 buttons); Dev Queries stays readable */
+    /* Query tab: one Queries card on the left (combobox + fixed quick-access list), Results filling the rest.
+       The left track never drops below 400px so the list rows keep their endpoint column; Results absorbs narrow windows. */
     .query-layout {
       display: grid;
-      grid-template-columns: minmax(212px, 2.9fr) minmax(0, 7.1fr);
-      /* Top row height = taller card; both columns stretch — no gap above Results */
-      grid-template-rows: max-content 1fr;
+      grid-template-columns: minmax(400px, 26%) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
       gap: var(--device-layout-gap);
       flex: 1;
       min-height: 0;
-      align-items: stretch;
     }
-    /* Lock all three query-tab card headers (Device Queries, Developer Queries,
-     * Results) to the same rendered height. Without this, the headers can
-     * compute to slightly different heights depending on what flex items
-     * they contain (e.g. an actions slot with a hidden button), even when
-     * padding and typography are identical. */
+    /* Lock both card headers to the same rendered height (actions slots can otherwise nudge one). */
     .query-layout .card > .card-header {
-      /* Match the global card-header height (see base .card-header). */
       min-height: 46px;
       box-sizing: border-box;
     }
-    
-    .query-top-left,
-    .query-top-right {
+    .query-side,
+    .query-main {
       display: flex;
       flex-direction: column;
       min-height: 0;
-      align-self: stretch;
+      min-width: 0;
     }
-    .query-top-left {
-      grid-column: 1;
-      grid-row: 1;
-    }
-    .query-top-right {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    
-    .query-top-left > .card,
-    .query-top-right > .card {
+    .query-side > .card,
+    .query-main > .card {
       flex: 1;
-      min-height: 0;
-      height: 100%;
-    }
-    
-    /* Developer Queries: column flex + growing body so card matches Device Queries height */
-    .query-top-right > .card {
       display: flex;
       flex-direction: column;
-    }
-    /* Tighter chrome so buttons can be larger without growing card height */
-    .query-top-left > .card > .card-body,
-    .query-top-right > .card > .card-body.query-dev-queries-grid {
-      padding: 12px 14px;
-    }
-    .query-top-right > .card > .card-body.query-dev-queries-grid {
-      display: grid;
-      /* Col 1 slightly narrower; 2 & 3 share width. column-gap + equal cell padding = symmetric gutters */
-      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.14fr) minmax(0, 1.14fr);
-      grid-template-rows: auto auto;
-      row-gap: 10px;
-      column-gap: 20px;
-      flex: 1;
       min-height: 0;
-      align-content: start;
     }
-    .query-dev-cell {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      /* Same horizontal inset on every column so col1↔col2 and col2↔col3 gutters match */
-      padding: 0 10px;
-      box-sizing: border-box;
-      overflow-x: visible;
-      overflow-y: visible;
-    }
-    .query-dev-cell .query-section-label {
-      margin: 0 0 5px 0;
-    }
-    .query-top-left .query-buttons {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-auto-rows: auto;
-      gap: 6px;
-      margin-bottom: 0;
-    }
-    .query-dev-cell .query-buttons {
-      gap: 6px;
-      margin-bottom: 0;
-      flex-wrap: nowrap;
-      max-width: 100%;
-      min-width: 0;
-    }
-    /* SceneGraph + Performance: always one row (two equal slots; avoids flex-wrap stacking) */
-    .query-dev-cell:nth-child(1) .query-buttons,
-    .query-dev-cell:nth-child(4) .query-buttons {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
-    }
-    /* SG Rendezvous, FW Beacons, Other: three equal tracks (full cell width, same gutters as 2-col rows) */
-    .query-dev-cell:nth-child(2) .query-buttons,
-    .query-dev-cell:nth-child(3) .query-buttons,
-    .query-dev-cell:nth-child(5) .query-buttons {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-    }
-    .query-dev-cell:nth-child(2) .query-buttons .btn,
-    .query-dev-cell:nth-child(3) .query-buttons .btn,
-    .query-dev-cell:nth-child(5) .query-buttons .btn {
-      min-width: 0;
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-    .query-top-left .query-buttons .btn {
-      padding: 10px 8px;
-      font-size: 12px;
-      white-space: nowrap;
-      min-width: 0;
-    }
-    .query-dev-cell .query-buttons .btn {
+    /* Combobox bar — one control: [ search · text · clear | Run ] with the ECP Reference dropdown hanging
+       off the box's bottom edge (same border, square corners where they meet). */
+    .query-bar {
+      flex: 0 0 auto;
       padding: 10px 12px;
-      font-size: 12px;
-      white-space: nowrap;
-      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
     }
-    .query-top-left .query-buttons .btn .icon,
-    .query-dev-cell .query-buttons .btn .icon {
-      flex-shrink: 0;
+    .query-combo {
+      position: relative;
     }
-    .query-dev-cell .custom-query-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-      margin-top: 0;
+    .query-box {
+      display: flex;
       align-items: center;
-      --query-custom-ctrl-h: 40px;
-    }
-    .query-dev-cell .custom-query-row .custom-query-input {
-      grid-column: 1 / 3;
-      width: 100%;
-      min-width: 0;
-      height: var(--query-custom-ctrl-h);
-      min-height: var(--query-custom-ctrl-h);
-      max-height: var(--query-custom-ctrl-h);
-      padding: 0 12px;
-      line-height: 1.25;
-      box-sizing: border-box;
-    }
-    .query-dev-cell .custom-query-row .run-custom-query-btn {
-      grid-column: 3;
-      width: 100%;
-      justify-self: stretch;
-      height: var(--query-custom-ctrl-h);
-      min-height: var(--query-custom-ctrl-h);
-      max-height: var(--query-custom-ctrl-h);
-      padding: 0 16px;
-      font-size: 13px;
-      font-weight: 600;
-      font-family: inherit;
-      line-height: 1;
+      height: 36px;
+      border: 1px solid var(--border-hover);
       border-radius: var(--radius-sm);
+      background: var(--bg-deep);
+      min-width: 0;
+      box-sizing: border-box;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .query-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+    .query-combo.is-open .query-box {
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+    .query-box-icon {
+      margin-left: 10px;
+      color: var(--text-muted);
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .query-box .custom-query-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+    .query-box-clear {
+      width: 20px;
+      height: 20px;
+      margin-right: 6px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .query-box-clear[hidden] {
+      display: none;
+    }
+    .query-box-clear:hover {
+      color: var(--text-primary);
+    }
+    .query-box-clear .icon {
+      font-size: 10px;
+    }
+    .query-box .run-custom-query-btn {
+      height: 100%;
+      border: 0;
+      border-left: 1px solid var(--border-hover);
+      border-radius: 0 calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0;
+      padding: 0 14px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .query-combo.is-open .query-box .run-custom-query-btn {
+      border-bottom-right-radius: 0;
+    }
+    .query-box .run-custom-query-btn:disabled {
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+      cursor: default;
+    }
+    .query-box .run-custom-query-btn.is-running {
+      cursor: progress;
+    }
+    .query-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% - 1px);
+      z-index: 5;
+      background: var(--bg-deep);
+      border: 1px solid var(--accent);
+      border-top-color: var(--border);
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      box-shadow: var(--shadow-floating);
+      padding-top: 4px;
+      overflow: hidden;
+    }
+    .query-dropdown[hidden] {
+      display: none;
+    }
+    .query-dropdown-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px 2px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .query-dropdown-head .n {
+      font-weight: 500;
+    }
+    .query-dropdown-src {
+      margin-left: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: 500 var(--fs-mono) var(--font-mono);
+      color: var(--text-muted);
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .query-dropdown-src:hover {
+      color: var(--accent-soft);
+    }
+    .query-ref {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      column-gap: 8px;
+      row-gap: 2px;
+      align-items: center;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .query-ref:hover {
+      background: var(--bg-tertiary);
+    }
+    .query-ref.is-active {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .query-ref-method {
+      grid-row: 1 / span 2;
+      min-width: 34px;
+      padding: 2px 5px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      font: 700 var(--fs-mono) var(--font-mono);
+      letter-spacing: 0.03em;
+      text-align: center;
+    }
+    .query-ref-method.is-get {
+      color: var(--accent-green);
+      border-color: color-mix(in srgb, var(--accent-green) 40%, transparent);
+    }
+    .query-ref-method.is-post {
+      color: var(--accent-amber);
+      border-color: color-mix(in srgb, var(--accent-amber) 40%, transparent);
+    }
+    .query-ref-path {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .query-ref-path .ph {
+      color: var(--accent-soft);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      border-radius: 3px;
+      padding: 0 3px;
+    }
+    .query-ref-desc {
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .query-ref-desc b {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .query-ref mark {
+      background: color-mix(in srgb, var(--accent) 28%, transparent);
+      color: inherit;
+      border-radius: 2px;
+      padding: 0 1px;
+    }
+    .query-dropdown-foot {
+      display: flex;
+      gap: 12px;
+      margin-top: 4px;
+      padding: 6px 10px;
+      border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg-tertiary) 60%, transparent);
+      font: 500 var(--fs-mono) var(--font-mono);
+      color: var(--text-muted);
+    }
+    .query-dropdown-foot kbd {
+      font: inherit;
+      padding: 0 4px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text-secondary);
+    }
+    /* Quick-access list: grouped rows (icon · name · endpoint in mono). Never filtered — the combobox
+       dropdown is where matches live. The row that produced the current result stays highlighted. */
+    .query-list {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 2px 0 8px;
+    }
+    .query-group {
+      padding: 6px 12px 2px;
+      font-size: var(--fs-sm);
+      line-height: 14px; /* integral row height — a fractional one can leave a 1px phantom overflow → stray scrollbar */
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .query-row {
+      display: grid;
+      /* name takes its own width, the endpoint gets the rest (ellipsized from the right) */
+      grid-template-columns: 16px auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 10px;
+      width: 100%;
+      height: 32px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font: 500 12.5px var(--font-ui);
+      text-align: left;
+      cursor: pointer;
       box-sizing: border-box;
     }
-    
-    .query-bottom {
-      grid-column: 1 / -1;
-      grid-row: 2;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      align-self: stretch;
-      width: 100%;
+    .query-row:hover {
+      background: var(--bg-tertiary);
     }
-    
-    .query-bottom .card {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
+    .query-row:disabled {
+      opacity: 0.6;
+      cursor: default;
     }
-    
-    .query-bottom .card-body {
+    .query-row.is-selected {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .query-row > .icon {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .query-row.is-selected > .icon {
+      color: var(--accent);
+    }
+    .query-row-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .query-row-ep {
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
+    .query-row--track {
+      height: 38px;
+      cursor: default;
+    }
+    .query-row--track:hover {
+      background: transparent;
+    }
+    .query-row-acts {
+      display: inline-flex;
+      gap: 6px;
+      justify-self: end;
+    }
+    .query-row-act {
+      width: 44px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .query-row-act:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+    .query-row-act:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .query-row-act.is-on {
+      color: var(--accent-green);
+    }
+    .query-row-act.is-off {
+      color: var(--accent-red);
+    }
+    .query-row-act .icon {
+      font-size: 13px;
+    }
+    /* Results column */
+    .query-main .card-body {
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -6178,14 +6453,66 @@
       /* Contain flex children so the scroll node cannot grow past the card */
       overflow: hidden;
     }
-    /* Keep the (rarely shown) Remove Plugin row inset now that the body has no padding. */
-    .query-bottom .remove-plugin-section {
-      margin: 12px 12px 0;
+    /* Results empty state — a line from S.queries.emptyLines, swapped every few seconds while empty. */
+    .query-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      color: var(--text-muted);
+      text-align: center;
     }
-    
+    .query-empty[hidden] {
+      display: none;
+    }
+    .query-empty-icon {
+      font-size: 30px;
+      opacity: 0.45;
+    }
+    .query-empty-text {
+      margin: 0;
+      max-width: 440px;
+      font-size: var(--fs-md);
+      line-height: 1.5;
+    }
+    .query-empty-text code {
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      color: var(--text-secondary);
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-xs);
+      padding: 1px 5px;
+    }
+    /* Remove Plugin row (shown after the `plugins` command): floats over the bottom of the results.
+       Handlers toggle it with inline display flex/none, so the padding bump below keys off that. */
+    .query-main .card-body {
+      position: relative;
+    }
+    .query-main .remove-plugin-section {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 2;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: color-mix(in srgb, var(--bg-tertiary) 92%, transparent);
+      backdrop-filter: blur(6px);
+      box-shadow: var(--shadow-floating);
+    }
+    .query-main .card-body:has(> .remove-plugin-section[style*="display: flex"]) .output-area.query-output {
+      padding-bottom: 84px;
+      scroll-padding-bottom: 84px;
+    }
     /* Same node has .output-area + .query-output — fill the card body and drop the inner frame
        (border / rounded box) so the results read as one seamless surface. */
-    .query-bottom .output-area.query-output {
+    .query-main .output-area.query-output {
       flex: 1 1 0;
       min-height: 0;
       max-height: none;
@@ -6200,7 +6527,8 @@
     /* Results header: icon | title | actions (Copy/Save/Clear, left) | find bar (fills the rest). */
     .card-header.query-results-card-header {
       display: grid;
-      grid-template-columns: auto auto auto 1fr;
+      /* icon | title | Copy/Save/Clear | find bar | Tree */
+      grid-template-columns: auto auto auto 1fr auto;
       align-items: center;
       column-gap: 10px;
       row-gap: 0;
@@ -6219,6 +6547,307 @@
     }
     .card-header.query-results-card-header .card-header-actions {
       grid-column: 3;
+    }
+    .card-header.query-results-card-header .find-bar {
+      grid-column: 4;
+    }
+    /* TypeScript Debugger (Ports window, 9999 tab) — sidebar sections beyond the shared debugger chrome. */
+    .tsd-sidebar { display: flex; }
+    /* Compound with the base class: the plain .telnet-debug-statusdot rule comes later in this sheet and would
+       otherwise win the background (the Attached dot stayed grey). */
+    .telnet-debug-statusdot.tsd-dot--idle { background: var(--text-muted); }
+    .telnet-debug-statusdot.tsd-dot--connecting { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+    .telnet-debug-statusdot.tsd-dot--attached { background: var(--accent-green); }
+    .telnet-debug-statusdot.tsd-dot--paused { background: var(--accent-amber); }
+    .telnet-debug-statusdot.tsd-dot--error { background: var(--accent-red); }
+    .tsd-hint { margin: 6px 10px 2px; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-muted); }
+    .tsd-hint:empty { display: none; }
+    .tsd-frames { font-family: var(--font-mono); font-size: var(--fs-mono); }
+    .tsd-frame { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 6px; padding: 3px 10px; border-left: 2px solid transparent; }
+    .tsd-frame.is-top { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+    .tsd-frame-idx { color: var(--text-muted); }
+    .tsd-frame-fn { color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tsd-frame-loc { grid-column: 2; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tsd-frames .tsd-frame { cursor: pointer; }
+    .tsd-frame.is-selected { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+    .tsd-bp-cond { margin-left: 4px; }
+    .tsd-bp-add { display: flex; align-items: flex-start; gap: 6px; padding: 6px 10px 2px; }
+    .tsd-bp-add .telnet-debug-bp-input { flex: 1 1 auto; min-width: 0; }
+    .tsd-breakpoints { font-family: var(--font-mono); font-size: var(--fs-mono); }
+    .tsd-bp { display: flex; align-items: center; gap: 8px; padding: 3px 10px; }
+    .tsd-bp-mark { width: 1ch; color: var(--text-muted); }
+    .tsd-bp.is-armed .tsd-bp-mark { color: var(--accent-red); }
+    .tsd-bp.is-error .tsd-bp-mark { color: var(--accent-amber); }
+    .tsd-bp-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+    .tsd-bp-remove { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; font-size: var(--fs-md); line-height: 1; padding: 0 4px; }
+    .tsd-bp-remove:hover { color: var(--text-primary); }
+    /* Heap footer pinned under the sections: label · bar · value on one row, the cadence + Settings link under it. */
+    .tsd-heap-footer { flex: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px 8px; padding: 8px 10px; border-top: 1px solid var(--border); background: var(--bg-tertiary); }
+    .tsd-heap-snap { display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px; border-radius: var(--radius-xs); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; }
+    .tsd-heap-snap:hover:not(:disabled) { border-color: var(--accent); color: var(--text-primary); }
+    .tsd-heap-snap:disabled { opacity: 0.45; cursor: default; }
+    .tsd-heap-snap[hidden] { display: none; }
+    .tsd-heap-actions { display: inline-flex; align-items: center; gap: 4px; }
+    .tsd-heap-label { font-size: var(--fs-md); font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+    .tsd-heap-value { font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--text-secondary); white-space: nowrap; min-width: 9ch; text-align: right; }
+    .tsd-heap-value:empty::before { content: "—"; color: var(--text-muted); }
+    .tsd-heap-bar { height: 6px; border-radius: var(--radius-pill); background: var(--bg-elevated); overflow: hidden; }
+    .tsd-heap-bar > i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 0.4s; }
+    .tsd-heap-hint { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--text-muted); }
+    .tsd-heap-hint:empty { display: none; }
+    .tsd-heap-link { border: 0; padding: 0; background: transparent; font: inherit; color: var(--accent-soft); cursor: pointer; }
+    .tsd-heap-link:hover { text-decoration: underline; }
+    /* Results → Tree button (right end of the header, only while the result is XML) + its modal. */
+    .query-tree-btn {
+      grid-column: 5;
+      padding: 5px 8px;
+      line-height: 1;
+    }
+    .query-tree-btn[hidden] {
+      display: none;
+    }
+    .modal.query-tree-modal {
+      /* compound selector: the base .modal rule (90% / 700px) comes later in this sheet.
+         Normal modal width by default; the corner grip resizes it (the graph refits while unzoomed). */
+      width: min(920px, 92vw);
+      max-width: 96vw;
+      height: 80vh;
+      max-height: 92vh;
+      min-width: 520px;
+      min-height: 360px;
+      resize: both;
+      overflow: hidden;
+    }
+    .modal.query-tree-modal::-webkit-resizer {
+      background:
+        linear-gradient(135deg, transparent 0 55%, color-mix(in srgb, var(--text-muted) 60%, transparent) 55% 63%,
+          transparent 63% 72%, color-mix(in srgb, var(--text-muted) 60%, transparent) 72% 80%, transparent 80%);
+    }
+    /* title | [Tree | Graph] centered | ×  (compound selectors: the base .modal-* rules come later) */
+    .modal-header.query-tree-modal-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+    }
+    .query-tree-modal-header .modal-title {
+      font-size: 16px;
+    }
+    .query-tree-tabs {
+      justify-self: center;
+    }
+    .query-tree-modal-header .modal-close {
+      justify-self: end;
+    }
+    .modal-body.query-tree-modal-body {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .query-tree-toolbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 6px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card-header);
+    }
+    .query-tree-toolbar[hidden] {
+      display: none;
+    }
+    .query-tree-crumbs {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 2px 4px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+    }
+    .query-tree-crumb {
+      padding: 2px 6px;
+      border: 0;
+      border-radius: var(--radius-xs);
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      cursor: pointer;
+    }
+    .query-tree-crumb:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+    .query-tree-crumb:last-child {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .query-tree-crumb-sep {
+      color: var(--text-muted);
+    }
+    .query-tree-zoom {
+      font: 600 15px var(--font-ui);
+    }
+    .query-tree-zoom-label {
+      min-width: 52px;
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-deep);
+      color: var(--text-secondary);
+      font: 500 var(--fs-sm) var(--font-mono);
+      cursor: pointer;
+    }
+    .query-tree-reset {
+      padding: 4px 10px;
+      font-size: var(--fs-sm);
+    }
+    .query-tree-note {
+      margin-left: auto;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+    .query-tree-pane {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 8px 12px 14px;
+    }
+    .query-tree-pane[hidden] {
+      display: none;
+    }
+    .query-tree-pane[data-view="graph"] {
+      padding: 0; /* the canvas carries its own margin */
+      cursor: grab;
+      user-select: none;
+    }
+    .query-tree-pane[data-view="graph"].is-panning {
+      cursor: grabbing;
+    }
+    .aui-count {
+      margin-left: 5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .aui-colon {
+      margin: 0 6px 0 4px;
+    }
+    .aui-node.is-selected > .telnet-hl-xml-tagname {
+      background: color-mix(in srgb, var(--accent) 24%, transparent);
+      border-radius: 3px;
+      padding: 0 3px;
+      margin-left: -3px;
+    }
+    /* Graph view (xml-graph.ts): absolute boxes over an SVG of connectors, scaled by the zoom buttons. */
+    .xg-scaler {
+      position: relative;
+    }
+    .xg-canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: 0 0;
+    }
+    .xg-edges {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .xg-edges path {
+      fill: none;
+      stroke: color-mix(in srgb, var(--text-muted) 55%, transparent);
+      stroke-width: 1.5;
+    }
+    .xg-node {
+      position: absolute;
+      box-sizing: border-box;
+      padding: 8px 12px;
+      border: 1px solid color-mix(in srgb, #c792ea 40%, var(--border)); /* XML highlight palette tag color (series-color exception) */
+      border-radius: var(--radius-sm);
+      background: var(--bg-tertiary);
+      font: 12px/18px var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .xg-node--leaf {
+      border-color: color-mix(in srgb, #c3e88d 32%, var(--border)); /* XML highlight palette text color (series-color exception) */
+    }
+    .xg-line {
+      display: block;
+    }
+    .xg-more {
+      color: var(--text-muted);
+    }
+    .xg-toggle {
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      color: var(--accent-soft);
+      text-align: left;
+      cursor: pointer;
+    }
+    .xg-toggle:hover {
+      text-decoration: underline;
+    }
+    /* The tree itself: one block row per node, fold groups from the console (twisty / body / summary). */
+    .aui-tree {
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      line-height: 1.6;
+      white-space: normal;
+    }
+    .aui-node {
+      display: block;
+    }
+    .aui-node > .aui-children {
+      display: block;
+      padding-left: 16px;
+      border-left: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      margin-left: 4px;
+    }
+    .aui-node.telnet-fold-collapsed > .aui-children {
+      display: none;
+    }
+    .aui-leaf {
+      display: inline-block;
+      width: 1ch;
+      margin-right: 4px;
+    }
+    .aui-extends {
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+    .aui-name {
+      color: var(--text-primary);
+      font-weight: 600;
+      margin: 0 6px 0 2px;
+    }
+    .aui-attr {
+      margin-right: 8px;
+    }
+    .aui-badge {
+      display: inline-block;
+      margin-right: 8px;
+      padding: 0 6px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent);
+      font-size: var(--fs-mono);
+      line-height: 1.5;
+      vertical-align: baseline;
+    }
+    .aui-hidden > .telnet-hl-xml-tagname,
+    .aui-hidden > .aui-name,
+    .aui-hidden > .aui-attr,
+    .aui-hidden > .aui-extends {
+      opacity: 0.55;
     }
     
     /* App Connector Tab Layout - Two Row Design (fills pane like Console; no vh calc dead zone) */
@@ -7436,67 +8065,6 @@
       padding-bottom: 4px;
     }
     
-    .telnet-scroll-to-bottom {
-      position: absolute;
-      left: 50%;
-      bottom: 20px;
-      transform: translateX(-50%);
-      z-index: 5;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      padding: 0;
-      border-radius: var(--radius-pill);
-      border: 1px solid color-mix(in srgb, var(--accent-soft) 65%, transparent);
-      background: #18181f;
-      color: #ddd6fe;
-      box-shadow:
-        0 6px 22px rgba(0, 0, 0, 0.62),
-        0 0 0 1px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      cursor: pointer;
-      opacity: 1;
-      transition:
-        background 0.15s ease,
-        border-color 0.15s ease,
-        color 0.15s ease,
-        box-shadow 0.15s ease,
-        transform 0.15s ease;
-      -webkit-app-region: no-drag;
-    }
-    .telnet-scroll-to-bottom .icon {
-      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
-    }
-    .telnet-scroll-to-bottom[hidden] {
-      display: none !important;
-    }
-    .telnet-scroll-to-bottom:hover {
-      background: var(--accent-purple-hover);
-      border-color: var(--accent-purple-soft);
-      color: #ffffff;
-      box-shadow:
-        0 8px 28px color-mix(in srgb, var(--accent-hover) 55%, transparent),
-        0 0 0 1px rgba(196, 181, 253, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.18);
-      transform: translateX(-50%) translateY(-2px);
-    }
-    .telnet-scroll-to-bottom:active {
-      background: #6d28d9;
-      transform: translateX(-50%) translateY(0);
-      box-shadow:
-        0 4px 16px color-mix(in srgb, var(--accent-hover) 45%, transparent),
-        0 0 0 1px rgba(196, 181, 253, 0.28);
-    }
-    .telnet-scroll-to-bottom:focus {
-      outline: none;
-    }
-    .telnet-scroll-to-bottom:focus-visible {
-      outline: 2px solid var(--accent-purple);
-      outline-offset: 2px;
-    }
-    
     .telnet-output-container {
       flex: 1 1 0;
       min-height: 0;
@@ -7579,6 +8147,8 @@
       color: #8b8b8b;
     }
     
+    /* Mark Log divider (header button): a numbered, timed rule the user drops into the stream. */
+    .telnet-log-line.mark { color: var(--accent-soft); font-weight: 600; background: color-mix(in srgb, var(--accent) 10%, transparent); }
     .telnet-log-line.crash {
       color: #ff4757;
       font-weight: bold;
@@ -8135,7 +8705,9 @@
     /* Collapsed section: header only, body + add-row hidden. */
     .telnet-debug-section--collapsed { flex: 0 0 auto !important; }
     .telnet-debug-section--collapsed .telnet-debug-section-body,
-    .telnet-debug-section--collapsed .telnet-debug-bp-addrow { display: none !important; }
+    .telnet-debug-section--collapsed .telnet-debug-bp-addrow,
+    .telnet-debug-section--collapsed .tsd-bp-add,
+    .telnet-debug-section--collapsed .tsd-hint { display: none !important; }
     .telnet-debug-section-header {
       flex: 0 0 auto;
       padding: 6px 10px;
@@ -8337,18 +8909,25 @@
       border-radius: var(--radius-sm); width: 18px; height: 18px; line-height: 1; font-size: 13px; cursor: pointer; padding: 0;
     }
     .telnet-debug-bp-add:hover { border-color: var(--accent-purple); }
+    /* Exception breakpoint toggles (Caught / Uncaught) in the Breakpoints header, left of the + button. */
+    .telnet-debug-exc-group { margin-left: auto; margin-right: 6px; display: inline-flex; gap: 4px; }
+    .telnet-debug-exc { font-size: var(--fs-sm); font-weight: 600; line-height: 16px; padding: 0 6px; border-radius: var(--radius-xs); border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+    .telnet-debug-exc:hover:not(:disabled) { border-color: var(--accent); color: var(--text-primary); }
+    .telnet-debug-exc[aria-pressed="true"] { color: var(--accent-soft); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .telnet-debug-exc:disabled { opacity: 0.45; cursor: default; }
     /* Open state: the + becomes × and the button reads as "close this add-row". */
     .telnet-debug-bp-add--open { color: #fff; background: var(--accent-purple); border-color: var(--accent-purple); font-size: 14px; }
     /* Add-row: inputs stacked on the left, the Add button to their RIGHT. */
     .telnet-debug-bp-addrow { flex: 0 0 auto; display: flex; gap: 6px; align-items: stretch; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--bg-tertiary); }
     .telnet-debug-bp-addrow[hidden] { display: none; }
     .telnet-debug-bp-fields { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .telnet-debug-bp-extra { display: flex; gap: 4px; }
+    .telnet-debug-bp-extra .telnet-debug-bp-hits { flex: 0 0 92px; width: auto; }
     .telnet-debug-bp-input {
       width: 100%; padding: 5px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border);
       background: var(--bg-secondary); color: var(--text-primary);
       font-family: var(--font-mono); font-size: 12px;
     }
-    .telnet-debug-bp-input:focus { outline: none; border-color: var(--accent-purple); }
     /* Explicit Add button to the right of the add-row inputs (Enter also submits). */
     .telnet-debug-bp-submit {
       flex: 0 0 auto; align-self: stretch; padding: 0 14px; border-radius: var(--radius-sm); cursor: pointer;
@@ -8398,6 +8977,58 @@
     .telnet-debug-bp-edit:hover { color: var(--accent-purple); }
     .telnet-debug-bp-remove:hover { color: var(--accent-red); }
     .telnet-debug-bp-fn { font-size: var(--fs-sm); }
+    /* Runtime tabs at the top of the debug sidebar: BrightScript (8081) and, for RSG 2.0 apps, TypeScript (9999).
+       Each tab = enable switch · badge + port · session state; the panes below hold that runtime's controls. */
+    .telnet-debug-runtimes { flex: 0 0 auto; display: flex; background: var(--bg-tertiary); border-bottom: 1px solid var(--border); }
+    .telnet-debug-rt-tab { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-bottom: 2px solid transparent; color: var(--text-muted); cursor: pointer; user-select: none; }
+    .telnet-debug-rt-tab + .telnet-debug-rt-tab { border-left: 1px solid var(--border); }
+    .telnet-debug-rt-tab[hidden] { display: none; }
+    .telnet-debug-rt-tab:hover { background: var(--bg-elevated); }
+    .telnet-debug-rt-tab.is-active { background: var(--bg-secondary); border-bottom-color: var(--accent); color: var(--text-primary); }
+    .telnet-debug-rt-tab:focus-visible { outline-offset: -3px; border-radius: var(--radius-sm); }
+    .telnet-debug-rt-tab .telnet-debug-statusdot { box-shadow: none; }
+    .telnet-debug-rt-switch { position: relative; flex: none; width: 28px; height: 16px; border-radius: var(--radius-pill); background: var(--bg-elevated); border: 1px solid var(--border-strong); box-sizing: border-box; cursor: pointer; }
+    .telnet-debug-rt-switch > input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+    .telnet-debug-rt-knob { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); transition: left 0.15s, background 0.15s; }
+    .telnet-debug-rt-switch:has(input:checked) { background: var(--accent); border-color: var(--accent); }
+    .telnet-debug-rt-switch:has(input:checked) .telnet-debug-rt-knob { left: 14px; background: var(--text-on-accent); }
+    .telnet-debug-rt-switch:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent-purple-glow); }
+    .telnet-debug-rt-id { display: inline-flex; align-items: center; gap: 7px; padding: 2px 4px 2px 2px; border-radius: var(--radius-xs); min-width: 0; }
+    .telnet-debug-rt-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 26px; padding: 0 5px; border-radius: 4px; font-size: var(--fs-sm); font-weight: 800; letter-spacing: 0.02em; line-height: 1; color: var(--text-on-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--runtime-ring) 70%, transparent); }
+    .telnet-debug-rt-badge--brs { background: var(--runtime-brs); }
+    .telnet-debug-rt-badge--ts { background: var(--runtime-ts); }
+    .telnet-debug-rt-port { flex: none; font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--text-muted); }
+    /* Two tabs in the default 410 px sidebar leave ~200 px each: the state label outranks the port (the badge's
+       tooltip still names it), so the port steps aside until the sidebar is widened. */
+    .telnet-debug-sidebar { container-type: inline-size; }
+    @container (max-width: 480px) {
+      .telnet-debug-runtimes:has(.telnet-debug-rt-tab:not([hidden]) ~ .telnet-debug-rt-tab:not([hidden])) .telnet-debug-rt-port { display: none; }
+    }
+    .telnet-debug-rt-tab.is-off .telnet-debug-rt-badge { filter: saturate(0.25) brightness(0.8); }
+    .telnet-debug-rt-state { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .telnet-debug-rt-state .telnet-debug-statustext { max-width: 120px; }
+    /* The label carries the dot's tone too, so a truncated label still reads as its state. */
+    .telnet-debug-rt-state:has([data-tone="attached"], [data-tone="running"], .tsd-dot--attached) .telnet-debug-statustext { color: var(--accent-green); }
+    .telnet-debug-rt-state:has([data-tone="stopped"], .tsd-dot--paused) .telnet-debug-statustext { color: var(--accent-amber); }
+    .telnet-debug-rt-state:has([data-tone="connecting"], .tsd-dot--connecting) .telnet-debug-statustext { color: var(--accent-soft); }
+    .telnet-debug-rt-state:has([data-tone="error"], .tsd-dot--error) .telnet-debug-statustext { color: var(--accent-red); }
+    /* Attention — the OTHER runtime stopped. A rounded overlay fully inside the tab pulses amber (no container
+       corner can clip it) until that tab is opened; Reduce Motion holds the peak frame instead of looping. */
+    .telnet-debug-rt-tab::after { content: ""; position: absolute; inset: 3px; border-radius: var(--radius-sm); pointer-events: none; opacity: 0; }
+    .telnet-debug-rt-tab.is-attn::after { opacity: 1; animation: debugRtAttn 1.3s ease-in-out infinite; }
+    @keyframes debugRtAttn {
+      0%, 100% { background: transparent; box-shadow: none; }
+      50% { background: color-mix(in srgb, var(--accent-amber) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-amber) 70%, transparent); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .telnet-debug-rt-tab.is-attn::after { animation: none; background: color-mix(in srgb, var(--accent-amber) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-amber) 70%, transparent); }
+    }
+    .telnet-debug-rt-pane { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    .telnet-debug-rt-pane[hidden] { display: none; }
+    .telnet-debug-rt-off { flex: 0 0 auto; margin: 8px 10px 4px; padding: 8px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.4; color: var(--text-muted); }
+    .telnet-debug-rt-off[hidden] { display: none; }
+    .telnet-debug-ts-exception { color: var(--accent-amber); }
+    .telnet-debug-ts-exception[hidden] { display: none; }
     /* Debug-panel toggle (far left of the Telnet header). Filled accent = sidebar open. */
     .telnet-debug-toggle { color: var(--text-secondary); }
     .telnet-debug-toggle.telnet-debug-toggle--active {
@@ -8488,9 +9119,10 @@
       font-family: var(--font-mono);
       font-size: 12px;
     }
-    .telnet-debug-repl-input:focus { outline: none; border-color: var(--accent-purple); }
     /* When the REPL is open, pad the console output so the last line clears the bar. */
     .telnet-output-container--repl .telnet-output { padding-bottom: 46px; }
+    /* The jump-to-latest button sits on the output's bottom edge; with the eval bar up it rides above it. */
+    .telnet-output-container--repl .telnet-scroll-to-bottom { bottom: 66px; }
 
 
     .external-functions-list {
@@ -8851,7 +9483,6 @@
       border: 2px dashed var(--border);
       border-radius: var(--radius-md);
       padding: 8px 10px;
-      cursor: pointer;
       transition: all 0.2s;
       background: var(--bg-primary);
     }
@@ -8864,7 +9495,7 @@
       background: var(--accent-purple-dim);
     }
     .install-drop-zone.has-file { cursor: default; }
-    .install-drop-zone:not(.has-file):not(.install-drop-zone--dragover):hover .install-line-idle {
+    .install-drop-zone:not(.has-file):not(.install-drop-zone--dragover) .install-line-idle:hover {
       background: var(--accent-purple-dim);
       color: var(--text-primary);
     }
@@ -12702,6 +13333,7 @@
       .action-scripts-builder-add-section.builder-if-layout .builder-if-active-app-panel,
       .action-scripts-builder-add-section.builder-if-layout .builder-if-rale-panel,
       .action-scripts-builder-add-section.builder-if-layout .builder-if-vars-panel,
+      .action-scripts-builder-add-section.builder-if-layout .builder-if-appui-panel,
       .action-scripts-builder-add-section.builder-if-layout .action-scripts-builder-add-step-wrap {
         grid-column: 1;
         grid-row: auto;
@@ -12792,6 +13424,8 @@
     .action-scripts-builder-step-fields .builder-if-item[data-source="active-app"] .builder-if-condition-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
     .action-scripts-builder-step-fields .builder-if-item[data-source="variables"] .builder-if-condition-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); }
     .action-scripts-builder-step-fields .builder-if-item[data-source="rale-node-field"] .builder-if-condition-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); align-items: start; }
+    .action-scripts-builder-step-fields .builder-if-item[data-source="app-ui-node"] .builder-if-condition-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); align-items: start; }
+    .action-scripts-builder-step-fields .builder-if-item[data-source="app-ui-node"] .builder-if-appui-value-cell { grid-column: 2 / -1; }
     .action-scripts-builder-step-fields .builder-if-row-actions {
       grid-column: 2; align-self: stretch;
       display: flex; flex-direction: column; gap: 6px; min-width: 0;
@@ -12820,6 +13454,7 @@
     .action-scripts-builder-step-fields .builder-if-item[data-source="rale-node-field"] .builder-if-rale-value-cell { grid-column: 2 / -1; }
     .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-active-app-panel,
     .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-vars-panel,
+    .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-appui-panel,
     .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-rale-panel,
     .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-rale-panel .builder-wait-rale-inner,
     .action-scripts-builder-add-section.builder-if-layout .builder-if-condition-body .builder-if-rale-panel .builder-wait-rale-row-main { display: contents; }
@@ -13983,9 +14618,6 @@
     .btn-danger:disabled { background: var(--bg-tertiary); color: var(--text-muted); cursor: not-allowed; opacity: 0.5; border-color: var(--border); }
     
     /* Query Section */
-    .query-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-    .query-section-label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); margin: 20px 0 10px; }
-    .query-section-label:first-child { margin-top: 0; }
     
     .output-area {
       background: #0d1117;
@@ -14033,7 +14665,6 @@
       display: none !important;
     }
     
-    .custom-query-row { display: flex; gap: 10px; margin-top: 12px; }
     .custom-query-input { flex: 1; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); font-size: 13px; font-family: var(--font-mono); }
     
     /* Sideload Section */
@@ -14080,7 +14711,7 @@
        change the card's height. */
     .install-line { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
     .install-line > * { height: 30px; box-sizing: border-box; }
-    .install-line-idle { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); transition: background 0.15s, color 0.15s; }
+    .install-line-idle { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; cursor: pointer; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); transition: background 0.15s, color 0.15s; }
     .install-line-idle[hidden] { display: none; }
     .install-line-status { display: block; line-height: 30px; text-align: center; padding: 0 8px; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .install-line-status[hidden] { display: none; }
@@ -14125,7 +14756,8 @@
     .sideload-auto-connect-title { margin: 0 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); text-align: center; }
     /* minmax(0, 1fr): the halves stay equal whatever their content; a long label ellipsizes instead. */
     .sideload-auto-connect-row {
-      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      /* As many equal columns as there are visible halves: Console · BRS, plus TS for RSG 2.0 apps. */
+      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
       border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-primary);
     }
     .sideload-auto-connect-opt {
@@ -14134,6 +14766,7 @@
       cursor: pointer; user-select: none; white-space: nowrap; transition: background 0.15s, color 0.15s;
     }
     .sideload-auto-connect-opt > span:not(.icon) { overflow: hidden; text-overflow: ellipsis; }
+    .sideload-auto-connect-opt[hidden] { display: none; }
     .sideload-auto-connect-opt + .sideload-auto-connect-opt { border-left: 1px solid var(--border-strong); }
     .sideload-auto-connect-opt:hover { color: var(--text-primary); background: var(--bg-elevated); }
     /* Checked: light label on a stronger accent tint — the 15% dim tint alone sat too close to the footer
@@ -14148,6 +14781,29 @@
     .sideload-auto-connect-opt:has(input:disabled):hover { color: var(--text-muted); background: transparent; }
     /* The check mark's slot is always laid out, so toggling never changes a half's content width. */
     .sideload-auto-connect-on { visibility: hidden; }
+    /* Protocol glyph after the BRS / TS labels — never ellipsized with the text. */
+    .sideload-auto-connect-kind { flex: none; }
+    /* RSG 2.0 chip in the Dev App card header (sideloaded-app.ts). Lit = a TypeScript app is in the
+       foreground right now; muted = the installed package is an SDK app that is not running. */
+    /* Installed app block (sideloaded-app.ts renders it): two rows, two columns — tile | name, then
+       RSG 2.0 chip | version. With no chip (a BrightScript app) the tile spans both rows, centered. The chip
+       shows whenever the installed package is an SDK app or a TypeScript app is in the foreground (Hermes
+       inspector on 9999 answers); running vs. not is the Launch button's job, not the chip's. */
+    .sideloaded-app-grid {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
+      column-gap: 12px; row-gap: 6px; align-items: center;
+    }
+    .sideloaded-app-grid .sideloaded-app-icon-wrapper { grid-column: 1; grid-row: 1 / span 2; }
+    .sideloaded-app-grid.has-rsg .sideloaded-app-icon-wrapper { grid-row: 1; }
+    .sideloaded-app-grid .sideloaded-app-name { grid-column: 2; grid-row: 1; margin: 0; align-self: end; }
+    .sideloaded-app-grid .rsg-badge { grid-column: 1; grid-row: 2; justify-self: center; }
+    .sideloaded-app-grid .sideloaded-app-meta { grid-column: 2; grid-row: 2; align-self: start; }
+    .rsg-badge { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border-radius: var(--radius-pill); font-size: var(--fs-sm); line-height: 1.5; font-weight: 600; white-space: nowrap; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+    .rsg-badge[hidden] { display: none; }
+    /* Picked a Hermes bytecode (.hbc) package: warn before the device refuses it. */
+    .install-warning { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; padding: 7px 9px; border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.4; color: var(--accent-amber); background: var(--accent-amber-dim); border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, transparent); white-space: normal; }
+    .install-warning[hidden] { display: none; }
+    .install-warning .icon { flex: none; margin-top: 1px; }
     .sideload-auto-connect-opt:has(input:checked) .sideload-auto-connect-on { visibility: visible; }
     
     .remember-password-row { margin-top: -8px; }
@@ -15082,6 +15738,19 @@
       padding: 1px 6px;
       white-space: nowrap;
     }
+    /* Two equal demo cards (Showcase · Showcase TS): header, one-line description and requirement each on
+       one row so the rows align across cards; the TypeScript card dims with its reason below Roku OS 16. */
+    .tda-apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 16px; }
+    .tda-app { display: grid; grid-template-rows: auto auto auto; row-gap: 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-tertiary); cursor: pointer; min-width: 0; transition: border-color 0.15s, background 0.15s; }
+    .tda-app:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    .tda-app.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-tertiary)); }
+    .tda-app.is-disabled { opacity: 0.55; cursor: not-allowed; }
+    .tda-app-head { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+    .tda-app-head input { accent-color: var(--accent); margin: 0; }
+    .tda-desc { font-size: var(--fs-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tda-req { font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tda-req-mark.ok { color: var(--accent-green); }
+    .tda-req-mark.no { color: var(--accent-red); }
     .try-demo-app-row { display: flex; align-items: center; gap: 10px; }
     .try-demo-app-select-label { flex: 0 0 auto; font-size: 13px; color: var(--text-secondary); }
     .try-demo-app-select {
@@ -16823,6 +17492,11 @@
       object-fit: contain;
       display: block;
       background: #000;
+      /* Same GPU-layer promotion as the Dev App card's rule — the floating remote borrows this very
+         `.rce-video-stream` node, so the partial-repaint (stale-region) fix has to follow it here too. */
+      transform: translateZ(0);
+      will-change: transform;
+      backface-visibility: hidden;
     }
     .floating-remote-video-slot .rce-video-controls {
       padding: 6px 10px;
@@ -17588,6 +18262,49 @@
     </symbol>
     <symbol id="icon-loader" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <line x1="12" x2="12" y1="2" y2="6"/><line x1="12" x2="12" y1="18" y2="22"/><line x1="4.93" x2="7.76" y1="4.93" y2="7.76"/><line x1="16.24" x2="19.07" y1="16.24" y2="19.07"/><line x1="2" x2="6" y1="12" y2="12"/><line x1="18" x2="22" y1="12" y2="12"/><line x1="4.93" x2="7.76" y1="19.07" y2="16.24"/><line x1="16.24" x2="19.07" y1="7.76" y2="4.93"/>
+    </symbol>
+    <symbol id="icon-recycle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+    </symbol>
+    <!-- Query tab quick-access rows: one icon per query (Lucide style) -->
+    <symbol id="icon-device-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M12 7h.01"/><path d="M12 10v4"/>
+    </symbol>
+    <symbol id="icon-active-app" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M10 12.5v5l4.5-2.5z"/>
+    </symbol>
+    <symbol id="icon-media-player" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
+    </symbol>
+    <symbol id="icon-memory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 19v-3"/><path d="M10 19v-3"/><path d="M14 19v-3"/><path d="M18 19v-3"/><path d="M8 11V9"/><path d="M16 11V9"/><path d="M12 11V9"/><path d="M2 15h20"/><path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"/>
+    </symbol>
+    <symbol id="icon-sg-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="2" width="6" height="5" rx="1"/><rect x="1.5" y="17" width="6" height="5" rx="1"/><rect x="9" y="17" width="6" height="5" rx="1"/><rect x="16.5" y="17" width="6" height="5" rx="1"/><path d="M12 7v4"/><path d="M4.5 17v-3a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v3"/><path d="M12 11v6"/>
+    </symbol>
+    <symbol id="icon-sg-roots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8" y="3" width="8" height="6" rx="1"/><path d="M12 9v4"/><path d="M5 13h14"/><path d="M5 13v4"/><path d="M12 13v4"/><path d="M19 13v4"/>
+    </symbol>
+    <symbol id="icon-ui-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/>
+    </symbol>
+    <symbol id="icon-app-state" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M17 12h-2l-2 5-2-10-2 5H7"/>
+    </symbol>
+    <symbol id="icon-registry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>
+    </symbol>
+    <symbol id="icon-object-counts" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>
+    </symbol>
+    <symbol id="icon-frame-rate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>
+    </symbol>
+    <symbol id="icon-rendezvous" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/>
+    </symbol>
+    <symbol id="icon-beacons" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/>
     </symbol>
   </svg>
   
@@ -18584,6 +19301,115 @@
                 <aside class="remote-chart-legend"><span class="remote-perf-status" data-perf-status></span></aside>
               </div>
             </section>
+            <!-- RSG 2.0 (Hermes) charts — one inspector session shared with the TypeScript debugger; drawn only while an
+                 RSG 2.0 app is in front and port 9999 answers (perf-ts-charts.ts). Hidden until then, offered in Configure always. -->
+            <section class="remote-card remote-card-perf-extra remote-card-jsheap" data-perf-chart="jsheap" aria-label="JS Heap" data-i18n-aria-label="app.jsHeap" hidden>
+              <div class="remote-card-header remote-card-cpu-header">
+                <div class="remote-card-cpu-header-content">
+                  <span class="remote-card-cpu-header-title" data-i18n="app.jsHeap">JS Heap</span>
+                </div>
+                <span class="remote-perf-state-badge" data-perf-state-badge hidden></span>
+                <span class="remote-card-rsg-badge" data-i18n="app.rsgBadge" title="Hermes chart — drawn while an RSG 2.0 (TypeScript) app is in front" data-i18n-title="app.rsgChartBadgeTitle">RSG 2.0</span>
+                <button type="button" class="remote-chart-export-btn" data-jsheap-gc title="Collect Garbage" data-i18n-title="app.collectGarbage" aria-label="Collect Garbage" data-i18n-aria-label="app.collectGarbage" disabled>
+                  <span class="icon icon-xs"><svg><use href="#icon-recycle"/></svg></span>
+                </button>
+                <button type="button" class="remote-chart-export-btn" data-chart-export-btn="jsheap" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-card-chart-layout" data-perf-body>
+                <div class="remote-chart-svg-wrap">
+                  <svg class="remote-chart-svg" data-chart="jsheap" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                </div>
+              </div>
+              <div class="remote-perf-empty" data-perf-empty hidden></div>
+              <div class="remote-card-footer remote-chart-card-footer">
+                <button type="button" class="remote-chart-info-btn" data-chart-info-btn="jsheap" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                </button>
+                <aside class="remote-chart-legend" data-legend="jsheap">
+                  <div class="remote-legend-row" data-series="used"><span class="remote-legend-swatch" style="background:var(--accent-purple-soft)"></span><span class="remote-legend-label" data-i18n="app.legendUsed">Used</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="retained"><span class="remote-legend-swatch" style="background:var(--accent-green)"></span><span class="remote-legend-label" data-i18n="app.legendRetained">Retained</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="garbage"><span class="remote-legend-swatch" style="background:color-mix(in srgb, var(--accent-amber) 45%, transparent)"></span><span class="remote-legend-label" data-i18n="app.legendGarbage">Garbage</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="total"><span class="remote-legend-swatch" style="background:#60a5fa"></span><span class="remote-legend-label" data-i18n="app.legendTotal">Total</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="gc"><span class="remote-legend-swatch" style="background:var(--accent-amber)"></span><span class="remote-legend-label" data-i18n="app.legendGc">GC</span><span class="remote-legend-val">—</span></div>
+                </aside>
+              </div>
+            </section>
+            <section class="remote-card remote-card-perf-extra remote-card-jscpu" data-perf-chart="jscpu" aria-label="JS CPU" data-i18n-aria-label="app.jsCpu" hidden>
+              <div class="remote-card-header remote-card-objects-header">
+                <div class="remote-card-objects-header-content">
+                  <div class="remote-card-objects-header-left">
+                    <span class="remote-card-objects-header-title" data-i18n="app.jsCpu">JS CPU</span>
+                    <span class="remote-objects-top-badge" data-jscpu-top hidden data-i18n="app.objectsTop10">Top 10</span>
+                  </div>
+                  <div class="remote-objects-header-center">
+                    <div class="remote-objects-mode-switch" role="tablist" aria-label="JS CPU View" data-i18n-aria-label="app.jsCpuMetricsMode">
+                      <button type="button" class="remote-objects-mode-btn is-active" role="tab" aria-selected="true" data-jscpu-mode="activity" data-i18n="app.jsModeActivity">Activity</button>
+                      <button type="button" class="remote-objects-mode-btn" role="tab" aria-selected="false" data-jscpu-mode="functions" data-i18n="app.jsModeFunctions">Functions</button>
+                    </div>
+                  </div>
+                </div>
+                <span class="remote-perf-state-badge" data-perf-state-badge hidden></span>
+                <span class="remote-card-rsg-badge" data-i18n="app.rsgBadge" title="Hermes chart — drawn while an RSG 2.0 (TypeScript) app is in front" data-i18n-title="app.rsgChartBadgeTitle">RSG 2.0</span>
+                <button type="button" class="remote-chart-export-btn" data-chart-export-btn="jscpu" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-card-chart-layout" data-jscpu-view="activity">
+                <div class="remote-chart-svg-wrap">
+                  <svg class="remote-chart-svg" data-chart="jscpu" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                </div>
+              </div>
+              <div class="remote-objects-rm remote-ts-rm" data-jscpu-view="functions" hidden><div class="remote-objects-rm-rows" data-jscpu-rows></div></div>
+              <div class="remote-perf-empty" data-perf-empty hidden></div>
+              <div class="remote-card-footer remote-chart-card-footer">
+                <button type="button" class="remote-chart-info-btn" data-chart-info-btn="jscpu" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                </button>
+                <aside class="remote-chart-legend" data-legend="jscpu">
+                  <div class="remote-legend-row" data-series="busy"><span class="remote-legend-swatch" style="background:var(--accent-red-soft)"></span><span class="remote-legend-label" data-i18n="app.legendJsBusy">JS Busy</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="native"><span class="remote-legend-swatch" style="background:#60a5fa"></span><span class="remote-legend-label" data-i18n="app.legendNative">Native</span><span class="remote-legend-val">—</span></div>
+                  <div class="remote-legend-row" data-series="host"><span class="remote-legend-swatch" style="background:#4ade80"></span><span class="remote-legend-label" data-i18n="app.legendHost">Host</span><span class="remote-legend-val">—</span></div>
+                </aside>
+              </div>
+            </section>
+            <section class="remote-card remote-card-perf-extra remote-card-jsalloc" data-perf-chart="jsalloc" aria-label="JS Allocations" data-i18n-aria-label="app.jsAllocations" hidden>
+              <div class="remote-card-header remote-card-objects-header">
+                <div class="remote-card-objects-header-content">
+                  <div class="remote-card-objects-header-left">
+                    <span class="remote-card-objects-header-title" data-i18n="app.jsAllocations">JS Allocations</span>
+                    <span class="remote-objects-top-badge" data-jsalloc-top hidden data-i18n="app.objectsTop10">Top 10</span>
+                  </div>
+                  <div class="remote-objects-header-center">
+                    <div class="remote-objects-mode-switch" role="tablist" aria-label="JS Allocations View" data-i18n-aria-label="app.jsAllocMetricsMode">
+                      <button type="button" class="remote-objects-mode-btn is-active" role="tab" aria-selected="true" data-jsalloc-mode="timeline" data-i18n="app.jsModeTimeline">Timeline</button>
+                      <button type="button" class="remote-objects-mode-btn" role="tab" aria-selected="false" data-jsalloc-mode="functions" data-i18n="app.jsModeFunctions">Functions</button>
+                    </div>
+                  </div>
+                </div>
+                <span class="remote-perf-state-badge" data-perf-state-badge hidden></span>
+                <span class="remote-card-rsg-badge" data-i18n="app.rsgBadge" title="Hermes chart — drawn while an RSG 2.0 (TypeScript) app is in front" data-i18n-title="app.rsgChartBadgeTitle">RSG 2.0</span>
+                <button type="button" class="remote-chart-export-btn" data-chart-export-btn="jsalloc" aria-haspopup="menu" aria-expanded="false" title="Export Chart Data" data-i18n-title="app.chartExportTitle" aria-label="Export Chart Data" data-i18n-aria-label="app.chartExportAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+              </div>
+              <div class="remote-card-chart-layout" data-jsalloc-view="timeline">
+                <div class="remote-chart-svg-wrap">
+                  <svg class="remote-chart-svg" data-chart="jsalloc" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                </div>
+              </div>
+              <div class="remote-objects-rm remote-ts-rm" data-jsalloc-view="functions" hidden><div class="remote-objects-rm-rows" data-jsalloc-rows></div></div>
+              <div class="remote-perf-empty" data-perf-empty hidden></div>
+              <div class="remote-card-footer remote-chart-card-footer">
+                <button type="button" class="remote-chart-info-btn" data-chart-info-btn="jsalloc" title="Chart Info" data-i18n-title="app.chartInfoTitle" aria-label="Chart Info" data-i18n-aria-label="app.chartInfoAria">
+                  <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                </button>
+                <aside class="remote-chart-legend" data-legend="jsalloc">
+                  <div class="remote-legend-row" data-series="allocated"><span class="remote-legend-swatch" style="background:color-mix(in srgb, #4ade80 55%, transparent)"></span><span class="remote-legend-label" data-i18n="app.legendAllocatedPerPoll">Allocated / Poll</span><span class="remote-legend-val">—</span></div>
+                </aside>
+              </div>
+            </section>
               </div>
             </section>
           </div>
@@ -18788,6 +19614,8 @@
                     </div>
                     <div class="sideload-status install-line-status" hidden></div>
                   </div>
+                  <!-- Shown when the picked zip's manifest points ts_path at Hermes bytecode (sideloading.ts). -->
+                  <div class="install-warning" hidden role="status"><span class="icon icon-sm"><svg><use href="#icon-warning"/></svg></span><span data-i18n="devApp.hbcPackageWarning">Hermes bytecode package: retail Rokus refuse to launch .hbc without the rsg_typescript device token. Rebuild without --compile-ts for a JavaScript package.</span></div>
                   <input type="hidden" class="sideload-file-path">
                 </div>
               </div>
@@ -18798,12 +19626,20 @@
                 <div class="sideload-auto-connect-row">
                   <label class="sideload-auto-connect-opt sideload-console-row" data-i18n-title="devApp.autoConnectConsoleTitle" title="Connect the Console (8085) on Install and Launch.">
                     <input type="checkbox" class="sideload-console-checkbox" checked>
-                    <span data-i18n="devApp.autoConnectConsole">Console/8085</span>
+                    <span data-i18n="devApp.autoConnectConsole">Console</span>
                     <span class="icon icon-xs sideload-auto-connect-on" aria-hidden="true"><svg><use href="#icon-check"/></svg></span>
                   </label>
-                  <label class="sideload-auto-connect-opt sideload-debug-row" data-i18n-title="devApp.autoConnectDebuggerTitle" title="Install with the debug protocol (8081) enabled and attach the Debugger.">
+                  <label class="sideload-auto-connect-opt sideload-debug-row" data-i18n-title="devApp.autoConnectDebuggerTitle" title="Install with the BrightScript debug protocol (8081) enabled and attach the Debugger.">
                     <input type="checkbox" class="sideload-debug-checkbox">
-                    <span data-i18n="devApp.autoConnectDebugger">Debugger</span>
+                    <span data-i18n="devApp.autoConnectDebugger">BRS</span>
+                    <span class="icon icon-xs sideload-auto-connect-kind" aria-hidden="true"><svg><use href="#icon-debug-run"/></svg></span>
+                    <span class="icon icon-xs sideload-auto-connect-on" aria-hidden="true"><svg><use href="#icon-check"/></svg></span>
+                  </label>
+                  <!-- Shown only for RSG 2.0 (TypeScript) packages — picked, installed or running; sideloading.ts gates it. -->
+                  <label class="sideload-auto-connect-opt sideload-ts-debug-row" hidden data-i18n-title="devApp.autoConnectTsDebuggerTitle" title="Install with the TypeScript debugger wait (9999) enabled.">
+                    <input type="checkbox" class="sideload-ts-debug-checkbox">
+                    <span data-i18n="devApp.autoConnectTsDebugger">TS</span>
+                    <span class="icon icon-xs sideload-auto-connect-kind" aria-hidden="true"><svg><use href="#icon-debug-run"/></svg></span>
                     <span class="icon icon-xs sideload-auto-connect-on" aria-hidden="true"><svg><use href="#icon-check"/></svg></span>
                   </label>
                 </div>
@@ -18920,38 +19756,12 @@
           </div>
         </div>
         <div class="query-layout">
-          <!-- Top Left - Device Queries (40%) -->
-          <div class="query-top-left">
+          <!-- Left: one Queries card — combobox (Custom + ECP Reference search) over a fixed quick-access list -->
+          <div class="query-side">
             <div class="card connection-card">
               <div class="card-header">
                 <span class="card-icon"><span class="icon icon-sm"><svg><use href="#icon-database"/></svg></span></span>
-                <span class="card-title" data-i18n="app.deviceQueries">Device Queries</span>
-              </div>
-              <div class="card-body" style="display: flex; flex-direction: column; justify-content: flex-start;">
-                <div class="query-buttons" style="margin-bottom: 0;">
-                  <button class="btn btn-secondary query-btn" data-query="/query/device-info" data-i18n="app.queryDeviceInfo"><span class="icon icon-xs"><svg><use href="#icon-tv"/></svg></span> Device Info</button>
-                  <button class="btn btn-secondary query-btn" data-query="/query/apps" data-i18n="app.queryAllApps"><span class="icon icon-xs"><svg><use href="#icon-grid"/></svg></span> All Apps</button>
-                  <button class="btn btn-secondary query-btn" data-query="/query/active-app" data-i18n="app.queryActiveApp"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span> Active App</button>
-                  <button class="btn btn-secondary query-btn" data-query="/query/media-player" data-i18n="app.queryMediaPlayer"><span class="icon icon-xs"><svg><use href="#icon-image"/></svg></span> Media Player</button>
-                  <button class="btn btn-secondary telnet-cmd-btn" data-telnet-cmd="plugins" data-i18n="app.queryPlugins"><span class="icon icon-xs"><svg><use href="#icon-plug"/></svg></span> Plugins</button>
-                  <button class="btn btn-secondary telnet-cmd-btn" data-telnet-cmd="free" data-i18n="app.queryMemory"><span class="icon icon-xs"><svg><use href="#icon-zap"/></svg></span> Memory</button>
-                </div>
-              </div>
-              <div class="connection-card-footer">
-                <button type="button" class="connection-card-footer-btn secret-screens-open-btn" title="Remote Key Sequences for Roku Secret and Diagnostic Screens" data-i18n-title="app.secretScreensTitle" data-i18n="app.rokuSecretScreens">
-                  <span class="icon icon-xs"><svg><use href="#icon-user-secret"/></svg></span>
-                  Roku Secret Screens
-                </button>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Top Right - Developer Queries (70%) -->
-          <div class="query-top-right">
-            <div class="card">
-              <div class="card-header">
-                <span class="card-icon"><span class="icon icon-sm"><svg><use href="#icon-code"/></svg></span></span>
-                <span class="card-title" data-i18n="app.developerQueries">Developer Queries</span>
+                <span class="card-title" data-i18n="app.queries">Queries</span>
                 <div class="card-header-actions">
                   <button
                     type="button"
@@ -18968,58 +19778,59 @@
                   </button>
                 </div>
               </div>
-              <div class="card-body query-dev-queries-grid">
-                <div class="query-dev-cell">
-                  <div class="query-section-label" data-i18n="app.qsSceneGraph">SceneGraph</div>
-                  <div class="query-buttons">
-                    <button class="btn btn-secondary query-btn" data-query="/query/sgnodes/all" data-i18n="app.queryAllNodes">All Nodes</button>
-                    <button class="btn btn-secondary query-btn" data-query="/query/sgnodes/roots" data-i18n="app.queryRootNodes">Root Nodes</button>
+              <div class="query-bar">
+                <div class="query-combo">
+                  <div class="query-box" data-requires-connection>
+                    <span class="icon icon-xs query-box-icon"><svg><use href="#icon-zoom"/></svg></span>
+                    <input type="text" class="custom-query-input" placeholder="Search ECP, or type a command…" data-i18n-placeholder="app.customQueryPlaceholder" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false">
+                    <button type="button" class="query-box-clear" hidden title="Clear" data-i18n-title="common.clear" aria-label="Clear" data-i18n-aria-label="common.clear"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span></button>
+                    <button type="button" class="btn btn-primary run-custom-query-btn" disabled data-i18n="app.run">Run</button>
                   </div>
+                  <div class="query-dropdown" role="listbox" hidden></div>
                 </div>
-                <div class="query-dev-cell">
-                  <div class="query-section-label" data-i18n="app.qsSgRendezvous">SG Rendezvous</div>
-                  <div class="query-buttons">
-                    <button class="btn btn-success post-btn" data-post="/sgrendezvous/track" data-i18n="app.track"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span> Track</button>
-                    <button class="btn btn-secondary query-btn" data-query="/query/sgrendezvous" data-i18n="app.events">Events</button>
-                    <button class="btn btn-danger post-btn" data-post="/sgrendezvous/untrack" data-i18n="app.untrack"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span> Untrack</button>
-                  </div>
-                </div>
-                <div class="query-dev-cell">
-                  <div class="query-section-label" data-i18n="app.qsFwBeacons">FW Beacons</div>
-                  <div class="query-buttons">
-                    <button class="btn btn-success post-btn" data-post="/fwbeacons/track/dev" data-i18n="app.track"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span> Track</button>
-                    <button class="btn btn-secondary query-btn" data-query="/query/fwbeacons" data-i18n="app.events">Events</button>
-                    <button class="btn btn-danger post-btn" data-post="/fwbeacons/untrack" data-i18n="app.untrack"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span> Untrack</button>
-                  </div>
-                </div>
-                <div class="query-dev-cell">
-                  <div class="query-section-label" data-i18n="app.qsPerformance">Performance</div>
-                  <div class="query-buttons">
-                    <button class="btn btn-secondary query-btn" data-query="/query/graphics-frame-rate" data-i18n="app.queryFrameRate">Frame Rate</button>
-                    <button class="btn btn-secondary query-btn" data-query="/query/chanperf" data-i18n="app.queryChannelPerf">Channel Perf</button>
-                  </div>
-                </div>
-                <div class="query-dev-cell">
-                  <div class="query-section-label" data-i18n="app.qsOther">Other</div>
-                  <div class="query-buttons">
-                    <button class="btn btn-secondary query-btn" data-query="/query/app-state/dev" data-i18n="app.queryAppState">App State</button>
-                    <button class="btn btn-secondary query-btn" data-query="/query/registry/dev" data-i18n="app.queryRegistry">Registry</button>
-                    <button class="btn btn-secondary query-btn" data-query="/query/app-object-counts/dev" data-i18n="app.queryObjectCounts">Object Counts</button>
-                  </div>
-                </div>
-                <div class="query-dev-cell">
-                  <div class="query-section-label" data-i18n="app.qsCustom">Custom</div>
-                  <div class="custom-query-row">
-                    <input type="text" class="custom-query-input" placeholder="e.g. /query/device-info or free" data-i18n-placeholder="app.customQueryPlaceholder">
-                    <button class="btn btn-primary run-custom-query-btn" data-i18n="app.run">Run</button>
-                  </div>
-                </div>
+              </div>
+              <div class="query-list" data-requires-connection>
+                <div class="query-group" data-i18n="app.qsDevice">Device</div>
+                <button type="button" class="query-row query-btn" data-query="/query/device-info"><span class="icon icon-xs"><svg><use href="#icon-device-info"/></svg></span><span class="query-row-name" data-i18n="app.queryDeviceInfo">Device Info</span><span class="query-row-ep">/query/device-info</span></button>
+                <button type="button" class="query-row query-btn" data-query="/query/apps"><span class="icon icon-xs"><svg><use href="#icon-grid"/></svg></span><span class="query-row-name" data-i18n="app.queryAllApps">All Apps</span><span class="query-row-ep">/query/apps</span></button>
+                <button type="button" class="query-row query-btn" data-query="/query/active-app"><span class="icon icon-xs"><svg><use href="#icon-active-app"/></svg></span><span class="query-row-name" data-i18n="app.queryActiveApp">Active App</span><span class="query-row-ep">/query/active-app</span></button>
+                <button type="button" class="query-row query-btn" data-query="/query/media-player"><span class="icon icon-xs"><svg><use href="#icon-media-player"/></svg></span><span class="query-row-name" data-i18n="app.queryMediaPlayer">Media Player</span><span class="query-row-ep">/query/media-player</span></button>
+                <button type="button" class="query-row telnet-cmd-btn" data-telnet-cmd="plugins"><span class="icon icon-xs"><svg><use href="#icon-plug"/></svg></span><span class="query-row-name" data-i18n="app.queryPlugins">Plugins</span><span class="query-row-ep">plugins · 8080</span></button>
+                <button type="button" class="query-row telnet-cmd-btn" data-telnet-cmd="free"><span class="icon icon-xs"><svg><use href="#icon-memory"/></svg></span><span class="query-row-name" data-i18n="app.queryMemory">Memory</span><span class="query-row-ep">free · 8080</span></button>
+                <div class="query-group" data-i18n="app.qsSceneGraph">SceneGraph</div>
+                <button type="button" class="query-row query-btn" data-query="/query/sgnodes/all"><span class="icon icon-xs"><svg><use href="#icon-sg-all"/></svg></span><span class="query-row-name" data-i18n="app.queryAllNodes">All Nodes</span><span class="query-row-ep">/query/sgnodes/all</span></button>
+                <button type="button" class="query-row query-btn" data-query="/query/sgnodes/roots"><span class="icon icon-xs"><svg><use href="#icon-sg-roots"/></svg></span><span class="query-row-name" data-i18n="app.queryRootNodes">Root Nodes</span><span class="query-row-ep">/query/sgnodes/roots</span></button>
+                <button type="button" class="query-row query-btn" data-query="/query/app-ui"><span class="icon icon-xs"><svg><use href="#icon-ui-tree"/></svg></span><span class="query-row-name" data-i18n="app.queryAppUiTree">App UI Tree</span><span class="query-row-ep">/query/app-ui</span></button>
+                <div class="query-group" data-i18n="app.qsPerformance">Performance</div>
+                <button type="button" class="query-row query-btn" data-query="/query/graphics-frame-rate"><span class="icon icon-xs"><svg><use href="#icon-frame-rate"/></svg></span><span class="query-row-name" data-i18n="app.queryFrameRate">Frame Rate</span><span class="query-row-ep">/query/graphics-frame-rate</span></button>
+                <button type="button" class="query-row query-btn" data-query="/query/chanperf"><span class="icon icon-xs"><svg><use href="#icon-cpu"/></svg></span><span class="query-row-name" data-i18n="app.queryChannelPerf">Channel Perf</span><span class="query-row-ep">/query/chanperf</span></button>
+                <button type="button" class="query-row query-btn" data-query="/query/app-object-counts/dev"><span class="icon icon-xs"><svg><use href="#icon-object-counts"/></svg></span><span class="query-row-name" data-i18n="app.queryObjectCounts">Object Counts</span><span class="query-row-ep">/query/app-object-counts/dev</span></button>
+                <div class="query-group" data-i18n="app.qsTracking">Tracking</div>
+                <div class="query-row query-row--track"><span class="icon icon-xs"><svg><use href="#icon-rendezvous"/></svg></span><span class="query-row-name" data-i18n="app.qsSgRendezvous">SG Rendezvous</span><span class="query-row-acts">
+                  <button type="button" class="query-row-act is-on post-btn" data-post="/sgrendezvous/track" title="Track" data-i18n-title="app.track" aria-label="Track" data-i18n-aria-label="app.track"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span></button>
+                  <button type="button" class="query-row-act query-btn" data-query="/query/sgrendezvous" title="Events" data-i18n-title="app.events" aria-label="Events" data-i18n-aria-label="app.events"><span class="icon icon-xs"><svg><use href="#icon-list"/></svg></span></button>
+                  <button type="button" class="query-row-act is-off post-btn" data-post="/sgrendezvous/untrack" title="Untrack" data-i18n-title="app.untrack" aria-label="Untrack" data-i18n-aria-label="app.untrack"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span></button>
+                </span></div>
+                <div class="query-row query-row--track"><span class="icon icon-xs"><svg><use href="#icon-beacons"/></svg></span><span class="query-row-name" data-i18n="app.qsFwBeacons">FW Beacons</span><span class="query-row-acts">
+                  <button type="button" class="query-row-act is-on post-btn" data-post="/fwbeacons/track/dev" title="Track" data-i18n-title="app.track" aria-label="Track" data-i18n-aria-label="app.track"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span></button>
+                  <button type="button" class="query-row-act query-btn" data-query="/query/fwbeacons" title="Events" data-i18n-title="app.events" aria-label="Events" data-i18n-aria-label="app.events"><span class="icon icon-xs"><svg><use href="#icon-list"/></svg></span></button>
+                  <button type="button" class="query-row-act is-off post-btn" data-post="/fwbeacons/untrack" title="Untrack" data-i18n-title="app.untrack" aria-label="Untrack" data-i18n-aria-label="app.untrack"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span></button>
+                </span></div>
+                <div class="query-group" data-i18n="app.qsOther">Other</div>
+                <button type="button" class="query-row query-btn" data-query="/query/app-state/dev"><span class="icon icon-xs"><svg><use href="#icon-app-state"/></svg></span><span class="query-row-name" data-i18n="app.queryAppState">App State</span><span class="query-row-ep">/query/app-state/dev</span></button>
+                <button type="button" class="query-row query-btn" data-query="/query/registry/dev"><span class="icon icon-xs"><svg><use href="#icon-registry"/></svg></span><span class="query-row-name" data-i18n="app.queryRegistry">Registry</span><span class="query-row-ep">/query/registry/dev</span></button>
+              </div>
+              <div class="connection-card-footer">
+                <button type="button" class="connection-card-footer-btn secret-screens-open-btn" title="Remote Key Sequences for Roku Secret and Diagnostic Screens" data-i18n-title="app.secretScreensTitle" data-i18n="app.rokuSecretScreens">
+                  <span class="icon icon-xs"><svg><use href="#icon-user-secret"/></svg></span>
+                  Roku Secret Screens
+                </button>
               </div>
             </div>
           </div>
           
-          <!-- Bottom - Results (spans both columns) -->
-          <div class="query-bottom">
+          <!-- Right: Results, full height -->
+          <div class="query-main">
             <div class="card">
               <div class="card-header query-results-card-header">
                 <span class="card-icon"><span class="icon icon-sm"><svg><use href="#icon-terminal"/></svg></span></span>
@@ -19029,11 +19840,16 @@
                   <button class="btn btn-secondary btn-icon save-query-btn" title="Save" data-i18n-title="common.save" aria-label="Save" data-i18n-aria-label="common.save" style="display: none;"><span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span></button>
                   <button class="btn btn-secondary btn-icon clear-query-btn" title="Clear" data-i18n-title="common.clear" aria-label="Clear" data-i18n-aria-label="common.clear" style="display: none;"><span class="icon icon-xs"><svg><use href="#icon-clear-results"/></svg></span></button>
                 </div>
+                <button type="button" class="btn btn-secondary btn-icon query-tree-btn" hidden title="Tree View" data-i18n-title="queries.treeView" aria-label="Tree View" data-i18n-aria-label="queries.treeView"><span class="icon icon-xs"><svg><use href="#icon-ui-tree"/></svg></span></button>
               </div>
               <div class="card-body">
-                <div class="remove-plugin-section" style="display: none; gap: 8px; align-items: center; padding: 12px; background: var(--bg-tertiary); border-radius: var(--radius-sm); margin-bottom: 12px;">
+                <div class="remove-plugin-section" style="display: none;">
                   <input type="text" class="remove-plugin-input" placeholder="App ID (e.g., 987654_cf9a)" data-i18n-placeholder="app.removePluginPlaceholder" style="flex: 1; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); font-size: 12px; font-family: var(--font-mono);">
                   <button class="btn btn-danger remove-plugin-btn" style="padding: 8px 16px; white-space: nowrap;" data-i18n="app.removePlugin"><span class="icon icon-xs"><svg><use href="#icon-trash"/></svg></span> Remove Plugin</button>
+                </div>
+                <div class="query-empty" data-query-empty hidden>
+                  <span class="icon query-empty-icon"><svg><use href="#icon-terminal"/></svg></span>
+                  <p class="query-empty-text"></p>
                 </div>
                 <div class="output-area query-output hidden" tabindex="0"></div>
               </div>
@@ -19055,6 +19871,9 @@
                 </button>
                 <button class="btn btn-secondary btn-icon telnet-save-btn" title="Save Logs to File" data-i18n-title="app.saveLogsToFile" aria-label="Save Logs to File" data-i18n-aria-label="app.saveLogsToFile">
                   <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-icon telnet-mark-btn" title="Insert Log Marker" data-i18n-title="app.insertLogMarker" aria-label="Insert Log Marker" data-i18n-aria-label="app.insertLogMarker">
+                  <span class="icon icon-xs"><svg><use href="#icon-layout-rows"/></svg></span>
                 </button>
                 <div class="telnet-split-control telnet-clear-split">
                   <button type="button" class="btn btn-secondary btn-icon telnet-clear-btn telnet-split-main" title="Clear Console" data-i18n-title="app.clearConsole" aria-label="Clear Console" data-i18n-aria-label="app.clearConsole">
@@ -19149,6 +19968,23 @@
               <aside class="telnet-debug-sidebar" data-telnet-debug-sidebar hidden>
                 <div class="telnet-debug-resize" data-debug-resize role="separator" aria-orientation="vertical" title="Drag to resize" data-i18n-title="debugger.dragToResize"></div>
                 <div class="telnet-debug-inner">
+                  <!-- Runtime tabs: BrightScript (8081) always; TypeScript (9999) only while the dev app is RSG 2.0
+                       (telnet-debug-runtimes.ts shows/hides it). Each tab = enable switch · badge + port · state;
+                       the two panes below hold that runtime's own controls. -->
+                  <div class="telnet-debug-runtimes" data-debug-runtimes role="tablist">
+                    <div class="telnet-debug-rt-tab is-active" role="tab" tabindex="0" aria-selected="true" data-debug-rt-tab="brs">
+                      <label class="telnet-debug-rt-switch" title="Enable BrightScript Debugger" data-i18n-title="debugger.runtimeBrsSwitch"><input type="checkbox" data-debug-rt-switch="brs" aria-label="Enable BrightScript Debugger" data-i18n-aria-label="debugger.runtimeBrsSwitch"><span class="telnet-debug-rt-knob" aria-hidden="true"></span></label>
+                      <span class="telnet-debug-rt-id" data-debug-rt-id="brs"><span class="telnet-debug-rt-badge telnet-debug-rt-badge--brs" data-i18n="debugger.runtimeBrs">BRS</span><span class="telnet-debug-rt-port">8081</span></span>
+                      <span class="telnet-debug-rt-state"><span class="telnet-debug-statustext" data-debug-statustext></span><span class="telnet-debug-statusdot motion-keep" data-debug-status role="img" aria-label="Debugger status" data-i18n-aria-label="debugger.statusDotAria"></span></span>
+                    </div>
+                    <div class="telnet-debug-rt-tab" role="tab" tabindex="0" aria-selected="false" data-debug-rt-tab="ts" hidden>
+                      <label class="telnet-debug-rt-switch" title="Enable TypeScript Debugger" data-i18n-title="debugger.runtimeTsSwitch"><input type="checkbox" data-debug-rt-switch="ts" aria-label="Enable TypeScript Debugger" data-i18n-aria-label="debugger.runtimeTsSwitch"><span class="telnet-debug-rt-knob" aria-hidden="true"></span></label>
+                      <span class="telnet-debug-rt-id" data-debug-rt-id="ts"><span class="telnet-debug-rt-badge telnet-debug-rt-badge--ts" data-i18n="debugger.runtimeTs">TS</span><span class="telnet-debug-rt-port">9999</span></span>
+                      <span class="telnet-debug-rt-state"><span class="telnet-debug-statustext" data-tsd-statustext></span><span class="telnet-debug-statusdot motion-keep tsd-dot tsd-dot--idle" data-tsd-status role="img" aria-label="Debugger status" data-i18n-aria-label="debugger.statusDotAria"></span></span>
+                    </div>
+                  </div>
+                  <div class="telnet-debug-rt-pane is-active" data-debug-rt-pane="brs">
+                  <p class="telnet-debug-rt-off" data-debug-rt-off="brs" hidden data-i18n="debugger.runtimeBrsOffHint">BrightScript debugging is off for this device. Turn it on to install with the debug protocol (8081) enabled and attach automatically on every launch — the same knob as Dev App → Auto Connect → BRS.</p>
                   <div class="telnet-debug-toolbar" data-debug-toolbar>
                     <!-- Hidden while no session is attached (idle/connecting/error/disconnected) — these
                          are meaningless without one, and showing them disabled alongside the status +
@@ -19165,8 +20001,6 @@
                       <button type="button" class="telnet-debug-btn telnet-debug-iconbtn telnet-debug-btn--danger" data-debug-cmd="stop" title="Stop &amp; Exit App" data-i18n-title="debugger.stop" aria-label="Stop &amp; Exit App" data-i18n-aria-label="debugger.stop"><span class="icon icon-xs"><svg><use href="#icon-stop"/></svg></span></button>
                     </div>
                     <div class="telnet-debug-toolbar-right">
-                      <span class="telnet-debug-statustext" data-debug-statustext></span>
-                      <span class="telnet-debug-statusdot motion-keep" data-debug-status role="img" aria-label="Debugger status"></span>
                       <button type="button" class="telnet-debug-why" data-debug-why hidden title="Debugger Attach Failed" data-i18n-title="debugger.attachErrorTitle" data-i18n="debugger.attachWhy">Why?</button>
                       <button type="button" class="telnet-debug-btn telnet-debug-btn--relaunch" data-debug-cmd="restart" data-debug-relaunch hidden title="Re-sideload the last debug build with the debugger enabled — a fresh run waits on 8081 and attaches" data-i18n-title="debugger.relaunchTitle" data-i18n="debugger.relaunch">Relaunch</button>
                       <button type="button" class="telnet-debug-btn telnet-debug-btn--primary telnet-debug-btn--attach" data-debug-cmd="attach" data-i18n="debugger.attach">Attach</button>
@@ -19187,12 +20021,17 @@
                         <button type="button" class="telnet-debug-section-chevron" data-debug-collapse="breakpoints" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
                         <span data-i18n="debugger.breakpointsTitle">Breakpoints</span>
                       </span>
+                      <span class="telnet-debug-exc-group" role="group" aria-label="Exception Breakpoints" data-i18n-aria-label="debugger.excGroupLabel"><button type="button" class="telnet-debug-exc" data-debug-exc="caught" aria-pressed="false" title="Break where an exception is thrown even if a try/catch handles it (Roku OS 14.1+)." data-i18n-title="debugger.excCaughtTitle" data-i18n="debugger.excCaught">Caught</button><button type="button" class="telnet-debug-exc" data-debug-exc="uncaught" aria-pressed="false" title="Break where an exception is thrown that nothing catches (Roku OS 14.1+)." data-i18n-title="debugger.excUncaughtTitle" data-i18n="debugger.excUncaught">Uncaught</button></span>
                       <button type="button" class="telnet-debug-bp-add" data-debug-bp-add title="Add Breakpoint" data-i18n-title="debugger.addBreakpoint" aria-label="Add Breakpoint">+</button>
                     </div>
                     <div class="telnet-debug-bp-addrow" data-debug-bp-addrow hidden>
                       <div class="telnet-debug-bp-fields">
                         <input type="text" class="telnet-debug-bp-input" data-debug-bp-input placeholder="pkg:/source/main.brs:42" data-i18n-placeholder="debugger.breakpointPlaceholder" />
                         <input type="text" class="telnet-debug-bp-input telnet-debug-bp-cond" data-debug-bp-cond placeholder="Condition (e.g. i = 500) — optional" data-i18n-placeholder="debugger.breakpointConditionPlaceholder" />
+                        <div class="telnet-debug-bp-extra">
+                          <input type="number" min="0" step="1" class="telnet-debug-bp-input telnet-debug-bp-hits" data-debug-bp-hits placeholder="Skip hits" data-i18n-placeholder="debugger.bpSkipHitsPlaceholder" title="Break only after this many hits (the device skips the first N)." data-i18n-title="debugger.bpSkipHitsTitle" />
+                          <input type="text" class="telnet-debug-bp-input telnet-debug-bp-log" data-debug-bp-log placeholder="Log message — {m.top.id} prints its value, then the app continues" data-i18n-placeholder="debugger.bpLogPlaceholder" />
+                        </div>
                       </div>
                       <button type="button" class="telnet-debug-bp-submit" data-debug-bp-submit data-i18n="common.add">Add</button>
                     </div>
@@ -19222,6 +20061,88 @@
                       </span>
                     </div>
                     <div class="telnet-debug-section-body" data-debug-body="variables"></div>
+                  </div>
+                  </div>
+                  <!-- TypeScript (Hermes CDP, 9999) pane — the same controls as the Ports window's 9999 tab
+                       (ts-debugger-sidebar.ts mounts on this sidebar; its state lives in the TS tab above). -->
+                  <div class="telnet-debug-rt-pane" data-debug-rt-pane="ts" hidden>
+                    <p class="telnet-debug-rt-off" data-debug-rt-off="ts" hidden data-i18n="debugger.runtimeTsOffHint">TypeScript debugging is off. Turn it on to install with the inspector wait (9999) and attach on every launch — the same knob as Dev App → Auto Connect → TS.</p>
+                    <div class="telnet-debug-toolbar">
+                      <div class="telnet-debug-toolbar-exec" data-tsd-exec hidden>
+                        <button type="button" class="telnet-debug-btn telnet-debug-iconbtn" data-tsd-cmd="resume" title="Resume" data-i18n-title="debugger.continue" aria-label="Resume" data-i18n-aria-label="debugger.continue" disabled><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span></button>
+                        <button type="button" class="telnet-debug-btn telnet-debug-iconbtn" data-tsd-cmd="pause" title="Pause" data-i18n-title="debugger.pause" aria-label="Pause" data-i18n-aria-label="debugger.pause" disabled><span class="icon icon-xs"><svg><use href="#icon-pause"/></svg></span></button>
+                        <span class="telnet-debug-toolbar-sep" aria-hidden="true"></span>
+                        <button type="button" class="telnet-debug-btn" data-tsd-cmd="stepOver" title="Step Over" data-i18n-title="debugger.stepOver" data-i18n="debugger.stepOverShort" disabled>Over</button>
+                        <button type="button" class="telnet-debug-btn" data-tsd-cmd="stepIn" title="Step In" data-i18n-title="debugger.stepIn" data-i18n="debugger.stepInShort" disabled>In</button>
+                        <button type="button" class="telnet-debug-btn" data-tsd-cmd="stepOut" title="Step Out" data-i18n-title="debugger.stepOut" data-i18n="debugger.stepOutShort" disabled>Out</button>
+                      </div>
+                      <div class="telnet-debug-toolbar-right">
+                        <button type="button" class="telnet-debug-btn telnet-debug-btn--primary" data-tsd-cmd="attach" data-i18n="debugger.attach">Attach</button>
+                        <button type="button" class="telnet-debug-btn telnet-debug-btn--primary" data-tsd-cmd="detach" data-i18n="debugger.detach" hidden>Detach</button>
+                      </div>
+                    </div>
+                    <p class="tsd-hint" data-tsd-hint></p>
+                    <p class="tsd-hint telnet-debug-ts-exception" data-debug-ts-exception hidden></p>
+                    <div class="telnet-debug-section" data-tsd-section="callstack" style="flex: 0 1 160px;">
+                      <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-tsd-section-header="callstack" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                        <span class="telnet-debug-section-title">
+                          <button type="button" class="telnet-debug-section-chevron" data-tsd-collapse="callstack" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
+                          <span data-i18n="portTerminal.tsCallStack">Call Stack</span>
+                        </span>
+                      </div>
+                      <div class="telnet-debug-section-body tsd-frames" data-tsd-frames></div>
+                    </div>
+                    <div class="telnet-debug-section" data-tsd-section="breakpoints" style="flex: 0 1 150px;">
+                      <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-tsd-section-header="breakpoints" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                        <span class="telnet-debug-section-title">
+                          <button type="button" class="telnet-debug-section-chevron" data-tsd-collapse="breakpoints" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
+                          <span data-i18n="debugger.breakpointsTitle">Breakpoints</span>
+                        </span>
+                        <span class="telnet-debug-exc-group" role="group" aria-label="Exception Breakpoints" data-i18n-aria-label="debugger.excGroupLabel"><button type="button" class="telnet-debug-exc" data-tsd-exc="caught" aria-pressed="false" title="Pause where an exception is thrown, even if a try/catch handles it." data-i18n-title="portTerminal.tsExcCaughtTitle" data-i18n="debugger.excCaught">Caught</button><button type="button" class="telnet-debug-exc" data-tsd-exc="uncaught" aria-pressed="true" title="Pause where an exception is thrown that nothing catches." data-i18n-title="portTerminal.tsExcUncaughtTitle" data-i18n="debugger.excUncaught">Uncaught</button></span>
+                      </div>
+                      <div class="tsd-bp-add">
+                        <div class="telnet-debug-bp-fields">
+                          <input type="text" class="telnet-debug-bp-input" data-tsd-bp-input placeholder="src/components/sun.tsx:31" data-i18n-placeholder="portTerminal.tsBreakpointPlaceholder" spellcheck="false" />
+                          <input type="text" class="telnet-debug-bp-input telnet-debug-bp-cond" data-tsd-bp-cond placeholder="Condition (e.g. count > 3) — optional" data-i18n-placeholder="portTerminal.tsBreakpointConditionPlaceholder" spellcheck="false" />
+                        </div>
+                        <button type="button" class="telnet-debug-bp-submit" data-tsd-bp-add data-i18n="common.add">Add</button>
+                      </div>
+                      <p class="tsd-hint" data-tsd-bp-hint hidden></p>
+                      <div class="telnet-debug-section-body tsd-breakpoints" data-tsd-breakpoints></div>
+                    </div>
+                    <div class="telnet-debug-section" data-tsd-section="watch" style="flex: 0 1 110px;">
+                      <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row telnet-debug-section-header--drag" data-tsd-section-header="watch" title="Drag to resize" data-i18n-title="debugger.dragToResize">
+                        <span class="telnet-debug-section-title">
+                          <button type="button" class="telnet-debug-section-chevron" data-tsd-collapse="watch" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
+                          <span data-i18n="debugger.watchTitle">Watch</span>
+                        </span>
+                      </div>
+                      <div class="tsd-bp-add">
+                        <input type="text" class="telnet-debug-bp-input" data-tsd-watch-input placeholder="Expression (e.g. props.items.length)" data-i18n-placeholder="portTerminal.tsWatchPlaceholder" spellcheck="false" />
+                        <button type="button" class="telnet-debug-bp-submit" data-tsd-watch-add data-i18n="common.add">Add</button>
+                      </div>
+                      <div class="telnet-debug-section-body tsd-watches" data-tsd-watches></div>
+                    </div>
+                    <div class="telnet-debug-section" data-tsd-section="variables" style="flex: 1 1 0;">
+                      <div class="telnet-debug-section-header motion-keep telnet-debug-section-header--row" data-tsd-section-header="variables">
+                        <span class="telnet-debug-section-title">
+                          <button type="button" class="telnet-debug-section-chevron" data-tsd-collapse="variables" title="Collapse" data-i18n-title="common.collapse" aria-label="Collapse" data-i18n-aria-label="common.collapse">▾</button>
+                          <span data-i18n="debugger.variablesTitle">Variables</span>
+                        </span>
+                      </div>
+                      <div class="telnet-debug-section-body tsd-variables" data-tsd-variables></div>
+                    </div>
+                    <!-- Heap footer: label · bar · value on one line, cadence + Settings link under it. -->
+                    <div class="tsd-heap-footer">
+                      <span class="tsd-heap-label" data-i18n="portTerminal.tsHeap">JS Heap</span>
+                      <div class="tsd-heap-bar"><i data-tsd-heap-bar></i></div>
+                      <span class="tsd-heap-value" data-tsd-heap-value></span>
+                      <span class="tsd-heap-actions">
+                        <button type="button" class="tsd-heap-snap" data-tsd-heap-gc hidden title="Collect Garbage" data-i18n-title="app.collectGarbage" aria-label="Collect Garbage" data-i18n-aria-label="app.collectGarbage"><span class="icon icon-xs"><svg><use href="#icon-recycle"/></svg></span></button>
+                        <button type="button" class="tsd-heap-snap" data-tsd-heap-snapshot hidden title="Save a heap snapshot (.heapsnapshot for Chrome DevTools → Memory)" data-i18n-title="portTerminal.tsHeapSnapshotTitle" aria-label="Save Heap Snapshot" data-i18n-aria-label="portTerminal.tsHeapSnapshot"><span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span></button>
+                      </span>
+                      <span class="tsd-heap-hint" data-tsd-heap-hint></span>
+                    </div>
                   </div>
                 </div>
               </aside>

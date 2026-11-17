@@ -18,10 +18,20 @@ import {
   isPanelConsoleAutoConnect,
   isPanelDebuggerEnabled,
   setPanelConsoleAutoConnect,
-  setPanelDebuggerEnabled
+  setPanelDebuggerEnabled,
+  TS_DEBUGGER_ENABLED_CHANGED_EVENT,
+  isPanelTsDebuggerEnabled,
+  setPanelTsDebuggerEnabled
 } from '../../modules/utils/device-debugger-flag.js';
 import { autoConnectConsoleBeforeLaunch } from './console-auto-connect.js';
 import { loadAppsAndInputs } from './apps-and-inputs.js';
+import {
+  RSG_APP_CHANGED_EVENT,
+  getPanelRsgApp,
+  isPanelTsAppRunning,
+  refreshRsgAppInfo
+} from '../../modules/utils/device-rsg-app.js';
+import { isHermesBytecodeTsPath, isRsgManifest, type RsgManifestInfo } from '@shared/platform/rsg-app-info.js';
 
 /**
  * Setup sideloading functionality
@@ -75,6 +85,9 @@ export function setupSideloading(
   const idleLine = panel.querySelector('.install-line-idle') as HTMLElement | null;
   const idleText = panel.querySelector('.install-line-idle-text') as HTMLElement | null;
   const launchBtn = panel.querySelector('.launch-sideload-btn') as HTMLButtonElement | null;
+  // Shown while the picked zip's manifest points `ts_path` at Hermes bytecode — retail devices refuse to
+  // launch it without the `rsg_typescript` token, so say so before the install rather than after.
+  const installWarning = panel.querySelector('.install-warning') as HTMLElement | null;
 
   /** Idle wording follows the device: "Select Package" with nothing sideloaded, "… to Replace" once there is.
    *  data-i18n is kept in step so the locale-switch DOM pass re-resolves the right key. */
@@ -133,6 +146,31 @@ export function setupSideloading(
       });
     });
   }
+  // "Auto Connect → TS": same shape (device.tsDebuggerEnabled). Only meaningful for an RSG 2.0 (TypeScript)
+  // package — the picked zip's manifest, the installed package (RDS install or a detection), or the app
+  // running right now — so the half is not shown otherwise and appears the moment one is detected. The
+  // persisted flag survives either way.
+  const tsCheckbox = panel.querySelector('.sideload-ts-debug-checkbox') as HTMLInputElement | null;
+  let pickedIsRsg = false;
+  function syncTsToggleAvailability(): void {
+    if (!tsCheckbox) return;
+    const available = pickedIsRsg || !!getPanelRsgApp(panel) || isPanelTsAppRunning(panel);
+    const half = tsCheckbox.closest('label');
+    if (half) half.hidden = !available;
+  }
+  if (tsCheckbox) {
+    tsCheckbox.checked = isPanelTsDebuggerEnabled(panel);
+    panel.addEventListener(TS_DEBUGGER_ENABLED_CHANGED_EVENT, (e: Event) => {
+      tsCheckbox.checked = !!(e as CustomEvent<{ enabled?: boolean }>).detail?.enabled;
+    });
+    tsCheckbox.addEventListener('change', () => {
+      void setPanelTsDebuggerEnabled(panel, tsCheckbox.checked).catch(() => {
+        /* best-effort persistence */
+      });
+    });
+    panel.addEventListener(RSG_APP_CHANGED_EVENT, syncTsToggleAvailability);
+    syncTsToggleAvailability();
+  }
   // "Auto Connect → Console/8085": same shape — the flag lives on the device (device.consoleAutoConnect).
   const consoleCheckbox = panel.querySelector('.sideload-console-checkbox') as HTMLInputElement | null;
   if (consoleCheckbox) {
@@ -154,8 +192,11 @@ export function setupSideloading(
     setSafeHTML(installLabel || sideloadBtn, html);
   }
 
-  function applySelectedFile(result: { filePath: string; fileName: string; fileSize: number }) {
+  function applySelectedFile(result: { filePath: string; fileName: string; fileSize: number; manifest?: RsgManifestInfo }) {
     selectedFilePath = result.filePath;
+    if (installWarning) installWarning.hidden = !isHermesBytecodeTsPath(result.manifest?.tsPath);
+    pickedIsRsg = isRsgManifest(result.manifest);
+    syncTsToggleAvailability();
     if (filePathInput) filePathInput.value = result.filePath;
     const sizeKB = (result.fileSize / 1024).toFixed(1);
     const sizeMB = (result.fileSize / (1024 * 1024)).toFixed(2);
@@ -173,6 +214,9 @@ export function setupSideloading(
   /** Back to the picker: no file, idle text back in the line. */
   function clearSelectedFile() {
     selectedFilePath = '';
+    if (installWarning) installWarning.hidden = true;
+    pickedIsRsg = false;
+    syncTsToggleAvailability();
     if (filePathInput) filePathInput.value = '';
     if (fileNameSpan) {
       fileNameSpan.textContent = '';
@@ -215,7 +259,10 @@ export function setupSideloading(
   // the pick and then immediately reopen the picker).
   selectFileBtn.addEventListener('click', async (e) => {
     if (selectedFilePath || installing) return;
-    if (e.target instanceof Element && e.target.closest('.install-split')) return;
+    // Only the "Select Package" line opens the picker — a click on the installed app's tile must not.
+    // The whole zone stays the drop target.
+    if (!(e.target instanceof Element && e.target.closest('.install-line'))) return;
+    if (e.target.closest('.install-split')) return;
     const result = await window.roku.selectSideloadFile();
     if (result && result.success) {
       applySelectedFile(result);
@@ -323,6 +370,8 @@ export function setupSideloading(
       if (result.success) {
         sideloadSucceeded = true;
         outcome = { ok: true, text: result.message || S.devApp.installed };
+        // Main just recorded what this package is (RSG 2.0 manifest keys + the project it came from).
+        void refreshRsgAppInfo(panel);
         if (rememberCheckbox && rememberCheckbox.checked && serialNumber) {
           savePassword(serialNumber, password);
         }

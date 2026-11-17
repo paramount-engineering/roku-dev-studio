@@ -19,6 +19,8 @@ import { S } from '../shared/strings/index';
 import { IPC } from '../shared/ipc/channels';
 import { setupZoomGuards } from './window-zoom';
 import { registerPortTerminalSink } from './port-terminal-broadcast';
+import { getTsDebugSessionController } from './ipc/ts-debugger-handlers';
+import { probeTsApp } from './ipc/ts-app-handlers';
 import {
   RESERVED_CONSOLE_PORTS,
   SYSTEM_TELNET_PORTS,
@@ -42,6 +44,8 @@ import {
   disconnectRemoteSystemTelnet,
   holdRemoteDebuggerStream,
   releaseRemoteDebuggerStream,
+  holdRemoteTsDebuggerStream,
+  releaseRemoteTsDebuggerStream,
   sendRemoteSystemTelnet
 } from './ipc/remote-handlers';
 import { getDebugSessionController } from './ipc/debugger-handlers';
@@ -53,6 +57,8 @@ const path = require('path');
 const { BrowserWindow, screen } = require('electron') as typeof import('electron');
 
 const DEBUG_PROTOCOL_PORT = 8081;
+/** Hermes inspector of an RSG 2.0 (TypeScript) app — offered to local and RCE devices while one is running. */
+const TS_DEBUGGER_PORT = 9999;
 
 export interface PortTerminalDevice {
   /** Device IP — or, for an RCE device, its serial (the app's RCE identity convention). */
@@ -78,6 +84,7 @@ type WindowState = {
   heldPorts: Set<number>;
   /** Remote only: this window leases the server's debugger SSE stream while its 8081 tab is open. */
   holdsDebuggerStream: boolean;
+  holdsTsDebuggerStream: boolean;
 };
 
 const windowsByDeviceKey = new Map<string, ElectronBrowserWindow>();
@@ -150,7 +157,7 @@ export function openPortTerminalWindow(device: PortTerminalDevice, parent?: Elec
     }
   });
   windowsByDeviceKey.set(key, child);
-  stateByWindowId.set(child.id, { device: { ...device }, heldPorts: new Set(), holdsDebuggerStream: false });
+  stateByWindowId.set(child.id, { device: { ...device }, heldPorts: new Set(), holdsDebuggerStream: false, holdsTsDebuggerStream: false });
   setupZoomGuards(child);
 
   child.once('ready-to-show', () => {
@@ -179,6 +186,9 @@ export function openPortTerminalWindow(device: PortTerminalDevice, parent?: Elec
     // Release everything this window held — the one-shot consumers go back to open/close per use.
     for (const port of st.heldPorts) {
       void releaseConsole(st, port).catch((e: unknown) => mainLog('[Ports] release on close failed:', port, e));
+    }
+    if (st.holdsTsDebuggerStream && st.device.serverUrl) {
+      releaseRemoteTsDebuggerStream(st.device.serverUrl, debuggerStreamHolder(child.id));
     }
     if (st.holdsDebuggerStream && st.device.serverUrl) {
       releaseRemoteDebuggerStream(st.device.serverUrl, debuggerStreamHolder(child.id));
@@ -237,9 +247,16 @@ function customPortRule(device: PortTerminalDevice): { reserved: number[]; rceFi
 /** Ports this device can offer. Local and RCE: all three. Remote: what the relay's `/capabilities`
  *  advertises — `telnetSystemPorts` (absent on older servers → 8080 only) and `debugger`. */
 async function availablePorts(device: PortTerminalDevice): Promise<number[]> {
-  if (device.kind === 'rce' || !device.serverUrl) return [...SYSTEM_TELNET_PORTS, DEBUG_PROTOCOL_PORT].sort((a, b) => a - b);
+  if (device.kind === 'rce' || !device.serverUrl) {
+    const ports = [...SYSTEM_TELNET_PORTS, DEBUG_PROTOCOL_PORT];
+    // The TypeScript Debugger tab appears while a TS app answers on 9999, or while we hold a session.
+    // An RCE device's probe rides its ports-bridge tunnel (ts-app-handlers.ts's hermesCreateConnection).
+    if (await tsDebuggerAvailable(device.ip)) ports.push(TS_DEBUGGER_PORT);
+    return ports.sort((a, b) => a - b);
+  }
   const ports = new Set<number>([8080]);
   let debuggerOk = device.debuggerSupported !== false;
+  let tsCap = false;
   try {
     const r = await remoteHttpRequest(device.serverUrl, '/capabilities', 'GET', null, 8000);
     const caps = (r && r.success && r.capabilities) as Record<string, unknown> | undefined;
@@ -249,19 +266,46 @@ async function availablePorts(device: PortTerminalDevice): Promise<number[]> {
         for (const p of list) if (typeof p === 'number' && SYSTEM_TELNET_PORTS.includes(p)) ports.add(p);
       }
       if (caps['debugger'] === false) debuggerOk = false;
+      tsCap = caps['tsDebugger'] === true;
     }
   } catch {
     /* unreachable relay → 8080 only; the connect itself will surface the real error */
   }
   if (debuggerOk) ports.add(DEBUG_PROTOCOL_PORT);
+  // TypeScript Debugger (9999) over a relay location: the session runs ON the relay (its /ts-debugger/*
+  // routes — the tab's every action goes there), so offer the tab only when the relay advertises the
+  // capability AND reports a TS app answering. A server without it gets no tab rather than a dead one.
+  if (tsCap && (await remoteTsDebuggerProbeOk(device.serverUrl, device.ip))) ports.add(TS_DEBUGGER_PORT);
   return [...ports].sort((a, b) => a - b);
 }
 
-/** Current attach state of the device's 8081 session, so the tab is right before any push arrives. */
-async function debuggerState(device: PortTerminalDevice): Promise<string> {
+/** Does the relay report a TS app answering on the device's 9999? (relay runs the session server-side) */
+async function remoteTsDebuggerProbeOk(serverUrl: string | null | undefined, ip: string): Promise<boolean> {
+  if (!serverUrl) return false;
   try {
-    if (!device.serverUrl) return getDebugSessionController().status(device.ip).state;
-    const r = await remoteHttpRequest(device.serverUrl, `/device/${encodeURIComponent(device.ip)}/debugger/status`, 'GET', null, 8000);
+    const r = await remoteHttpRequest(serverUrl, `/device/${encodeURIComponent(ip)}/ts-debugger/probe`, 'GET', null, 6000);
+    return !!(r && r.success && (r.data as { running?: boolean } | undefined)?.running);
+  } catch {
+    return false;
+  }
+}
+
+async function tsDebuggerAvailable(ip: string): Promise<boolean> {
+  const st = getTsDebugSessionController().status(ip).state;
+  if (st === 'attached' || st === 'paused' || st === 'connecting') return true;
+  try {
+    return (await probeTsApp(ip, 1200)).running;
+  } catch {
+    return false;
+  }
+}
+
+/** Current attach state of the device's 8081 (or, with `ts`, 9999) session, so the tab is right before
+ *  any push arrives. A relay device's sessions live on the relay — ask it. */
+async function debuggerState(device: PortTerminalDevice, ts = false): Promise<string> {
+  try {
+    if (!device.serverUrl) return (ts ? getTsDebugSessionController() : getDebugSessionController()).status(device.ip).state;
+    const r = await remoteHttpRequest(device.serverUrl, `/device/${encodeURIComponent(device.ip)}/${ts ? 'ts-debugger' : 'debugger'}/status`, 'GET', null, 8000);
     const state = r && r.success && r.data && (r.data as { state?: unknown }).state;
     return typeof state === 'string' ? state : 'disconnected';
   } catch {
@@ -288,8 +332,17 @@ export function registerPortTerminalIpc(ipcMain: IpcMain, getMainWindow: () => E
   ipcMain.handle(IPC.PortTerminalInfo, async (event: IpcMainInvokeEvent) => {
     const st = stateFor(event);
     if (!st) return { success: false, error: 'Not a Ports window' };
-    const [ports, dbg] = await Promise.all([availablePorts(st.device), debuggerState(st.device)]);
-    return { success: true, device: st.device, ports, debuggerState: dbg, debugProtocolPort: DEBUG_PROTOCOL_PORT, custom: customPortRule(st.device) };
+    const [ports, dbg, tsDbg] = await Promise.all([availablePorts(st.device), debuggerState(st.device), debuggerState(st.device, true)]);
+    return {
+      success: true,
+      device: st.device,
+      ports,
+      debuggerState: dbg,
+      debugProtocolPort: DEBUG_PROTOCOL_PORT,
+      tsDebuggerPort: TS_DEBUGGER_PORT,
+      tsDebuggerState: tsDbg,
+      custom: customPortRule(st.device)
+    };
   });
 
   ipcMain.handle(IPC.PortTerminalConnect, async (event: IpcMainInvokeEvent, { port }: { port: number }) => {
@@ -339,6 +392,27 @@ export function registerPortTerminalIpc(ipcMain: IpcMain, getMainWindow: () => E
       releaseRemoteDebuggerStream(st.device.serverUrl, debuggerStreamHolder(win.id));
     }
     st.holdsDebuggerStream = false;
+    return { success: true };
+  });
+
+  ipcMain.handle(IPC.PortTerminalTsDebuggerStreamHold, async (event: IpcMainInvokeEvent) => {
+    const st = stateFor(event);
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!st || !win) return { success: false, error: 'Not a Ports window' };
+    if (!st.device.serverUrl) return { success: true };
+    const res = holdRemoteTsDebuggerStream(st.device.serverUrl, debuggerStreamHolder(win.id));
+    if (res.success) st.holdsTsDebuggerStream = true;
+    return res;
+  });
+
+  ipcMain.handle(IPC.PortTerminalTsDebuggerStreamRelease, async (event: IpcMainInvokeEvent) => {
+    const st = stateFor(event);
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!st || !win) return { success: false, error: 'Not a Ports window' };
+    if (st.device.serverUrl && st.holdsTsDebuggerStream) {
+      releaseRemoteTsDebuggerStream(st.device.serverUrl, debuggerStreamHolder(win.id));
+    }
+    st.holdsTsDebuggerStream = false;
     return { success: true };
   });
 }

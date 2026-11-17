@@ -11,6 +11,10 @@ const { resolveUnderBase } = require('roku-dev-studio-platform/path-safe');
 const { mainLog, mainWarn, mainError } = require('./log');
 const sharedConstants = require('roku-dev-studio-api/lib/shared-constants') as Record<string, number>;
 import { DEBUGGER_ENABLED_DEVICES_KEY } from '../shared/platform/debugger-enabled';
+import { RSG_APP_INFO_KEY } from '../shared/platform/rsg-app-info';
+import { TS_DEBUGGER_ENABLED_DEVICES_KEY } from '../shared/platform/ts-debugger-enabled';
+import { CONSOLE_AUTO_CONNECT_OFF_DEVICES_KEY } from '../shared/platform/console-auto-connect';
+import { AUTO_SCAN_TRIGGERS_KEY } from '../shared/auto-scan-policy';
 import { migrateLegacySettingsKeys } from '../shared/platform/settings-migrations';
 import {
   DEVICE_PERFORMANCE_REMEMBER_KEY,
@@ -129,10 +133,20 @@ const RENDERER_WRITABLE_KEYS = new Set<string>([
   // Devices with "Enable Debugger" on — see shared/platform/debugger-enabled.ts (the only
   // predicate/mutator; legacy `sideload-debug-ips` is folded in by migrateLegacyKeys above).
   DEBUGGER_ENABLED_DEVICES_KEY,
+  // Devices with Auto Connect → TS on (install RSG 2.0 packages with inspect=1) — shared/platform/ts-debugger-enabled.ts.
+  TS_DEBUGGER_ENABLED_DEVICES_KEY,
+  // Devices whose Console auto-connect is turned off — shared/platform/console-auto-connect.ts; the tab's
+  // debugger-flag module reads and toggles it (without this entry every read was refused at startup).
+  CONSOLE_AUTO_CONNECT_OFF_DEVICES_KEY,
   // Managed debugger breakpoints, keyed by device IP → [{ path, line, condition? }].
   'debug-breakpoints',
   // Debugger watch expressions, keyed by device IP → [expr, …].
-  'debug-watches'
+  'debug-watches',
+  // Exception breakpoint filters on per device → ['caught' | 'uncaught', …].
+  'debug-exception-breakpoints',
+  // Per-device RSG 2.0 (TypeScript) package info — manifest ts_path / rsg_version / source-map SHA plus the
+  // detected SDK project. Written by the sideload path, read by the Dev App card; see shared/platform/rsg-app-info.ts.
+  RSG_APP_INFO_KEY
 ]);
 
 /**
@@ -154,7 +168,10 @@ const RENDERER_READABLE_KEYS = new Set<string>([
   // Persisted UI locale ('system' | code). The main window reads this at startup
   // (loadPersistedAppSettings → setLocale) so it renders in the saved language; without
   // this the get is refused and the window falls back to System/English until a manual switch.
-  'language'
+  'language',
+  // Sidebar auto-scan triggers (Settings-owned; shared/auto-scan-policy.ts) — the sidebar reads them to decide
+  // which events start an automatic scan. Read-only here; the Settings window writes it.
+  AUTO_SCAN_TRIGGERS_KEY,
 ]);
 
 function isValidSettingsKey(key: unknown): key is string {

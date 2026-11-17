@@ -14,6 +14,7 @@ import {
   debugTelnetIpcTargetsDevice,
   type DebugTelnetDeviceRef
 } from '@shared/ipc/debug-telnet-connection-id.js';
+import { scrollToBottomFor } from '../../modules/utils/scroll-to-bottom.js';
 import { rendererWarn, rendererError } from '../../modules/utils/logger.js';
 import { attachInstantTooltips } from '../../modules/utils/instant-tooltip.js';
 import { mountWindowTitleStrip } from '../../modules/utils/window-title-strip.js';
@@ -468,7 +469,7 @@ function renderTerminal(ctx: FiddleCtx): void {
   if (ctx.trailingPartial && ctx.trailingPartial.length > 0) {
     terminal.appendChild(renderTerminalLine(ctx.trailingPartial));
   }
-  terminal.scrollTop = terminal.scrollHeight;
+  scrollToBottomFor(terminal).notifyAppended();
 }
 
 function appendTerminalChunk(ctx: FiddleCtx, data: string): void {

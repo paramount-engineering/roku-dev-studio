@@ -156,11 +156,13 @@ export const settings = {
     list_app_connector_functions: "Listar as funções RALE disponíveis do app em execução e seus parâmetros.",
     rale_command: 'Executar qualquer comando RALE embutido, incluindo operações destrutivas de registro.',
     rale_get_node_by_id: 'Busca somente leitura de um nó SceneGraph pelo id.',
+    query_app_ui: 'Read the rendered SceneGraph tree (ECP /query/app-ui): node types, names, text, bounds and focus for BrightScript and TypeScript apps, no App Connector needed.', // i18n-todo
     debugger_attach: 'Abrir uma sessão de depuração BrightScript (o app deve ser iniciado com depuração ativada).',
     debugger_status: 'Retornar o estado da sessão sem bloquear.',
     debugger_set_breakpoints: 'Adicionar breakpoints — registrados imediatamente se estiver parado.',
     debugger_list_breakpoints: 'Listar os breakpoints rastreados e seu estado (verificado / na fila).',
     debugger_remove_breakpoints: 'Remover breakpoints por arquivo e linha.',
+    debugger_set_exception_breakpoints: 'Break where exceptions are thrown — caught, uncaught, or both (Roku OS 14.1+).', // i18n-todo
     debugger_pause: 'Solicitar a parada de um app em execução.',
     debugger_continue: 'Retomar a execução a partir de um estado parado.',
     debugger_step: 'Executar passo a passo a thread parada (over / in / out).',
@@ -169,6 +171,17 @@ export const settings = {
     debugger_get_variables: 'Retornar as variáveis no escopo de um quadro da pilha.',
     debugger_evaluate: 'Executar uma expressão BrightScript no quadro parado (REPL).',
     debugger_detach: 'Fechar a sessão de depuração.',
+    ts_debugger_attach: 'Connect to the Hermes inspector (port 9999) of the running RSG 2.0 TypeScript app.', // i18n-todo
+    ts_debugger_status: 'Session state, reason, call frames while paused and the last JS heap sample.', // i18n-todo
+    ts_debugger_evaluate: 'Run a JavaScript expression in the attached TypeScript app.', // i18n-todo
+    ts_debugger_console: 'console.* output since attach, cursor-paged.', // i18n-todo
+    ts_debugger_errors: 'Uncaught TypeScript exceptions with compiled-code frames.', // i18n-todo
+    ts_debugger_heap_snapshot: 'Save a Hermes heap snapshot (.heapsnapshot) of the attached TypeScript app.', // i18n-todo
+    ts_debugger_pause: 'Pause the TypeScript program.', // i18n-todo
+    ts_debugger_continue: 'Resume the paused TypeScript program.', // i18n-todo
+    ts_debugger_step: 'Step the paused TypeScript program over, in or out.', // i18n-todo
+    ts_debugger_detach: 'Close the TypeScript debug session.', // i18n-todo
+    decode_stack_trace: 'Map a Hermes TypeScript stack trace to .tsx lines through the project source map.', // i18n-todo
     network_inspector_status: 'Relatar o estado de captura / MITM e os pré-requisitos de configuração.',
     network_inspector_list_events: 'Listar os eventos de rede capturados como resumos leves e filtráveis.',
     network_inspector_get_event_detail: 'Obter os cabeçalhos e o corpo completos de um evento capturado.',
@@ -281,6 +294,7 @@ export const settings = {
     CONNECTION_CHECK_INTERVAL: { title: 'Verificação de dispositivo ativo', hint: 'Com que frequência os dispositivos conectados são consultados: informações do dispositivo, estado ECP e se o Dev App está em primeiro plano.' },
     DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Taxa de amostragem', hint: 'Cadência de consulta do Chanperf + contagem de objetos. Menor = dados mais recentes, mais tráfego ECP; requer o Modo de desenvolvedor e Control by Mobile Apps.' },
     DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Tempo de histórico do gráfico', hint: 'Até onde os gráficos de CPU e System Memory retrocedem' },
+    TS_DEBUGGER_HEAP_POLL_MS: { title: 'TypeScript Heap Poll', hint: 'How often the TypeScript Debugger asks Hermes for JS heap usage while attached — one Runtime.getHeapUsage request on the debugger socket per tick.' }, // i18n-todo
     TOAST_DISPLAY_DURATION: { title: 'Duração do toast', hint: 'Visibilidade do toast de sucesso/erro.' },
     STATUS_MESSAGE_DURATION: { title: 'Duração da mensagem de status', hint: 'Visibilidade da linha de status do cabeçalho.' },
   },

@@ -27,7 +27,12 @@ import {
   getAssignToVarName,
   raleCommandSupportsAssignToVar
 } from './action-script-variables-client.js';
-import { evaluateIfStepOnce } from './action-script-if-client.js';
+import {
+  evaluateIfStepOnce,
+  checkAppUiNodeCondition,
+  evaluateAppUiNodeCondition,
+  describeAppUiNodeCondition
+} from './action-script-if-client.js';
 import { devLog, isDeveloperModeEnabled } from '../../modules/utils/dev-log.js';
 import {
   flattenStepsPreorder,
@@ -219,6 +224,9 @@ async function runWaitStep(
   if (source === 'rale-node-field') {
     return runRaleNodeFieldWait(step, api, onLog, shouldStop, onWaiting, raleCommand);
   }
+  if (source === 'app-ui-node') {
+    return runAppUiNodeWait(step, api, onLog, shouldStop, onWaiting);
+  }
   // Normalize state to lowercase so "Play" from UI/script matches parsed "play" from XML
   const expectedState = resolveMediaPlayerWaitExpectedState(condition);
   const check = (source === 'media-player' && expectedState !== '')
@@ -277,6 +285,50 @@ async function runWaitStep(
 }
 
 /**
+ * Wait until one attribute of a node in ECP `/query/app-ui` matches (see roku-dev-studio-api/lib/app-ui-tree.ts).
+ * Plain ECP, so it needs no App Connector and works for BrightScript and TypeScript apps alike.
+ */
+async function runAppUiNodeWait(step, api, onLog, shouldStop, onWaiting) {
+  const condition = step.condition || {};
+  const shapeError = checkAppUiNodeCondition(condition);
+  if (shapeError) return { success: false, error: shapeError };
+  const timeoutMs = step.timeoutMs != null ? step.timeoutMs : 300000;
+  const pollIntervalMs = step.pollIntervalMs != null ? step.pollIntervalMs : 2000;
+  onLog && onLog(S.actionScripts.logWaitingAppUiNode(describeAppUiNodeCondition(condition)));
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (typeof shouldStop === 'function' && shouldStop()) {
+      onWaiting && onWaiting(false);
+      return { success: false, error: S.actionScripts.errStopped, stopped: true };
+    }
+    const res = await api.query('/query/app-ui');
+    let pollStatus = '';
+    if (res && res.success && res.data != null) {
+      const ev = evaluateAppUiNodeCondition(condition, res.data);
+      if (!ev.ok) {
+        pollStatus = ev.error;
+      } else if (ev.pass) {
+        const elapsed = Math.round((Date.now() - start) / 1000);
+        onLog && onLog(S.actionScripts.logPollingStatusMet(elapsed, ev.found ? S.actionScripts.pollAppUiValue(ev.actual) : S.actionScripts.pollAppUiNodeMissing));
+        return { success: true };
+      } else {
+        pollStatus = ev.found ? S.actionScripts.pollAppUiValue(ev.actual) : S.actionScripts.pollAppUiNodeMissing;
+      }
+    } else {
+      pollStatus = res && res.error ? S.actionScripts.pollQueryFailed(res.error) : S.actionScripts.pollNoResponse;
+    }
+    const elapsed = Math.round((Date.now() - start) / 1000);
+    onLog && onLog(S.actionScripts.logPollingStatus(elapsed, pollStatus));
+    onWaiting && onWaiting(true);
+    const completed = await sleepWithStop(pollIntervalMs, shouldStop);
+    onWaiting && onWaiting(false);
+    if (!completed) return { success: false, error: S.actionScripts.errStopped, stopped: true };
+  }
+  onWaiting && onWaiting(false);
+  return { success: false, error: S.actionScripts.errWaitTimeout };
+}
+
+/**
  * Details column for wait steps (Builder + Executor lists): condition source and target.
  * @param {object} step
  * @returns {string}
@@ -300,6 +352,10 @@ export function formatWaitStepListDetails(step) {
   if (src === 'rale-node-field') {
     const line = formatRaleNodeFieldWaitDetails(c);
     return line ? `${S.actionScripts.waitDetailRale(line)}${timing}` : `${S.actionScripts.waitDetailRaleIncomplete}${timing}`;
+  }
+  if (src === 'app-ui-node') {
+    const line = checkAppUiNodeCondition(c) ? '' : describeAppUiNodeCondition(c);
+    return line ? `${S.actionScripts.waitDetailAppUi(line)}${timing}` : `${S.actionScripts.waitDetailAppUiIncomplete}${timing}`;
   }
   return `${S.actionScripts.waitDetailGenericSource(src)}${timing}`;
 }
@@ -398,6 +454,9 @@ function formatIfConditionDetails(c) {
       tail = ` · ${op}`;
     }
     return attr ? `${S.actionScripts.ifDetailActiveApp(attr)}${tail}` : S.actionScripts.ifDetailActiveAppEmpty;
+  }
+  if (src === 'app-ui-node') {
+    return checkAppUiNodeCondition(c) ? S.actionScripts.ifDetailAppUiEmpty : S.actionScripts.ifDetailAppUi(describeAppUiNodeCondition(c));
   }
   return `if · ${src}`;
 }

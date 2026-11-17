@@ -237,7 +237,8 @@ async function main() {
       return {
         hits: (r.hits ?? []).map((h) => ({ lineIndex: h.line, start: h.start, end: h.end })),
         matchLines: r.matchLines ?? [],
-        truncated: !!r.truncated
+        truncated: !!r.truncated,
+        lineCount
       };
     },
     onFilterLinesChange: (matchLines) => model.setFilter(matchLines),

@@ -12,7 +12,7 @@
  */
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
 import { IPC } from '../../shared/ipc/channels';
-import { DebugSessionController, DEBUGGER_EVENTS, type DebuggerEventKind } from 'roku-dev-studio-api/lib/debugger/debug-session-controller';
+import { DebugSessionController, DEBUGGER_EVENTS, normalizeExceptionFilters, type DebuggerEventKind } from 'roku-dev-studio-api/lib/debugger/debug-session-controller';
 import { getScannedStops } from 'roku-dev-studio-api/lib/debugger/scan-stops';
 import { createRceDebugSocketFactory } from 'roku-dev-studio-rce';
 import { resolveRceDeviceBySerial, resolveRceInstanceBySerial } from '../rce-device-registry';
@@ -122,6 +122,27 @@ export function getDebugSessionController(): DebugSessionController {
 }
 
 /**
+ * Attach the shared controller to a local OR RCE device — the one implementation behind the
+ * renderer's `DebuggerAttach` IPC and the MCP bridge's `debugger_attach`. `ip` doubles as the
+ * device serial for an RCE device (see [[device-identity-key-rule]] / rce-device-registry.ts);
+ * its instance is resolved fresh on every attach, same as telnet/sideload/Fiddle, since a cached
+ * instanceApiUrl 404s outright across a restart rather than degrading like a stale IP. Relay
+ * devices never come here: their session is relay-hosted (see mcp-bridge's relayBrsDebugDriver).
+ */
+export async function attachDebuggerForDevice(ip: string): Promise<{ ok: boolean; error?: string }> {
+  const controller = getController();
+  if (resolveRceDeviceBySerial(ip)) {
+    const instance = await resolveRceInstanceBySerial(ip);
+    if (!instance.success) return { ok: false, error: instance.error };
+    const connectSocket = createRceDebugSocketFactory({ instanceApiUrl: instance.instance.instanceApiUrl, token: instance.instance.token });
+    const res = await controller.attach(ip, { connectSocket });
+    return res.ok ? { ok: true } : { ok: false, error: res.error || 'Attach failed.' };
+  }
+  const res = await controller.attach(ip);
+  return res.ok ? { ok: true } : { ok: false, error: res.error || 'Attach failed.' };
+}
+
+/**
  * Tear down every live debug session — called on app quit so the single-client
  * 8081 control sockets (and their IO sockets) close cleanly instead of relying on
  * process exit. Best-effort / fire-and-forget; only touches the controller if one
@@ -151,19 +172,7 @@ export function setupDebuggerHandlers(mainWindow: BrowserWindow | undefined): vo
 
   // Session lifecycle.
   ipcMain.handle(IPC.DebuggerAttach, async (_e: IpcMainInvokeEvent, payload: IpPayload): Promise<Result> => {
-    const ip = reqIp(payload);
-    // `ip` doubles as the device serial for an RCE device (see [[device-identity-key-rule]] /
-    // rce-device-registry.ts) — resolved fresh here, same as telnet/sideload/Fiddle, since a
-    // cached instanceApiUrl 404s outright across a restart rather than degrading like a stale IP.
-    const rceKnown = resolveRceDeviceBySerial(ip);
-    if (rceKnown) {
-      const instance = await resolveRceInstanceBySerial(ip);
-      if (!instance.success) return { ok: false, error: instance.error };
-      const connectSocket = createRceDebugSocketFactory({ instanceApiUrl: instance.instance.instanceApiUrl, token: instance.instance.token });
-      const res = await controller.attach(ip, { connectSocket });
-      return res.ok ? { ok: true } : { ok: false, error: res.error || 'Attach failed.' };
-    }
-    const res = await controller.attach(ip);
+    const res = await attachDebuggerForDevice(reqIp(payload));
     return res.ok ? { ok: true } : { ok: false, error: res.error || 'Attach failed.' };
   });
   ipcMain.handle(IPC.DebuggerDetach, guard('detach', async (p: IpPayload) => controller.detach(reqIp(p))));
@@ -184,6 +193,9 @@ export function setupDebuggerHandlers(mainWindow: BrowserWindow | undefined): vo
 
   // Breakpoints.
   ipcMain.handle(IPC.DebuggerAddBreakpoints, guard('addBreakpoints', async (p: BreakpointsPayload) => controller.addBreakpoints(reqIp(p), p.breakpoints)));
+  // Exception breakpoints (Roku OS 14.1+, protocol 3.3): `filters` = [{ filter: 'caught'|'uncaught', conditionExpression? }].
+  ipcMain.handle(IPC.DebuggerSetExceptionBreakpoints, guard('setExceptionBreakpoints', async (p: IpPayload & { filters?: unknown }) =>
+    controller.setExceptionBreakpoints(reqIp(p), normalizeExceptionFilters(p.filters))));
   ipcMain.handle(IPC.DebuggerRemoveBreakpointsByLocation, guard('removeBreakpointsByLocation', async (p: RemoveByLocationPayload) => controller.removeBreakpointsByLocation(reqIp(p), Array.isArray(p.locations) ? p.locations : [])));
   ipcMain.handle(IPC.DebuggerScanStops, guard('scanStops', async (p: IpPayload) => getScannedStops(reqIp(p))));
 

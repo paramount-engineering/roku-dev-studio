@@ -12,7 +12,7 @@ import {
 } from '../../modules/utils/modal-origin-motion.js';
 import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { S } from '@shared/strings/index.js';
-import { PERF_CHART_IDS, isPerfChartId, perfChartLabel, type PerfChartId } from './perf-chart-ids.js';
+import { PERF_CHART_IDS, isPerfChartId, isRsgPerfChartId, perfChartLabel, type PerfChartId } from './perf-chart-ids.js';
 
 type Layout = PerfChartId[];
 
@@ -237,6 +237,14 @@ export function openPerfChartsModal(
     const name = document.createElement('span');
     name.className = 'perf-ticket-name';
     name.textContent = label;
+    if (isRsgPerfChartId(id)) {
+      // Hermes cards: offered everywhere, drawn only while an RSG 2.0 app is in front on the device.
+      const badge = document.createElement('span');
+      badge.className = 'perf-ticket-badge';
+      badge.textContent = S.app.rsgBadge;
+      badge.title = S.app.rsgChartBadgeTitle;
+      name.appendChild(badge);
+    }
     if (placed) {
       // Placed tickets reorder by drag (grip) and leave with ×.
       t.setAttribute('role', 'button');

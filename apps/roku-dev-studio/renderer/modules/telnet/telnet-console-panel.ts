@@ -14,6 +14,7 @@ import {
 } from '../console-log/console-visible-log-text.js';
 import { CONSOLE_VIEWER_CLOSED_EVENT } from '../console-log/console-viewer-bridge.js';
 import { setupTelnetDebugSidebar } from './telnet-debug-sidebar.js';
+import { setupTelnetDebugRuntimes } from './telnet-debug-runtimes.js';
 import {
   appendTelnetChunk,
   takeTelnetTail,
@@ -39,7 +40,16 @@ import {
   detectBrsCrashes,
   type ConsoleFindings
 } from '@shared/console/brightscript-error-catalog.js';
-import { detectBeaconTimings, CONSOLE_REPLAY_WINDOW_MS, DEBUGGER_WAITING_RE, DEBUGGER_CLAIMED_RE, DEBUGGER_ATTACHED_RE } from '@shared/console/roku-beacons.js';
+import {
+  detectBeaconTimings,
+  CONSOLE_REPLAY_WINDOW_MS,
+  DEBUGGER_WAITING_RE,
+  DEBUGGER_CLAIMED_RE,
+  DEBUGGER_ATTACHED_RE,
+  TS_DEBUGGER_WAITING_RE,
+  TS_DEBUGGER_CLAIMED_RE
+} from '@shared/console/roku-beacons.js';
+import { getPanelDevice } from '../utils/device-debugger-flag.js';
 import {
   debugTelnetIpcTargetsDevice,
   debugEventTargetsDevice,
@@ -57,6 +67,9 @@ export type TelnetConsoleApi = {
    *  sidebar disables itself instead of attempting a session the server can't run. Always true
    *  for local devices (RDS's own in-process session, no negotiation needed). */
   debuggerSupported?: boolean;
+  /** TypeScript debugger (9999) reachable from this RDS: local devices dial it, RCE devices tunnel it
+   *  (main's hermesCreateConnection). Unset = derived from `isRemote`, which leaves relay devices out. */
+  tsDebuggerSupported?: boolean;
   telnetConnect: (options?: { skipRelayBuffer?: boolean }) => Promise<{ success: boolean; error?: string }>;
   telnetDisconnect: () => Promise<unknown>;
   /** Absent for RCE devices (no telnet-status IPC); used to adopt a socket main already holds. */
@@ -190,6 +203,8 @@ export function setupTelnet(
   const clearBtn = maybeClearBtn;
   const connectSplit = panel.querySelector<HTMLElement>('.telnet-connect-split');
   const isRelayConsole = !!(api.isRemote && api.serverUrl && api.telnetClearRelayBuffer);
+  // TypeScript debugger reachable: local dials 9999, RCE tunnels it (adapter says so), relay has no route.
+  const tsSupported = api.tsDebuggerSupported ?? !api.isRemote;
   let closeOpenTelnetSplitMenu: (() => void) | null = null;
 
   // State
@@ -727,7 +742,7 @@ export function setupTelnet(
   // binding happens in the virtualizer's `onMount` callback, not here, so we don't double-paint.
   function createLogLineElement(logEntry: TelnetLogEntry, index: number): HTMLElement {
     return buildConsoleLogLineElement(logEntry, index, {
-      shouldFilterOut: (entry) => findBarHandle?.shouldFilterOut(entry.text) ?? false,
+      shouldFilterOut: (entry) => findBarHandle?.shouldFilterOut(entry.text, entry.type) ?? false,
       onDeferHeavy: (job) => enqueueDeferredTelnetHeavyLine(job)
     });
   }
@@ -895,6 +910,8 @@ export function setupTelnet(
     let sawCue = false;
     let sawClaim = false;
     let sawAttached = false;
+    let sawTsCue = false;
+    let sawTsClaim = false;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!;
       pendingTelnetLines.push(line);
@@ -902,7 +919,8 @@ export function setupTelnet(
       else if (DEBUGGER_CLAIMED_RE.test(line)) {
         sawClaim = true;
         if (DEBUGGER_ATTACHED_RE.test(line)) sawAttached = true;
-      }
+      } else if (TS_DEBUGGER_WAITING_RE.test(line)) sawTsCue = true;
+      else if (TS_DEBUGGER_CLAIMED_RE.test(line)) sawTsClaim = true;
     }
     scheduleTelnetRender();
     // Roku flushes recent history to a fresh 8085 client. A burst landing right after OUR connect
@@ -912,6 +930,12 @@ export function setupTelnet(
     // Transport-agnostic on purpose: local, lab-server and RCE consoles all land here.
     const replayBurst = performance.now() - connectedAt < CONSOLE_REPLAY_WINDOW_MS;
     if (sawCue && !(replayBurst && sawClaim)) debugSidebar.onDeviceWaitingForDebugger();
+    // The TypeScript analog: an RSG 2.0 app launched with `inspect` holds its program ~5 s for a CDP
+    // client on 9999. With Auto Connect → TS on for this device, attach now (the Ports window's 9999
+    // tab shows the session); the same replay guard applies.
+    if (sawTsCue && !(replayBurst && sawTsClaim) && getPanelDevice(panel)?.tsDebuggerEnabled && tsSupported) {
+      void debugRuntimes.tsAttach().catch(() => { /* the status push reports the outcome */ });
+    }
     // Replayed "remote debugger connected" with no live session here: a debugger owned this channel
     // run and left, and Roku keeps routing its print output there — say so instead of going quiet.
     if (replayBurst && sawAttached && !debugSidebar.isAttached()) noteDebuggerOwnsOutput();
@@ -1611,6 +1635,16 @@ export function setupTelnet(
       meta: {
         bufferedCount: logLines.length,
         totalCount: spilledEntryCount + logLines.length
+      },
+      // Hermes crash frames → `.tsx` lines through the device's project source map. Main decodes from the
+      // RSG record it stamped at install — every install path (local, relay, RCE) writes it, no session needed.
+      decodeFrames: async (frames) => {
+        const r = (await window.roku.tsDecodeFrames?.(
+          api.ip,
+          getPanelDevice(panel)?.serialNumber,
+          frames.map((f) => ({ url: f.file, line: f.line ?? 0, column: f.column ?? 1 }))
+        )) as { ok?: boolean; data?: Array<{ file: string; line: number; column: number } | null> } | undefined;
+        return r?.ok && Array.isArray(r.data) ? r.data : frames.map(() => null);
       }
     };
   };
@@ -1898,6 +1932,11 @@ export function setupTelnet(
   if (api.isRemote && api.serverUrl && api.debuggerSupported !== false && window.roku?.remoteDebuggerStreamConnect) {
     void window.roku.remoteDebuggerStreamConnect(api.serverUrl, panel.id);
   }
+  // The TypeScript (Hermes 9999) debugger + JS charts for a remote device run on the relay too —
+  // subscribe to its /ts-debugger/stream the same way, when the relay advertises the capability.
+  if (api.isRemote && api.serverUrl && api.tsDebuggerSupported !== false && window.roku?.remoteTsDebuggerStreamConnect) {
+    void window.roku.remoteTsDebuggerStreamConnect(api.serverUrl, panel.id);
+  }
 
   // Store cleanup functions on panel for later removal
   // BrightScript debugger sidebar (Call Stack / Breakpoints / Variables), shown in
@@ -1911,7 +1950,16 @@ export function setupTelnet(
     },
     isRemote: api.isRemote,
     serverUrl: api.serverUrl,
-    debuggerSupported: api.debuggerSupported
+    debuggerSupported: api.debuggerSupported,
+    runtimeTabs: true
+  });
+  // Runtime tabs over it: BrightScript always, TypeScript while the dev app is RSG 2.0 — the enable
+  // switches, the TS pane's session feed and the "other runtime stopped" pulse + toast.
+  const debugRuntimes = setupTelnetDebugRuntimes(panel, api.ip, debugSidebar, {
+    tsSupported,
+    serial: () => getPanelDevice(panel)?.serialNumber,
+    isRemote: api.isRemote,
+    serverUrl: api.serverUrl
   });
 
   // Debug REPL: an input bar that slides up under the console output while the
@@ -1922,12 +1970,20 @@ export function setupTelnet(
   const replOutputContainer = outputEl.parentElement; // .telnet-output-container
   let disposeRepl: (() => void) | undefined;
   if (replEl && replInput) {
+    // The bar follows the runtime tab that is showing: TypeScript evaluates in the app's global scope
+    // whenever its session is live; BrightScript only while stopped (its frame is the scope).
+    const useTs = (): boolean => debugRuntimes.tsCanEvaluate();
     const runRepl = async (): Promise<void> => {
       const src = replInput.value.trim();
       if (!src) return;
       replInput.value = '';
       addLogLine(`› ${src}`, false); // echo the command (› prompt)
       try {
+        if (useTs()) {
+          const r = await debugRuntimes.tsEvaluate(src);
+          addLogLine(r.error ? S.portTerminal.tsEvalError(r.error) : r.text, false);
+          return;
+        }
         const res = await debugSidebar.repl.execute(src);
         for (const e of res.errors) addLogLine(e, false);
       } catch (e) {
@@ -1938,24 +1994,44 @@ export function setupTelnet(
       if (e.key === 'Enter') void runRepl();
     };
     replInput.addEventListener('keydown', onReplKey);
-    const offAvailability = debugSidebar.repl.onAvailabilityChange((stopped) => {
-      replEl.classList.toggle('telnet-debug-repl--open', stopped);
-      replEl.setAttribute('aria-hidden', String(!stopped));
-      replOutputContainer?.classList.toggle('telnet-output-container--repl', stopped);
-      if (!stopped && document.activeElement === replInput) replInput.blur();
-    });
+    const syncRepl = (): void => {
+      const ts = useTs();
+      const open = ts || debugSidebar.repl.isStopped();
+      replEl.classList.toggle('telnet-debug-repl--open', open);
+      replEl.setAttribute('aria-hidden', String(!open));
+      replOutputContainer?.classList.toggle('telnet-output-container--repl', open);
+      replInput.placeholder = ts ? S.debugger.replPlaceholderTs : S.debugger.replPlaceholder;
+      if (!open && document.activeElement === replInput) replInput.blur();
+    };
+    const offAvailability = debugSidebar.repl.onAvailabilityChange(() => syncRepl());
+    const offRuntimes = debugRuntimes.onChange(syncRepl);
     disposeRepl = () => {
       offAvailability();
+      offRuntimes();
       replInput.removeEventListener('keydown', onReplKey);
       replEl.classList.remove('telnet-debug-repl--open');
       replOutputContainer?.classList.remove('telnet-output-container--repl');
     };
   }
 
+  // Mark Log: a numbered, timed divider in the stream — drop one before an action, read back to it later.
+  const markBtn = panel.querySelector<HTMLButtonElement>('.telnet-mark-btn');
+  let markCount = 0;
+  const onMark = (): void => {
+    markCount += 1;
+    void addLogLine(S.telnet.markerLine(markCount, new Date().toLocaleTimeString()), false);
+  };
+  markBtn?.addEventListener('click', onMark);
+
   panel._telnetCleanup = () => {
+    markBtn?.removeEventListener('click', onMark);
+    debugRuntimes.dispose();
     debugSidebar.cleanup();
     if (api.isRemote && api.serverUrl && window.roku?.remoteDebuggerStreamDisconnect) {
       void window.roku.remoteDebuggerStreamDisconnect(api.serverUrl, panel.id);
+    }
+    if (api.isRemote && api.serverUrl && window.roku?.remoteTsDebuggerStreamDisconnect) {
+      void window.roku.remoteTsDebuggerStreamDisconnect(api.serverUrl, panel.id);
     }
     disposeRepl?.();
     clearTimeout(analyticsRefreshTimer);

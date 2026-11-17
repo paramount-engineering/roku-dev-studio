@@ -23,17 +23,16 @@ import type { ConsoleFindBarHandle } from './console-find-bar.js';
 export type LogEntryWithText = { text: string };
 
 /**
- * Filter `entries` against the find bar's *active filter* (no-op in find
- * mode or with an empty query).
+ * Filter `entries` against the find bar's *active filter* (no-op in Find mode; Filter / Exclude apply the
+ * query and the level floor through `shouldFilterOut`).
  */
 export function selectVisibleLogEntries<T extends LogEntryWithText>(
   entries: ReadonlyArray<T>,
   findBarHandle: ConsoleFindBarHandle | null
 ): ReadonlyArray<T> {
   if (!findBarHandle) return entries;
-  if (findBarHandle.getMode() !== 'filter') return entries;
-  if (!findBarHandle.getQuery()) return entries;
-  return entries.filter((e) => !findBarHandle.shouldFilterOut(e.text));
+  if (findBarHandle.getMode() === 'find') return entries; // Filter / Exclude (query and/or level) decide below
+  return entries.filter((e) => !findBarHandle.shouldFilterOut(e.text, (e as { type?: string }).type));
 }
 
 /**

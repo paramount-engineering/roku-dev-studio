@@ -59,6 +59,8 @@ export type ConsoleFindModel = {
    *  line's rendered `.telnet-log-content` `textContent` for highlight ranges to land
    *  on the correct characters. */
   getEntryText(lineIndex: number): string | undefined;
+  /** Severity bucket of a line (classifyLogLine) for the level filter; windowed models may omit it. */
+  getEntryType?(lineIndex: number): string | undefined;
   /** DOM line element for an entry, or null if the line is not currently in the DOM
    *  (e.g. virtualized / trimmed). */
   getLineEl(lineIndex: number): HTMLElement | null;
@@ -96,7 +98,7 @@ export type ConsoleFindBarHandle = {
    *  linger in the registry. */
   unbindLineHighlights: (lineIndex: number) => void;
   getFindOptions: () => ConsoleFindOptions;
-  getMode: () => 'find' | 'filter';
+  getMode: () => 'find' | 'filter' | 'exclude';
   getQuery: () => string;
   /**
    * Single source of truth for "is this entry hidden by the active filter?".
@@ -106,7 +108,7 @@ export type ConsoleFindBarHandle = {
    * sensitive default, multi-line regex, …) lands in one place — earlier each
    * surface re-derived the predicate inline and one would inevitably drift.
    */
-  shouldFilterOut: (text: string) => boolean;
+  shouldFilterOut: (text: string, type?: string) => boolean;
   /** Move focus to the find input (e.g. from a Cmd+F / Ctrl+F shortcut handler). */
   focusInput: () => void;
   /** Programmatically navigate to the next / Previous Match, same as the bar's own buttons. */
@@ -145,8 +147,10 @@ export type AttachConsoleFindBarOpts = {
    * of scanning `model.getEntryText` line-by-line — used by the windowed Log
    * Viewer, which only holds a slice of the file resident in the renderer so an
    * in-memory scan would miss matches outside the loaded window. Returns hits
-   * (`line` is the model/view index), the matching-line set, and a `truncated`
-   * flag, or `null` when a newer search superseded this one (ignore it).
+   * (`line` is the model/view index), the matching-line set, the file's total
+   * `lineCount` (Exclude complements the match set against it — NOT the model's
+   * entry count, which is the filter-collapsed view size once a filter is on) and
+   * a `truncated` flag, or `null` when a newer search superseded this one (ignore it).
    *
    * Callers that provide this get no incremental cache / append-tail scanning —
    * each query is one round trip to the search backend.
@@ -154,7 +158,7 @@ export type AttachConsoleFindBarOpts = {
   remoteSearch?: (
     query: string,
     options: ConsoleFindOptions
-  ) => Promise<{ hits: FlatHit[]; matchLines: number[]; truncated: boolean } | null>;
+  ) => Promise<{ hits: FlatHit[]; matchLines: number[]; truncated: boolean; lineCount: number } | null>;
   /**
    * Filter-mode line-set sink. When present (alongside `remoteSearch`),
    * **Filter mode** does NOT toggle `filtered-out` classes across model rows;
@@ -211,7 +215,9 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
     regexBtnEl.title = suggest ? S.consoleLog.regexSuggestTitle : S.consoleLog.optRegexTitle(true);
   };
 
-  let currentMode: 'find' | 'filter' = modeSelectEl.value === 'filter' ? 'filter' : 'find';
+  type FindMode = 'find' | 'filter' | 'exclude';
+  const asMode = (v: string): FindMode => (v === 'filter' || v === 'exclude' ? v : 'find');
+  let currentMode: FindMode = asMode(modeSelectEl.value);
   let currentQuery = '';
   /** Flat list of all matches across all entries, in document order. When a cache
    *  entry is in play (find mode with an active query), this is *aliased* to that
@@ -219,6 +225,27 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
   let flatHits: FlatHit[] = [];
   let currentHitIndex = -1;
   const findOptions: ConsoleFindOptions = { case: false, word: false, regex: false };
+  // Filter / Exclude hide lines; Find only highlights. The level floor rides along with those two modes.
+  const levelSelectEl = root.querySelector<HTMLSelectElement>('.telnet-level-select');
+  type LevelFilter = 'all' | 'warnings' | 'errors';
+  let levelFilter: LevelFilter = 'all';
+  const filtering = (): boolean => currentMode !== 'find';
+  const filterHasCriteria = (): boolean => !!currentQuery || levelFilter !== 'all';
+  const levelOk = (type: string | undefined): boolean =>
+    levelFilter === 'all' ? true : type === 'error' || type === 'crash' || (levelFilter === 'warnings' && type === 'warning');
+  const keptByQuery = (text: string): boolean => {
+    if (!currentQuery) return true;
+    const m = consoleFindMatchesQuery(text, currentQuery, findOptions);
+    return currentMode === 'exclude' ? !m : m;
+  };
+  const lineKept = (text: string, type: string | undefined): boolean => levelOk(type) && keptByQuery(text);
+  const syncLevelSelect = (): void => {
+    if (!levelSelectEl) return;
+    // Hidden for whole-file logs (lines aren't resident → no level to read) and in Find mode: Find highlights
+    // matches without removing lines, so a level floor has nothing to act on — showing it only where it works
+    // beats a greyed-out control that looks broken.
+    levelSelectEl.hidden = !!opts.remoteSearch || !filtering();
+  };
 
   /**
    * LRU cache of `(query, options) → hits + scannedUpTo`. `Map`'s insertion-order
@@ -546,7 +573,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
    * consistent regardless of which code path produced the update.
    */
   function updateFindCountLabel(scanPercent?: number): void {
-    if (currentMode === 'filter') {
+    if (filtering()) {
       findCountEl.textContent = '';
       return;
     }
@@ -574,16 +601,16 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
 
   function applyFilter(): void {
     const total = model.getEntryCount();
-    const filtering = !!currentQuery && currentMode === 'filter';
+    const active = filtering() && filterHasCriteria();
     for (let i = 0; i < total; i++) {
       const lineEl = model.getLineEl(i);
       if (!lineEl) continue;
-      if (!filtering) {
+      if (!active) {
         lineEl.classList.remove('filtered-out');
         continue;
       }
       const text = model.getEntryText(i) ?? '';
-      if (!consoleFindMatchesQuery(text, currentQuery, findOptions)) {
+      if (!lineKept(text, model.getEntryType?.(i))) {
         lineEl.classList.add('filtered-out');
       } else {
         lineEl.classList.remove('filtered-out');
@@ -767,12 +794,19 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
       (res) => {
         if (seq !== remoteSearchSeq) return;
         if (!res) return;
-        opts.onFilterLinesChange!(res.matchLines);
-        if (res.matchLines.length === 0) {
+        // Exclude on a whole-file log: the backend returns the matches; keep every other line.
+        let lines = res.matchLines;
+        if (currentMode === 'exclude') {
+          const hit = new Set(res.matchLines);
+          lines = [];
+          for (let i = 0; i < res.lineCount; i++) if (!hit.has(i)) lines.push(i);
+        }
+        opts.onFilterLinesChange!(lines);
+        if (lines.length === 0) {
           findCountEl.textContent = S.consoleLog.noResults;
           findBarEl.classList.add('no-results');
         } else {
-          findCountEl.textContent = S.consoleLog.linesMatched(res.matchLines.length, res.truncated);
+          findCountEl.textContent = filterCountLabel(lines.length, res.truncated);
           findBarEl.classList.remove('no-results');
         }
       },
@@ -800,7 +834,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
     remoteTruncated = false;
     const seq = ++remoteSearchSeq;
 
-    if (!currentQuery) {
+    if (!filterHasCriteria()) {
       localFilterScanInFlight = false;
       opts.onFilterLinesChange!(null);
       findCountEl.textContent = '';
@@ -820,7 +854,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
       const end = Math.min(localFilterScannedUpTo + CHUNK_SIZE, total);
       for (let i = localFilterScannedUpTo; i < end; i++) {
         const text = model.getEntryText(i) ?? '';
-        if (consoleFindMatchesQuery(text, currentQuery, findOptions)) localFilterMatches.push(i);
+        if (lineKept(text, model.getEntryType?.(i))) localFilterMatches.push(i);
       }
       localFilterScannedUpTo = end;
 
@@ -834,7 +868,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
         findCountEl.textContent = S.consoleLog.noResults;
         findBarEl.classList.add('no-results');
       } else {
-        findCountEl.textContent = S.consoleLog.linesMatched(localFilterMatches.length, false);
+        findCountEl.textContent = filterCountLabel(localFilterMatches.length, false);
         findBarEl.classList.remove('no-results');
       }
     }
@@ -853,7 +887,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
     if (localFilterScannedUpTo >= total) return;
     for (let i = localFilterScannedUpTo; i < total; i++) {
       const text = model.getEntryText(i) ?? '';
-      if (consoleFindMatchesQuery(text, currentQuery, findOptions)) localFilterMatches.push(i);
+      if (lineKept(text, model.getEntryType?.(i))) localFilterMatches.push(i);
     }
     localFilterScannedUpTo = total;
     opts.onFilterLinesChange!(localFilterMatches.slice());
@@ -861,9 +895,14 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
       findCountEl.textContent = S.consoleLog.noResults;
       findBarEl.classList.add('no-results');
     } else {
-      findCountEl.textContent = S.consoleLog.linesMatched(localFilterMatches.length, false);
+      findCountEl.textContent = filterCountLabel(localFilterMatches.length, false);
       findBarEl.classList.remove('no-results');
     }
+  }
+
+  /** Filter/Exclude result count: Exclude reports the lines KEPT, not matched. */
+  function filterCountLabel(n: number, capped: boolean): string {
+    return currentMode === 'exclude' ? S.consoleLog.linesKept(n, capped) : S.consoleLog.linesMatched(n, capped);
   }
 
   function performSearch(): void {
@@ -939,7 +978,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
   function executeFindAction(): void {
     currentQuery = findInputEl.value.trim();
 
-    if (currentMode === 'filter') {
+    if (filtering()) {
       // Switching to / typing in filter mode: drop any leftover find paint, then
       // recompute the filter.
       if (searchAbortController) {
@@ -983,8 +1022,9 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
   }
 
   const onModeChange = (): void => {
-    currentMode = modeSelectEl.value === 'filter' ? 'filter' : 'find';
-    findBarEl.classList.toggle('filter-mode', currentMode === 'filter');
+    currentMode = asMode(modeSelectEl.value);
+    findBarEl.classList.toggle('filter-mode', filtering());
+    syncLevelSelect();
     executeFindAction();
   };
 
@@ -1063,6 +1103,13 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
   };
 
   modeSelectEl.addEventListener('change', onModeChange);
+  const onLevelChange = (): void => {
+    const v = levelSelectEl?.value;
+    levelFilter = v === 'warnings' || v === 'errors' ? v : 'all';
+    executeFindAction();
+  };
+  levelSelectEl?.addEventListener('change', onLevelChange);
+  syncLevelSelect();
   root.querySelectorAll('.telnet-option-btn').forEach((btn) => btn.addEventListener('click', onOptionClick));
   findInputEl.addEventListener('input', onFindInput);
   findInputEl.addEventListener('keydown', onFindKeydown);
@@ -1127,8 +1174,8 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
     // Inactive cached entries are *not* extended here — they keep their current
     // `scannedUpTo` and pick up the new tail lazily on the next time the user
     // re-selects them. Extending all of them would do useless O(N) per append.
-    if (currentMode === 'filter') {
-      if (!currentQuery) return;
+    if (filtering()) {
+      if (!filterHasCriteria()) return;
       if (opts.onFilterLinesChange) {
         // Resident-model filter: extend the scan over just the new tail
         // (no-op if the initial/query-change scan is still chunking — it
@@ -1209,7 +1256,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
       } else {
         updateFindCountLabel();
       }
-    } else if (currentMode === 'filter') {
+    } else if (filtering()) {
       applyFilter();
     }
   };
@@ -1217,6 +1264,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
   const dispose = (): void => {
     clearTimeout(findTimeout);
     modeSelectEl.removeEventListener('change', onModeChange);
+    levelSelectEl?.removeEventListener('change', onLevelChange);
     root.querySelectorAll('.telnet-option-btn').forEach((btn) => btn.removeEventListener('click', onOptionClick));
     findInputEl.removeEventListener('input', onFindInput);
     findInputEl.removeEventListener('keydown', onFindKeydown);
@@ -1237,7 +1285,7 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
   };
 
   const toggleMode = (): void => {
-    modeSelectEl.value = currentMode === 'find' ? 'filter' : 'find';
+    modeSelectEl.value = currentMode === 'find' ? 'filter' : currentMode === 'filter' ? 'exclude' : 'find';
     // Dispatch the same event the dropdown does so onModeChange runs the
     // single source-of-truth path (sets `currentMode`, toggles `filter-mode`
     // class, calls `executeFindAction`).
@@ -1270,10 +1318,9 @@ export function attachConsoleFindBar(opts: AttachConsoleFindBarOpts): ConsoleFin
    * re-deriving the predicate. Mirrors the in-bar `applyFilter` (`text` ↔
    * `model.getEntryText(i)`).
    */
-  const shouldFilterOut = (text: string): boolean => {
-    if (currentMode !== 'filter') return false;
-    if (!currentQuery) return false;
-    return !consoleFindMatchesQuery(text, currentQuery, findOptions);
+  const shouldFilterOut = (text: string, type?: string): boolean => {
+    if (!filtering() || !filterHasCriteria()) return false;
+    return !lineKept(text, type);
   };
 
   return {

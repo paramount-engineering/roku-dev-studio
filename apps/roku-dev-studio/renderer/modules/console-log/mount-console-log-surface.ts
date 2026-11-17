@@ -29,6 +29,7 @@ import { mountConsoleLogFileView, type ConsoleLogFileEntry, type ConsoleLogFileV
 import { attachConsoleFindBar, type ConsoleFindBarHandle, type AttachConsoleFindBarOpts } from './console-find-bar.js';
 import { attachViewerShortcuts } from './console-viewer-shortcuts.js';
 import { buildVisibleLogText } from './console-visible-log-text.js';
+import { attachScrollToBottom } from '../utils/scroll-to-bottom.js';
 
 export type MountConsoleLogSurfaceOpts = {
   /** The `.telnet-output` scroll container the virtualizer mounts into. */
@@ -92,6 +93,10 @@ export type MountConsoleLogSurfaceOpts = {
    *  line-number set here (instead of toggling `filtered-out` on model rows) so
    *  the windowed viewer can collapse the virtual list to matching lines. */
   onFilterLinesChange?: AttachConsoleFindBarOpts['onFilterLinesChange'];
+  /** Streaming hosts without their own tail logic (the Ports window's tabs): follow the tail on
+   *  `notifyAppended` and show the floating "Jump to Latest Logs" button once the user scrolls up. The
+   *  Console panel keeps its own implementation; the static Log Viewer has no tail to follow. */
+  tailFollow?: boolean;
 };
 
 export type ConsoleLogSurfaceHandle = {
@@ -175,11 +180,22 @@ export function mountConsoleLogSurface(opts: MountConsoleLogSurfaceOpts): Consol
       findBarHandle?.unbindLineHighlights(idx);
       opts.onLineUnmount?.(idx, el);
     },
-    shouldFilterOut: (entry) => findBarHandle?.shouldFilterOut(entry.text) ?? false,
+    shouldFilterOut: (entry) => findBarHandle?.shouldFilterOut(entry.text, entry.type) ?? false,
     buildLineEl: opts.buildLineEl,
     preservePlaceholder: opts.preservePlaceholder,
     onRangeChange: opts.onRangeChange
   });
+
+  const tail = opts.tailFollow
+    ? attachScrollToBottom(outputEl, {
+        scrollToEnd: () => {
+          // Measured row heights settle over a couple of frames; land on the newest row after each.
+          const last = (): void => { if (entries.length) view.scrollToIndex(entries.length - 1, { align: 'end' }); };
+          last();
+          requestAnimationFrame(() => { last(); requestAnimationFrame(last); });
+        }
+      })
+    : null;
 
   if (findBarHost) {
     findBarHandle = attachConsoleFindBar({
@@ -196,7 +212,7 @@ export function mountConsoleLogSurface(opts: MountConsoleLogSurfaceOpts): Consol
       // Consumers can override (live Console unpins auto-scroll here so the
       // tail-follow doesn't fight the find navigation — see opts doc).
       scrollLineIntoView:
-        opts.scrollLineIntoView ?? ((idx) => view.scrollToIndex(idx, { align: 'center' }))
+        opts.scrollLineIntoView ?? ((idx) => { tail?.unpin(); view.scrollToIndex(idx, { align: 'center' }); })
     });
   }
 
@@ -224,6 +240,7 @@ export function mountConsoleLogSurface(opts: MountConsoleLogSurfaceOpts): Consol
     notifyAppended() {
       view.setCount(entries.length);
       findBarHandle?.onLinesAppended();
+      tail?.notifyAppended();
     },
     notifyTrimmed(count: number): number {
       if (count <= 0) return 0;
@@ -274,6 +291,7 @@ export function mountConsoleLogSurface(opts: MountConsoleLogSurfaceOpts): Consol
       view.setCount(n);
     },
     dispose() {
+      tail?.dispose();
       shortcutHandle.dispose();
       findBarHandle?.dispose();
       view.dispose();

@@ -14,6 +14,7 @@
  */
 
 import { S, applyI18n } from '@shared/strings/index.js';
+import { scrollToBottomFor } from '../../modules/utils/scroll-to-bottom.js';
 import { initLocaleForWindow } from '../../modules/utils/locale-live.js';
 import { rendererError } from '../../modules/utils/logger.js';
 import { appendMaskedText, maskSensitiveTextNodes } from '../../modules/utils/privacy-mask.js';
@@ -261,7 +262,7 @@ function readCategories(): string[] | undefined {
 
 function appendConsole(text: string): void {
   appendMaskedText(els.consoleOutput, text);
-  els.consoleOutput.scrollTop = els.consoleOutput.scrollHeight;
+  scrollToBottomFor(els.consoleOutput).notifyAppended();
 }
 
 function switchTab(tab: 'terminal' | 'table'): void {

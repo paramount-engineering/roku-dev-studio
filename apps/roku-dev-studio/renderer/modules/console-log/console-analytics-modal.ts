@@ -23,8 +23,7 @@ import type {
   ConsoleFindings,
   ConsoleFinding,
   BrsCrash,
-  BeaconTiming
-} from '@shared/console/brightscript-error-catalog.js';
+  BeaconTiming, BrsCrashFrame } from '@shared/console/brightscript-error-catalog.js';
 
 export interface ConsoleAnalyticsMeta {
   /** Lines actually scanned for findings. */
@@ -41,6 +40,9 @@ export interface ConsoleAnalyticsSnapshot {
   /** Optional first/last per-line timestamps for the subtitle's time span (both null → omitted). */
   timeSpan: { first: string | null; last: string | null };
   meta: ConsoleAnalyticsMeta;
+  /** Hermes (TypeScript) crash frames → developer positions via the device's project source map, when the
+   *  host knows the device (the live Console passes main's decoder; the Log Viewer has no device). */
+  decodeFrames?: (frames: BrsCrashFrame[]) => Promise<Array<{ file: string; line: number; column: number } | null>>;
 }
 
 export interface ConsoleAnalyticsHandle {
@@ -128,6 +130,7 @@ function ensureConsoleAnalyticsStyles(): void {
     .telnet-an-bt-depth { flex: 0 0 auto; min-width: 22px; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-muted); }
     .telnet-an-bt-func { flex: 1 1 auto; min-width: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; line-height: 1.5; color: var(--text-secondary); word-break: break-word; }
     .telnet-an-bt-loc { flex: 0 0 auto; align-self: baseline; font-size: 10px; color: var(--text-muted); font-family: var(--font-mono, ui-monospace, monospace); white-space: nowrap; }
+    .telnet-an-bt-loc.is-decoded { color: var(--accent); }
     .telnet-an-crash-note { margin: 0; font-size: 12px; color: var(--text-secondary); }
     /* Expand/collapse: entirely native, no JS. Chrome's ::details-content pseudo-element (which wraps
        every non-summary child) is specifically built to animate <details> open/close — it keeps the
@@ -363,10 +366,10 @@ function backtraceHtml(c: BrsCrash): string {
     return `<p class="telnet-an-crash-note">${S.consoleLog.noBacktrace}</p>`;
   }
   const frames = c.backtrace
-    .map((fr) => {
+    .map((fr, i) => {
       const base = fr.file ? (fr.file.split('/').pop() ?? fr.file) : '';
       const loc = base
-        ? `<span class="telnet-an-bt-loc">${escapeHtml(base)}${fr.line !== undefined ? '(' + num(fr.line) + ')' : ''}</span>`
+        ? `<span class="telnet-an-bt-loc" data-bt-frame="${i}">${escapeHtml(base)}${fr.line !== undefined ? '(' + num(fr.line) + (fr.column !== undefined ? ':' + num(fr.column) : '') + ')' : ''}</span>`
         : '';
       return (
         `<li class="telnet-an-bt-frame">` +
@@ -396,7 +399,11 @@ function crashesList(crashes: BrsCrash[], navigable: boolean): string {
         navigable && c.indices.length > 0
           ? `<button type="button" class="telnet-an-jump" data-nav-index="${c.indices[0]}" title="${S.consoleLog.goToCrashTitle}" aria-label="${S.consoleLog.goToCrashTitle}">→</button>`
           : '';
-      const kind = site || code ? `${S.consoleLog.crashKindLabel} · ${site}${code}` : S.consoleLog.crashKindLabel;
+      // Hermes (TypeScript) crashes name the build's source map, which is what decodes the frames to .tsx lines.
+      const map = c.sourceMapSha
+        ? ` · <span class="telnet-an-crash-code" title="${escapeHtml(c.sourceMapSha)}">${escapeHtml(S.consoleLog.crashSourceMap(c.sourceMapSha.slice(0, 8)))}</span>`
+        : '';
+      const kind = site || code || map ? `${S.consoleLog.crashKindLabel} · ${site}${code}${map}` : S.consoleLog.crashKindLabel;
       return (
         `<details class="telnet-an-issue telnet-an-crash" data-crash-id="${escapeHtml(crashDomKey(c))}">` +
         `<summary>` +
@@ -571,7 +578,7 @@ export function openConsoleAnalyticsModal(
   let previousCounts: Map<string, number> | null = null;
 
   const render = (): void => {
-    const { findings: f, scannedLines, timeSpan, meta } = getSnapshot();
+    const { findings: f, scannedLines, timeSpan, meta, decodeFrames } = getSnapshot();
     // Preserve which issues/crashes are expanded + each log table's scroll offset across the re-render.
     const openIds = new Set<string>();
     bodyEl.querySelectorAll<HTMLElement>('details.telnet-an-issue[open]').forEach((d) => {
@@ -617,6 +624,40 @@ export function openConsoleAnalyticsModal(
       });
     }
     previousCounts = newCounts;
+    void decodeHermesCrashFrames(f.crashes, decodeFrames);
+  };
+  /** Decoded frames by crash key — the live Console calls `refresh()` every ~400 ms; decode each crash once. */
+  const decodedFramesByCrash = new Map<string, Array<{ file: string; line: number; column: number } | null>>();
+  /** Hermes crashes (frames carry a column): swap `index.js(2994:30)` for `bo-the-cowboy.tsx:33` where the map knows. */
+  const decodeHermesCrashFrames = async (
+    crashes: BrsCrash[],
+    decode: ConsoleAnalyticsSnapshot['decodeFrames']
+  ): Promise<void> => {
+    if (!decode) return;
+    for (const c of crashes) {
+      if (!c.backtrace.some((fr) => fr.column !== undefined)) continue;
+      const key = crashDomKey(c);
+      let decoded = decodedFramesByCrash.get(key);
+      if (!decoded) {
+        try {
+          decoded = await decode(c.backtrace);
+        } catch {
+          return;
+        }
+        decodedFramesByCrash.set(key, decoded);
+      }
+      const card = bodyEl.querySelector<HTMLElement>(`details.telnet-an-crash[data-crash-id="${CSS.escape(key)}"]`);
+      if (!card) continue;
+      decoded.forEach((o, i) => {
+        if (!o) return;
+        const el = card.querySelector<HTMLElement>(`.telnet-an-bt-loc[data-bt-frame="${i}"]`);
+        if (!el) return;
+        const fr = c.backtrace[i]!;
+        el.title = `${o.file}:${o.line}:${o.column} ← ${fr.file ?? ''}:${fr.line ?? ''}${fr.column !== undefined ? ':' + fr.column : ''}`;
+        el.textContent = `${o.file.split('/').pop() || o.file}:${o.line}`;
+        el.classList.add('is-decoded');
+      });
+    }
   };
 
   // Let the user SELECT the issue title without the <summary> toggling the <details> shut. A drag to

@@ -34,6 +34,7 @@ import { rceSideload, rceDeleteSideload, RceEcpClient } from 'roku-dev-studio-rc
 import { mainLog, mainWarn, mainError } from '../log.js';
 import { notifyDebuggerReattach } from './debugger-handlers';
 import { computeSideloadDebugFlags } from './dev-app-handlers';
+import { recordRsgAppInfo } from '../rsg-project-detect';
 
 const fs = require('fs');
 const path = require('path');
@@ -755,6 +756,11 @@ export function registerBsFiddleIpc(ipcMain: IpcMain): void {
       sideloadRes = { success: false, error: errMsg(err) };
     } finally {
       try { fs.unlinkSync(zipPath); } catch { /* ignore */ }
+    }
+    if (sideloadRes.success) {
+      // The Fiddle channel is BrightScript-only: whatever RSG 2.0 app was on the device is gone now. The
+      // record is desktop-side (keyed by serial) for local, relay and RCE devices alike.
+      recordRsgAppInfo(device.ip, device.serial, null);
     }
 
     // Auth-fail bookkeeping: if the Roku rejected our password, wipe any

@@ -137,7 +137,7 @@ export function applyRaleArgsToBuilderParams(container, command, args) {
 // =============================================================================
 
 /** Option markup the row template needs; computed once per render by the caller (avoids importing the registry here). */
-export type IfConditionRowOptions = { stateOptions: string; opOptions: string; activeAppAttrOptions: string };
+export type IfConditionRowOptions = { stateOptions: string; opOptions: string; activeAppAttrOptions: string; appUiAttrOptions: string };
 
 /**
  * Compare-value box: ONE control — operator select | text input | Match Case toggle (Shortcuts
@@ -178,6 +178,7 @@ export function renderIfConditionRowHtml(opts: IfConditionRowOptions): string {
           <option value="media-player">${S.actionScripts.sourceMediaPlayer}</option>
           <option value="active-app">${S.actionScripts.sourceActiveApp}</option>
           <option value="rale-node-field">${S.actionScripts.sourceRaleNodeField}</option>
+          <option value="app-ui-node">${S.actionScripts.sourceAppUiNode}</option>
           <option value="variables">${S.actionScripts.sourceVariables}</option>
         </select>
       </div>
@@ -222,6 +223,26 @@ export function renderIfConditionRowHtml(opts: IfConditionRowOptions): string {
           ${renderValueBoxHtml('builder-field-if-active-app-operator', opts.opOptions, 'builder-field-if-active-app-caseInsensitive', 'builder-field-if-active-app-value', S.actionScripts.placeholderActiveAppValue)}
         </div>
       </div>
+      <div class="builder-if-appui-panel builder-if-panel" style="display:none">
+        <div class="builder-field-group builder-if-grid-slot-attr">
+          <label>${S.actionScripts.labelNodeName}</label>
+          <input type="text" class="builder-field-if-appui-node action-scripts-select" placeholder="${escapeAttr(S.actionScripts.placeholderNodeName)}">
+        </div>
+        <div class="builder-field-group">
+          <label>${S.actionScripts.labelNodeType}</label>
+          <input type="text" class="builder-field-if-appui-type action-scripts-select" placeholder="${escapeAttr(S.actionScripts.placeholderNodeType)}">
+        </div>
+        <div class="builder-field-group">
+          <label>${S.actionScripts.labelAttribute}</label>
+          <select class="builder-field-if-appui-attribute action-scripts-select">
+            ${opts.appUiAttrOptions}
+          </select>
+        </div>
+        <div class="builder-field-group builder-if-appui-value-cell">
+          <label>${S.actionScripts.labelValue}</label>
+          ${renderValueBoxHtml('builder-field-if-appui-operator', opts.opOptions, 'builder-field-if-appui-caseInsensitive', 'builder-field-if-appui-value', S.actionScripts.placeholderCompareValue)}
+        </div>
+      </div>
       <div class="builder-if-vars-panel builder-if-panel" style="display:none">
         <div class="builder-field-group builder-if-grid-slot-attr">
           <label>${S.actionScripts.labelVariablePath}</label>
@@ -262,6 +283,7 @@ export function toggleIfPanels(rowEl) {
   show('.builder-if-grid-slot-mp-state', src === 'media-player');
   show('.builder-if-active-app-panel', src === 'active-app');
   show('.builder-if-rale-panel', src === 'rale-node-field');
+  show('.builder-if-appui-panel', src === 'app-ui-node');
   show('.builder-if-vars-panel', src === 'variables');
   syncValueBoxes(rowEl);
 }
@@ -380,6 +402,20 @@ export function populateIfConditionRow(rowEl, cond) {
     if (valueIn && c.value != null) valueIn.value = conditionValueToInputString(c.value);
     if (caseCb) caseCb.checked = !!c.caseInsensitive;
   }
+  if (c.source === 'app-ui-node') {
+    const nodeIn = rowEl.querySelector('.builder-field-if-appui-node');
+    const typeIn = rowEl.querySelector('.builder-field-if-appui-type');
+    const attrSel = rowEl.querySelector('.builder-field-if-appui-attribute');
+    const operatorSel = rowEl.querySelector('.builder-field-if-appui-operator');
+    const valueIn = rowEl.querySelector('.builder-field-if-appui-value');
+    const caseCb = rowEl.querySelector('.builder-field-if-appui-caseInsensitive');
+    if (nodeIn && c.node != null) nodeIn.value = String(c.node);
+    if (typeIn && c.type != null) typeIn.value = String(c.type);
+    if (attrSel && c.attribute != null) attrSel.value = String(c.attribute);
+    if (operatorSel && c.operator) operatorSel.value = c.operator;
+    if (valueIn && c.value != null) valueIn.value = conditionValueToInputString(c.value);
+    if (caseCb) caseCb.checked = !!c.caseInsensitive;
+  }
   syncCaseToggleTitles(rowEl);
   toggleIfPanels(rowEl);
 }
@@ -416,6 +452,18 @@ export function collectIfConditionRow(rowEl): Record<string, unknown> {
       rowEl.querySelector('.builder-field-if-active-app-operator'),
       rowEl.querySelector('.builder-field-if-active-app-value'),
       rowEl.querySelector('.builder-field-if-active-app-caseInsensitive')
+    );
+  } else if (src === 'app-ui-node') {
+    const nodeIn = rowEl.querySelector('.builder-field-if-appui-node');
+    const typeIn = rowEl.querySelector('.builder-field-if-appui-type');
+    const attrSel = rowEl.querySelector('.builder-field-if-appui-attribute');
+    if (nodeIn && nodeIn.value.trim()) cond.node = nodeIn.value.trim();
+    if (typeIn && typeIn.value.trim()) cond.type = typeIn.value.trim();
+    if (attrSel) cond.attribute = attrSel.value;
+    compare(
+      rowEl.querySelector('.builder-field-if-appui-operator'),
+      rowEl.querySelector('.builder-field-if-appui-value'),
+      rowEl.querySelector('.builder-field-if-appui-caseInsensitive')
     );
   } else if (src === 'variables') {
     const vp = rowEl.querySelector('.builder-field-if-variablePath');

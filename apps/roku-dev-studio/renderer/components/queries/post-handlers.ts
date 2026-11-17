@@ -9,23 +9,19 @@ export function setupPostButtons(
   api: QueriesDeviceApi,
   outputArea: OutputArea,
   removePluginSection: HTMLElement | null
-): void {
-  panel.querySelectorAll('.post-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const endpoint = (btn as HTMLElement).dataset.post;
-      if (!endpoint) return;
-
+): { runPost: (endpoint: string, btn?: HTMLButtonElement | null) => Promise<void> } {
+  /** One ECP POST → the results area (the Track/Untrack buttons and the combobox's POST paths land here). */
+  async function runPost(endpoint: string, btn: HTMLButtonElement | null = null): Promise<void> {
       if (removePluginSection) {
         removePluginSection.style.display = 'none';
       }
 
-      (btn as HTMLButtonElement).disabled = true;
-      const iconElement = btn.querySelector('.icon');
+      if (btn) btn.disabled = true;
+      const iconElement = btn?.querySelector('.icon') ?? null;
       if (iconElement) {
         iconElement.classList.add('icon-loading');
       }
 
-      const originalText = btn.textContent;
       try {
         const result = await api.post(endpoint);
 
@@ -37,28 +33,24 @@ export function setupPostButtons(
           outputArea.display(`<span style="color: var(--accent-red);">${S.queries.errorText(escapeHtml(err))}</span>`, true);
           outputArea.originalContent = errorContent;
         }
-
-        checkOutputExpansion(outputArea.container);
       } catch (e) {
         const err = e instanceof Error ? e.message : String(e);
         outputArea.display(`<span style="color: var(--accent-red);">${S.queries.errorText(escapeHtml(err))}</span>`, true);
         outputArea.originalContent = S.queries.errorText(err);
       } finally {
-        (btn as HTMLButtonElement).disabled = false;
-        if (originalText != null) btn.textContent = originalText;
+        if (btn) btn.disabled = false;
         if (iconElement) {
           iconElement.classList.remove('icon-loading');
         }
       }
+  }
+
+  panel.querySelectorAll<HTMLButtonElement>('.post-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const endpoint = btn.dataset.post;
+      if (endpoint) void runPost(endpoint, btn);
     });
   });
-}
 
-function checkOutputExpansion(queryOutput: HTMLElement | null) {
-  if (!queryOutput) return;
-  if (queryOutput.scrollHeight > 200) {
-    queryOutput.classList.add('expanded');
-  } else {
-    queryOutput.classList.remove('expanded');
-  }
+  return { runPost };
 }

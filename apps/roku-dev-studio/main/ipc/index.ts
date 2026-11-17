@@ -15,6 +15,9 @@ import { setupRelayHandlers } from './relay-handlers';
 import { setupDebuggerHandlers } from './debugger-handlers';
 import { setupRceHandlers } from './rce-handlers';
 import { setupRceVideoHandlers } from './rce-video-handlers';
+import { setupTsAppHandlers } from './ts-app-handlers';
+import { setupTsDebuggerHandlers } from './ts-debugger-handlers';
+import { setupRsgRebuildHandlers } from './rsg-rebuild-handlers';
 import { cleanupStaleTempFiles } from '../startup-temp-cleanup';
 
 type AppWindowState = {
@@ -60,6 +63,9 @@ function setupIpcHandlers(
   setupDebuggerHandlers(mainWindow);
   setupRceHandlers();
   setupRceVideoHandlers();
+  setupTsAppHandlers();
+  setupTsDebuggerHandlers(mainWindow);
+  setupRsgRebuildHandlers(mainWindow);
 }
 
 export { setupIpcHandlers };

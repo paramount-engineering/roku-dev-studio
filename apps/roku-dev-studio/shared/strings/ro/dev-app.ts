@@ -67,10 +67,15 @@ export const devApp = {
   installed: 'Instalat',
   installFailed: 'Instalare eșuată',
   autoConnect: 'Conectare automată',
-  autoConnectConsole: 'Consolă/8085',
+  autoConnectConsole: '8085',
   autoConnectConsoleTitle: 'Conectează Consola (8085) la instalare și lansare.',
-  autoConnectDebugger: 'Depanator',
-  autoConnectDebuggerTitle: 'Instalează cu protocolul de depanare (8081) activat și atașează Depanatorul.',
+  autoConnectDebugger: 'BRS', // i18n-todo
+  autoConnectDebuggerTitle: 'Instalează cu protocolul de depanare (8081) activat și atașează Depanatorul.', // i18n-todo
+  autoConnectTsDebugger: 'TS', // i18n-todo
+  autoConnectTsDebuggerTitle: 'Install with the TypeScript debugger (9999) enabled and attach it on Install and Launch.', // i18n-todo
+  rsgBadge: 'RSG 2.0', // i18n-todo
+  rsgBadgePackageTitle: 'The installed package is an RSG 2.0 (TypeScript) app.', // i18n-todo
+  hbcPackageWarning: 'Hermes bytecode package: retail Rokus refuse to launch .hbc without the rsg_typescript device token. Rebuild without --compile-ts for a JavaScript package.', // i18n-todo
   install: 'Instalează',
   unknownError: 'Eroare necunoscută',
   deleteSideloadedChannelConfirm: 'Ștergi aplicația încărcată?',
@@ -124,6 +129,8 @@ export const devApp = {
   exportAsJson: 'Exportă ca JSON',
   exportAsCsv: 'Exportă ca CSV',
   exportAsImage: 'Exportă ca Imagine',
+  exportHeapSnapshot: 'Export Heap Snapshot', // i18n-todo
+  exportHeapSnapshotDialogTitle: 'Save Heap Snapshot', // i18n-todo
   exportCpuDialogTitle: 'Exportă Datele de Utilizare CPU',
   exportMemoryDialogTitle: 'Exportă Datele de Utilizare a Memoriei',
   exportObjectsDialogTitle: 'Exportă Datele Obiectelor BrightScript',
@@ -224,6 +231,26 @@ export const devApp = {
   perfTrackingStarting: 'Se pornește urmărirea pe dispozitiv…',
   perfTrackingDropped: (n: number): string => `Urmărire · ${n} omise`,
   perfNotTracking: 'Fără urmărire',
+  perfInspectorConnecting: 'Connecting to the Hermes inspector…', // i18n-todo
+  perfInspectorUnreachable: 'Could not reach the Hermes inspector on this device. RDS keeps retrying while the RSG 2.0 app runs.', // i18n-todo
+  perfInspectorRefused: (n: number): string => `Port 9999 refused · ${n} attempts`, // i18n-todo
+  perfStateLiveTip: 'Hermes inspector attached — reading live', // i18n-todo
+  jsCpuBusyOf: (pct: string, window: string): string => `Busy ${pct} of the last ${window}`, // i18n-todo
+  jsCpuFunctionsStatus: (n: number, window: string): string => `Self time over the last ${window} · ${n} functions seen`, // i18n-todo
+  jsAllocFunctionsStatus: (size: string, window: string): string => `${size} allocated in the last ${window}`, // i18n-todo
+  jsCpuFunctionsEmpty: (window: string): string => `No JavaScript activity in the last ${window}`, // i18n-todo
+  jsAllocFunctionsEmpty: (window: string): string => `No allocations sampled in the last ${window}`, // i18n-todo
+  jsFnTipSelf: (ms: string): string => `Self time: ${ms}`, // i18n-todo
+  jsFnTipShare: (pct: string): string => `Share of busy time: ${pct}`, // i18n-todo
+  jsFnTipSamples: (n: number): string => `Samples: ${n}`, // i18n-todo
+  jsAllocTipBytes: (size: string): string => `Allocated: ${size}`, // i18n-todo
+  jsAllocTipShare: (pct: string): string => `Share of allocations: ${pct}`, // i18n-todo
+  jsAllocColumnTip: (size: string): string => `Allocated ${size} since the previous poll`, // i18n-todo
+  jsHeapGcLegend: (n: number, ago: string): string => `${n} · ${ago} ago`, // i18n-todo
+  jsGcToast: (size: string): string => `Garbage collected · JS heap now ${size}`, // i18n-todo
+  captionJsHeap: 'JS Heap', // i18n-todo
+  captionJsCpu: 'JS CPU', // i18n-todo
+  captionJsAllocations: 'JS Allocations', // i18n-todo
   perfEmptyBackground: 'În pauză cât timp Dev App este în fundal. Lansează-o sau comută la ea pe dispozitiv pentru a relua.',
   beaconsEmpty:
     'Niciun beacon de la pornirea urmăririi. Dispozitivul le înregistrează de acum înainte: ieși din aplicație și relanseaz-o pentru beacon-urile de lansare, încărcare și splash sau pornește o redare pentru VOD Start.',
@@ -279,4 +306,12 @@ export const devApp = {
   screenshotCapturedToast: 'Captură de ecran realizată!',
   sideloadWrongTypeError: 'Selectați un pachet de aplicație Roku .zip sau .pkg',
   failedToSaveScreenshot: (detail: string): string => `Salvarea capturii de ecran a eșuat: ${detail}`,
+
+  // ── Rebuild & Install errors (main: rsg-rebuild-handlers.ts) ──────────────
+  rsgRebuildErrNoIp: 'A device IP is required.', // i18n-todo
+  rsgRebuildErrAlreadyRunning: 'A rebuild is already running for this device.', // i18n-todo
+  rsgRebuildErrNoProject: 'No RSG 2.0 project is known for this device — install its zip from the project folder first.', // i18n-todo
+  rsgRebuildErrNoPkgDir: 'Build finished but no dist-<kind>/pkg-dir with a manifest was found.', // i18n-todo
+  rsgRebuildErrStart: (exec: string, detail: string): string => `Could not start rk (${exec}): ${detail}`, // i18n-todo
+  rsgRebuildErrExit: (code: string, tail: string): string => `rk dev exited with code ${code}${tail ? ` — ${tail}` : ''}`, // i18n-todo
 };

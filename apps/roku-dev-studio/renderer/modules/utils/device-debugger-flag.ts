@@ -25,9 +25,15 @@ import {
   isConsoleAutoConnect,
   withConsoleAutoConnect
 } from '@shared/platform/console-auto-connect.js';
+import {
+  TS_DEBUGGER_ENABLED_DEVICES_KEY,
+  isTsDebuggerEnabled,
+  withTsDebuggerEnabled
+} from '@shared/platform/ts-debugger-enabled.js';
 
 export const DEBUGGER_ENABLED_CHANGED_EVENT = 'debugger-enabled-changed';
 export const CONSOLE_AUTO_CONNECT_CHANGED_EVENT = 'console-auto-connect-changed';
+export const TS_DEBUGGER_ENABLED_CHANGED_EVENT = 'ts-debugger-enabled-changed';
 
 export interface DebuggerFlagDevice {
   ip: string;
@@ -36,9 +42,11 @@ export interface DebuggerFlagDevice {
   debuggerEnabled?: boolean;
   /** Stamped by this module; read it, don't compute it. Defaults to on. */
   consoleAutoConnect?: boolean;
+  /** Stamped by this module; read it, don't compute it. Auto Connect → TS (install RSG 2.0 packages with inspect=1). */
+  tsDebuggerEnabled?: boolean;
 }
 
-type FlagName = 'debuggerEnabled' | 'consoleAutoConnect';
+type FlagName = 'debuggerEnabled' | 'consoleAutoConnect' | 'tsDebuggerEnabled';
 
 interface FlagSpec {
   key: string;
@@ -59,6 +67,12 @@ const FLAGS: Record<FlagName, FlagSpec> = {
     is: isConsoleAutoConnect,
     with: withConsoleAutoConnect,
     event: CONSOLE_AUTO_CONNECT_CHANGED_EVENT
+  },
+  tsDebuggerEnabled: {
+    key: TS_DEBUGGER_ENABLED_DEVICES_KEY,
+    is: isTsDebuggerEnabled,
+    with: withTsDebuggerEnabled,
+    event: TS_DEBUGGER_ENABLED_CHANGED_EVENT
   }
 };
 const FLAG_NAMES = Object.keys(FLAGS) as FlagName[];
@@ -103,6 +117,11 @@ export function isPanelConsoleAutoConnect(panel: HTMLElement): boolean {
   return bindings.get(panel)?.device.consoleAutoConnect ?? true;
 }
 
+/** The stamped value (false until the first resolution lands). */
+export function isPanelTsDebuggerEnabled(panel: HTMLElement): boolean {
+  return !!bindings.get(panel)?.device.tsDebuggerEnabled;
+}
+
 /** Re-read the persisted list, stamp, and announce a change. Resolves to the flag. */
 export function refreshPanelDebuggerEnabled(panel: HTMLElement): Promise<boolean> {
   return refreshPanelFlag(panel, 'debuggerEnabled');
@@ -119,6 +138,10 @@ export function setPanelDebuggerEnabled(panel: HTMLElement, enabled: boolean): P
 
 export function setPanelConsoleAutoConnect(panel: HTMLElement, enabled: boolean): Promise<void> {
   return setPanelFlag(panel, 'consoleAutoConnect', enabled);
+}
+
+export function setPanelTsDebuggerEnabled(panel: HTMLElement, enabled: boolean): Promise<void> {
+  return setPanelFlag(panel, 'tsDebuggerEnabled', enabled);
 }
 
 async function refreshPanelFlag(panel: HTMLElement, name: FlagName): Promise<boolean> {

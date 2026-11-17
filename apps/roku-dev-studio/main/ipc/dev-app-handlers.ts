@@ -12,9 +12,16 @@ import { IPC } from '../../shared/ipc/channels';
 import { mainError, mainLog } from '../log.js';
 import { S } from '../../shared/strings/index';
 import { DEBUGGER_ENABLED_DEVICES_KEY, isDebuggerEnabled, withDebuggerEnabled } from '../../shared/platform/debugger-enabled';
+import { TS_DEBUGGER_ENABLED_DEVICES_KEY, isTsDebuggerEnabled } from '../../shared/platform/ts-debugger-enabled';
 import { notifyDebuggerReattach } from './debugger-handlers';
+import { attachTsDebuggerWhenUp } from './ts-debugger-handlers';
 import { recallDebugZip, rememberDebugZip } from '../debug-sideload-memory';
 import { hintReachabilityFromResult, withReachabilityHint } from '../device-connection-suspect';
+import { isRsgManifest, type RsgManifestInfo } from '../../shared/platform/rsg-app-info';
+import { readZipManifestInfo, recordRsgAppInfo, type RsgProjectInfo } from '../rsg-project-detect';
+
+// Lives in rsg-project-detect.ts (no import cycle there); re-exported so existing importers keep compiling.
+export { recordRsgAppInfo } from '../rsg-project-detect';
 
 const fs = require('fs');
 const path = require('path');
@@ -59,8 +66,10 @@ function computeSideloadDebugFlags(
   ip: string,
   serial: string | undefined,
   filePath: string,
-  remoteDebug: boolean | undefined
-): { debugEnabled: boolean; discovered: number } {
+  remoteDebug: boolean | undefined,
+  /** The package's manifest keys, when the caller read them: decides `tsDebugEnabled` (RSG 2.0 packages only). */
+  manifest?: RsgManifestInfo
+): { debugEnabled: boolean; discovered: number; tsDebugEnabled: boolean } {
   const scan = require('roku-dev-studio-api/lib/debugger/scan-stops') as {
     scanZipForStops: (p: string) => unknown[];
   };
@@ -84,7 +93,12 @@ function computeSideloadDebugFlags(
     settings[DEBUGGER_ENABLED_DEVICES_KEY] = withDebuggerEnabled(settings[DEBUGGER_ENABLED_DEVICES_KEY], ref, true);
     settingsMod.saveSettings(settings);
   }
-  return { debugEnabled, discovered };
+  // Auto Connect → TS: an RSG 2.0 package installs with the OS 16 `inspect` field, so every launch holds
+  // the TypeScript program for a debugger on port 9999 (`[tse.cdp.cdp.wait]`). BrightScript packages ignore
+  // the field, so it is only sent when the manifest says TypeScript.
+  const tsDebugEnabled =
+    isRsgManifest(manifest) && isTsDebuggerEnabled(settings[TS_DEBUGGER_ENABLED_DEVICES_KEY], ref);
+  return { debugEnabled, discovered, tsDebugEnabled };
 }
 
 const SIDELOAD_PACKAGE_EXTENSIONS = new Set(['zip', 'pkg']);
@@ -101,8 +115,13 @@ function getSideloadAllowedBases(): string[] {
 // only accepts paths under the home dir OR ones recorded here.
 const approvedSideloadPaths = new Set<string>();
 
+/** Trust a path main itself produced (a Rebuild & Install temp zip, a recalled debug zip) for `sideloadPackageFile`. */
+export function approveSideloadPath(p: string): void {
+  approvedSideloadPaths.add(path.resolve(p));
+}
+
 type ResolvedSideloadFile =
-  | { success: true; filePath: string; fileName: string; fileSize: number }
+  | { success: true; filePath: string; fileName: string; fileSize: number; manifest?: RsgManifestInfo }
   | { success: false; error: string };
 
 function inspectPackageFile(resolved: string): ResolvedSideloadFile {
@@ -117,11 +136,20 @@ function inspectPackageFile(resolved: string): ResolvedSideloadFile {
   if (!stats.isFile()) {
     return { success: false, error: 'Not a file' };
   }
+  // The manifest tells the Dev App card what it is about to install: an RSG 2.0 package, and whether it
+  // is Hermes bytecode (which retail devices refuse to launch without the `rsg_typescript` token).
+  let manifest: RsgManifestInfo | undefined;
+  try {
+    manifest = readZipManifestInfo(resolved);
+  } catch {
+    /* best-effort */
+  }
   return {
     success: true,
     filePath: resolved,
     fileName: path.basename(resolved),
-    fileSize: stats.size
+    fileSize: stats.size,
+    ...(manifest ? { manifest } : {})
   };
 }
 
@@ -165,8 +193,78 @@ function resolveSideloadPackageFile(filePath: string): ResolvedSideloadFile {
 }
 
 /**
- * Setup dev app IPC handlers
+ * The Dev App card's install: validate the package path, decide the debug flags, run the sideload
+ * chain, then remember the zip for Fiddle / STOP scanning, the RSG 2.0 record and the debugger
+ * reattach. Shared by the `RokuSideload` IPC and Rebuild & Install (rsg-rebuild-handlers.ts).
  */
+export async function sideloadPackageFile({ ip, filePath, password, remoteDebug, serial, rsgProject }: {
+  ip: string;
+  filePath: string;
+  password?: string;
+  remoteDebug?: boolean;
+  serial?: string;
+  /** The SDK project the zip was built from, when the caller knows it (Rebuild & Install's temp zip is outside the project). */
+  rsgProject?: RsgProjectInfo;
+}): Promise<unknown> {
+    // Go through the same validation as the picker/drag paths so a direct IPC
+    // call can't sideload a non-package (or a file outside the allowed dirs).
+    const resolvedFile = resolveSideloadPackageFile(filePath);
+    if (!resolvedFile.success) {
+      return resolvedFile;
+    }
+    const resolved = resolvedFile.filePath;
+    const scanSymbols = require('roku-dev-studio-api/lib/debugger/scan-symbols') as {
+      rememberAnySideloadZip: (ip: string, p: string) => void;
+    };
+    const { debugEnabled, discovered, tsDebugEnabled } = computeSideloadDebugFlags(
+      ip,
+      serial,
+      resolved,
+      remoteDebug,
+      resolvedFile.manifest
+    );
+    const extraFields = [
+      ...(debugEnabled ? [{ name: 'remotedebug', value: '1' }] : []),
+      ...(tsDebugEnabled ? [{ name: 'inspect', value: '1' }] : [])
+    ];
+    mainLog(`[sideload] ip=${ip} debugEnabled=${debugEnabled} discovered=${discovered} remotedebug=${debugEnabled ? '1' : '0'} inspect=${tsDebugEnabled ? '1' : '0'} file=${resolvedFile.fileName}`);
+    const result = await sideloadChannel({
+      ip,
+      filePath: resolved,
+      password,
+      log: (m: string) => mainLog('[sideload]', m),
+      // No cleanInstall: the chain closes the running channel before Replace, so remotedebug=1
+      // is honored without a Delete (which wipes the dev channel's registry).
+      ...(extraFields.length ? { extraFields } : {}),
+      // An identical build relaunches instead of reinstalling — with the TypeScript flag on, hold it for 9999.
+      ...(tsDebugEnabled ? { launchPath: '/launch/dev?inspect=true' } : {})
+    });
+    hintReachabilityFromResult(ip, result);
+    const sideloadSucceeded = !!result && (result as { success?: boolean }).success !== false;
+    if (sideloadSucceeded) {
+      try {
+        // Remember the .zip for Fiddle's symbol-completion scan, regardless of debug mode.
+        scanSymbols.rememberAnySideloadZip(ip, resolved);
+      } catch {
+        /* best-effort */
+      }
+      recordRsgAppInfo(ip, serial, resolved, resolvedFile.manifest, rsgProject);
+    }
+    if (debugEnabled && sideloadSucceeded) {
+      try {
+        // Remember the .zip for STOP scanning, and reattach the debugger to the fresh
+        // run — passing the discovered count so the sidebar can toast it.
+        rememberDebugZip(ip, resolved);
+        notifyDebuggerReattach(ip, { discovered });
+      } catch {
+        /* best-effort */
+      }
+    }
+    // Auto Connect → TS: the 9999 analog of the reattach above — main waits for the inspector and attaches.
+    if (tsDebugEnabled && sideloadSucceeded) void attachTsDebuggerWhenUp(ip, serial);
+    return result;
+}
+
 function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dialog) {
   const { ipcMain } = require('electron');
 
@@ -196,83 +294,25 @@ function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dial
   });
 
   // Sideload a channel package (shared logic in lib/roku-plugin-install.js). filePath must be under allowed dirs.
-  ipcMain.handle(IPC.RokuSideload, async (_event: IpcMainInvokeEvent, { ip, filePath, password, remoteDebug, serial }: IpFilePasswordPayload & { remoteDebug?: boolean; serial?: string }) => {
-    // Go through the same validation as the picker/drag paths so a direct IPC
-    // call can't sideload a non-package (or a file outside the allowed dirs).
-    const resolvedFile = resolveSideloadPackageFile(filePath);
-    if (!resolvedFile.success) {
-      return resolvedFile;
-    }
-    const resolved = resolvedFile.filePath;
-    const scan = require('roku-dev-studio-api/lib/debugger/scan-stops') as {
-      rememberSideloadZip: (ip: string, p: string) => void;
-    };
-    const scanSymbols = require('roku-dev-studio-api/lib/debugger/scan-symbols') as {
-      rememberAnySideloadZip: (ip: string, p: string) => void;
-    };
-    const { debugEnabled, discovered } = computeSideloadDebugFlags(ip, serial, resolved, remoteDebug);
-    const extraFields = debugEnabled ? [{ name: 'remotedebug', value: '1' }] : undefined;
-    mainLog(`[sideload] ip=${ip} debugEnabled=${debugEnabled} discovered=${discovered} remotedebug=${debugEnabled ? '1' : '0'} file=${resolvedFile.fileName}`);
-    const result = await sideloadChannel({
-      ip,
-      filePath: resolved,
-      password,
-      log: (m: string) => mainLog('[sideload]', m),
-      // No cleanInstall: the chain closes the running channel before Replace, so remotedebug=1
-      // is honored without a Delete (which wipes the dev channel's registry).
-      ...(extraFields ? { extraFields } : {})
-    });
-    hintReachabilityFromResult(ip, result);
-    const sideloadSucceeded = !!result && (result as { success?: boolean }).success !== false;
-    if (sideloadSucceeded) {
-      try {
-        // Remember the .zip for Fiddle's symbol-completion scan, regardless of debug mode.
-        scanSymbols.rememberAnySideloadZip(ip, resolved);
-      } catch {
-        /* best-effort */
-      }
-    }
-    if (debugEnabled && sideloadSucceeded) {
-      try {
-        // Remember the .zip for STOP scanning, and reattach the debugger to the fresh
-        // run — passing the discovered count so the sidebar can toast it.
-        rememberDebugZip(ip, resolved, serial);
-        notifyDebuggerReattach(ip, { discovered });
-      } catch {
-        /* best-effort */
-      }
-    }
-    return result;
-  });
+  ipcMain.handle(IPC.RokuSideload, async (_event: IpcMainInvokeEvent, { ip, filePath, password, remoteDebug, serial }: IpFilePasswordPayload & { remoteDebug?: boolean; serial?: string }) =>
+    sideloadPackageFile({ ip, filePath, password, remoteDebug, serial }));
 
-  // Restart the debug session: re-sideload the last debug .zip we remembered for this
-  // device, then reattach. The bytes are identical, so the chain closes the channel and
-  // relaunches it over ECP (launch/dev) — the installed debug flag persists across launches,
-  // and the registry survives. This is the one-click edit-run-debug loop — the renderer
-  // supplies the stored dev password.
-  ipcMain.handle(IPC.DebuggerRestart, async (_event: IpcMainInvokeEvent, { ip, password }: IpPasswordPayload) => {
+  // Restart the debug session: re-sideload the last debug .zip we remembered for this device
+  // through the normal install path (debug flags, `inspect`, launchPath, TS auto-attach, reattach).
+  // The bytes are identical, so the chain closes the channel and relaunches it over ECP
+  // (launch/dev) — the installed debug flag persists across launches, and the registry survives.
+  // This is the one-click edit-run-debug loop — the renderer supplies the stored dev password.
+  ipcMain.handle(IPC.DebuggerRestart, async (_event: IpcMainInvokeEvent, { ip, password, serial }: IpPasswordPayload & { serial?: string }) => {
     const zip = recallDebugZip(ip);
     if (!zip) return { success: false, error: S.debugger.errNoPreviousDebugSideload };
     if (!fs.existsSync(zip)) return { success: false, error: S.debugger.errPreviousDebugBuildMissing };
-    mainLog(`[sideload] restart ip=${ip} remotedebug=1 file=${path.basename(zip)}`);
-    const result = await sideloadChannel({
-      ip,
-      filePath: zip,
-      password: password || '',
-      log: (m: string) => mainLog('[sideload]', m),
-      extraFields: [{ name: 'remotedebug', value: '1' }]
-    });
-    hintReachabilityFromResult(ip, result);
-    if (result && (result as { success?: boolean }).success !== false) {
-      try {
-        // The zip is the one we just recalled (already remembered under the device's key) — no
-        // re-remember here, which would only know the ip and rewrite the entry under it.
-        notifyDebuggerReattach(ip);
-      } catch {
-        /* best-effort */
-      }
-    }
-    return result;
+    mainLog(`[sideload] restart ip=${ip} file=${path.basename(zip)}`);
+    // The zip is main's own memory of what was installed, not a renderer-supplied path — trusted
+    // wherever it lives (e.g. a Sideload Relay upload's temp file).
+    approveSideloadPath(zip);
+    // Key the install bookkeeping by serial like the Dev App card does (the sidebar only knows the ip).
+    const knownSerial = serial || (require('roku-dev-studio-api') as { resolveDeviceSerial: (ip: string) => string | undefined }).resolveDeviceSerial(ip);
+    return sideloadPackageFile({ ip, filePath: zip, password: password || '', remoteDebug: true, serial: knownSerial });
   });
 
   // Delete sideloaded channel (shared logic in lib/roku-plugin-install.js)

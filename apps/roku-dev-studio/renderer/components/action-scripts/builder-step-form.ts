@@ -168,12 +168,27 @@ export function createBuilderStepForm(ctx) {
         valueIn.value = conditionValueToInputString(c.value);
       }
       if (caseCb) caseCb.checked = !!c.caseInsensitive;
+      if (c.source === 'app-ui-node') {
+        const set = (sel: string, v: unknown) => {
+          const el = builderStepFields.querySelector(sel);
+          if (el && v != null) el.value = typeof v === 'string' ? v : conditionValueToInputString(v);
+        };
+        set('.builder-field-wait-appui-node', c.node);
+        set('.builder-field-wait-appui-type', c.type);
+        set('.builder-field-wait-appui-attribute', c.attribute);
+        set('.builder-field-wait-appui-operator', c.operator);
+        set('.builder-field-wait-appui-value', c.value);
+        const ci = builderStepFields.querySelector('.builder-field-wait-appui-caseInsensitive');
+        if (ci) ci.checked = !!c.caseInsensitive;
+      }
       const to = step.timeoutMs != null ? String(step.timeoutMs) : '300000';
       const po = step.pollIntervalMs != null ? String(step.pollIntervalMs) : '2000';
       if (timeoutMp) timeoutMp.value = to;
       if (pollMp) pollMp.value = po;
       if (timeoutRale) timeoutRale.value = to;
       if (pollRale) pollRale.value = po;
+      for (const el of builderStepFields.querySelectorAll('.builder-wait-timeout--appui')) el.value = to;
+      for (const el of builderStepFields.querySelectorAll('.builder-wait-poll--appui')) el.value = po;
       if (source) source.dataset.waitPrevSrc = '';
       waitMode?.dispatchEvent(new Event('change'));
       source?.dispatchEvent(new Event('change'));
@@ -328,16 +343,26 @@ export function createBuilderStepForm(ctx) {
           const op = operatorSel ? operatorSel.value : '';
           if (valueIn && OPS_NEED_VALUE.has(op)) cond.value = valueIn.value;
           if (caseCb && OPS_NEED_VALUE.has(op)) cond.caseInsensitive = !!caseCb.checked;
+        } else if (src === 'app-ui-node') {
+          const q = (sel: string) => builderStepFields.querySelector(sel);
+          const node = q('.builder-field-wait-appui-node')?.value.trim();
+          const typ = q('.builder-field-wait-appui-type')?.value.trim();
+          if (node) cond.node = node;
+          if (typ) cond.type = typ;
+          const attr = q('.builder-field-wait-appui-attribute');
+          if (attr) cond.attribute = attr.value;
+          const opEl = q('.builder-field-wait-appui-operator');
+          const op = opEl ? opEl.value : '';
+          if (opEl) cond.operator = op;
+          const val = q('.builder-field-wait-appui-value');
+          if (val && OPS_NEED_VALUE.has(op)) cond.value = val.value;
+          const ci = q('.builder-field-wait-appui-caseInsensitive');
+          if (ci && OPS_NEED_VALUE.has(op)) cond.caseInsensitive = !!ci.checked;
         }
         step.condition = cond;
-        const timeoutEl =
-          src === 'rale-node-field'
-            ? builderStepFields.querySelector('.builder-wait-timeout--rale')
-            : builderStepFields.querySelector('.builder-wait-timeout--mp');
-        const pollEl =
-          src === 'rale-node-field'
-            ? builderStepFields.querySelector('.builder-wait-poll--rale')
-            : builderStepFields.querySelector('.builder-wait-poll--mp');
+        const timingSuffix = src === 'rale-node-field' ? 'rale' : src === 'app-ui-node' ? 'appui' : 'mp';
+        const timeoutEl = builderStepFields.querySelector(`.builder-wait-timeout--${timingSuffix}`);
+        const pollEl = builderStepFields.querySelector(`.builder-wait-poll--${timingSuffix}`);
         if (timeoutEl && timeoutEl.value) step.timeoutMs = parseInt(timeoutEl.value, 10);
         if (pollEl && pollEl.value) step.pollIntervalMs = parseInt(pollEl.value, 10);
       }

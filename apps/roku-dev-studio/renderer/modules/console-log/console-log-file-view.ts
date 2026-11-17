@@ -133,6 +133,7 @@ export function buildConsoleLogLineElement(
 export type ConsoleLogFileViewHandle = {
   getEntryCount(): number;
   getEntryText(lineIndex: number): string | undefined;
+  getEntryType(lineIndex: number): string | undefined;
   getLineEl(lineIndex: number): HTMLElement | null;
   forEachMountedLine(cb: (lineIndex: number, lineEl: HTMLElement) => void): void;
   /** Programmatic scroll-into-view for `entries[index]` (mounts the row if
@@ -359,6 +360,7 @@ export function mountConsoleLogFileView(
   return {
     getEntryCount: () => logLines.length,
     getEntryText: (i) => logLines[i]?.text,
+    getEntryType: (i) => logLines[i]?.type,
     getLineEl: (i) => virtualizer.getLineEl(i),
     forEachMountedLine: (cb) => virtualizer.forEachMounted(cb),
     scrollToIndex: (i, scrollOpts) => virtualizer.scrollToIndex(i, scrollOpts),

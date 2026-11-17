@@ -10,6 +10,15 @@ Play/Pause/Rewind/Fast-Forward drive genuine playback.
 It's a normal sideload-able channel — build/sideload it the same way you
 would any other dev channel (Dev App tab, or `rds sideload`).
 
+It is also the **Showcase TS** (RSG 2.0) demo: `package.json`, `roku-config.ts`,
+`tsconfig.json`, the pnpm lockfile and `src/` beside the BrightScript files make this
+folder an SDK project, and `dist-ts/` is its committed build overlay. `npm run
+build:demo-ts` composes rk's `pkg/` from the BrightScript files in a temp dir and
+swaps the `rds:ts-anchor` comment in `components/MainScene.xml` for the TypeScript
+anchor node. The scene already carries the TypeScript hooks (`m.tsShelf` guards, the
+TS-only App Connector functions); they are inert in the BrightScript install, which
+ships only the BrightScript files.
+
 ## What it showcases
 
 - **Remote Control** — a title/synopsis list (Home), Up/Down navigation, OK

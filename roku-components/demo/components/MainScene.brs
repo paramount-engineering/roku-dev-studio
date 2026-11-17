@@ -21,6 +21,20 @@ sub init()
     ]
     m.focusHighlight = m.top.findNode("focusHighlight")
     m.statusLabel = m.top.findNode("statusLabel")
+    ' The TypeScript (RSG 2.0) detail pane — an anchor node the TypeScript build injects into this scene
+    ' (roku-components/demo/src/components/showcase-shelf.tsx); invalid in the BrightScript-only build.
+    m.tsShelf = m.top.findNode("tsShelf")
+    m.tsCrashNonce = 0
+    if m.tsShelf <> invalid then
+        ' The pane takes the right third of the screen, so the list gives up that width.
+        for each label in m.tileLabels
+            label.width = 1040
+        end for
+        for each desc in m.tileDescs
+            desc.width = 1040
+        end for
+        m.focusHighlight.width = 1104
+    end if
 
     m.playerGroup = m.top.findNode("playerGroup")
     m.playerVideo = m.top.findNode("playerVideo")
@@ -495,6 +509,19 @@ sub RenderGrid()
             desc.visible = false
         end if
     end for
+    SyncTsShelf()
+end sub
+
+' Hand the catalog to the TypeScript pane (it renders the focused item's details).
+sub SyncTsShelf()
+    if m.tsShelf = invalid then return
+    items = []
+    for each item in m.catalog
+        items.Push({ id: item.id, title: item.title, description: item.description, streamUrl: item.streamUrl, streamFormat: item.streamFormat })
+    end for
+    print "[SHOWCASE] SyncTsShelf -> set itemsJson ("; items.Count(); " items) focusedIndex="; m.focusIndex
+    m.tsShelf.itemsJson = FormatJson(items)
+    m.tsShelf.focusedIndex = m.focusIndex
 end sub
 
 ' ===== Grid navigation =====
@@ -502,6 +529,10 @@ end sub
 sub UpdateFocusHighlight()
     tilePos = m.tilePositions[m.focusIndex]
     m.focusHighlight.translation = [tilePos.x - 8, tilePos.y - 8]
+    if m.tsShelf <> invalid then
+        print "[SHOWCASE] UpdateFocusHighlight -> set tsShelf.focusedIndex="; m.focusIndex
+        m.tsShelf.focusedIndex = m.focusIndex
+    end if
 end sub
 
 sub MoveFocus(delta as integer)
@@ -511,6 +542,7 @@ sub MoveFocus(delta as integer)
     if newIndex < 0 then newIndex = 0
     if newIndex > count - 1 then newIndex = count - 1
     if newIndex > 7 then newIndex = 7
+    print "[SHOWCASE] MoveFocus delta="; delta; " focusIndex "; m.focusIndex; " -> "; newIndex
     m.focusIndex = newIndex
     UpdateFocusHighlight()
 end sub
@@ -638,7 +670,7 @@ end function
 ' and UIThread_executeExternalControlFunction.
 
 function GetExternalControlFunctions(args = invalid as dynamic) as object
-    return [
+    functions = [
         { name: "GetCatalog", description: "Returns the full content catalog.", params: [] }
         { name: "SearchCatalog", description: "Returns catalog items whose title or description contains the query (case-insensitive).", params: [{ name: "query", type: "String" }] }
         { name: "PlayContentById", description: "Opens the Details/Player screen for the given content id and starts playback.", params: [{ name: "contentId", type: "String" }] }
@@ -654,6 +686,12 @@ function GetExternalControlFunctions(args = invalid as dynamic) as object
         { name: "SimulateNetworkError", description: "Sends an HTTPS GET that deliberately returns HTTP 500, so Network Inspector has a failed request to show.", params: [] }
         { name: "TriggerConsoleFinding", description: "Deliberately trips a real, non-fatal BrightScript runtime error/warning so Console Monitor recognizes a finding. kind is optional (default: all, which trips every one) — one of: type-mismatch, for-each, dot-invalid, divide-zero, array-out-of-bounds, invalid-format-specifier, bad-throw, sg-field-type-mismatch, sg-nonexistent-field, sg-node-loop-detected, formatjson-nested, parsejson-failed, file-write-failed.", params: [{ name: "kind", type: "String" }] }
     ]
+    if m.tsShelf <> invalid then
+        functions.Push({ name: "TriggerTsCrash", description: "Throws an uncaught TypeError on the TypeScript (Hermes) thread about 100 ms later. With the TypeScript Debugger attached the app pauses at the throw with a decoded .tsx frame; otherwise the app exits and Console Monitor shows the crash with its source_map_sha.", params: [] })
+        functions.Push({ name: "AllocateHeap", description: "Makes the TypeScript pane hold the given number of MB on the JS heap (0 releases it) so the TypeScript Debugger's heap meter moves.", params: [{ name: "mb", type: "Integer" }] })
+        functions.Push({ name: "GetTsState", description: "Returns the TypeScript pane's state: item count, focused index, allocated MB, crash count — the same object showcase.state() returns in the TypeScript Debugger's eval prompt.", params: [] })
+    end if
+    return functions
 end function
 
 function ExecuteFunction(functionName as string, functionParams = invalid as dynamic) as dynamic
@@ -755,6 +793,27 @@ function ExecuteFunction(functionName as string, functionParams = invalid as dyn
             end if
         end if
         return TriggerConsoleFinding(kind)
+
+    else if functionName = "TriggerTsCrash" then
+        if m.tsShelf = invalid then return { success: false, error: "TypeScript pane not mounted" }
+        m.tsCrashNonce = m.tsCrashNonce + 1
+        m.tsShelf.crashNonce = m.tsCrashNonce
+        return { success: true, note: "TypeError thrown on the TypeScript thread in ~100 ms — see the TypeScript Debugger (paused) or Console Monitor (crash)." }
+
+    else if functionName = "AllocateHeap" then
+        if m.tsShelf = invalid then return { success: false, error: "TypeScript pane not mounted" }
+        mb = 8
+        if functionParams <> invalid and functionParams.Count() > 0 then mb = Int(Val(functionParams[0].ToStr()))
+        if mb < 0 then mb = 0
+        if mb > 64 then mb = 64
+        m.tsShelf.allocateMb = mb
+        return { success: true, allocatedMb: mb }
+
+    else if functionName = "GetTsState" then
+        if m.tsShelf = invalid then return { success: false, error: "TypeScript pane not mounted" }
+        state = ParseJson(m.tsShelf.status)
+        if state = invalid then return { success: false, error: "No state published yet" }
+        return state
     end if
 
     return { success: false, error: "Unknown function: " + functionName }

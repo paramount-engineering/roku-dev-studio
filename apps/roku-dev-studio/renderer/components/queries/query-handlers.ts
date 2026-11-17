@@ -37,8 +37,6 @@ export function setupQueryButtons(
         outputArea.display(`<span style="color: var(--accent-red);">${S.queries.errorText(escapeHtml(err))}</span>`, true);
         outputArea.originalContent = errorContent;
       }
-
-      checkOutputExpansion(outputArea.container);
     } catch (e) {
       // wrapApiCall in app.ts re-throws; without this the button would stay disabled.
       const err = e instanceof Error ? e.message : String(e);
@@ -58,13 +56,4 @@ export function setupQueryButtons(
   });
 
   return { runQuery };
-}
-
-function checkOutputExpansion(queryOutput: HTMLElement | null) {
-  if (!queryOutput) return;
-  if (queryOutput.scrollHeight > 200) {
-    queryOutput.classList.add('expanded');
-  } else {
-    queryOutput.classList.remove('expanded');
-  }
 }

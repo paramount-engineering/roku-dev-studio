@@ -37,6 +37,7 @@ export const TIMING_KEYS = [
   'CONNECTION_CHECK_INTERVAL',
   'DEVICE_METRICS_SAMPLE_INTERVAL_MS',
   'DEVICE_METRICS_CHART_HISTORY_MS',
+  'TS_DEBUGGER_HEAP_POLL_MS',
   'TOAST_DISPLAY_DURATION',
   'STATUS_MESSAGE_DURATION'
 ] as const;
@@ -51,6 +52,7 @@ const BOUNDS: Record<TimingKey, { min: number; max: number }> = {
   CONNECTION_CHECK_INTERVAL: { min: 3_000, max: 600_000 },
   DEVICE_METRICS_SAMPLE_INTERVAL_MS: { min: 500, max: 5000 },
   DEVICE_METRICS_CHART_HISTORY_MS: { min: 300_000, max: 3_600_000 },
+  TS_DEBUGGER_HEAP_POLL_MS: { min: 500, max: 30_000 },
   /** Stored as ms; Settings UI shows seconds (2–10). */
   TOAST_DISPLAY_DURATION: { min: 2000, max: 10_000 },
   STATUS_MESSAGE_DURATION: { min: 2000, max: 10_000 }
@@ -572,6 +574,11 @@ function registerSettingsWindowIpc(
         if (!saveSettings(settings)) {
           return { success: false, error: S.settings.saveWriteFailedError };
         }
+        // Timing & Network: a live TypeScript debugger session re-arms its heap poll at the new cadence and the
+        // sidebars relabel. Lazy require: that module loads the settings module for its reads.
+        try {
+          (require('./ipc/ts-debugger-handlers') as typeof import('./ipc/ts-debugger-handlers')).refreshTsHeapPolling();
+        } catch { /* debugger module not loaded in this process */ }
 
         const mcpErrors = mcpResults.filter((r) => r.error);
 

@@ -419,6 +419,24 @@ export const modals = {
       'Beacons de desempenho do firmware: inicialização, carregamento, splash, retomada, suspensão, saída, inicialização do EPG, VOD Start e troca de canal ao vivo, cada um medido do beacon de início ao de conclusão. O rastreamento é ativado enquanto este gráfico é exibido.',
     beaconsDurationDesc: 'Segundos entre o beacon de início e o de conclusão dessa ocorrência; reticências indicam que começou mas ainda não terminou.',
     beaconsCompletedDesc: 'Hora do relógio em que o beacon de conclusão chegou. Cada ocorrência tem a própria linha e permanece durante a janela de histórico do gráfico.',
+    jsheapTitle: 'Chart Info: JS Heap', // i18n-todo
+    jsheapIntro: 'Hermes JavaScript heap of the RSG 2.0 app, read from the inspector on port 9999 at the TypeScript Heap Poll cadence (Settings → Timing & Network). One inspector session is shared with the TypeScript debugger.', // i18n-todo
+    jsheapUsedDesc: 'Bytes the JavaScript heap holds right now, garbage included; it saws between collections.', // i18n-todo
+    jsheapRetainedDesc: 'Where Used fell to at the last collection — what the app really keeps. A floor that climbs over time is the leak signal.', // i18n-todo
+    jsheapGarbageDesc: 'The band between Retained and Used: memory the next collection will reclaim.', // i18n-todo
+    jsheapTotalDesc: 'The heap the engine has reserved (1 MB at launch on Roku OS 16).', // i18n-todo
+    jsheapGcDesc: 'A garbage collection — forced with the header button, or detected as a drop of a quarter or more between two polls.', // i18n-todo
+    jsheapToolsDesc: 'Force a collection to separate retained from reclaimable memory; save a .heapsnapshot wherever you choose to open in Chrome DevTools → Memory.', // i18n-todo
+    jscpuTitle: 'Chart Info: JS CPU', // i18n-todo
+    jscpuIntro: 'The Hermes sampling profiler runs between polls; each poll stops it, reads the window and starts it again. Activity plots the shares over the chart history; Functions ranks self time over the same window.', // i18n-todo
+    jscpuBusyDesc: 'Share of the poll window the JavaScript thread was doing anything (JavaScript, native and host calls together).', // i18n-todo
+    jscpuNativeDesc: 'Share spent in the engine’s native built-ins (array and string methods, JSON, …).', // i18n-todo
+    jscpuHostDesc: 'Share spent in host calls — SceneGraph node and platform bridges invoked from TypeScript.', // i18n-todo
+    jscpuFunctionsDesc: 'Top 10 functions by self time over the history window, with the share of busy time next to each bar. Locations map to .tsx when RDS knows the app’s source map, otherwise to the compiled index.js.', // i18n-todo
+    jsallocTitle: 'Chart Info: JS Allocations', // i18n-todo
+    jsallocIntro: 'Allocation sampling from the Hermes inspector, polled at the TypeScript Heap Poll cadence. Timeline shows how much the app allocates between polls; Functions shows where the bytes come from.', // i18n-todo
+    jsallocColumnsDesc: 'Bytes allocated since the previous poll (sampled every 1 KB). Steady columns while JS Heap’s Retained floor stays flat is healthy turnover; columns that climb with it point at a leak.', // i18n-todo
+    jsallocFunctionsDesc: 'Top 10 allocating functions over the history window by sampled bytes, with each function’s share.', // i18n-todo
 
     dataSource: 'Fonte de dados:',
     systemNote: '(Sistema)',

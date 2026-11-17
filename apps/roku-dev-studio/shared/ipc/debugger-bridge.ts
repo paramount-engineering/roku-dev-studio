@@ -35,6 +35,7 @@ export function debuggerBridge(ipcRenderer: IpcRenderer) {
     debuggerStackTrace: (ip: string, threadIndex?: number) => ipcRenderer.invoke(IPC.DebuggerStackTrace, { ip, threadIndex }),
     debuggerVariables: (ip: string, opts?: VarOpts) => ipcRenderer.invoke(IPC.DebuggerVariables, { ip, ...(opts ?? {}) }),
     debuggerAddBreakpoints: (ip: string, breakpoints: unknown) => ipcRenderer.invoke(IPC.DebuggerAddBreakpoints, { ip, breakpoints }),
+    debuggerSetExceptionBreakpoints: (ip: string, filters: unknown) => ipcRenderer.invoke(IPC.DebuggerSetExceptionBreakpoints, { ip, filters }),
     debuggerRemoveBreakpointsByLocation: (ip: string, locations: Location[]) =>
       ipcRenderer.invoke(IPC.DebuggerRemoveBreakpointsByLocation, { ip, locations }),
     debuggerExecute: (ip: string, sourceCode: string, opts?: StepOpts) =>
@@ -60,6 +61,8 @@ export function debuggerBridge(ipcRenderer: IpcRenderer) {
       ipcRenderer.invoke(IPC.RemoteDebuggerVariables, { serverUrl, ip, ...(opts ?? {}) }),
     remoteDebuggerAddBreakpoints: (serverUrl: string, ip: string, breakpoints: unknown) =>
       ipcRenderer.invoke(IPC.RemoteDebuggerAddBreakpoints, { serverUrl, ip, breakpoints }),
+    remoteDebuggerSetExceptionBreakpoints: (serverUrl: string, ip: string, filters: unknown) =>
+      ipcRenderer.invoke(IPC.RemoteDebuggerSetExceptionBreakpoints, { serverUrl, ip, filters }),
     remoteDebuggerRemoveBreakpointsByLocation: (serverUrl: string, ip: string, locations: Location[]) =>
       ipcRenderer.invoke(IPC.RemoteDebuggerRemoveBreakpointsByLocation, { serverUrl, ip, locations }),
     remoteDebuggerExecute: (serverUrl: string, ip: string, sourceCode: string, opts?: StepOpts) =>

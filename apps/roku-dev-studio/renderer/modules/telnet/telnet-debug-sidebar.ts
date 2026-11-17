@@ -21,6 +21,7 @@
 import { S } from '@shared/strings/index.js';
 import { showToast } from '../utils/ui.js';
 import { setDynamicText, escapeHtml, setSafeHTML } from '../utils/dom.js';
+import { clamp, makeResizer, renderEmpty, setupSectionAccordion } from './debug-section-accordion.js';
 import { getStoredPassword } from '../utils/storage.js';
 import { attachBackdropClickToClose, attachEscToClose } from '../utils/modal-backdrop-click.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../utils/modal-origin-motion.js';
@@ -44,6 +45,7 @@ interface DebuggerBridge {
   debuggerStepIn(ip: string): Promise<unknown>;
   debuggerStepOut(ip: string): Promise<unknown>;
   debuggerAddBreakpoints(ip: string, breakpoints: unknown): Promise<{ ok?: boolean; data?: unknown }>;
+  debuggerSetExceptionBreakpoints(ip: string, filters: Array<{ filter: 'caught' | 'uncaught'; conditionExpression?: string }>): Promise<{ ok?: boolean; data?: unknown; error?: string }>;
   debuggerRemoveBreakpointsByLocation(ip: string, locations: Array<{ filePath: string; lineNumber: number }>): Promise<unknown>;
   debuggerStackTrace(ip: string, threadIndex?: number): Promise<{ ok?: boolean; data?: unknown }>;
   debuggerVariables(ip: string, opts: { variablePath?: string[]; stackFrameIndex?: number; threadIndex?: number }): Promise<{ ok?: boolean; data?: unknown }>;
@@ -55,6 +57,7 @@ interface DebuggerBridge {
   onDebuggerReattach(cb: (data: unknown) => void): () => void;
   onDebuggerRuntimeError(cb: (data: unknown) => void): () => void;
   onDebuggerCompileErrors(cb: (data: unknown) => void): () => void;
+  onDebuggerExceptionBreakpointError?(cb: (data: unknown) => void): () => void;
 }
 
 /** The `remoteDebugger*`/`remoteKeypress` counterparts — the session runs on the
@@ -70,6 +73,7 @@ interface RemoteDebuggerBridge {
   remoteDebuggerStepIn(serverUrl: string, ip: string): Promise<unknown>;
   remoteDebuggerStepOut(serverUrl: string, ip: string): Promise<unknown>;
   remoteDebuggerAddBreakpoints(serverUrl: string, ip: string, breakpoints: unknown): Promise<{ ok?: boolean; data?: unknown }>;
+  remoteDebuggerSetExceptionBreakpoints(serverUrl: string, ip: string, filters: Array<{ filter: 'caught' | 'uncaught'; conditionExpression?: string }>): Promise<{ ok?: boolean; data?: unknown; error?: string }>;
   remoteDebuggerRemoveBreakpointsByLocation(serverUrl: string, ip: string, locations: Array<{ filePath: string; lineNumber: number }>): Promise<unknown>;
   remoteDebuggerStackTrace(serverUrl: string, ip: string, threadIndex?: number): Promise<{ ok?: boolean; data?: unknown }>;
   remoteDebuggerVariables(serverUrl: string, ip: string, opts: { variablePath?: string[]; stackFrameIndex?: number; threadIndex?: number }): Promise<{ ok?: boolean; data?: unknown }>;
@@ -107,6 +111,9 @@ interface SidebarOpts {
    *  drives. False for a SECONDARY view of the session — the Ports window's 8081 tab — which must
    *  leave the session (and the main window's sidebar) exactly as it was. */
   detachOnCleanup?: boolean;
+  /** The Console sidebar: it hosts the runtime tab strip (telnet-debug-runtimes.ts), so the header toggle
+   *  is always offered and the sidebar starts collapsed until a runtime is enabled or a session appears. */
+  runtimeTabs?: boolean;
 }
 
 /**
@@ -130,6 +137,11 @@ export interface DebugSidebarHandle {
   onDeviceWaitingForDebugger: () => void;
   /** True while a session is attached/running/stopped (the Console uses it to explain quiet output). */
   isAttached: () => boolean;
+  /** Open the sidebar (a stop in the other runtime must be visible too). */
+  expand: () => void;
+  isCollapsed: () => boolean;
+  /** Where the last halt landed ("fn — file:line"), for the other runtime's toast. */
+  lastStopLocation: () => string;
 }
 
 interface BpEntry {
@@ -147,15 +159,23 @@ interface BpEntry {
   queued?: boolean;
   /** Optional conditional-breakpoint expression (protocol >=3.1.0 / Roku OS 11.5+). */
   condition?: string;
+  /** Device-side ignore count: break only after this many hits (ADD_BREAKPOINTS ignore_count). */
+  skipHits?: number;
+  /** Logpoint: print this (with `{expr}` values) in the halted frame and continue instead of holding. */
+  logMessage?: string;
 }
 
 const BREAKPOINTS_KEY = 'debug-breakpoints';
+const EXCEPTION_BP_KEY = 'debug-exception-breakpoints';
 const WATCHES_KEY = 'debug-watches';
 const NOOP_HANDLE: DebugSidebarHandle = {
   cleanup: (): void => undefined,
   repl: { isStopped: () => false, execute: async () => ({ ok: false, errors: [] }), onAvailabilityChange: () => () => undefined },
   onDeviceWaitingForDebugger: (): void => undefined,
-  isAttached: (): boolean => false
+  isAttached: (): boolean => false,
+  expand: (): void => undefined,
+  isCollapsed: (): boolean => true,
+  lastStopLocation: (): string => ''
 };
 
 export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: SidebarOpts = {}): DebugSidebarHandle {
@@ -194,6 +214,7 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
         debuggerStepIn: (i) => roku.remoteDebuggerStepIn(serverUrl!, i),
         debuggerStepOut: (i) => roku.remoteDebuggerStepOut(serverUrl!, i),
         debuggerAddBreakpoints: (i, bps2) => roku.remoteDebuggerAddBreakpoints(serverUrl!, i, bps2),
+        debuggerSetExceptionBreakpoints: (i, filters) => roku.remoteDebuggerSetExceptionBreakpoints(serverUrl!, i, filters),
         debuggerRemoveBreakpointsByLocation: (i, locs) => roku.remoteDebuggerRemoveBreakpointsByLocation(serverUrl!, i, locs),
         debuggerStackTrace: (i, ti) => roku.remoteDebuggerStackTrace(serverUrl!, i, ti),
         debuggerVariables: (i, vOpts) => roku.remoteDebuggerVariables(serverUrl!, i, vOpts),
@@ -238,7 +259,10 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
   const bpAddRow = q<HTMLElement>('[data-debug-bp-addrow]');
   const bpInput = q<HTMLInputElement>('[data-debug-bp-input]');
   const bpCondInput = q<HTMLInputElement>('[data-debug-bp-cond]');
+  const bpHitsInput = q<HTMLInputElement>('[data-debug-bp-hits]');
+  const bpLogInput = q<HTMLInputElement>('[data-debug-bp-log]');
   const bpSubmitBtn = q<HTMLButtonElement>('[data-debug-bp-submit]');
+  const excBtns = (['caught', 'uncaught'] as const).map((k) => [k, q<HTMLButtonElement>(`[data-debug-exc="${k}"]`)] as const);
   const watchBody = q<HTMLElement>('[data-debug-body="watch"]');
   const watchAddBtn = q<HTMLButtonElement>('[data-debug-watch-add]');
   const watchAddRow = q<HTMLElement>('[data-debug-watch-addrow]');
@@ -247,13 +271,18 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
 
   let prefEnabled = false;
   let sessionActive = false;
-  let collapsed = false;
+  let collapsed = !!opts.runtimeTabs; // tabs host: closed until something is enabled / live
+  let everEnabled = false;
   let didAutoStart = false;
   /** Set by a device-driven (cue) attach: its failure returns to "Not attached" with no error surface,
    *  because the cue may be stale history Roku replayed to a fresh console client. */
   let quietAttach = false;
   let state: SessionState = 'idle';
   let lastError = '';
+  /** Negotiated debug-protocol version ("3.5.0") from the last State event; '' until a session reports one. */
+  let protocolVersion = '';
+  /** Exception breakpoint filters the user turned on (persisted per device; sent on every attach). */
+  const excOn = new Set<'caught' | 'uncaught'>();
   // Where we last halted ("fn — file:line"); shown on the status-dot tooltip on a clean stop.
   let lastStopLoc = '';
   // When set, the breakpoint add-row is editing this existing managed breakpoint (its
@@ -310,15 +339,23 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
   const updateVisibility = (): void => {
     const enabled = prefEnabled || sessionActive || !!opts.alwaysVisible; // debugger enabled for this device
     const connected = isAttached();                // attached / running / stopped
+    // With runtime tabs the sidebar is where a runtime gets turned on, so the toggle is always offered; it
+    // opens by itself the first time BrightScript is enabled / a session shows up (what "appears when
+    // enabled" used to do) and otherwise stays as the user left it.
+    if (enabled && !everEnabled) {
+      everEnabled = true;
+      if (opts.runtimeTabs) collapsed = false;
+    }
+    const offer = enabled || !!opts.runtimeTabs;
     // Button: hidden only when debugging isn't enabled. It stays CLICKABLE whether or
     // not connected so the sidebar can always be closed (a disconnect must never trap
     // it open). Connection state is shown inside the sidebar (status line + Attach).
-    toggleBtn.hidden = !enabled;
-    sidebar.hidden = !enabled || collapsed;
-    const open = enabled && !collapsed;
+    toggleBtn.hidden = !offer;
+    sidebar.hidden = !offer || collapsed;
+    const open = offer && !collapsed;
     toggleBtn.setAttribute('aria-pressed', String(open));
     toggleBtn.classList.toggle('telnet-debug-toggle--active', open);
-    toggleBtn.classList.toggle('telnet-debug-toggle--offline', enabled && !connected);
+    toggleBtn.classList.toggle('telnet-debug-toggle--offline', offer && !connected);
   };
 
   // Full remediation for the current attach error (shown on demand via the "Why?" button /
@@ -449,6 +486,54 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     for (const cb of replListeners) cb(state === 'stopped');
   };
 
+  // --- exception breakpoints (Caught / Uncaught) -------------------------------
+  const protocolAtLeast = (maj: number, min: number): boolean => {
+    const [a = 0, b = 0] = protocolVersion.split('.').map((x) => parseInt(x, 10) || 0);
+    return a > maj || (a === maj && b >= min);
+  };
+  /** Known-unsupported only once a session has told us its version; before attach the toggles stay usable. */
+  const excSupported = (): boolean => !protocolVersion || protocolAtLeast(3, 3);
+  const renderExc = (): void => {
+    for (const [k, b] of excBtns) {
+      if (!b) continue;
+      b.setAttribute('aria-pressed', String(excOn.has(k)));
+      b.disabled = !excSupported();
+      b.title = !excSupported() ? S.debugger.excUnsupportedTitle : k === 'caught' ? S.debugger.excCaughtTitle : S.debugger.excUncaughtTitle;
+    }
+  };
+  const persistExc = (): Promise<void> => writeKeyedSetting(EXCEPTION_BP_KEY, [...excOn]);
+  const loadExc = async (): Promise<void> => {
+    for (const e of await readKeyedSetting<unknown>(EXCEPTION_BP_KEY)) if (e === 'caught' || e === 'uncaught') excOn.add(e);
+    renderExc();
+  };
+  /** Push the current filters to the live session (a no-op below protocol 3.3 — main returns undefined).
+   *  Resolves false when the host refused — e.g. a relay too old to have the route (it 404s). */
+  const sendExc = async (): Promise<boolean> => {
+    if (!isAttached() || !excSupported()) return true;
+    try {
+      const res = await debugApi.debuggerSetExceptionBreakpoints(ip, [...excOn].map((filter) => ({ filter })));
+      if (res && res.ok === false) {
+        if (res.error) showToast(S.debugger.excError(res.error), 'error');
+        return false;
+      }
+      return true;
+    } catch (e) {
+      showToast(S.debugger.excError(e instanceof Error ? e.message : String(e)), 'error');
+      return false;
+    }
+  };
+  const onExcClick = (e: MouseEvent): void => {
+    const b = (e.currentTarget as HTMLButtonElement);
+    const k = b.dataset.debugExc as 'caught' | 'uncaught';
+    const was = excOn.has(k);
+    if (was) excOn.delete(k); else excOn.add(k);
+    renderExc();
+    void sendExc().then((ok) => {
+      // Refused: put the chip back so it never shows a filter the session didn't arm.
+      if (!ok) { if (was) excOn.add(k); else excOn.delete(k); renderExc(); }
+      void persistExc();
+    });
+  };
   // --- breakpoint store ------------------------------------------------------
   const keyOf = (path: string, line: number): string => `${path.toLowerCase().replace(/\\/g, '/')}:${line}`;
   const upsert = (path: string, line: number): BpEntry => {
@@ -493,6 +578,8 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     if (e.scanned) addBadge('scanned', 'S', S.debugger.bpSourceScanned);
     if (e.hit) addBadge('hit', 'H', S.debugger.bpSourceHit);
     if (e.condition) addBadge('cond', 'C', `${S.debugger.bpConditional}: ${e.condition}`);
+    if (e.skipHits) addBadge('cond', `≫${e.skipHits}`, S.debugger.bpSkipHitsBadge(e.skipHits));
+    if (e.logMessage) addBadge('managed', 'L', `${S.debugger.bpLogpoint}: ${e.logMessage}`);
     if (e.queued && !e.verified) addBadge('cond', 'Q', S.debugger.bpQueuedUntilStop);
     if (e.verified) addBadge('verified', '✓', S.debugger.bpVerified);
     if (e.error) addBadge('error', '!', e.error || S.debugger.bpInvalid);
@@ -550,6 +637,8 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     editingKey = keyOf(e.path, e.line);
     if (bpInput) bpInput.value = `${e.path}:${e.line}`;
     if (bpCondInput) bpCondInput.value = e.condition || '';
+    if (bpHitsInput) bpHitsInput.value = e.skipHits ? String(e.skipHits) : '';
+    if (bpLogInput) bpLogInput.value = e.logMessage || '';
     showBpAdd(true);
   };
 
@@ -582,7 +671,7 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
   };
 
   const persistManaged = async (): Promise<void> => {
-    await writeKeyedSetting(BREAKPOINTS_KEY, managedList().map((e) => ({ path: e.path, line: e.line, ...(e.condition ? { condition: e.condition } : {}) })));
+    await writeKeyedSetting(BREAKPOINTS_KEY, managedList().map((e) => ({ path: e.path, line: e.line, ...(e.condition ? { condition: e.condition } : {}), ...(e.skipHits ? { skipHits: e.skipHits } : {}), ...(e.logMessage ? { logMessage: e.logMessage } : {}) })));
   };
 
   /** Send managed breakpoints that haven't been acknowledged yet; map ids/errors back. */
@@ -593,7 +682,7 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     try {
       const res = await debugApi.debuggerAddBreakpoints(
         ip,
-        toSend.map((e) => ({ filePath: e.path, lineNumber: e.line, ...(e.condition ? { conditionalExpression: e.condition } : {}) }))
+        toSend.map((e) => ({ filePath: e.path, lineNumber: e.line, ...(e.condition ? { conditionalExpression: e.condition } : {}), ...(e.skipHits ? { hitCount: e.skipHits } : {}) }))
       );
       const arr = okArray<Record<string, unknown>>(res);
       toSend.forEach((e, i) => {
@@ -615,10 +704,26 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     }
   };
 
-  const addManaged = (path: string, line: number, condition?: string): void => {
+  /** Logpoint: `print` the message in the halted frame — `{expr}` pieces evaluate there — then continue.
+   *  BrightScript string literals escape a quote by doubling it; `;` between print items adds no spaces. */
+  const runLogpoint = async (e: BpEntry): Promise<void> => {
+    const items = (e.logMessage ?? '')
+      .split(/(\{[^{}]+\})/)
+      .filter(Boolean)
+      .map((seg) => (seg.startsWith('{') && seg.endsWith('}') ? seg.slice(1, -1).trim() : `"${seg.replace(/"/g, '""')}"`));
+    const src = `print "[logpoint ${e.path.replace(/^pkg:\//i, '')}:${e.line}] "; ${items.join('; ')}`;
+    // `selectedThread` is the thread that halted (from the stop snapshot) — evaluating anywhere else reads the
+    // wrong frame and, on this firmware, ends the debug session (which exits the app).
+    try { await debugApi.debuggerExecute(ip, src, { threadIndex: selectedThread, stackFrameIndex: 0 }); } catch { /* best-effort */ }
+    try { await debugApi.debuggerContinue(ip); } catch { /* best-effort */ }
+  };
+
+  const addManaged = (path: string, line: number, condition?: string, extra?: { skipHits?: number; logMessage?: string }): void => {
     const e = upsert(path, line);
     e.managed = true;
     if (condition) e.condition = condition;
+    e.skipHits = extra?.skipHits && extra.skipHits > 0 ? Math.floor(extra.skipHits) : undefined;
+    e.logMessage = extra?.logMessage?.trim() || undefined;
     renderBreakpoints();
     void persistManaged();
     void sendManaged(e);
@@ -655,12 +760,14 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
   };
 
   const loadManaged = async (): Promise<void> => {
-    const list = await readKeyedSetting<{ path?: string; line?: number; condition?: string }>(BREAKPOINTS_KEY);
+    const list = await readKeyedSetting<{ path?: string; line?: number; condition?: string; skipHits?: number; logMessage?: string }>(BREAKPOINTS_KEY);
     for (const b of list) {
       if (b.path && b.line) {
         const e = upsert(b.path, b.line);
         e.managed = true;
         if (b.condition) e.condition = b.condition;
+        if (typeof b.skipHits === 'number' && b.skipHits > 0) e.skipHits = b.skipHits;
+        if (typeof b.logMessage === 'string' && b.logMessage.trim()) e.logMessage = b.logMessage;
       }
     }
     renderBreakpoints();
@@ -1254,6 +1361,8 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     }
     if (!/^(pkg|lib):\//i.test(path)) path = 'pkg:/' + path.replace(/^\/+/, '');
     const condition = (bpCondInput?.value || '').trim();
+    const skipHits = parseInt((bpHitsInput?.value || '').trim(), 10);
+    const logMessage = (bpLogInput?.value || '').trim();
     // Conditions need protocol >=3.1.0 (Roku OS 11.5+). We don't pre-check the version
     // here: the main-process client is authoritative — if it can't honor the condition it
     // registers the breakpoint unconditionally and emits a 'condition-unsupported' warning
@@ -1267,7 +1376,7 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
         editingKey = null;
         if (old) await removeManaged(old);
       }
-      addManaged(path, line, condition || undefined);
+      addManaged(path, line, condition || undefined, { skipHits: Number.isFinite(skipHits) && skipHits > 0 ? skipHits : undefined, logMessage: logMessage || undefined });
     } finally {
       bpSubmitting = false;
     }
@@ -1276,6 +1385,8 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     if (state === 'running') { try { showToast(S.debugger.bpQueuedUntilStop, 'info'); } catch { /* best-effort */ } }
     if (bpInput) bpInput.value = '';
     if (bpCondInput) bpCondInput.value = '';
+    if (bpHitsInput) bpHitsInput.value = '';
+    if (bpLogInput) bpLogInput.value = '';
     showBpAdd(false);
   };
   bpAddBtn?.addEventListener('click', onBpAddToggle);
@@ -1286,6 +1397,8 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
   };
   bpInput?.addEventListener('keydown', onBpKey);
   bpCondInput?.addEventListener('keydown', onBpKey);
+  bpHitsInput?.addEventListener('keydown', onBpKey);
+  bpLogInput?.addEventListener('keydown', onBpKey);
 
   // --- watch add UI ----------------------------------------------------------
   const onWatchAddToggle = (): void => showWatchAdd(!!watchAddRow?.hidden);
@@ -1311,6 +1424,19 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
 
   // --- resize: width + section heights ---------------------------------------
   const disposers: Array<() => void> = [];
+  // Exception toggles: listeners + the device's error event (helpers are defined above, wired here where
+  // `disposers` exists).
+  for (const [, b] of excBtns) b?.addEventListener('click', onExcClick);
+  disposers.push(() => { for (const [, b] of excBtns) b?.removeEventListener('click', onExcClick); });
+  if (roku.onDebuggerExceptionBreakpointError) {
+    disposers.push(roku.onDebuggerExceptionBreakpointError((data) => {
+      const d = (data ?? {}) as { ip?: string; error?: unknown; isRemote?: boolean; serverUrl?: string };
+      if (!originMatches(d)) return;
+      const msg = typeof d.error === 'string' ? d.error : JSON.stringify(d.error ?? '');
+      showToast(S.debugger.excError(msg), 'error');
+    }));
+  }
+  renderExc();
 
   const widthHandle = q<HTMLElement>('[data-debug-resize]');
   if (widthHandle) {
@@ -1318,102 +1444,18 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
       sidebar.style.width = `${clamp(start + dx, 180, 620)}px`; // handle on right edge → drag right widens
     }, undefined, () => { sidebar.style.width = ''; })); // double-click → back to the default width
   }
-  // Per-section collapse + vertical resize (accordion). The chevron toggles collapse;
-  // the section HEADER is a resize handle that sizes the section ABOVE it (like a
-  // divider between the two). The BOTTOM-most expanded section always grows to fill,
-  // so collapsed headers pack to the bottom and there are never gaps — and that filler
-  // can't be pushed out of view (a min keeps it >= MIN_BODY_PX).
-  const SECTION_KEYS = ['callstack', 'breakpoints', 'watch', 'variables'] as const;
-  const MIN_BODY_PX = 90; // matches the CSS min-height on the expanded Variables filler
-  const DEFAULT_BASIS: Record<string, number> = { callstack: 150, breakpoints: 130, watch: 110, variables: 160 };
-  const collapsedSections = new Set<string>();
-  const basisPx = new Map<string, number>(Object.entries(DEFAULT_BASIS));
-  const sectionEl = (k: string): HTMLElement | null => q<HTMLElement>(`[data-debug-section="${k}"]`);
-  const isCollapsed = (k: string): boolean => collapsedSections.has(k);
-  /** Bottom-most expanded section — it grows to fill (the accordion filler). */
-  const bottomExpanded = (): string | undefined => [...SECTION_KEYS].reverse().find((k) => !isCollapsed(k));
-  /** Nearest expanded section ABOVE `key` (the one a header-drag on `key` resizes). */
-  const prevExpanded = (key: string): string | undefined => {
-    const i = SECTION_KEYS.indexOf(key as (typeof SECTION_KEYS)[number]);
-    for (let j = i - 1; j >= 0; j--) if (!isCollapsed(SECTION_KEYS[j])) return SECTION_KEYS[j];
-    return undefined;
-  };
-  const applySectionLayout = (): void => {
-    const grower = bottomExpanded();
-    for (const k of SECTION_KEYS) {
-      const sec = sectionEl(k);
-      if (!sec) continue;
-      if (isCollapsed(k)) sec.style.flex = '0 0 auto';
-      else if (k === grower) sec.style.flex = '1 1 0';
-      else sec.style.flex = `0 1 ${basisPx.get(k) ?? 120}px`; // shrinkable so the filler never clips
-      // A header resizes the section above it — show the ns-resize cursor only when a
-      // drag would actually do something (there's an expanded section above that ISN'T
-      // the filler; the drag no-ops otherwise).
-      const above = prevExpanded(k);
-      const header = q<HTMLElement>(`[data-debug-section-header="${k}"]`);
-      if (header) header.classList.toggle('telnet-debug-section-header--resizable', !!above && above !== grower);
-    }
-    // Everything collapsed → no filler; pin the header stack to the bottom (no top gap).
-    const first = sectionEl(SECTION_KEYS[0]);
-    if (first) first.style.marginTop = grower ? '' : 'auto';
-  };
-  const setCollapsed = (key: string, collapsed: boolean): void => {
-    const chevron = q<HTMLElement>(`[data-debug-collapse="${key}"]`);
-    if (collapsed) collapsedSections.add(key); else collapsedSections.delete(key);
-    sectionEl(key)?.classList.toggle('telnet-debug-section--collapsed', collapsed);
-    if (chevron) {
-      chevron.textContent = collapsed ? '▸' : '▾';
-      const label = collapsed ? S.common.expand : S.common.collapse;
-      chevron.title = label;
-      chevron.setAttribute('aria-label', label);
-    }
-    applySectionLayout();
-  };
-  /** Pressing + on a collapsed / too-short section should reveal its add-row: expand the
-   *  section if collapsed, and grow it to at least fit header + inputs + button. */
-  const ensureSectionForAddRow = (key: string): void => {
-    if (isCollapsed(key)) setCollapsed(key, false);
-    if (key === bottomExpanded()) return; // the filler already fills, so the add-row fits
-    const MIN_ADDROW_PX = 160; // header + two inputs + Add button + a sliver of list
-    if ((basisPx.get(key) ?? 0) < MIN_ADDROW_PX) {
-      basisPx.set(key, MIN_ADDROW_PX);
-      applySectionLayout();
-    }
-  };
-  applySectionLayout();
-  for (const key of SECTION_KEYS) {
-    const chevron = q<HTMLElement>(`[data-debug-collapse="${key}"]`);
-    if (!chevron) continue;
-    const onChevron = (e: MouseEvent): void => { e.stopPropagation(); setCollapsed(key, !isCollapsed(key)); };
-    chevron.addEventListener('click', onChevron);
-    disposers.push(() => chevron.removeEventListener('click', onChevron));
-  }
-  // Ignore drags that begin on a button / input / select inside the header or add-row.
-  const notOnControl = (t: EventTarget | null): boolean =>
-    t instanceof HTMLElement && !!t.closest('button, input, select, .telnet-debug-bp-addrow');
-  for (const key of SECTION_KEYS) {
-    const header = q<HTMLElement>(`[data-debug-section-header="${key}"]`);
-    if (!header) continue;
-    // Dragging `key`'s header resizes the expanded section ABOVE it; the filler absorbs.
-    disposers.push(makeResizer(
-      header,
-      () => { const p = prevExpanded(key); return p ? (sectionEl(p)?.offsetHeight ?? 0) : 0; },
-      (start, _dx, dy) => {
-        const prev = prevExpanded(key);
-        const grower = bottomExpanded();
-        if (!prev || prev === grower) return; // nothing above, or above IS the filler
-        const growerEl = grower ? sectionEl(grower) : null;
-        const prevEl = sectionEl(prev);
-        const pool = (prevEl?.offsetHeight ?? 0) + (growerEl?.offsetHeight ?? 0); // the two that trade
-        const next = clamp(start + dy, 34, Math.max(34, pool - MIN_BODY_PX));
-        basisPx.set(prev, next);
-        applySectionLayout();
-      },
-      notOnControl,
-      // Double-click a section header → reset every section height to its default.
-      () => { for (const k of SECTION_KEYS) basisPx.set(k, DEFAULT_BASIS[k]); applySectionLayout(); }
-    ));
-  }
+  // Per-section collapse + vertical resize (accordion) — the same helper drives the TypeScript pane.
+  const accordion = setupSectionAccordion({
+    root: panel,
+    keys: ['callstack', 'breakpoints', 'watch', 'variables'],
+    defaults: { callstack: 150, breakpoints: 130, watch: 110, variables: 160 },
+    minBodyPx: 90, // matches the CSS min-height on the expanded Variables filler
+    attrs: { section: 'data-debug-section', header: 'data-debug-section-header', collapse: 'data-debug-collapse' },
+    // Ignore drags that begin on a button / input / select inside the header or add-row.
+    notOnControl: (t) => t instanceof HTMLElement && !!t.closest('button, input, select, .telnet-debug-bp-addrow')
+  });
+  disposers.push(() => accordion.dispose());
+  const { setCollapsed, isCollapsed, ensureSectionForAddRow } = accordion;
 
   // --- live data -------------------------------------------------------------
   // Call Stack + Variables only carry data while halted; keep them collapsed until a stop
@@ -1436,6 +1478,8 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     if (!d.state) return;
     state = d.state;
     sessionActive = d.state !== 'disconnected';
+    if (d.protocolVersion) protocolVersion = d.protocolVersion;
+    renderExc();
     syncSectionsForState(d.state === 'stopped');
     // Show the compact summary + the full remediation on demand (status-dot click / tooltip) — unless
     // this was a quiet, cue-driven attempt (see onDeviceWaitingForDebugger): then just stand down.
@@ -1463,23 +1507,24 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
       renderWatches();
     }
     // On (re)attach, start the hit counts over, refresh the scanned STOPs and push managed breakpoints.
-    if (isAttached() && !wasAttached) { resetHits(); void loadScanned(); void sendManaged(); }
+    if (isAttached() && !wasAttached) { resetHits(); void loadScanned(); void sendManaged(); void sendExc(); }
     wasAttached = isAttached();
     updateControls();
     updateVisibility();
   });
 
   const stoppedUnsub = roku.onDebuggerStopped((data) => {
-    const d = (data ?? {}) as { ip?: string; reason?: string; stackFrames?: unknown; variables?: unknown; threads?: unknown; isRemote?: boolean; serverUrl?: string };
+    const d = (data ?? {}) as { ip?: string; reason?: string; stackFrames?: unknown; variables?: unknown; threads?: unknown; threadIndex?: number; isRemote?: boolean; serverUrl?: string };
     if (!originMatches(d)) return;
     state = 'stopped';
     syncSectionsForState(true); // reveal Call Stack + Variables now that they have data
     if (collapsed) { collapsed = false; updateVisibility(); } // auto-open on halt so the data is visible
     lastFrames = asArray(d.stackFrames, 'stackFrames', 'entries', 'frames');
     lastThreads = asArray(d.threads, 'threads');
-    // Default to the primary (stopped) thread and its top frame.
+    // Default to the thread that halted (main names it; the stack + variables in this snapshot are its).
+    // `isPrimary` is the render thread, which is often NOT the one that hit the breakpoint.
     const pi = lastThreads.findIndex((t) => !!(t as { isPrimary?: boolean })?.isPrimary);
-    selectedThread = pi >= 0 ? pi : 0;
+    selectedThread = typeof d.threadIndex === 'number' && d.threadIndex >= 0 ? d.threadIndex : pi >= 0 ? pi : 0;
     selectedFrame = 0;
     renderCallStack();
     // Fresh stop → rebuild the per-frame variable groups. Frame 0's locals arrive with
@@ -1516,6 +1561,9 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     }
     renderBreakpoints();
     updateControls();
+    // Logpoint: this managed breakpoint prints instead of holding (a crash at the same line still holds).
+    const lp = path && Number.isFinite(line) && line > 0 ? bps.get(keyOf(path, line)) : undefined;
+    if (lp?.managed && lp.logMessage && !/runtime.?error|exception/i.test(String(d.reason ?? ''))) void runLogpoint(lp);
   });
 
   const bpUnsub = roku.onDebuggerBreakpoints((data) => {
@@ -1635,7 +1683,7 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
         state = cur;
         sessionActive = true;
         syncSectionsForState(state === 'stopped');
-        if (isAttached() && !wasAttached) { void loadScanned(); void sendManaged(); }
+        if (isAttached() && !wasAttached) { void loadScanned(); void sendManaged(); void sendExc(); }
         wasAttached = isAttached();
         updateControls();
         updateVisibility();
@@ -1664,6 +1712,7 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     await loadManaged();
     await loadScanned();
     await loadWatches();
+    await loadExc();
     void maybeAutoStart();
   })();
   updateControls();
@@ -1703,6 +1752,8 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     bpSubmitBtn?.removeEventListener('click', submitBpInput);
     bpInput?.removeEventListener('keydown', onBpKey);
     bpCondInput?.removeEventListener('keydown', onBpKey);
+    bpHitsInput?.removeEventListener('keydown', onBpKey);
+    bpLogInput?.removeEventListener('keydown', onBpKey);
     watchAddBtn?.removeEventListener('click', onWatchAddToggle);
     watchSubmitBtn?.removeEventListener('click', submitWatchInput);
     watchInput?.removeEventListener('keydown', onWatchKey);
@@ -1720,62 +1771,17 @@ export function setupTelnetDebugSidebar(panel: HTMLElement, ip: string, opts: Si
     if (sessionActive && opts.detachOnCleanup !== false) void debugApi.debuggerDetach(ip);
   };
 
-  return { cleanup, repl, onDeviceWaitingForDebugger, isAttached };
+  const expand = (): void => {
+    if (!collapsed) return;
+    collapsed = false;
+    updateVisibility();
+  };
+  return { cleanup, repl, onDeviceWaitingForDebugger, isAttached, expand, isCollapsed: () => collapsed, lastStopLocation: () => lastStopLoc };
 }
 
 // --- helpers -----------------------------------------------------------------
 
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
 
-/** Pointer drag: `onStart` captures the base size at mousedown; `onDelta` gets (start, dx, dy).
- *  `ignore` (optional) skips the drag when the mousedown target matches (e.g. a button in a
- *  header that doubles as a resize handle). */
-function makeResizer(
-  handle: HTMLElement,
-  onStart: () => number,
-  onDelta: (start: number, dx: number, dy: number) => void,
-  ignore?: (target: EventTarget | null) => boolean,
-  onReset?: () => void
-): () => void {
-  const down = (e: MouseEvent): void => {
-    if (ignore && ignore(e.target)) return;
-    e.preventDefault();
-    const start = onStart();
-    const sx = e.clientX;
-    const sy = e.clientY;
-    const move = (ev: MouseEvent): void => onDelta(start, ev.clientX - sx, ev.clientY - sy);
-    const up = (): void => {
-      document.removeEventListener('mousemove', move);
-      document.removeEventListener('mouseup', up);
-      document.body.style.userSelect = '';
-    };
-    document.addEventListener('mousemove', move);
-    document.addEventListener('mouseup', up);
-    document.body.style.userSelect = 'none';
-  };
-  // Double-click the handle → reset to the default size (skips drags on inner controls).
-  const dbl = (e: MouseEvent): void => {
-    if (ignore && ignore(e.target)) return;
-    if (!onReset) return;
-    e.preventDefault();
-    onReset();
-  };
-  handle.addEventListener('mousedown', down);
-  if (onReset) handle.addEventListener('dblclick', dbl);
-  return () => {
-    handle.removeEventListener('mousedown', down);
-    handle.removeEventListener('dblclick', dbl);
-  };
-}
-
-function renderEmpty(container: HTMLElement, text: string): void {
-  const d = document.createElement('div');
-  d.className = 'telnet-debug-empty';
-  d.textContent = text;
-  container.replaceChildren(d);
-}
 
 function asArray(value: unknown, ...keys: string[]): unknown[] {
   if (Array.isArray(value)) return value;

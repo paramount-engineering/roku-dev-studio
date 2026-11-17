@@ -62,4 +62,12 @@ assert.equal(log.length, 3);
 assert.ok(log.every((l) => /migrated .+ → .+/.test(l)));
 assert.deepEqual(Object.keys(all).sort(), [DEBUGGER_ENABLED_DEVICES_KEY, DEVICE_PERFORMANCE_REMEMBER_KEY, DEVICE_PERFORMANCE_SHOWN_DEVICES_KEY].sort());
 
+// 'debug-last-sideload-zip' is removed outright (RDS keeps no local store/copy of a loaded app) — the
+// key is dropped and nothing replaces it.
+const dbgZip: Record<string, unknown> = { 'debug-last-sideload-zip': { X01: { zip: '/tmp/a.zip', ip: '1.2.3.4' } }, keep: 1 };
+const dbgZipLog = migrateLegacySettingsKeys(dbgZip);
+assert.equal(dbgZipLog.length, 1);
+assert.equal('debug-last-sideload-zip' in dbgZip, false);
+assert.deepEqual(dbgZip, { keep: 1 });
+
 console.log('verify-settings-migrations: OK');
