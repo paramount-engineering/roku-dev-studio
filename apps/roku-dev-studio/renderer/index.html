@@ -6855,23 +6855,42 @@
       flex: 1;
       min-height: 0;
     }
+    /* Two columns like the Query tab: one App Connector card (connection row → Function → Parameters →
+       Execute bar → Integration Guide) on the left, Response full height on the right. */
     .inspector-layout {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: minmax(420px, 32%) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
       gap: var(--device-layout-gap);
       overflow: hidden;
     }
-    
-    .inspector-top-row {
-      display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: var(--device-layout-gap);
-      flex-shrink: 0;
-    }
-    
-    .inspector-connection {
+    .inspector-side,
+    .inspector-main {
       display: flex;
       flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+    }
+    .inspector-side > .card,
+    .inspector-main > .card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    /* Status sits right after the title; Refresh keeps the header's right end. */
+    .inspector-side .connection-card .card-header .rale-connection-status {
+      margin-left: 0;
+      max-width: none;
+    }
+    .inspector-main .card-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0;
     }
     
     .connection-card {
@@ -6956,39 +6975,6 @@
       opacity: 0.85;
     }
     
-    .inspector-execute {
-      display: flex;
-      flex-direction: column;
-    }
-    .inspector-execute .card-body {
-      padding: 14px var(--device-shell-padding) 16px;
-      min-height: 0;
-    }
-    
-    .inspector-bottom-row {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    .inspector-bottom-row .card {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    
-    .inspector-bottom-row .card-body {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      padding: 0;
-    }
-    
     /* Function select dropdown */
     .rale-func-select {
       width: 100%;
@@ -7050,36 +7036,41 @@
     }
     
     /* Execute row layout — 30% Function / 70% Parameters */
-    .execute-row {
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
-      gap: 12px 20px;
-      align-items: stretch;
+    /* Card sections: connection row / Function / Parameters (takes the remaining height and scrolls),
+       then the Execute bar pinned above the Integration Guide footer. */
+    .inspector-section {
+      flex: 0 0 auto;
+      padding: 12px var(--device-shell-padding);
+      border-bottom: 1px solid var(--border);
     }
-    
-    .execute-row .rale-custom-cmd {
+    .inspector-section-params {
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
+      border-bottom: 0;
+    }
+    .inspector-section-params .rale-custom-cmd {
+      flex: 1 1 auto;
       min-height: 0;
-      gap: 10px;
     }
-    .inspector-execute .rale-custom-cmd > label:first-of-type {
-      font-size: 11px;
-      font-weight: 600;
+    /* Only the inputs scroll; the Parameters label stays put. */
+    .inspector-section-params .rale-params-container {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .inspector-section .rale-custom-cmd {
+      gap: 8px;
+    }
+    .inspector-section .rale-custom-cmd > label {
+      font-size: var(--fs-sm);
+      font-weight: 700;
       color: var(--text-muted);
-      margin: 0;
     }
-    /* Left column: keep Execute directly under the dropdown (top-aligned) so it doesn't float to
-       the bottom of a tall Parameters column — that made the button's position jump per function. */
-    .execute-row .rale-function-column {
-      align-self: start;
-    }
-    .execute-row .rale-function-column .execute-actions {
-      padding-top: 10px;
-      width: 100%;
-      justify-content: center;
-    }
-    .inspector-execute .rale-params-container > .rale-params-empty {
+    .inspector-side .rale-params-container > .rale-params-empty {
       color: var(--text-muted);
       font-size: 12px;
       padding: 14px 12px;
@@ -7089,20 +7080,14 @@
       border: 1px dashed var(--border);
       background: rgba(0, 0, 0, 0.15);
     }
-    
-    .execute-actions {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
+    .inspector-execbar {
+      flex: 0 0 auto;
+      padding: 10px var(--device-shell-padding);
+      border-top: 1px solid var(--border);
     }
-    
-    .execute-actions .btn {
-      flex-shrink: 0;
-    }
-    
-    .execute-actions .rale-refresh-funcs-btn {
-      margin-left: auto;
+    .inspector-execbar .rale-execute-btn {
+      width: 100%;
+      justify-content: center;
     }
     
     /* Parameter inputs */
@@ -7111,28 +7096,16 @@
       flex-direction: column;
       gap: 10px;
     }
-    /* 4+ fields: two columns to limit vertical growth (direct rows, e.g. generic RALE params) */
-    .rale-params-container:has(> .rale-param-input-row:nth-child(4)) {
+    /* Action Scripts builder (wide): 4+ fields go two columns. The App Connector card is narrow and
+       stacks every input; its group scrolls instead (see .inspector-section-params). */
+    .builder-rale-command-params:has(> .rale-param-input-row:nth-child(4)) {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px 14px;
       align-items: start;
     }
-    .rale-params-container:has(> .rale-param-input-row:nth-child(4)) > .rale-param-input-row {
+    .builder-rale-command-params:has(> .rale-param-input-row:nth-child(4)) > .rale-param-input-row {
       min-width: 0;
-    }
-    /* Registry builtins wrap rows in .rale-registry-params */
-    .rale-params-container .rale-registry-params:has(> .rale-param-input-row:nth-child(4)) {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px 14px;
-      align-items: start;
-    }
-    .rale-params-container .rale-registry-params:has(> .rale-param-input-row:nth-child(4)) > .rale-param-input-row {
-      min-width: 0;
-    }
-    .rale-registry-params .rale-registry-hint {
-      grid-column: 1 / -1;
     }
     
     .rale-param-input-row {
@@ -7204,18 +7177,6 @@
       text-align: center;
     }
     
-    .rale-params-section {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    .inspector-right .card {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-    }
-    
     .rale-connection-status {
       font-size: 12px;
       font-weight: 600;
@@ -7271,9 +7232,19 @@
     /* Port + Log verbosity: column headers, inputs below */
     .rale-connect-fields {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px 14px;
-      align-items: start;
+      /* Port · Log Verbosity · Connect/Disconnect, inputs bottom-aligned with the button */
+      grid-template-columns: 104px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .rale-connect-actions {
+      display: flex;
+      min-width: 0;
+    }
+    .rale-connect-actions .btn {
+      height: 34px;
+      padding: 0 14px;
+      white-space: nowrap;
     }
 
     /* Update Node modal: action = segmented buttons (avoids duplicate radio names across device panels) */
@@ -7441,13 +7412,13 @@
     }
 
     /* App Connector: one scrollable surface; fills row so no dead band below short output */
-    .inspector-bottom-row .rale-response-output {
+    .inspector-main .rale-response-output {
       flex: 1 1 0;
       min-height: 0;
       align-self: stretch;
     }
 
-    .inspector-bottom-row .rale-response-output:empty {
+    .inspector-main .rale-response-output:empty {
       min-height: 100px;
     }
     
@@ -12997,7 +12968,7 @@
       height: 28px;
     }
     /* Positioning context so the overlaid find bar can center against the header. */
-    .inspector-bottom-row .card-header {
+    .inspector-main .card-header {
       position: relative;
     }
     /* Both consuming headers keep the title + action group pinned left, so the find bar is overlaid
@@ -13005,7 +12976,7 @@
        keeps the search box at the card's true horizontal center. `pointer-events` is dropped on the
        transparent bar so it never blocks the underlying left-pinned buttons, and restored on the field. */
     .card-header.query-results-card-header .find-bar.find-bar-header,
-    .inspector-bottom-row .card-header .find-bar.find-bar-header {
+    .inspector-main .card-header .find-bar.find-bar-header {
       position: absolute;
       left: 50%;
       transform: translateX(-50%);
@@ -13016,7 +12987,7 @@
       pointer-events: none;
     }
     .card-header.query-results-card-header .find-bar.find-bar-header .find-bar-field,
-    .inspector-bottom-row .card-header .find-bar.find-bar-header .find-bar-field {
+    .inspector-main .card-header .find-bar.find-bar-header .find-bar-field {
       pointer-events: auto;
     }
     /* Generic drag handle for centered, resizable header search boxes (shared by
@@ -14268,8 +14239,7 @@
     }
     /* Parents already use gap — avoid doubled vertical rhythm */
     .query-layout .card,
-    .inspector-top-row .card,
-    .inspector-bottom-row .card,
+    .inspector-layout .card,
     .apps-tab-layout > .card,
     .apps-tab-layout-col-left .card,
     .devapp-layout .card,
@@ -20169,92 +20139,79 @@
           </div>
         </div>
         <div class="inspector-layout">
-          <!-- Top Row: Connection (30%) | Execute Function (70%) -->
-          <div class="inspector-top-row">
-            <!-- Connection Card -->
-            <div class="inspector-connection">
-              <div class="card connection-card" style="height: 100%;">
-                <div class="card-header">
-                  <span class="card-icon"><span class="icon icon-sm"><svg><use href="#icon-plug"/></svg></span></span>
-                  <span class="card-title" data-i18n="app.connection">Connection</span>
-                  <span class="rale-connection-status disconnected" data-i18n="common.disconnected"><span class="icon icon-xs icon-muted"><svg><use href="#icon-circle"/></svg></span> Disconnected</span>
-                </div>
-                <div class="card-body">
-                  <div class="rale-connect-fields">
-                    <label class="rale-connect-field">
-                      <span class="rale-connect-field-label" data-i18n="app.port">Port</span>
-                      <!-- Initial value; inspector setup overwrites from window.rdsSharedConstants (lib/shared-constants.js) -->
-                      <input type="number" class="rale-port-input" value="49200" min="49152" max="65535">
-                    </label>
-                    <label class="rale-connect-field">
-                      <span class="rale-connect-field-label" data-i18n="app.logVerbosity">Log Verbosity</span>
-                      <select class="rale-log-verbosity-select" title="RALE Logger Level Applied on Connect" data-i18n-title="app.logVerbosityTitle">
-                        <option value="0" selected data-i18n="app.verbosityOff">Off</option>
-                        <option value="1" data-i18n="app.verbosityError">Error</option>
-                        <option value="2" data-i18n="app.verbosityWarning">Warning</option>
-                        <option value="3" data-i18n="app.verbosityInfo">Info</option>
-                        <option value="4" data-i18n="app.verbosityDebug">Debug</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div style="margin-top: 14px; display: flex; gap: 8px;">
-                    <button class="btn btn-success rale-connect-btn" style="flex: 1;" data-i18n="common.connect">Connect</button>
-                    <button class="btn btn-danger rale-disconnect-btn" style="flex: 1; display: none;" data-i18n="common.disconnect">Disconnect</button>
-                  </div>
-                </div>
-                <div class="connection-card-footer">
-                  <button type="button" class="connection-card-footer-btn integration-guide-open-btn" title="How to integrate TrackerTask with App Connector" data-i18n-title="app.integrationGuideTitle" data-i18n="app.integrationGuide">
-                    <span class="icon icon-xs"><svg><use href="#icon-book"/></svg></span>
-                    Integration Guide
-                  </button>
+          <!-- Left: one App Connector card — connection row, Function, Parameters (scrolls), Execute bar, Integration Guide -->
+          <div class="inspector-side">
+            <div class="card connection-card">
+              <div class="card-header">
+                <span class="card-icon"><span class="icon icon-sm"><svg><use href="#icon-app-connector"/></svg></span></span>
+                <span class="card-title" data-i18n="app.tabAppConnector">App Connector</span>
+                <span class="rale-connection-status disconnected" data-i18n="common.disconnected"><span class="icon icon-xs icon-muted"><svg><use href="#icon-circle"/></svg></span> Disconnected</span>
+                <div class="card-header-actions">
+                  <button class="btn btn-secondary rale-refresh-funcs-btn" disabled data-i18n="common.refresh"><span class="icon icon-xs"><svg><use href="#icon-refresh"/></svg></span> Refresh</button>
                 </div>
               </div>
-            </div>
-            
-            <!-- Execute Function Card -->
-            <div class="inspector-execute">
-              <div class="card" style="height: 100%;">
-                <div class="card-header">
-                  <span class="card-icon"><span class="icon icon-sm"><svg><use href="#icon-rocket"/></svg></span></span>
-                  <span class="card-title" data-i18n="app.executeFunction">Execute Function</span>
-                  <div class="card-header-actions">
-                    <button class="btn btn-secondary rale-refresh-funcs-btn" disabled data-i18n="common.refresh"><span class="icon icon-xs"><svg><use href="#icon-refresh"/></svg></span> Refresh</button>
+              <div class="inspector-section">
+                <div class="rale-connect-fields">
+                  <label class="rale-connect-field">
+                    <span class="rale-connect-field-label" data-i18n="app.port">Port</span>
+                    <!-- Initial value; inspector setup overwrites from window.rdsSharedConstants (lib/shared-constants.js) -->
+                    <input type="number" class="rale-port-input" value="49200" min="49152" max="65535">
+                  </label>
+                  <label class="rale-connect-field">
+                    <span class="rale-connect-field-label" data-i18n="app.logVerbosity">Log Verbosity</span>
+                    <select class="rale-log-verbosity-select" title="RALE Logger Level Applied on Connect" data-i18n-title="app.logVerbosityTitle">
+                      <option value="0" selected data-i18n="app.verbosityOff">Off</option>
+                      <option value="1" data-i18n="app.verbosityError">Error</option>
+                      <option value="2" data-i18n="app.verbosityWarning">Warning</option>
+                      <option value="3" data-i18n="app.verbosityInfo">Info</option>
+                      <option value="4" data-i18n="app.verbosityDebug">Debug</option>
+                    </select>
+                  </label>
+                  <div class="rale-connect-actions">
+                    <button class="btn btn-success rale-connect-btn" data-i18n="common.connect">Connect</button>
+                    <button class="btn btn-danger rale-disconnect-btn" style="display: none;" data-i18n="common.disconnect">Disconnect</button>
                   </div>
                 </div>
-                <div class="card-body">
-                  <div class="execute-row">
-                    <div class="rale-custom-cmd rale-function-column">
-                      <label data-i18n="app.functionLabel">Function</label>
-                      <div class="rale-func-select-row">
-                        <button type="button" class="btn btn-secondary btn-icon rale-func-info-btn" title="Function Details" data-i18n-title="inspector.functionDetailsTitle" aria-label="Show function details" data-i18n-aria-label="inspector.openFunctionDetails" disabled>
-                          <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
-                        </button>
-                        <select class="rale-func-select" disabled>
-                          <option value="" data-i18n="app.connectToLoadFunctions">-- Connect to load functions --</option>
-                        </select>
-                      </div>
-                      <div class="execute-actions">
-                        <button class="btn btn-primary rale-execute-btn" disabled data-i18n="app.execute"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span> Execute</button>
-                      </div>
-                    </div>
-                    <div class="rale-custom-cmd rale-params-section">
-                      <label data-i18n="app.parameters">Parameters</label>
-                      <div class="rale-params-container">
-                        <div class="rale-params-empty" data-i18n="app.selectFunctionParams">
-                          Select a function to see parameters
-                        </div>
-                      </div>
+              </div>
+              <div class="inspector-section">
+                <div class="rale-custom-cmd">
+                  <label data-i18n="app.functionLabel">Function</label>
+                  <div class="rale-func-select-row">
+                    <button type="button" class="btn btn-secondary btn-icon rale-func-info-btn" title="Function Details" data-i18n-title="inspector.functionDetailsTitle" aria-label="Show function details" data-i18n-aria-label="inspector.openFunctionDetails" disabled>
+                      <span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span>
+                    </button>
+                    <select class="rale-func-select" disabled>
+                      <option value="" data-i18n="app.connectToLoadFunctions">-- Connect to load functions --</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="inspector-section inspector-section-params">
+                <div class="rale-custom-cmd">
+                  <label data-i18n="app.parameters">Parameters</label>
+                  <div class="rale-params-container">
+                    <div class="rale-params-empty" data-i18n="app.selectFunctionParams">
+                      Select a function to see parameters
                     </div>
                   </div>
                 </div>
+              </div>
+              <div class="inspector-execbar">
+                <button class="btn btn-primary rale-execute-btn" disabled data-i18n="app.execute"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span> Execute</button>
+              </div>
+              <div class="connection-card-footer">
+                <button type="button" class="connection-card-footer-btn integration-guide-open-btn" title="How to integrate TrackerTask with App Connector" data-i18n-title="app.integrationGuideTitle" data-i18n="app.integrationGuide">
+                  <span class="icon icon-xs"><svg><use href="#icon-book"/></svg></span>
+                  Integration Guide
+                </button>
               </div>
             </div>
             <!-- Hidden input to store function name for JS -->
             <input type="hidden" class="rale-func-name-input">
           </div>
-          
-          <!-- Bottom Row: Response -->
-          <div class="inspector-bottom-row">
+
+          <!-- Right: Response, full height -->
+          <div class="inspector-main">
             <div class="card">
               <div class="card-header">
                 <span class="card-icon"><span class="icon icon-sm"><svg><use href="#icon-terminal"/></svg></span></span>
@@ -20271,7 +20228,7 @@
               </div>
             </div>
           </div>
-          
+
           <!-- Hidden list for function data storage -->
           <div class="external-functions-list" style="display: none;"></div>
 
