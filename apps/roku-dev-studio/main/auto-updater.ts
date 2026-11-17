@@ -113,15 +113,16 @@ function normalizeVersion(v: unknown): string | undefined {
 }
 
 /**
- * True only when `latest` is a strictly higher version than `current`. Prefers semver;
- * falls back to a numeric tuple compare if semver isn't loadable. A non-comparable input
+ * True only when `latest` is a strictly higher version than `current`. Prefers semver, keeping a
+ * prerelease tag when the string is valid semver (1.4.0 is newer than 1.4.0-B1) and coercing
+ * otherwise; falls back to a numeric tuple compare if semver isn't loadable. A non-comparable input
  * returns false so we never prompt on a bad/equal version.
  */
 function isStrictlyNewer(latest: string, current: string): boolean {
   try {
     const semver = require('semver');
-    const a = semver.coerce(latest)?.version;
-    const b = semver.coerce(current)?.version;
+    const a = semver.valid(latest) ?? semver.coerce(latest)?.version;
+    const b = semver.valid(current) ?? semver.coerce(current)?.version;
     if (a && b) return semver.gt(a, b);
   } catch {
     /* semver unavailable — fall through to tuple compare */
