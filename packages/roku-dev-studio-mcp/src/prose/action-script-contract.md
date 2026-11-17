@@ -104,6 +104,9 @@ The validator only hard-rejects primitive values (string / number / boolean) for
 ### wait / if — rale-node-field
 - `path`: array (use `[]` for root), `id`: string, `field`: string, `operator`, `value` when the operator requires it. See the RALE node-field operators in `get_capability_bundle`.
 
+### wait / if — app-ui-node
+- Reads ECP `/query/app-ui` (the rendered SceneGraph tree; BrightScript and TypeScript apps alike, no App Connector). `node`: the target's `name` attribute (its SceneGraph id) and/or `type`: its node type — at least one. `attribute`: one of `appUiNodeAttributes` in `get_capability_bundle` (`exists`, `visible`, `focused`, `text`, `type`, `bounds`, `translation`, `uri`, `color`, `opacity`, `loadStatus`, `children`); `operator` + `value` as for rale-node-field. `exists` / `visible` / `focused` compare against `"true"` / `"false"`. A missing node only satisfies `exists` checks — other attributes keep a wait polling until the node appears.
+
 ### if — several conditions
 - Either one `condition`, or `conditions`: a **non-empty array** of condition objects (same vocabulary as above) plus `match`: `"all"` (default — every condition must hold) or `"any"` (at least one). Never both `condition` and `conditions` on the same step.
 - Evaluation is left to right and short-circuits like `&&` / `||`, so put the cheapest condition first.

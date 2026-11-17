@@ -98,6 +98,7 @@ type McpBridgeApi = {
     callback: (payload: {
       level: 'info' | 'destructive';
       summary: string;
+      ip?: string | null;
       details?: Record<string, unknown>;
     }) => void
   ) => (() => void) | void;
@@ -553,6 +554,7 @@ export function onMcpAgentAction(
   callback: (payload: {
     level: 'info' | 'destructive';
     summary: string;
+    ip?: string | null;
     details?: Record<string, unknown>;
   }) => void
 ): (() => void) | void {

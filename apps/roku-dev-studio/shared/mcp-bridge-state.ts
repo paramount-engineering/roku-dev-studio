@@ -7,12 +7,12 @@
  * `local`: a physical Roku on this LAN, ECP'd directly by the main process.
  * `remote`: a physical Roku reachable through an RDS Relay server at another location.
  * `rce`: a Roku Cloud Emulator (cloud-hosted virtual device) — no real IP; `ip` above is a
- * serial/synthetic stand-in. Most main-direct device-control tools (keypress/launch_app/
- * ecp_query/ecp_post/input_text/deep_link/get_app_icon/test_connection/screenshot) DO work
- * against an `rce` device — `main/mcp-bridge.ts`'s `runOpForRce` detects it via this `source`
- * field and dials the RCE Device API directly instead of a real `ip:8060`. `sideload` /
- * `delete_sideload` do NOT yet work against `rce` — use connect_device + Dev Studio's Sideload
- * Relay or Dev App tab instead.
+ * serial/synthetic stand-in. Every main-direct device-control tool (keypress/launch_app/
+ * ecp_query/ecp_post/input_text/deep_link/get_app_icon/test_connection/screenshot/sideload/
+ * delete_sideload) works against an `rce` device — `main/mcp-bridge.ts`'s `runOpForRce` detects
+ * it via this `source` field and dials the RCE Device API directly instead of a real `ip:8060`
+ * (sideload goes through `main/ipc/rce-handlers.ts`'s `sideloadToRceInstance`, the Dev App
+ * tab's own implementation).
  * `unknown`: the renderer didn't tag a source (shouldn't happen in practice).
  */
 export type McpBridgeDeviceSource = 'local' | 'remote' | 'rce' | 'unknown';
@@ -39,6 +39,12 @@ export type McpBridgeDeviceSnapshot = {
    *  remembered are always `false` here since there's no live session to probe. This is the flag
    *  to gate a live command on — `isTabOpen` alone does not mean the device will respond right now. */
   isReachable?: boolean;
+  /** Whether the app on this device is RSG 2.0 (TypeScript / Hermes) rather than classic BrightScript —
+   *  true from the live Hermes-inspector probe (local) or the persisted install manifest (`ts_path` /
+   *  `rsg_version`, local + remote). Only meaningful for a connected device; `false`/absent on a
+   *  discovered-not-connected device just means undetermined, not "BrightScript". It tells an agent which
+   *  debugger to use — `ts_debugger_*` (port 9999) when true, `debugger_*` (8081) when false. */
+  rsg2?: boolean;
 };
 
 export type McpBridgeSelectedDeviceSnapshot = (McpBridgeDeviceSnapshot & { observedAt: string }) | null;

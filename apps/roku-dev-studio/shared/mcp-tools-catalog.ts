@@ -3,7 +3,7 @@
 import type { McpToolsCatalog } from './mcp-tools-catalog-types';
 
 export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
-  "count": 56,
+  "count": 69,
   "categories": [
     "Device Connection & Discovery",
     "Remote Control & ECP",
@@ -120,10 +120,11 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "title": "List All Known Devices",
       "description": [
         "Return every device Dev Studio already knows about — connected, discovered, remembered, remote, or RCE — without running a network scan. Read-only.",
-        "Each entry: `ip`, `serial`, `modelName`, `friendlyDeviceName`, `softwareVersion`, `source`, `isTabOpen`, `isTabFocused`, `isReachable`.",
+        "Each entry: `ip`, `serial`, `modelName`, `friendlyDeviceName`, `softwareVersion`, `source`, `isTabOpen`, `isTabFocused`, `isReachable`, `rsg2`.",
+        "`rsg2: true` flags an RSG 2.0 (TypeScript / Hermes) app on that device — use the `ts_debugger_*` tools (9999) and `ts_debugger_console`/`ts_debugger_errors` instead of `debugger_*` (8081) / `get_telnet_log`. It is only reliable for a connected device (`isTabOpen: true`); on a merely discovered/remembered device it stays `false`/absent (undetermined, not necessarily BrightScript).",
         "`isTabOpen` only means a Dev Studio tab/session exists for this device — it does NOT mean the device will respond right now (it could be powered off or off-network).",
         "Check `isReachable` before relying on a device to answer a live command; other tools that need to reach the device (keypress, ecp_query, rale_command, …) will themselves fail with a clear \"not responding\" error if it's unreachable — treat `isReachable: false` as a signal to tell the user to check the device rather than retrying blindly.",
-        "`source` is `local` (physical, this LAN), `remote` (physical, via an RDS Relay location), or `rce` (Roku Cloud Emulator — no real IP, `ip` is a serial stand-in; most main-direct ops work against it directly, but `sideload`/`delete_sideload` don't — use connect_device + Dev Studio's Sideload Relay/Dev App tab for those).",
+        "`source` is `local` (physical, this LAN), `remote` (physical, via an RDS Relay location), or `rce` (Roku Cloud Emulator — no real IP, `ip` is a serial stand-in; main-direct ops, `sideload` and `delete_sideload` included, work against it directly).",
         "Use this as the first step to resolve a `device` argument (IP or serial) for other tools.",
         "Related tools: get_selected_device returns only the one focused device; scan_devices actively probes the network for NEW devices not yet known; connect_device opens/focuses a tab for one of these entries."
       ],
@@ -179,6 +180,9 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
                   "type": "boolean"
                 },
                 "isReachable": {
+                  "type": "boolean"
+                },
+                "rsg2": {
                   "type": "boolean"
                 }
               },
@@ -312,8 +316,9 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "get_selected_device",
       "title": "Get Selected Device",
       "description": [
-        "Return the single device tab the user currently has focused in Dev Studio (`ip`, `serial`, `modelName`, `friendlyDeviceName`, …), or an empty/`null` result when no tab is focused. Read-only.",
+        "Return the single device tab the user currently has focused in Dev Studio (`ip`, `serial`, `modelName`, `friendlyDeviceName`, `rsg2`, …), or an empty/`null` result when no tab is focused. Read-only.",
         "Call this to resolve the implicit target before a device op when the user says \"this device\" / \"the current one\" and gave no IP.",
+        "`rsg2: true` means the app on this device is an RSG 2.0 (TypeScript / Hermes) app, not classic BrightScript — debug it with the `ts_debugger_*` tools (port 9999) and read its own `console.*`/errors via `ts_debugger_console`/`ts_debugger_errors`, NOT `debugger_*` (8081) or `get_telnet_log`. `false`/absent means BrightScript or not yet determined; it only firms up once the device is connected.",
         "For the full inventory (all connected / discovered / remembered devices) use list_devices instead; to change the focus use connect_device."
       ],
       "category": "Device Connection & Discovery",
@@ -363,6 +368,9 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "type": "boolean"
           },
           "isReachable": {
+            "type": "boolean"
+          },
+          "rsg2": {
             "type": "boolean"
           },
           "observedAt": {
@@ -714,6 +722,99 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       }
     },
     {
+      "name": "query_app_ui",
+      "title": "App UI Tree",
+      "description": [
+        "Read the rendered SceneGraph tree of the foreground app via ECP `/query/app-ui` — node type, `name` (the SceneGraph id), `text`, `bounds`, `translation`, `focused`, `visible`, `uri`, … — condensed to a flat node list instead of raw XML. Read-only.",
+        "Works for BrightScript and TypeScript (RSG 2.0) apps and needs no App Connector / RALE; use `rale_get_node_by_id` only when you need a node's full field set.",
+        "Optional filters: `name` (exact), `type` (node type, case-insensitive), `text` (substring), `focusedOnly`, `maxDepth`; `attributes` picks which attributes to return. With no filter the result also includes an indented text `tree`.",
+        "Optional `device` (IP or serial; omit for the focused tab)."
+      ],
+      "category": "Remote Control & ECP",
+      "example": {
+        "type": "Label",
+        "attributes": [
+          "name",
+          "text",
+          "focused"
+        ]
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Optional. Exact `name` attribute (the node's SceneGraph id)."
+          },
+          "type": {
+            "type": "string",
+            "description": "Optional. Node type, e.g. Label, Poster, RowList or a custom component name."
+          },
+          "text": {
+            "type": "string",
+            "description": "Optional. Case-insensitive substring of the `text` attribute."
+          },
+          "focusedOnly": {
+            "type": "boolean",
+            "description": "Optional. Only nodes with focused=\"true\"."
+          },
+          "maxDepth": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional. Deepest level to include (topscreen is 1, screen 2, the scene 3)."
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional. Attribute names to return per node (default: every printed attribute)."
+          },
+          "device": {
+            "type": "string",
+            "description": "Optional. IP or serial for a specific Dev Studio device tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "nodeCount": {
+            "type": "integer"
+          },
+          "matched": {
+            "type": "integer"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "tree": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeCount",
+          "matched",
+          "nodes"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
       "name": "ecp_post",
       "title": "ECP POST (raw)",
       "description": [
@@ -889,7 +990,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "description": [
         "Time-series Device Performance metrics — the same chanperf/r2d2-bitmaps/app-object-counts data the Remote tab's CPU/Memory/BrightScript Objects chart cards poll and plot, returned as compact per-timestamp entries with a decoding `legend`.",
         "Requires \"Show Device Performance\" to have been turned on for this device tab at some point this session, with the sideloaded Dev channel as the foreground app — if it never was, `devicePerformanceEnabled` is false and `samples` is empty (never an error).",
-        "`charts` selects which charts to include (default: cpu, memory, objects) — each requested chart appears as its own key per sample (`c`=cpu, `m`=memory, `o`=objects, `f`=fps, `g`=sgnodes, `r`=registry, `v`=rendezvous; see `legend`). `sgnodes` also returns the latest Top-10 node types as top-level `sgTop`; `beacons` returns the latest firmware beacons as top-level `beacons` (no per-sample series); `rendezvous`/`beacons` add top-level `tracking`.",
+        "`charts` selects which charts to include (default: cpu, memory, objects) — each requested chart appears as its own key per sample (`c`=cpu, `m`=memory, `o`=objects, `f`=fps, `g`=sgnodes, `r`=registry, `v`=rendezvous, `h`=jsheap, `j`=jscpu, `a`=jsalloc; see `legend`). `sgnodes` also returns the latest Top-10 node types as top-level `sgTop`; `beacons` returns the latest firmware beacons as top-level `beacons` (no per-sample series); `rendezvous`/`beacons` add top-level `tracking`; `jscpu`/`jsalloc` add top-level `jsFunctions` / `jsAllocFunctions` (top functions over the window) and `jsSession` (inspector state).",
         "`windowSec` (default 60) sets how far back from now to report; if the device's retained history is shorter, `actualWindowSec`/`sampleCount` reflect what was actually available.",
         "A window whose natural sample count exceeds `maxSamples` (default 120, max 500) is evenly downsampled across the window (not truncated from one end) and `downsampled` is set true.",
         "`cpuProcessSnapshot` (only present when `cpu` is requested) is a single latest-value object (process state, channel uptime, CPU time, cumulative fault counts) — Roku's `<proc-stat>` block has no historical series of its own, only the fault-rate numbers inside each cpu sample do.",
@@ -923,10 +1024,13 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
                 "sgnodes",
                 "registry",
                 "rendezvous",
-                "beacons"
+                "beacons",
+                "jsheap",
+                "jscpu",
+                "jsalloc"
               ]
             },
-            "description": "Which charts to include. Omit (or pass an empty array) for the default three (cpu, memory, objects). The Resource Monitor extras — fps (frame rate), sgnodes (SceneGraph node counts), registry (registry usage), rendezvous (SceneGraph rendezvous; tracked while the card is shown), beacons (firmware app/media beacons) — are opt-in by id."
+            "description": "Which charts to include. Omit (or pass an empty array) for the default three (cpu, memory, objects). The Resource Monitor extras — fps (frame rate), sgnodes (SceneGraph node counts), registry (registry usage), rendezvous (SceneGraph rendezvous; tracked while the card is shown), beacons (firmware app/media beacons) — and the RSG 2.0 Hermes charts — jsheap (JS heap used/total/retained + GC marks), jscpu (JS thread busy/native/host % + top functions by self time), jsalloc (live objects, bytes allocated per poll + top allocating functions) — are opt-in by id. The Hermes charts carry data only while an RSG 2.0 app is in front and the inspector on port 9999 answers."
           },
           "windowSec": {
             "type": "number",
@@ -1638,6 +1742,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "title": "Debugger: Attach",
       "description": [
         "Open a BrightScript debug session to the Roku on control port 8081. REQUIRED FIRST — every other debugger_* tool needs an attached session.",
+        "BrightScript apps only: if the device snapshot says `rsg2: true` (from get_selected_device / list_devices) the foreground app is RSG 2.0 (TypeScript/Hermes) — use `ts_debugger_attach` (port 9999) instead; 8081 never opens for a pure-TypeScript app and this call will just fail.",
         "Prefer calling the read-only `debugger_status` before this one: if it already reports `attached`/`running`/`stopped`, skip this call entirely and go straight to the debugger_* operation you need.",
         "The port is only open when the channel was launched with debugging (sideload \"with Debugging\", or a STOP in the source auto-enables it); a plain sideload/relaunch does NOT open it, and attach returns an actionable error explaining that.",
         "Safe to call anyway even when already attached: if a healthy session for this device already exists (e.g. the user attached via the app's own debugger UI), this is a no-op that returns success without touching it — it only tears down and reconnects when there is no session, or the existing one is stale/errored (the control port is single-client, so a doomed reconnect would otherwise kill a working session for nothing).",
@@ -1974,6 +2079,70 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "removed"
         ],
         "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "debugger_set_exception_breakpoints",
+      "title": "Debugger: Set Exception Breakpoints",
+      "description": [
+        "Break where an exception is thrown: `caught` (inside a try/catch), `uncaught` (nothing catches it), or both. Pass both false to clear.",
+        "Optional `condition`: a BrightScript expression evaluated at the throw site (e.g. `__brs_err__.number = 6`).",
+        "Needs Roku OS 14.1+ (debug protocol 3.3) and an attached session; `supported:false` means the device predates it.",
+        "The same toggles live in the Console sidebar's Breakpoints header and are remembered per device there."
+      ],
+      "category": "Debugger",
+      "example": {
+        "caught": true,
+        "uncaught": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          },
+          "caught": {
+            "type": "boolean",
+            "description": "Break on exceptions a try/catch handles."
+          },
+          "uncaught": {
+            "type": "boolean",
+            "description": "Break on exceptions nothing catches."
+          },
+          "condition": {
+            "type": "string",
+            "description": "Optional BrightScript condition evaluated where the exception is thrown."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "result": {},
+          "supported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "filters",
+          "supported"
+        ],
+        "additionalProperties": true
       },
       "annotations": {
         "readOnlyHint": false,
@@ -2630,18 +2799,753 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       }
     },
     {
+      "name": "ts_debugger_attach",
+      "title": "TypeScript Debugger: Attach",
+      "description": [
+        "Connect to the Hermes inspector (CDP, port 9999) of the RSG 2.0 TypeScript app in the foreground of a device. Only one client may be attached — attaching displaces any other debugger (an IDE, `rk cdp`).",
+        "Fails when no TypeScript app is running. Launch the app first (`launch_app` with `{ \"inspect\": \"true\" }` holds it ~5 s for a debugger), then attach.",
+        "Check the device snapshot's `rsg2` flag first (get_selected_device / list_devices): attach here when `rsg2: true`; for a BrightScript app (`rsg2: false`) use `debugger_attach` (port 8081) instead."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "heap": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_status",
+      "title": "TypeScript Debugger: Status",
+      "description": [
+        "Session state for the TypeScript debugger without blocking: `disconnected`, `connecting`, `attached`, `paused` or `error`, plus `reason` (`displaced` = another client took the port, `app-exited`, `no-target`), the current call frames while paused, the last JS heap sample and buffer counts."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "heap": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_evaluate",
+      "title": "TypeScript Debugger: Evaluate",
+      "description": [
+        "Run a JavaScript expression in the attached TypeScript app: global scope (`Runtime.evaluate`), or — while paused — inside a call frame when `frameIndex` is given (`Debugger.evaluateOnCallFrame`, so locals, closures and `this` resolve; 0 = innermost frame from `ts_debugger_status`). Works while running or paused.",
+        "Returns `{ text, value?, error? }` — `error` is the thrown exception's description."
+      ],
+      "category": "Debugger",
+      "example": {
+        "expression": "HermesInternal.getRuntimeProperties()"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "expression": {
+            "type": "string",
+            "description": "Required. JavaScript expression, e.g. `HermesInternal.getRuntimeProperties()` or `showcase.state()`."
+          },
+          "frameIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optional. While paused: evaluate in this call frame (0 = innermost) instead of the global scope."
+          },
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "required": [
+          "expression"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "value": {},
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ip",
+          "text"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_console",
+      "title": "TypeScript Debugger: Console",
+      "description": [
+        "`console.*` output the attached app produced since the session started (CDP `Runtime.consoleAPICalled`), oldest first. Pass `afterCursor` (the previous call's `cursor`) to poll for new lines only.",
+        "Note: output printed BEFORE attach is not here — it is on the 8085 console (`get_telnet_log`) as `[TS]:` lines."
+      ],
+      "category": "Debugger",
+      "example": {
+        "afterCursor": 0
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "afterCursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "cursor": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "lines",
+          "cursor"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_errors",
+      "title": "TypeScript Debugger: Errors",
+      "description": [
+        "Uncaught exceptions the attached app threw (CDP `Runtime.exceptionThrown`): message, description and compiled-code frames (`/source/compiled/index.js:line:column`). Decode frames to `.tsx` lines with the project's source map."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "ip",
+          "errors"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_heap_snapshot",
+      "title": "TypeScript Debugger: Heap Snapshot",
+      "description": [
+        "Save a Hermes heap snapshot of the attached TypeScript app to the Downloads folder as a `.heapsnapshot` file (open it in Chrome DevTools → Memory). Needs an attached session; large heaps take a while."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ip",
+          "path",
+          "bytes"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_pause",
+      "title": "TypeScript Debugger: Pause",
+      "description": [
+        "Pause the TypeScript program (`Debugger.pause`); the status then carries the call frames. Resume with `ts_debugger_continue`."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "heap": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_continue",
+      "title": "TypeScript Debugger: Continue",
+      "description": [
+        "Resume a paused TypeScript program (`Debugger.resume`)."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "heap": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_step",
+      "title": "TypeScript Debugger: Step",
+      "description": [
+        "Single-step the paused TypeScript program: `kind` = `over` (default), `in` or `out`."
+      ],
+      "category": "Debugger",
+      "example": {
+        "kind": "over"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "over",
+              "in",
+              "out"
+            ]
+          },
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "heap": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_detach",
+      "title": "TypeScript Debugger: Detach",
+      "description": [
+        "Close the TypeScript debug session (the app keeps running). Idempotent."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "detached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ip",
+          "detached"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "decode_stack_trace",
+      "title": "Decode TypeScript Stack Trace",
+      "description": [
+        "Map a Hermes (RSG 2.0 TypeScript) stack trace — `at fn (/source/compiled/index.js:LINE:COL)` frames from the 8085 console, `ts_debugger_errors` or a crash report — to the developer's `.tsx` / `.ts` file, line and column through the build's source map.",
+        "The map comes from the device's installed package (Roku Dev Studio remembers the project the zip was installed from) or from an explicit `projectRoot` (its newest dist-*/bundle). Pure file read — the device is not contacted.",
+        "Returns `frames[]` with `original` per frame (null when unmapped) and a one-line-per-frame `text`."
+      ],
+      "category": "Debugger",
+      "example": {
+        "stackTrace": "TypeError: Cannot read property 'uri' of undefined\n    at onSelect (/source/compiled/index.js:2994:30)"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "stackTrace": {
+            "type": "string",
+            "description": "Required. The stack text (one or more `at …` lines; other lines are ignored)."
+          },
+          "projectRoot": {
+            "type": "string",
+            "description": "Optional. Folder holding roku-config.ts, to decode with that project's map instead of the device's installed package."
+          },
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "required": [
+          "stackTrace"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sourceMap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceMapFrom": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "text": {
+            "type": "string"
+          },
+          "warning": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "frames",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "network_inspector_status",
       "title": "Network Inspector: Status",
       "description": [
-        "Report whether Dev Studio's Network Inspector is enabled and actively capturing, plus connected Roku clients, packet/event counts, MITM (HTTPS decryption) state, and `prerequisites[]` remediation.",
+        "Report whether the Network Inspector serving `device` is enabled and actively capturing, plus connected Roku clients, packet/event counts, MITM (HTTPS decryption) state, and `prerequisites[]` remediation.",
+        "Dev Studio's own capture for a local Roku; the relay server's capture (`relayServerUrl`) for a Roku connected through an RDS Relay location.",
         "**Call this first** before the other network_inspector_* tools — if `ready` is false, relay `notice` / `remediation` to the user (enable the feature, grant capture access, connect the Roku to the hotspot).",
         "Reads return nothing useful until `ready` is true."
       ],
       "category": "Network Inspector",
-      "example": {},
+      "example": {
+        "device": "192.168.1.137"
+      },
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional Roku IP or serial. Omit to use the focused Dev Studio tab (a device connected through an RDS Relay location is read from that relay's Network Inspector)."
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -2697,6 +3601,12 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "items": {
               "type": "string"
             }
+          },
+          "deviceIp": {
+            "type": "string"
+          },
+          "relayServerUrl": {
+            "type": "string"
           }
         },
         "required": [
@@ -2734,7 +3644,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "properties": {
           "device": {
             "type": "string",
-            "description": "Optional Roku IP or serial. Omit to include every Roku on the hotspot."
+            "description": "Optional Roku IP or serial. Omit to include every Roku on Dev Studio's hotspot (or, when the focused tab is an RDS Relay device, that relay's capture for it)."
           },
           "host": {
             "type": "string",
@@ -2921,6 +3831,9 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "items": {
               "type": "string"
             }
+          },
+          "relayServerUrl": {
+            "type": "string"
           }
         },
         "required": [
@@ -2944,6 +3857,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "Fetch the full headers and body for one captured event by `id` (from network_inspector_list_events).",
         "Bodies are capped at `maxBodyChars` (default 4096) and the response lists `warnings` when truncated; pass `includeFullBody: true` to override.",
         "DNS/TLS/TCP events have no body and may return 404.",
+        "Pass the same `device` you listed with when it is connected through an RDS Relay location — the id lives in that relay's capture.",
         "Requires Network Inspector enabled."
       ],
       "category": "Network Inspector",
@@ -2957,6 +3871,10 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "id": {
             "type": "string",
             "description": "Required. Event id from network_inspector_list_events."
+          },
+          "device": {
+            "type": "string",
+            "description": "Optional Roku IP or serial. Omit to use the focused Dev Studio tab (a device connected through an RDS Relay location is read from that relay's Network Inspector)."
           },
           "includeFullBody": {
             "type": "boolean",
@@ -3077,6 +3995,9 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "items": {
               "type": "string"
             }
+          },
+          "relayServerUrl": {
+            "type": "string"
           }
         },
         "required": [
@@ -3116,7 +4037,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "properties": {
           "device": {
             "type": "string",
-            "description": "Optional Roku IP or serial. Omit to search every Roku with captured traffic."
+            "description": "Optional Roku IP or serial. Omit to search every Roku with captured traffic on Dev Studio's hotspot (or, when the focused tab is an RDS Relay device, that relay's capture for it)."
           },
           "query": {
             "type": "string",
@@ -3304,6 +4225,9 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "items": {
               "type": "string"
             }
+          },
+          "relayServerUrl": {
+            "type": "string"
           }
         },
         "required": [
@@ -3342,7 +4266,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "properties": {
           "device": {
             "type": "string",
-            "description": "Optional Roku IP or serial. Omit to include every Roku on the hotspot."
+            "description": "Optional Roku IP or serial. Omit to include every Roku on Dev Studio's hotspot (or, when the focused tab is an RDS Relay device, that relay's capture for it)."
           },
           "host": {
             "type": "string",
@@ -3529,6 +4453,9 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "items": {
               "type": "string"
             }
+          },
+          "relayServerUrl": {
+            "type": "string"
           }
         },
         "required": [
@@ -3548,14 +4475,21 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "network_inspector_get_ca_info",
       "title": "Network Inspector: HTTPS CA Info",
       "description": [
-        "Return the Dev Studio MITM CA fingerprint, proxy host:port, and the BrightScript snippet needed to trust the proxy so HTTPS request/response bodies become visible to the Network Inspector.",
+        "Return the MITM CA fingerprint and proxy host:port a sideloaded dev channel must trust so HTTPS request/response bodies become visible to the Network Inspector — Dev Studio's CA for a local Roku, the relay server's CA (`relayServerUrl`) for a Roku connected through an RDS Relay location.",
         "Use when network_inspector_list_events shows TLS handshakes but no decrypted HTTP bodies, to guide the user through enabling HTTPS decryption for their sideloaded dev channel."
       ],
       "category": "Network Inspector",
-      "example": {},
+      "example": {
+        "device": "192.168.1.137"
+      },
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional Roku IP or serial. Omit to use the focused Dev Studio tab (a device connected through an RDS Relay location is read from that relay's Network Inspector)."
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -3596,6 +4530,12 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "type": "boolean"
           },
           "mitmListenAddress": {
+            "type": "string"
+          },
+          "deviceIp": {
+            "type": "string"
+          },
+          "relayServerUrl": {
             "type": "string"
           }
         },

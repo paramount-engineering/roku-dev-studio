@@ -26,6 +26,15 @@ import { logOutputSchemaIssues, validateOutput } from './output-schema-validator
 import { mcpError } from './log.js';
 import { buildToolRequestTools, unsupportedOperationHint } from './tool-requests.js';
 
+// DOM-free `/query/app-ui` parser shared with the Action Script runtimes (same package).
+const appUi = require('roku-dev-studio-api/lib/app-ui-tree') as {
+  parseAppUiXml: (xml: unknown) => AppUiRoot | null;
+  flattenAppUiNodes: (root: AppUiRoot) => unknown[];
+  condenseAppUiNodes: (root: AppUiRoot, filter: Record<string, unknown>, attributes?: readonly string[]) => unknown[];
+  formatAppUiTreeText: (root: AppUiRoot, maxDepth?: number) => string;
+};
+type AppUiRoot = { type: string; attrs: Record<string, string>; children: unknown[]; depth: number };
+
 // Single source of truth for catalogs + op descriptors.
 const catalogs = require('roku-dev-studio-api/lib/catalogs') as {
   STEP_SCHEMA: Record<string, { required: readonly string[]; optional: readonly string[]; label: string; description: string }>;
@@ -36,6 +45,7 @@ const catalogs = require('roku-dev-studio-api/lib/catalogs') as {
   POST_PRESETS: ReadonlyArray<{ endpoint: string; label: string }>;
   MEDIA_PLAYER_STATES: ReadonlyArray<{ value: string; label: string }>;
   ACTIVE_APP_IF_ATTRIBUTES: ReadonlyArray<{ value: string; label: string }>;
+  APP_UI_NODE_ATTRIBUTES: ReadonlyArray<{ value: string; label: string }>;
   WAIT_SOURCES: readonly string[];
   IF_SOURCES: readonly string[];
   DEVICE_PERFORMANCE_CHART_IDS: readonly string[];
@@ -610,17 +620,73 @@ async function raleGetNodeByIdTool(args: Record<string, unknown>): Promise<ToolR
   return jsonResult(res.body);
 }
 
+/**
+ * `query_app_ui`: the rendered SceneGraph tree (ECP `/query/app-ui`) condensed for an agent — a flat,
+ * filtered node list (and the indented text tree when unfiltered) instead of the raw XML `ecp_query`
+ * would return. Read-only; works for BrightScript and TypeScript (RSG 2.0) apps, no App Connector.
+ */
+async function queryAppUiTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const device = optionalDevice(args);
+  const payload: Record<string, unknown> = { endpoint: '/query/app-ui' };
+  if (device) payload.device = device;
+  const res = await bridgeRequest<{ ip?: string; result?: { success?: boolean; data?: unknown; error?: string } }>({
+    method: 'POST',
+    pathname: '/ecp-query',
+    body: payload
+  });
+  if (!res.ok) return bridgeToolFailure('query_app_ui', res);
+  const r = res.body?.result;
+  if (!r || !r.success || r.data == null) {
+    return errorResult(`/query/app-ui failed: ${r?.error ?? 'no response'}`, { code: 'ecp_query_failed' });
+  }
+  const root = appUi.parseAppUiXml(r.data);
+  if (!root) {
+    return errorResult('No <app-ui> tree in the response — is an app in the foreground?', {
+      code: 'no_app_ui',
+      raw: String(r.data).slice(0, 400)
+    });
+  }
+  const str = (k: string): string | undefined => (typeof args[k] === 'string' && (args[k] as string).trim() ? (args[k] as string).trim() : undefined);
+  const maxDepth = typeof args.maxDepth === 'number' && args.maxDepth >= 1 ? Math.floor(args.maxDepth) : undefined;
+  const filter = {
+    ...(str('name') ? { name: str('name') } : {}),
+    ...(str('type') ? { type: str('type') } : {}),
+    ...(str('text') ? { text: str('text') } : {}),
+    ...(args.focusedOnly === true ? { focusedOnly: true } : {}),
+    ...(maxDepth !== undefined ? { maxDepth } : {})
+  };
+  const attributes = Array.isArray(args.attributes) ? args.attributes.filter((a): a is string => typeof a === 'string') : undefined;
+  const filtered = Object.keys(filter).some((k) => k !== 'maxDepth');
+  const nodes = appUi.condenseAppUiNodes(root, filter, attributes);
+  return jsonResult({
+    ip: res.body?.ip,
+    nodeCount: appUi.flattenAppUiNodes(root).length,
+    matched: nodes.length,
+    nodes,
+    ...(filtered ? {} : { tree: appUi.formatAppUiTreeText(root, maxDepth) })
+  });
+}
+
 // ----------------------------------------------------------------------------
 // Network Inspector (read-only). Whole-hotspot packet/HTTP capture that Dev
-// Studio runs in its main process. All gated on the feature being enabled;
-// when disabled the bridge returns structured remediation (surface it to the
-// user). HTTPS request/response bodies are only present when the MITM proxy is
+// Studio runs in its main process — or, for a device connected through an RDS
+// Relay location, that the relay server runs (the bridge forwards to the relay's
+// own capture; responses then carry `relayServerUrl`). Roku Cloud Emulator
+// devices have no Network Inspector (409). All gated on the feature being
+// enabled where the capture runs; when disabled the bridge returns structured
+// remediation (surface it to the user). HTTPS request/response bodies are only present when the MITM proxy is
 // active (CA injected into the sideloaded channel); otherwise expect HTTP plus
 // DNS/TLS metadata only.
 // ----------------------------------------------------------------------------
 
-async function networkInspectorStatusTool(): Promise<ToolResult> {
-  const res = await bridgeRequest({ method: 'GET', pathname: '/network-inspector/status' });
+/** `?device=` for the two GET routes — the bridge resolves it like the POST tools' `device` body field. */
+function networkInspectorDeviceQuery(args: Record<string, unknown>): string {
+  const device = typeof args.device === 'string' ? args.device.trim() : '';
+  return device ? `?device=${encodeURIComponent(device)}` : '';
+}
+
+async function networkInspectorStatusTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const res = await bridgeRequest({ method: 'GET', pathname: `/network-inspector/status${networkInspectorDeviceQuery(args)}` });
   if (!res.ok) return bridgeToolFailure('network_inspector_status', res);
   return jsonResult(res.body);
 }
@@ -663,8 +729,8 @@ async function networkInspectorFindTool(args: Record<string, unknown>): Promise<
   return jsonResult(res.body);
 }
 
-async function networkInspectorGetCaInfoTool(): Promise<ToolResult> {
-  const res = await bridgeRequest({ method: 'GET', pathname: '/network-inspector/ca-info' });
+async function networkInspectorGetCaInfoTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const res = await bridgeRequest({ method: 'GET', pathname: `/network-inspector/ca-info${networkInspectorDeviceQuery(args)}` });
   if (!res.ok) return bridgeToolFailure('network_inspector_get_ca_info', res);
   return jsonResult(res.body);
 }
@@ -733,11 +799,12 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
     name: 'network_inspector_status',
     title: 'Network Inspector: Status',
     description: [
-      'Report whether Dev Studio\'s Network Inspector is enabled and actively capturing, plus connected Roku clients, packet/event counts, MITM (HTTPS decryption) state, and `prerequisites[]` remediation.',
+      'Report whether the Network Inspector serving `device` is enabled and actively capturing, plus connected Roku clients, packet/event counts, MITM (HTTPS decryption) state, and `prerequisites[]` remediation.',
+      'Dev Studio\'s own capture for a local Roku; the relay server\'s capture (`relayServerUrl`) for a Roku connected through an RDS Relay location.',
       '**Call this first** before the other network_inspector_* tools — if `ready` is false, relay `notice` / `remediation` to the user (enable the feature, grant capture access, connect the Roku to the hotspot).',
       'Reads return nothing useful until `ready` is true.'
     ],
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { device: { type: 'string', description: 'Optional Roku IP or serial. Omit to use the focused Dev Studio tab (a device connected through an RDS Relay location is read from that relay\'s Network Inspector).' } }, additionalProperties: false },
     outputSchema: {
       type: 'object',
       properties: {
@@ -762,13 +829,17 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
         },
         ready: { type: 'boolean' },
         notice: { type: 'string' },
-        remediation: { type: 'array', items: { type: 'string' } }
+        remediation: { type: 'array', items: { type: 'string' } },
+        deviceIp: { type: 'string' },
+        // Present only when the device is connected through an RDS Relay location: the read was served by
+        // that relay's own Network Inspector (its capture, its CA), not the desktop's.
+        relayServerUrl: { type: 'string' },
       },
       required: ['status', 'ready'],
       additionalProperties: false
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    handler: async () => networkInspectorStatusTool()
+    handler: async (args) => networkInspectorStatusTool(args)
   },
   {
     name: 'network_inspector_list_events',
@@ -783,7 +854,7 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        device: { type: 'string', description: 'Optional Roku IP or serial. Omit to include every Roku on the hotspot.' },
+        device: { type: 'string', description: 'Optional Roku IP or serial. Omit to include every Roku on Dev Studio\'s hotspot (or, when the focused tab is an RDS Relay device, that relay\'s capture for it).' },
         host: { type: 'string', description: 'Optional case-insensitive substring matched against hostname, TLS SNI, or request URL.' },
         method: { type: 'string', description: 'Optional HTTP method filter (e.g. "GET", "POST").' },
         type: { type: 'string', description: 'Optional event type filter.', enum: NETWORK_EVENT_TYPES as unknown as string[] },
@@ -807,7 +878,10 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
         // Echoes the resolved filter — `null` when no `device` argument was given/resolved.
         deviceIp: { type: ['string', 'null'] },
         notice: { type: 'string' },
-        remediation: { type: 'array', items: { type: 'string' } }
+        remediation: { type: 'array', items: { type: 'string' } },
+        // Present only when the device is connected through an RDS Relay location: the read was served by
+        // that relay's own Network Inspector (its capture, its CA), not the desktop's.
+        relayServerUrl: { type: 'string' },
       },
       required: ['events', 'count', 'deviceIp'],
       additionalProperties: false
@@ -822,12 +896,14 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
       'Fetch the full headers and body for one captured event by `id` (from network_inspector_list_events).',
       'Bodies are capped at `maxBodyChars` (default 4096) and the response lists `warnings` when truncated; pass `includeFullBody: true` to override.',
       'DNS/TLS/TCP events have no body and may return 404.',
+      'Pass the same `device` you listed with when it is connected through an RDS Relay location — the id lives in that relay\'s capture.',
       'Requires Network Inspector enabled.'
     ],
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'string', description: 'Required. Event id from network_inspector_list_events.' },
+        device: { type: 'string', description: 'Optional Roku IP or serial. Omit to use the focused Dev Studio tab (a device connected through an RDS Relay location is read from that relay\'s Network Inspector).' },
         includeFullBody: { type: 'boolean', description: 'Return untruncated request/response bodies (can be large).' },
         maxBodyChars: { type: 'number', description: 'Per-side body character cap when includeFullBody is not set (default 4096).' }
       },
@@ -838,7 +914,10 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
       type: 'object',
       properties: {
         event: { type: 'object', properties: { ...NETWORK_EVENT_PROPERTIES }, additionalProperties: true },
-        warnings: { type: 'array', items: { type: 'string' } }
+        warnings: { type: 'array', items: { type: 'string' } },
+        // Present only when the device is connected through an RDS Relay location: the read was served by
+        // that relay's own Network Inspector (its capture, its CA), not the desktop's.
+        relayServerUrl: { type: 'string' },
       },
       required: ['event', 'warnings'],
       additionalProperties: false
@@ -858,7 +937,7 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        device: { type: 'string', description: 'Optional Roku IP or serial. Omit to include every Roku on the hotspot.' },
+        device: { type: 'string', description: 'Optional Roku IP or serial. Omit to include every Roku on Dev Studio\'s hotspot (or, when the focused tab is an RDS Relay device, that relay\'s capture for it).' },
         host: { type: 'string', description: 'Optional case-insensitive substring matched against hostname, TLS SNI, or request URL.' },
         method: { type: 'string', description: 'Optional HTTP method filter.' },
         type: { type: 'string', description: 'Optional event type filter.', enum: NETWORK_EVENT_TYPES as unknown as string[] },
@@ -925,7 +1004,10 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
         // Echoes the resolved filter — `null` when no `device` argument was given/resolved.
         deviceIp: { type: ['string', 'null'] },
         notice: { type: 'string' },
-        remediation: { type: 'array', items: { type: 'string' } }
+        remediation: { type: 'array', items: { type: 'string' } },
+        // Present only when the device is connected through an RDS Relay location: the read was served by
+        // that relay's own Network Inspector (its capture, its CA), not the desktop's.
+        relayServerUrl: { type: 'string' },
       },
       required: ['analysis', 'deviceIp'],
       additionalProperties: false
@@ -947,7 +1029,7 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        device: { type: 'string', description: 'Optional Roku IP or serial. Omit to search every Roku with captured traffic.' },
+        device: { type: 'string', description: 'Optional Roku IP or serial. Omit to search every Roku with captured traffic on Dev Studio\'s hotspot (or, when the focused tab is an RDS Relay device, that relay\'s capture for it).' },
         query: { type: 'string', description: 'Required. Text (or regex, with `regex: true`) to search for.' },
         scopes: {
           type: 'array',
@@ -987,7 +1069,10 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
         // Echoes the resolved filter — `null` when no `device` argument was given/resolved.
         deviceIp: { type: ['string', 'null'] },
         notice: { type: 'string' },
-        remediation: { type: 'array', items: { type: 'string' } }
+        remediation: { type: 'array', items: { type: 'string' } },
+        // Present only when the device is connected through an RDS Relay location: the read was served by
+        // that relay's own Network Inspector (its capture, its CA), not the desktop's.
+        relayServerUrl: { type: 'string' },
       },
       required: ['matches', 'count', 'deviceIp'],
       additionalProperties: false
@@ -999,10 +1084,10 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
     name: 'network_inspector_get_ca_info',
     title: 'Network Inspector: HTTPS CA Info',
     description: [
-      'Return the Dev Studio MITM CA fingerprint, proxy host:port, and the BrightScript snippet needed to trust the proxy so HTTPS request/response bodies become visible to the Network Inspector.',
+      'Return the MITM CA fingerprint and proxy host:port a sideloaded dev channel must trust so HTTPS request/response bodies become visible to the Network Inspector — Dev Studio\'s CA for a local Roku, the relay server\'s CA (`relayServerUrl`) for a Roku connected through an RDS Relay location.',
       'Use when network_inspector_list_events shows TLS handshakes but no decrypted HTTP bodies, to guide the user through enabling HTTPS decryption for their sideloaded dev channel.'
     ],
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { device: { type: 'string', description: 'Optional Roku IP or serial. Omit to use the focused Dev Studio tab (a device connected through an RDS Relay location is read from that relay\'s Network Inspector).' } }, additionalProperties: false },
     outputSchema: {
       type: 'object',
       properties: {
@@ -1020,13 +1105,17 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
         },
         mitmEnabled: { type: 'boolean' },
         mitmActive: { type: 'boolean' },
-        mitmListenAddress: { type: 'string' }
+        mitmListenAddress: { type: 'string' },
+        deviceIp: { type: 'string' },
+        // Present only when the device is connected through an RDS Relay location: the read was served by
+        // that relay's own Network Inspector (its capture, its CA), not the desktop's.
+        relayServerUrl: { type: 'string' },
       },
       required: ['caInfo', 'mitmEnabled', 'mitmActive'],
       additionalProperties: false
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    handler: async () => networkInspectorGetCaInfoTool()
+    handler: async (args) => networkInspectorGetCaInfoTool(args)
   }
 ];
 
@@ -1045,6 +1134,13 @@ const NETWORK_INSPECTOR_TOOLS: Tool[] = [
 /** POST a debugger verb; pass the tool args straight through as the body. */
 async function debuggerCall(verb: string, label: string, args: Record<string, unknown>): Promise<ToolResult> {
   const res = await bridgeRequest({ method: 'POST', pathname: `/debugger/${verb}`, body: args });
+  if (!res.ok) return bridgeToolFailure(label, res);
+  return jsonResult(res.body);
+}
+
+/** TypeScript (RSG 2.0) debugger verbs ride `/ts-debugger/<verb>` — one Hermes CDP session per device in main. */
+async function tsDebuggerCall(verb: string, label: string, args: Record<string, unknown>): Promise<ToolResult> {
+  const res = await bridgeRequest({ method: 'POST', pathname: `/ts-debugger/${verb}`, body: args });
   if (!res.ok) return bridgeToolFailure(label, res);
   return jsonResult(res.body);
 }
@@ -1095,12 +1191,33 @@ const VARIABLE_PROPERTIES = {
   children: { type: 'array' }
 } as const;
 
+// TsDebuggerStatus (roku-dev-studio-api/lib/ts-debugger/ts-debug-session-controller.ts) — shared by
+// ts_debugger_attach/status/pause/continue/step. Open-ended on purpose: status() also carries
+// owners, heapPollMs, sourceMap, breakpoints, exceptions and watches.
+const TS_DEBUGGER_STATUS_OUTPUT: ToolInputSchema = {
+  type: 'object',
+  properties: {
+    ip: { type: 'string' },
+    state: { type: 'string', enum: ['disconnected', 'connecting', 'attached', 'paused', 'error'] },
+    reason: { type: 'string' },
+    error: { type: 'string' },
+    title: { type: 'string' },
+    pausedReason: { type: 'string' },
+    callFrames: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    heap: { type: 'object', additionalProperties: true },
+    consoleCount: { type: 'integer' },
+    errorCount: { type: 'integer' }
+  },
+  required: ['ip', 'state']
+};
+
 const DEBUGGER_TOOLS: Tool[] = [
   {
     name: 'debugger_attach',
     title: 'Debugger: Attach',
     description: [
       'Open a BrightScript debug session to the Roku on control port 8081. REQUIRED FIRST — every other debugger_* tool needs an attached session.',
+      'BrightScript apps only: if the device snapshot says `rsg2: true` (from get_selected_device / list_devices) the foreground app is RSG 2.0 (TypeScript/Hermes) — use `ts_debugger_attach` (port 9999) instead; 8081 never opens for a pure-TypeScript app and this call will just fail.',
       'Prefer calling the read-only `debugger_status` before this one: if it already reports `attached`/`running`/`stopped`, skip this call entirely and go straight to the debugger_* operation you need.',
       'The port is only open when the channel was launched with debugging (sideload "with Debugging", or a STOP in the source auto-enables it); a plain sideload/relaunch does NOT open it, and attach returns an actionable error explaining that.',
       'Safe to call anyway even when already attached: if a healthy session for this device already exists (e.g. the user attached via the app\'s own debugger UI), this is a no-op that returns success without touching it — it only tears down and reconnects when there is no session, or the existing one is stale/errored (the control port is single-client, so a doomed reconnect would otherwise kill a working session for nothing).',
@@ -1138,6 +1255,155 @@ const DEBUGGER_TOOLS: Tool[] = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     handler: async (args) => debuggerCall('detach', 'debugger_detach', args)
+  },
+  // ── TypeScript (RSG 2.0) debugger — Hermes inspector over CDP on port 9999 ───────────────────
+  {
+    name: 'ts_debugger_attach',
+    title: 'TypeScript Debugger: Attach',
+    description: [
+      'Connect to the Hermes inspector (CDP, port 9999) of the RSG 2.0 TypeScript app in the foreground of a device. Only one client may be attached — attaching displaces any other debugger (an IDE, `rk cdp`).',
+      'Fails when no TypeScript app is running. Launch the app first (`launch_app` with `{ "inspect": "true" }` holds it ~5 s for a debugger), then attach.',
+      'Check the device snapshot\'s `rsg2` flag first (get_selected_device / list_devices): attach here when `rsg2: true`; for a BrightScript app (`rsg2: false`) use `debugger_attach` (port 8081) instead.'
+    ],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: TS_DEBUGGER_STATUS_OUTPUT,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('attach', 'ts_debugger_attach', args)
+  },
+  {
+    name: 'ts_debugger_detach',
+    title: 'TypeScript Debugger: Detach',
+    description: ['Close the TypeScript debug session (the app keeps running). Idempotent.'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: { type: 'object', properties: { ip: { type: 'string' }, detached: { type: 'boolean' } }, required: ['ip', 'detached'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('detach', 'ts_debugger_detach', args)
+  },
+  {
+    name: 'ts_debugger_status',
+    title: 'TypeScript Debugger: Status',
+    description: [
+      'Session state for the TypeScript debugger without blocking: `disconnected`, `connecting`, `attached`, `paused` or `error`, plus `reason` (`displaced` = another client took the port, `app-exited`, `no-target`), the current call frames while paused, the last JS heap sample and buffer counts.'
+    ],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: TS_DEBUGGER_STATUS_OUTPUT,
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('status', 'ts_debugger_status', args)
+  },
+  {
+    name: 'ts_debugger_evaluate',
+    title: 'TypeScript Debugger: Evaluate',
+    description: [
+      'Run a JavaScript expression in the attached TypeScript app: global scope (`Runtime.evaluate`), or — while paused — inside a call frame when `frameIndex` is given (`Debugger.evaluateOnCallFrame`, so locals, closures and `this` resolve; 0 = innermost frame from `ts_debugger_status`). Works while running or paused.',
+      'Returns `{ text, value?, error? }` — `error` is the thrown exception\'s description.'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        expression: { type: 'string', description: 'Required. JavaScript expression, e.g. `HermesInternal.getRuntimeProperties()` or `showcase.state()`.' },
+        frameIndex: { type: 'integer', minimum: 0, description: 'Optional. While paused: evaluate in this call frame (0 = innermost) instead of the global scope.' },
+        ...DEVICE_PROP
+      },
+      required: ['expression'],
+      additionalProperties: false
+    },
+    outputSchema: { type: 'object', properties: { ip: { type: 'string' }, text: { type: 'string' }, value: {}, error: { type: 'string' } }, required: ['ip', 'text'] },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('evaluate', 'ts_debugger_evaluate', args)
+  },
+  {
+    name: 'ts_debugger_console',
+    title: 'TypeScript Debugger: Console',
+    description: [
+      '`console.*` output the attached app produced since the session started (CDP `Runtime.consoleAPICalled`), oldest first. Pass `afterCursor` (the previous call\'s `cursor`) to poll for new lines only.',
+      'Note: output printed BEFORE attach is not here — it is on the 8085 console (`get_telnet_log`) as `[TS]:` lines.'
+    ],
+    inputSchema: { type: 'object', properties: { afterCursor: { type: 'integer', minimum: 0 }, ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: { type: 'object', properties: { ip: { type: 'string' }, lines: { type: 'array', items: { type: 'object', additionalProperties: true } }, cursor: { type: 'integer' } }, required: ['ip', 'lines', 'cursor'], additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('console', 'ts_debugger_console', args)
+  },
+  {
+    name: 'ts_debugger_errors',
+    title: 'TypeScript Debugger: Errors',
+    description: ['Uncaught exceptions the attached app threw (CDP `Runtime.exceptionThrown`): message, description and compiled-code frames (`/source/compiled/index.js:line:column`). Decode frames to `.tsx` lines with the project\'s source map.'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: { type: 'object', properties: { ip: { type: 'string' }, errors: { type: 'array', items: { type: 'object', additionalProperties: true } } }, required: ['ip', 'errors'], additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('errors', 'ts_debugger_errors', args)
+  },
+  {
+    name: 'ts_debugger_heap_snapshot',
+    title: 'TypeScript Debugger: Heap Snapshot',
+    description: ['Save a Hermes heap snapshot of the attached TypeScript app to the Downloads folder as a `.heapsnapshot` file (open it in Chrome DevTools → Memory). Needs an attached session; large heaps take a while.'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: { type: 'object', properties: { ip: { type: 'string' }, path: { type: 'string' }, bytes: { type: 'number' } }, required: ['ip', 'path', 'bytes'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('heap-snapshot', 'ts_debugger_heap_snapshot', args)
+  },
+  {
+    name: 'ts_debugger_pause',
+    title: 'TypeScript Debugger: Pause',
+    description: ['Pause the TypeScript program (`Debugger.pause`); the status then carries the call frames. Resume with `ts_debugger_continue`.'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: TS_DEBUGGER_STATUS_OUTPUT,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('pause', 'ts_debugger_pause', args)
+  },
+  {
+    name: 'ts_debugger_continue',
+    title: 'TypeScript Debugger: Continue',
+    description: ['Resume a paused TypeScript program (`Debugger.resume`).'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: TS_DEBUGGER_STATUS_OUTPUT,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('continue', 'ts_debugger_continue', args)
+  },
+  {
+    name: 'ts_debugger_step',
+    title: 'TypeScript Debugger: Step',
+    description: ['Single-step the paused TypeScript program: `kind` = `over` (default), `in` or `out`.'],
+    inputSchema: { type: 'object', properties: { kind: { type: 'string', enum: ['over', 'in', 'out'] }, ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: TS_DEBUGGER_STATUS_OUTPUT,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('step', 'ts_debugger_step', args)
+  },
+  {
+    name: 'decode_stack_trace',
+    title: 'Decode TypeScript Stack Trace',
+    description: [
+      'Map a Hermes (RSG 2.0 TypeScript) stack trace — `at fn (/source/compiled/index.js:LINE:COL)` frames from the 8085 console, `ts_debugger_errors` or a crash report — to the developer\'s `.tsx` / `.ts` file, line and column through the build\'s source map.',
+      'The map comes from the device\'s installed package (Roku Dev Studio remembers the project the zip was installed from) or from an explicit `projectRoot` (its newest dist-*/bundle). Pure file read — the device is not contacted.',
+      'Returns `frames[]` with `original` per frame (null when unmapped) and a one-line-per-frame `text`.'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        stackTrace: { type: 'string', description: 'Required. The stack text (one or more `at …` lines; other lines are ignored).' },
+        projectRoot: { type: 'string', description: 'Optional. Folder holding roku-config.ts, to decode with that project\'s map instead of the device\'s installed package.' },
+        ...DEVICE_PROP
+      },
+      required: ['stackTrace'],
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        sourceMap: { type: ['string', 'null'] },
+        sourceMapFrom: { type: ['string', 'null'] },
+        frames: { type: 'array', items: { type: 'object', additionalProperties: true } },
+        text: { type: 'string' },
+        warning: { type: 'string' }
+      },
+      required: ['frames', 'text'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    handler: async (args) => {
+      const res = await bridgeRequest({ method: 'POST', pathname: '/decode-stack-trace', body: args });
+      if (!res.ok) return bridgeToolFailure('decode_stack_trace', res);
+      return jsonResult(res.body);
+    }
   },
   {
     name: 'debugger_status',
@@ -1468,6 +1734,38 @@ const DEBUGGER_TOOLS: Tool[] = [
     handler: async (args) => debuggerCall('remove-breakpoints', 'debugger_remove_breakpoints', args)
   },
   {
+    name: 'debugger_set_exception_breakpoints',
+    title: 'Debugger: Set Exception Breakpoints',
+    description: [
+      'Break where an exception is thrown: `caught` (inside a try/catch), `uncaught` (nothing catches it), or both. Pass both false to clear.',
+      'Optional `condition`: a BrightScript expression evaluated at the throw site (e.g. `__brs_err__.number = 6`).',
+      'Needs Roku OS 14.1+ (debug protocol 3.3) and an attached session; `supported:false` means the device predates it.',
+      'The same toggles live in the Console sidebar\'s Breakpoints header and are remembered per device there.'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...DEVICE_PROP,
+        caught: { type: 'boolean', description: 'Break on exceptions a try/catch handles.' },
+        uncaught: { type: 'boolean', description: 'Break on exceptions nothing catches.' },
+        condition: { type: 'string', description: 'Optional BrightScript condition evaluated where the exception is thrown.' }
+      },
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        filters: { type: 'array', items: { type: 'object', additionalProperties: true } },
+        result: {},
+        supported: { type: 'boolean' }
+      },
+      required: ['filters', 'supported'],
+      additionalProperties: true
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => debuggerCall('set-exception-breakpoints', 'debugger_set_exception_breakpoints', args)
+  },
+  {
     name: 'debugger_list_breakpoints',
     title: 'Debugger: List Breakpoints',
     description: [
@@ -1521,7 +1819,8 @@ const DEVICE_SNAPSHOT_PROPERTIES = {
   remoteLocationId: { type: 'string' },
   isTabOpen: { type: 'boolean' },
   isTabFocused: { type: 'boolean' },
-  isReachable: { type: 'boolean' }
+  isReachable: { type: 'boolean' },
+  rsg2: { type: 'boolean' }
 } as const;
 
 const DISCOVERY_TOOLS: Tool[] = [
@@ -1726,8 +2025,9 @@ const BRIDGE_TOOLS: Tool[] = [
     name: 'get_selected_device',
     title: 'Get Selected Device',
     description: [
-      'Return the single device tab the user currently has focused in Dev Studio (`ip`, `serial`, `modelName`, `friendlyDeviceName`, …), or an empty/`null` result when no tab is focused. Read-only.',
+      'Return the single device tab the user currently has focused in Dev Studio (`ip`, `serial`, `modelName`, `friendlyDeviceName`, `rsg2`, …), or an empty/`null` result when no tab is focused. Read-only.',
       'Call this to resolve the implicit target before a device op when the user says "this device" / "the current one" and gave no IP.',
+      '`rsg2: true` means the app on this device is an RSG 2.0 (TypeScript / Hermes) app, not classic BrightScript — debug it with the `ts_debugger_*` tools (port 9999) and read its own `console.*`/errors via `ts_debugger_console`/`ts_debugger_errors`, NOT `debugger_*` (8081) or `get_telnet_log`. `false`/absent means BrightScript or not yet determined; it only firms up once the device is connected.',
       'For the full inventory (all connected / discovered / remembered devices) use list_devices instead; to change the focus use connect_device.'
     ],
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -1744,10 +2044,11 @@ const BRIDGE_TOOLS: Tool[] = [
     title: 'List All Known Devices',
     description: [
       'Return every device Dev Studio already knows about — connected, discovered, remembered, remote, or RCE — without running a network scan. Read-only.',
-      'Each entry: `ip`, `serial`, `modelName`, `friendlyDeviceName`, `softwareVersion`, `source`, `isTabOpen`, `isTabFocused`, `isReachable`.',
+      'Each entry: `ip`, `serial`, `modelName`, `friendlyDeviceName`, `softwareVersion`, `source`, `isTabOpen`, `isTabFocused`, `isReachable`, `rsg2`.',
+      '`rsg2: true` flags an RSG 2.0 (TypeScript / Hermes) app on that device — use the `ts_debugger_*` tools (9999) and `ts_debugger_console`/`ts_debugger_errors` instead of `debugger_*` (8081) / `get_telnet_log`. It is only reliable for a connected device (`isTabOpen: true`); on a merely discovered/remembered device it stays `false`/absent (undetermined, not necessarily BrightScript).',
       '`isTabOpen` only means a Dev Studio tab/session exists for this device — it does NOT mean the device will respond right now (it could be powered off or off-network).',
       'Check `isReachable` before relying on a device to answer a live command; other tools that need to reach the device (keypress, ecp_query, rale_command, …) will themselves fail with a clear "not responding" error if it\'s unreachable — treat `isReachable: false` as a signal to tell the user to check the device rather than retrying blindly.',
-      '`source` is `local` (physical, this LAN), `remote` (physical, via an RDS Relay location), or `rce` (Roku Cloud Emulator — no real IP, `ip` is a serial stand-in; most main-direct ops work against it directly, but `sideload`/`delete_sideload` don\'t — use connect_device + Dev Studio\'s Sideload Relay/Dev App tab for those).',
+      '`source` is `local` (physical, this LAN), `remote` (physical, via an RDS Relay location), or `rce` (Roku Cloud Emulator — no real IP, `ip` is a serial stand-in; main-direct ops, `sideload` and `delete_sideload` included, work against it directly).',
       'Use this as the first step to resolve a `device` argument (IP or serial) for other tools.',
       'Related tools: get_selected_device returns only the one focused device; scan_devices actively probes the network for NEW devices not yet known; connect_device opens/focuses a tab for one of these entries.'
     ],
@@ -1890,6 +2191,47 @@ const BRIDGE_TOOLS: Tool[] = [
     outputSchema: { type: 'object', additionalProperties: true },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     handler: async (args) => raleGetNodeByIdTool(args)
+  },
+  {
+    name: 'query_app_ui',
+    title: 'App UI Tree',
+    description: [
+      'Read the rendered SceneGraph tree of the foreground app via ECP `/query/app-ui` — node type, `name` (the SceneGraph id), `text`, `bounds`, `translation`, `focused`, `visible`, `uri`, … — condensed to a flat node list instead of raw XML. Read-only.',
+      'Works for BrightScript and TypeScript (RSG 2.0) apps and needs no App Connector / RALE; use `rale_get_node_by_id` only when you need a node\'s full field set.',
+      'Optional filters: `name` (exact), `type` (node type, case-insensitive), `text` (substring), `focusedOnly`, `maxDepth`; `attributes` picks which attributes to return. With no filter the result also includes an indented text `tree`.',
+      'Optional `device` (IP or serial; omit for the focused tab).'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Optional. Exact `name` attribute (the node\'s SceneGraph id).' },
+        type: { type: 'string', description: 'Optional. Node type, e.g. Label, Poster, RowList or a custom component name.' },
+        text: { type: 'string', description: 'Optional. Case-insensitive substring of the `text` attribute.' },
+        focusedOnly: { type: 'boolean', description: 'Optional. Only nodes with focused="true".' },
+        maxDepth: { type: 'integer', minimum: 1, description: 'Optional. Deepest level to include (topscreen is 1, screen 2, the scene 3).' },
+        attributes: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional. Attribute names to return per node (default: every printed attribute).'
+        },
+        device: { type: 'string', description: 'Optional. IP or serial for a specific Dev Studio device tab.' }
+      },
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ip: { type: 'string' },
+        nodeCount: { type: 'integer' },
+        matched: { type: 'integer' },
+        nodes: { type: 'array', items: { type: 'object', additionalProperties: true } },
+        tree: { type: 'string' }
+      },
+      required: ['nodeCount', 'matched', 'nodes'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => queryAppUiTool(args)
   },
   {
     name: 'send_script_to_builder',
@@ -2048,8 +2390,8 @@ export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
     'probe_bridge', 'scan_devices', 'list_devices', 'connect_device', 'test_connection', 'get_selected_device'
   ],
   'Remote Control & ECP': [
-    'keypress', 'input_text', 'launch_app', 'deep_link', 'ecp_query', 'ecp_post', 'screenshot', 'get_app_icon',
-    'device_performance_metrics'
+    'keypress', 'input_text', 'launch_app', 'deep_link', 'ecp_query', 'query_app_ui', 'ecp_post', 'screenshot',
+    'get_app_icon', 'device_performance_metrics'
   ],
   Sideloading: ['sideload', 'delete_sideload'],
   'Telnet & Console': ['telnet_connect', 'telnet_disconnect', 'get_telnet_log', 'console_monitor_findings'],
@@ -2058,9 +2400,11 @@ export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
     'rale_get_node_by_id'
   ],
   Debugger: [
-    'debugger_attach', 'debugger_status', 'debugger_set_breakpoints', 'debugger_list_breakpoints', 'debugger_remove_breakpoints',
+    'debugger_attach', 'debugger_status', 'debugger_set_breakpoints', 'debugger_list_breakpoints', 'debugger_remove_breakpoints', 'debugger_set_exception_breakpoints',
     'debugger_pause', 'debugger_continue', 'debugger_step', 'debugger_wait_for_stop', 'debugger_get_callstack',
-    'debugger_get_variables', 'debugger_evaluate', 'debugger_detach'
+    'debugger_get_variables', 'debugger_evaluate', 'debugger_detach',
+    'ts_debugger_attach', 'ts_debugger_status', 'ts_debugger_evaluate', 'ts_debugger_console', 'ts_debugger_errors', 'ts_debugger_heap_snapshot',
+    'ts_debugger_pause', 'ts_debugger_continue', 'ts_debugger_step', 'ts_debugger_detach', 'decode_stack_trace'
   ],
   'Network Inspector': [
     'network_inspector_status', 'network_inspector_list_events', 'network_inspector_get_event_detail', 'network_inspector_find',

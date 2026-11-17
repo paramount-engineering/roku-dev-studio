@@ -38,6 +38,7 @@ import type { App, IpcMain, WebContents } from 'electron';
 import * as http from 'http';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { IPC } from '../shared/ipc/channels';
 import { parseDeviceRef, deviceMatches, findDevice } from 'roku-dev-studio-platform/device-ref';
@@ -52,7 +53,10 @@ import { hashParamsForAudit, recordMcpAudit, setMcpAuditLogDir } from './mcp-aud
 import { rateBudgetForRequest, take as takeRateToken } from './mcp-rate-limit';
 import {
   getNetworkInspectorService,
+  filterEventSummaries,
+  analyzeEventSummaries,
   type NetworkInspectorService,
+  type NetworkInspectorStatus,
   type NetworkEventQuery,
   type ParsedNetworkEvent
 } from './network-inspector/index';
@@ -62,10 +66,19 @@ import { TOOL_REQUEST_CATEGORIES, TOOL_REQUEST_LIMITS, type AgentCallContext, ty
 import { REASON as TOOL_REQUESTS_REASON } from './tool-requests/constants';
 import { TOOL_NAME_RE, findSensitivePattern, isPlainObject, normalizeText } from './tool-requests/sanitize';
 import type { ToolRequestsService } from './tool-requests/service';
-import { getDebugSessionController } from './ipc/debugger-handlers';
+import { attachDebuggerForDevice, getDebugSessionController } from './ipc/debugger-handlers';
+import { getTsDebugSessionController, resolveLocalDecoder } from './ipc/ts-debugger-handlers';
+import { sideloadFileToRemote, streamRemoteTsHeapSnapshot } from './ipc/remote-handlers';
+import { readRemoteLocations } from './remote-locations';
+import { remoteHttpRequest } from './remote-http';
+import type { TsDebugSessionController } from 'roku-dev-studio-api/lib/ts-debugger/ts-debug-session-controller';
+import { SourceMapDecoder, parseHermesStackTrace, formatDecodedFrame } from 'roku-dev-studio-api/lib/ts-debugger/source-map-decode';
+import { detectRsgProject } from './rsg-project-detect';
 import type { DebugSessionController } from 'roku-dev-studio-api/lib/debugger/debug-session-controller';
-import { RceEcpClient, rceCaptureScreenshot } from 'roku-dev-studio-rce';
+import { RceEcpClient, rceCaptureScreenshot, rceDeleteSideload } from 'roku-dev-studio-rce';
 import { resolveRceInstanceBySerial } from './rce-device-registry';
+import { sideloadToRceInstance } from './ipc/rce-handlers';
+import { approveSideloadPath } from './ipc/dev-app-handlers';
 import type { SideloadChannelOpts } from 'roku-dev-studio-api/lib/plugin-install';
 
 const rokuApi = require('roku-dev-studio-api') as {
@@ -77,6 +90,7 @@ const rokuApi = require('roku-dev-studio-api') as {
   deeplink: (ip: string, appId: string, contentId?: string, mediaType?: string) => Promise<unknown>;
   testConnection: (ip: string) => Promise<unknown>;
   getIcon: (ip: string, appId: string) => Promise<unknown>;
+  computeInputTextRelayHttpTimeoutMs: (text: string) => number;
   sideloadChannel: (opts: SideloadChannelOpts) => Promise<{ success: boolean; error?: string }>;
   deleteSideload: (opts: { ip: string; password: string; log?: (m: string) => void }) => Promise<{ success: boolean; error?: string }>;
   captureRokuScreenshot: (opts: {
@@ -309,6 +323,30 @@ async function requestStoredDevPassword(serial: string): Promise<string | null> 
       resolve(null);
     }
   });
+}
+
+/** Per-device "what is installed" stamp (RSG 2.0 or not), keyed like every other per-device setting; null = BrightScript-only. */
+function recordRsgStamp(ip: string, zipPath: string | null): void {
+  const { recordRsgAppInfo } = require('./rsg-project-detect') as typeof import('./rsg-project-detect');
+  recordRsgAppInfo(ip, serialForConnectedIp(ip) ?? undefined, zipPath);
+}
+
+function recordRsgStampForOp(opId: string, params: { ip: string; filePath?: unknown; contentBase64?: unknown }): void {
+  // An RCE device's `runOpForRce` sideload/delete_sideload already stamped (sideloadToRceInstance /
+  // its own recordRsgStamp) — a second pass here would re-read the zip (or re-write a temp copy of
+  // inline bytes) for the same record.
+  if (connectedDevices().some((d) => d.ip === params.ip && d.source === 'rce')) return;
+  if (opId === 'delete_sideload') return recordRsgStamp(params.ip, null);
+  if (typeof params.filePath === 'string') return recordRsgStamp(params.ip, params.filePath);
+  if (typeof params.contentBase64 !== 'string') return;
+  // Inline bytes: the op already removed its temp copy, so read the manifest from our own.
+  const tmp = path.join(os.tmpdir(), `rds-rsg-stamp-${Date.now()}.zip`);
+  try {
+    fs.writeFileSync(tmp, Buffer.from(params.contentBase64, 'base64'));
+    recordRsgStamp(params.ip, tmp);
+  } finally {
+    try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+  }
 }
 
 /**
@@ -763,6 +801,8 @@ function isAgentRunEnabled(): boolean {
 function notifyAgentAction(payload: {
   level: 'info' | 'destructive';
   summary: string;
+  /** Device the action targeted (ip, or an RCE serial) — the renderer heads the toast with that device's panel identity. */
+  ip?: string | null;
   details?: Record<string, unknown>;
 }): void {
   const sender = getRendererSender();
@@ -900,18 +940,169 @@ async function runOpForRce(
           }
         };
       }
+      case 'sideload':
+      case 'delete_sideload': {
+        // Same contract as the local op (operations.ts SIDELOAD / DELETE_SIDELOAD): password required
+        // (fillPasswordFromDevStudioIfNeeded ran first), 2xx body is the chain's own result object,
+        // failures carry the op-error `code`. The install itself is the Dev App tab's one implementation.
+        const password = typeof params.password === 'string' ? params.password.trim() : '';
+        if (!password) {
+          return {
+            status: 400,
+            body: {
+              error: 'Missing `password`. Save the developer password for this device in Roku Dev Studio (device tab, verify with Remember checked), or pass `password` in the request.',
+              code: 'invalid_arg'
+            }
+          };
+        }
+        const fail = (r: { error?: string; authFailed?: boolean }, fallback: string) => ({
+          status: r.authFailed ? 401 : 502,
+          body: { error: r.error || fallback, code: r.authFailed ? 'dev_auth_failed' : 'device_error' }
+        });
+        if (opId === 'delete_sideload') {
+          const result = await rceDeleteSideload({ instanceApiUrl, rceToken: token, devPassword: password });
+          if (!result.success) return fail(result, 'Delete failed.');
+          recordRsgStamp(ip, null);
+          return { status: 200, body: { ...result } };
+        }
+        const hasFilePath = typeof params.filePath === 'string' && params.filePath.trim() !== '';
+        const hasBase64 = typeof params.contentBase64 === 'string' && params.contentBase64.trim() !== '';
+        if (hasFilePath === hasBase64) {
+          return {
+            status: 400,
+            body: {
+              error: 'sideload requires exactly one of `filePath` (absolute path on the same machine as Roku Dev Studio) or `contentBase64` + `filename` (zip bytes encoded as base64).',
+              code: 'invalid_arg'
+            }
+          };
+        }
+        // Inline bytes live in a temp dir only for the upload and are removed in `finally` — RDS keeps
+        // no copy of a loaded app (CLAUDE.md). Same `rds-sideload-` / `agent-upload.zip` naming as the local op.
+        let tempDir = '';
+        let filePath = hasFilePath ? (params.filePath as string).trim() : '';
+        if (hasBase64) {
+          const bytes = Buffer.from((params.contentBase64 as string).trim(), 'base64');
+          if (bytes.length === 0) {
+            return { status: 400, body: { error: 'sideload `contentBase64` decoded to zero bytes.', code: 'invalid_arg' } };
+          }
+          const base = (typeof params.filename === 'string' ? params.filename : '')
+            .replace(/\\/g, '/').split('/').pop()!.trim().replace(/[^A-Za-z0-9._\- ]+/g, '_').slice(0, 120);
+          tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rds-sideload-'));
+          filePath = path.join(tempDir, /\.(zip|pkg)$/i.test(base) ? base : 'agent-upload.zip');
+          fs.writeFileSync(filePath, bytes);
+        } else if (!fs.existsSync(filePath)) {
+          return { status: 400, body: { error: `sideload \`filePath\` not found: ${filePath}`, code: 'invalid_arg' } };
+        }
+        try {
+          // The agent is the same trust boundary as the local op (any readable path on this machine), so
+          // the path goes through the Dev App tab's gate as an approved one rather than a home-dir-only one.
+          approveSideloadPath(filePath);
+          const result = await sideloadToRceInstance({ instanceApiUrl, token, ip, filePath, password });
+          if (!result.success) return fail(result, 'Sideload failed.');
+          return { status: 200, body: { ...result } };
+        } finally {
+          if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
+        }
+      }
       default:
-        // sideload / delete_sideload: not yet wired for RCE via MCP (would need to duplicate
-        // sideload's contentBase64/sandbox-path validation from operations.ts, which can't be
-        // shared here — roku-dev-studio-api can't depend on roku-dev-studio-rce, see that
-        // package's own dependency direction). Use Dev Studio's Sideload Relay or Dev App tab.
-        return {
-          status: 501,
-          body: { error: `"${opId}" is not yet supported for RCE devices via MCP. Use Roku Dev Studio's Sideload Relay or the Dev App tab instead.` }
-        };
+        return { status: 501, body: { error: `"${opId}" is not supported for RCE devices via MCP.`, code: 'unsupported' } };
     }
   } catch (e) {
     return { status: 502, body: { error: e instanceof Error ? e.message : String(e) } };
+  }
+}
+
+/**
+ * Same per-device routing as {@link runOpForRce}, for a device connected through an RDS Relay location: the
+ * desktop may not reach that LAN at all, so every op goes to the relay's `/device/:ip/*` routes — the same ones
+ * the Dev App tab's `Remote*` IPC handlers use. The relay runs the same roku-dev-studio-api helpers as the local
+ * op, so the bodies already match; only `/screenshot` (a data URL) is reshaped to the local op's output.
+ *
+ * Returns `null` when `params.ip` isn't a currently-connected relay device, so the caller falls through unchanged.
+ */
+async function runOpForRemote(
+  opId: string,
+  params: Record<string, unknown>
+): Promise<{ status: number; body: Record<string, unknown> } | null> {
+  const ip = typeof params.ip === 'string' ? params.ip : '';
+  const dev = ip ? connectedDevices().find((d) => d.ip === ip && d.source === 'remote') : undefined;
+  if (!dev) return null;
+  const serverUrl = relayServerUrlFor(dev);
+  if (!serverUrl) {
+    return { status: 409, body: { error: `The RDS Relay location for ${ip} could not be resolved — reconnect the device in Roku Dev Studio and retry.` } };
+  }
+  const str = (k: string): string => (typeof params[k] === 'string' ? (params[k] as string) : '');
+  const route = (suffix: string): string => `/device/${encodeURIComponent(ip)}${suffix}`;
+  const appId = encodeURIComponent(str('appId'));
+  const password = str('password');
+  if (!password && (opId === 'screenshot' || opId === 'sideload' || opId === 'delete_sideload')) {
+    return { status: 400, body: { error: 'Missing `password`. Save the developer password for this device in Roku Dev Studio (device tab, verify with Remember checked), or pass `password` in the request.' } };
+  }
+  const inspect = params.inspect === true ? { inspect: true } : {};
+  /** Relay `{ success: false, error }` → 502; anything else is already the local op's body. */
+  const wrap = (r: Record<string, unknown>): { status: number; body: Record<string, unknown> } =>
+    r && r.success === false
+      ? { status: 502, body: { error: typeof r.error === 'string' ? r.error : 'Relay request failed' } }
+      : { status: 200, body: r };
+
+  switch (opId) {
+    case 'keypress':
+      return wrap(await remoteHttpRequest(serverUrl, route(`/keypress/${encodeURIComponent(str('key'))}`), 'POST'));
+    case 'launch_app':
+      return wrap(await remoteHttpRequest(serverUrl, route(`/launch/${appId}`), 'POST', { params: params.params, ...inspect }));
+    case 'ecp_query':
+      return wrap(await remoteHttpRequest(serverUrl, route(str('endpoint'))));
+    case 'ecp_post':
+      return wrap(await remoteHttpRequest(serverUrl, route(`/post${str('endpoint')}`), 'POST'));
+    case 'input_text': {
+      const text = str('text');
+      return wrap(await remoteHttpRequest(serverUrl, route('/input-text'), 'POST', { text }, rokuApi.computeInputTextRelayHttpTimeoutMs(text)));
+    }
+    case 'deep_link':
+      return wrap(
+        await remoteHttpRequest(serverUrl, route('/deeplink'), 'POST', {
+          appId: str('appId'),
+          contentId: params.contentId,
+          mediaType: params.mediaType,
+          params: params.params
+        })
+      );
+    case 'test_connection':
+      return wrap(await remoteHttpRequest(serverUrl, route('/info')));
+    case 'get_app_icon':
+      return wrap(await remoteHttpRequest(serverUrl, route(`/icon/${appId}`)));
+    case 'screenshot': {
+      const r = wrap(await remoteHttpRequest(serverUrl, route('/screenshot'), 'POST', { password, waitAfterTriggerMs: params.waitAfterTriggerMs }));
+      if (r.status !== 200) return r;
+      const m = /^data:([^;]+);base64,(.+)$/.exec(typeof r.body.url === 'string' ? r.body.url : '');
+      if (!m) return { status: 502, body: { error: 'Relay returned no screenshot image' } };
+      return {
+        status: 200,
+        body: { success: true, filename: 'dev.jpg', bytes: Buffer.from(m[2], 'base64').length, imageMimeType: m[1], imageBase64: m[2] }
+      };
+    }
+    case 'delete_sideload':
+      return wrap(await remoteHttpRequest(serverUrl, route('/delete-sideload'), 'POST', { password }));
+    case 'sideload': {
+      const inline = str('contentBase64').trim();
+      let filePath = str('filePath').trim();
+      if (!!inline === !!filePath) {
+        return { status: 400, body: { error: 'sideload accepts EITHER `filePath` OR `contentBase64` (exactly one).' } };
+      }
+      // Inline bytes touch disk only for the upload itself — never kept anywhere RDS owns.
+      const tmpDir = inline ? fs.mkdtempSync(path.join(os.tmpdir(), 'rds-sideload-')) : '';
+      try {
+        if (tmpDir) {
+          filePath = path.join(tmpDir, 'agent-upload.zip');
+          fs.writeFileSync(filePath, Buffer.from(inline, 'base64'));
+        }
+        return wrap(await sideloadFileToRemote(serverUrl, ip, filePath, password, params.remoteDebug === true, inspect));
+      } finally {
+        if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    }
+    default:
+      return null;
   }
 }
 
@@ -1027,7 +1218,8 @@ const ALIAS_AUDIT_MAP: Record<string, { op: string; destructive: boolean }> = {
   '/screenshot': { op: 'screenshot', destructive: true },
   '/scan-devices': { op: 'scan_devices', destructive: false },
   '/get-app-icon': { op: 'get_app_icon', destructive: false },
-  '/rale/get-node-by-id': { op: 'rale_get_node_by_id', destructive: false }
+  '/rale/get-node-by-id': { op: 'rale_get_node_by_id', destructive: false },
+  '/decode-stack-trace': { op: 'decode_stack_trace', destructive: false }
 };
 
 function seedAuditFromPath(audit: AuditDraft, method: string, pathname: string): void {
@@ -1065,6 +1257,16 @@ function seedAuditFromPath(audit: AuditDraft, method: string, pathname: string):
     audit.enabled = true;
     audit.op = 'send_script_to_builder';
     audit.destructive = true;
+    return;
+  }
+  if (pathname.startsWith('/ts-debugger/')) {
+    // TypeScript (Hermes CDP) debugger verbs: reads observe; attach/detach/pause/step/evaluate change state
+    // or run arbitrary JavaScript in the app, so those are destructive.
+    const verb = pathname.slice('/ts-debugger/'.length);
+    const readOnly = new Set(['status', 'console', 'errors']);
+    audit.enabled = true;
+    audit.op = `ts-debugger:${verb}`;
+    audit.destructive = !readOnly.has(verb);
     return;
   }
   if (pathname.startsWith('/debugger/')) {
@@ -1116,6 +1318,87 @@ function resolveNetworkInspectorDeviceIp(deviceArg: unknown): string | undefined
   const ip = resolveIp(resolveTarget(s));
   if (ip) return ip;
   return s.includes('.') ? s : undefined;
+}
+
+/**
+ * Where a Network Inspector read is served from — the ONE decision every `/network-inspector/*` route
+ * shares. A connected RDS-Relay device's capture lives on its relay server (the app's Network tab reads
+ * the relay's `/network/*` routes, never main's service), an RCE device has no Network Inspector
+ * anywhere, and everything else is main's own service (`deviceIp` undefined = every local Roku). With
+ * no `deviceArg` the focused tab decides, exactly like the Network tab the user is looking at. Sends
+ * the 409 itself and returns null when the target can't be served.
+ */
+type NetworkInspectorTarget =
+  | { kind: 'local'; deviceIp: string | undefined }
+  | { kind: 'remote'; serverUrl: string; ip: string };
+function networkInspectorTargetFor(res: http.ServerResponse, deviceArg: unknown): NetworkInspectorTarget | null {
+  const named = typeof deviceArg === 'string' && deviceArg.trim() ? deviceArg.trim() : null;
+  const deviceIp = resolveNetworkInspectorDeviceIp(deviceArg);
+  if (named && !deviceIp) {
+    // A serial (or anything that is not a bare IP) that matches no connected tab: say so, rather than silently
+    // answering for the focused tab or for "every local Roku".
+    const target = resolveTarget(named);
+    sendJson(res, 409, target ? notReachableError(target) : { error: `Unknown device "${named}".` });
+    return null;
+  }
+  const dev = deviceIp ? connectedDevices().find((d) => d.ip === deviceIp) : state.selectedDevice;
+  if (dev?.source === 'rce') {
+    sendJson(res, 409, {
+      error: `${deviceLabel(dev.ip)} is a Roku Cloud Emulator — it has no Network Inspector (its traffic never crosses a hotspot or RDS Relay capture). Pass \`device\` for a physical Roku instead.`,
+      code: 'network-inspector-unsupported'
+    });
+    return null;
+  }
+  if (dev?.source === 'remote' && dev.ip) {
+    const serverUrl = relayServerUrlFor(dev);
+    if (!serverUrl) {
+      sendJson(res, 409, { error: `The RDS Relay location for ${dev.ip} could not be resolved — reconnect the device in Roku Dev Studio and retry.` });
+      return null;
+    }
+    return { kind: 'remote', serverUrl, ip: dev.ip };
+  }
+  return { kind: 'local', deviceIp };
+}
+
+/** One of the relay's top-level `/network/*` routes — the same paths/bodies `main/ipc/remote-handlers.ts`
+ *  forwards for the Network tab. The relay answers `{ success, ...fields }`; a failed hop throws (the
+ *  bridge's top-level catch turns that into a 500 carrying the message). `any`: wire data serialized by
+ *  the relay's own `NetworkInspectorService` — the same shapes the local service returns. */
+async function relayNetwork(serverUrl: string, pathStr: string, method: 'GET' | 'POST' = 'GET', body: Record<string, unknown> | null = null): Promise<any> {
+  const r = await remoteHttpRequest(serverUrl, pathStr, method, body);
+  if (!r?.success) throw new Error(`RDS Relay ${serverUrl}: ${r?.error || 'request failed'}`);
+  return r;
+}
+
+/** The relay's most-recent summary window for one device (the relay filters by device only; the shared
+ *  `filterEventSummaries` / `analyzeEventSummaries` apply the rest of the query locally). */
+async function relayDeviceEvents(t: { serverUrl: string; ip: string }): Promise<ParsedNetworkEvent[]> {
+  const r = await relayNetwork(t.serverUrl, `/network/events?deviceIp=${encodeURIComponent(t.ip)}&limit=2000`);
+  return Array.isArray(r.events) ? r.events : [];
+}
+
+/** Relay twin of `networkInspectorGate`: the relay's `/network/status` says whether ITS capture is on.
+ *  Off → the same structured 409 (`network-inspector-disabled`) with the relay-side remediation. */
+const RELAY_WHERE = 'the relay server';
+function relayNiDisabled(serverUrl: string): { error: string; code: string; remediation: string[] } {
+  return {
+    error: `Network Inspector is disabled on the RDS Relay server at ${serverUrl}.`,
+    code: 'network-inspector-disabled',
+    remediation: [
+      'In Roku Dev Studio open Settings → Network Inspector and pick that Remote Location in the location selector.',
+      'Enable Network Inspector there (the relay server needs capture access — root on Linux).',
+      'Make sure the Roku is on the relay machine\'s hotspot / shared connection so its traffic is captured.',
+      'Return and retry. Call network_inspector_status to confirm capture is active before reading events.'
+    ]
+  };
+}
+async function relayNetworkInspectorGate(res: http.ServerResponse, t: { serverUrl: string }): Promise<NetworkInspectorStatus | null> {
+  const status = (await relayNetwork(t.serverUrl, '/network/status')).status as NetworkInspectorStatus;
+  if (!status?.enabled) {
+    sendJson(res, 409, relayNiDisabled(t.serverUrl));
+    return null;
+  }
+  return status;
 }
 
 /** A single value or an array of them, from JSON body input — used for the OR-within-a-field
@@ -1170,12 +1453,11 @@ function networkInspectorGate(res: http.ServerResponse): NetworkInspectorService
 }
 
 /** Status fields most relevant to an agent deciding whether reads will return anything useful. */
-function networkInspectorReadiness(svc: NetworkInspectorService): {
+function networkInspectorReadiness(status: NetworkInspectorStatus, where = 'this machine'): {
   ready: boolean;
   notice?: string;
   remediation?: string[];
 } {
-  const status = svc.getStatus();
   if (status.captureToolAvailable === false) {
     const prereq = (status.prerequisites || []).find((p) => !p.ok);
     return {
@@ -1188,7 +1470,7 @@ function networkInspectorReadiness(svc: NetworkInspectorService): {
     return {
       ready: false,
       notice:
-        'Network Inspector is enabled but not capturing yet — no active hotspot/shared connection was detected. Connect the Roku to this machine\'s hotspot or Internet Sharing.',
+        `Network Inspector is enabled but not capturing yet — no active hotspot/shared connection was detected. Connect the Roku to ${where}'s hotspot or Internet Sharing.`,
       remediation: status.capturePermissionHint ? [status.capturePermissionHint] : undefined
     };
   }
@@ -1261,6 +1543,176 @@ function normalizeBridgeBreakpoints(input: unknown): Array<Record<string, unknow
   return out;
 }
 
+/** The slice of `TsDebugSessionController` the TS verbs drive. Local + RCE devices pass main's own controller;
+ *  a relay device passes `relayTsDebugDriver` (its session is relay-hosted — 9999 is single-client and the relay
+ *  server runs the same controller, so the desktop never dials a relay device's port itself). */
+type TsDebugDriver = {
+  [K in 'attach' | 'detach' | 'status' | 'evaluate' | 'console' | 'errors' | 'pause' | 'resume' | 'stepIn' | 'stepOut' | 'stepOver' | 'heapSnapshot']: (
+    ...args: Parameters<TsDebugSessionController[K]>
+  ) => ReturnType<TsDebugSessionController[K]> | Promise<Awaited<ReturnType<TsDebugSessionController[K]>>>;
+};
+
+/** Forward each verb to the relay's `/device/<ip>/ts-debugger/*` routes (`{ success, data?, error? }` envelope;
+ *  the heap snapshot streams raw JSON and is saved into Downloads exactly like the local verb). */
+function relayTsDebugDriver(serverUrl: string): TsDebugDriver {
+  const route = (ip: string, sub: string): string => `/device/${encodeURIComponent(ip)}/ts-debugger/${sub}`;
+  // `any`: wire data serialized by the relay's own controller — the same shapes the local driver returns.
+  const call = async (ip: string, sub: string, method: 'GET' | 'POST', body: Record<string, unknown> | null = null, timeout?: number): Promise<any> => {
+    const r = (await remoteHttpRequest(serverUrl, route(ip, sub), method, body, timeout)) as { success?: boolean; data?: unknown; error?: string } | null;
+    if (!r?.success) throw new Error(r?.error || 'Request failed.');
+    return r.data;
+  };
+  return {
+    attach: (ip) => call(ip, 'attach', 'POST', {}, 30_000),
+    detach: (ip) => call(ip, 'detach', 'POST', {}),
+    status: (ip) => call(ip, 'status', 'GET'),
+    evaluate: (ip, expression, frameIndex) => call(ip, 'evaluate', 'POST', { expression, frameIndex }),
+    console: (ip, afterCursor) => call(ip, 'console', 'POST', { afterCursor }),
+    errors: (ip) => call(ip, 'errors', 'GET'),
+    pause: (ip) => call(ip, 'pause', 'POST', {}),
+    resume: (ip) => call(ip, 'continue', 'POST', {}),
+    stepOver: (ip) => call(ip, 'step', 'POST', { kind: 'over' }),
+    stepIn: (ip) => call(ip, 'step', 'POST', { kind: 'in' }),
+    stepOut: (ip) => call(ip, 'step', 'POST', { kind: 'out' }),
+    heapSnapshot: async (ip) => {
+      const target = getTsDebugSessionController().defaultHeapSnapshotPath(ip);
+      return { path: target, bytes: await streamRemoteTsHeapSnapshot(serverUrl, ip, target) };
+    }
+  };
+}
+
+/** Relay server URL for a connected remote device — its `remoteLocationId` resolved against the persisted
+ *  `remote-locations` setting (the renderer saves that list on every add, so a live tab's location is there). */
+function relayServerUrlFor(device: DeviceSnapshot): string | null {
+  return readRemoteLocations(loadSettings()).find((l) => l.id === device.remoteLocationId)?.serverUrl ?? null;
+}
+
+/** TypeScript (RSG 2.0) debugger verbs — one session per device, shared with the Ports window's 9999 tab. */
+async function runTsDebuggerVerb(c: TsDebugDriver, verb: string, ip: string, body: JsonObject): Promise<{ data?: unknown; unknownVerb?: boolean }> {
+  switch (verb) {
+    case 'attach': {
+      const st = await c.attach(ip, serialForConnectedIp(ip) ?? undefined);
+      if (st.state === 'error') throw new Error(st.error || 'Attach failed.');
+      notifyAgentAction({ level: 'info', summary: `AI agent attached the TypeScript debugger to ${deviceLabel(ip)}`, ip });
+      return { data: st };
+    }
+    case 'heap-snapshot': {
+      const r = await c.heapSnapshot(ip);
+      notifyAgentAction({ level: 'info', summary: `AI agent saved a Hermes heap snapshot from ${deviceLabel(ip)}`, ip });
+      return { data: { ip, ...r } };
+    }
+    case 'detach':
+      await c.detach(ip);
+      notifyAgentAction({ level: 'info', summary: `AI agent detached the TypeScript debugger from ${deviceLabel(ip)}`, ip });
+      return { data: { ip, detached: true } };
+    case 'status':
+      return { data: await c.status(ip) };
+    case 'evaluate': {
+      const expression = typeof body.expression === 'string' ? body.expression : '';
+      if (!expression.trim()) throw new Error('`expression` is required.');
+      const frameIndex = typeof body.frameIndex === 'number' ? body.frameIndex : undefined;
+      return { data: { ip, ...(await c.evaluate(ip, expression, frameIndex)) } };
+    }
+    case 'console': {
+      const after = typeof body.afterCursor === 'number' ? body.afterCursor : 0;
+      return { data: { ip, ...(await c.console(ip, after)) } };
+    }
+    case 'errors':
+      return { data: { ip, errors: await c.errors(ip) } };
+    case 'pause':
+      await c.pause(ip);
+      return { data: await c.status(ip) };
+    case 'continue':
+      await c.resume(ip);
+      return { data: await c.status(ip) };
+    case 'step': {
+      const kind = typeof body.kind === 'string' ? body.kind : 'over';
+      if (kind === 'in') await c.stepIn(ip);
+      else if (kind === 'out') await c.stepOut(ip);
+      else await c.stepOver(ip);
+      return { data: await c.status(ip) };
+    }
+    default:
+      return { unknownVerb: true };
+  }
+}
+
+/** The slice of `DebugSessionController` the BrightScript verbs drive — same shape as `TsDebugDriver`. Local + RCE
+ *  devices pass `localBrsDebugDriver` (main's controller); a relay device passes `relayBrsDebugDriver` (its session is
+ *  relay-hosted — 8081 is single-client and the Console attached through the relay, so a second session from here
+ *  would either fight it or report "not attached"). The controller's sync reads (`status`/`getStop`/`getBreakpoints`)
+ *  become async over HTTP, so the verbs `await` all of them. */
+type BrsDebugDriver = {
+  [K in 'attach' | 'detach' | 'status' | 'getStop' | 'getBreakpoints' | 'continue' | 'pause' | 'stepOver' | 'stepIn' | 'stepOut'
+    | 'stackTrace' | 'variables' | 'execute' | 'addBreakpoints' | 'removeBreakpointsByLocation' | 'setExceptionBreakpoints']: (
+    ...args: Parameters<DebugSessionController[K]>
+  ) => ReturnType<DebugSessionController[K]> | Promise<Awaited<ReturnType<DebugSessionController[K]>>>;
+};
+
+/** Main's own controller; `attach` goes through the RCE-aware helper the Console's IPC attach uses (an RCE device's
+ *  "ip" is its serial and must be tunnelled through the instance's ports-bridge, never dialed). */
+function localBrsDebugDriver(): BrsDebugDriver {
+  const c = getDebugSessionController();
+  return {
+    attach: attachDebuggerForDevice,
+    detach: (ip) => c.detach(ip),
+    status: (ip) => c.status(ip),
+    getStop: (ip) => c.getStop(ip),
+    getBreakpoints: (ip) => c.getBreakpoints(ip),
+    continue: (ip) => c.continue(ip),
+    pause: (ip) => c.pause(ip),
+    stepOver: (ip, threadIndex) => c.stepOver(ip, threadIndex),
+    stepIn: (ip, threadIndex) => c.stepIn(ip, threadIndex),
+    stepOut: (ip, threadIndex) => c.stepOut(ip, threadIndex),
+    stackTrace: (ip, threadIndex) => c.stackTrace(ip, threadIndex),
+    variables: (ip, opts) => c.variables(ip, opts),
+    execute: (ip, sourceCode, opts) => c.execute(ip, sourceCode, opts),
+    addBreakpoints: (ip, breakpoints) => c.addBreakpoints(ip, breakpoints),
+    removeBreakpointsByLocation: (ip, locations) => c.removeBreakpointsByLocation(ip, locations),
+    setExceptionBreakpoints: (ip, filters) => c.setExceptionBreakpoints(ip, filters)
+  };
+}
+
+/** Forward each verb to the relay's `/device/<ip>/debugger/*` routes (`{ success, data?, error? }` envelope) — the
+ *  same bodies `main/ipc/remote-handlers.ts`'s RemoteDebugger* handlers send for the Console. Two reads have no
+ *  relay route: `getStop` is assembled from the halted thread's stack-trace + variables (reason/detail/threads only
+ *  travel the relay's SSE stream), and `getBreakpoints` is unavailable (the relay keeps no listable cache). */
+function relayBrsDebugDriver(serverUrl: string): BrsDebugDriver {
+  const route = (ip: string, sub: string): string => `/device/${encodeURIComponent(ip)}/debugger/${sub}`;
+  // `any`: wire data serialized by the relay's own controller — the same shapes the local driver returns.
+  const call = async (ip: string, sub: string, method: 'GET' | 'POST', body: Record<string, unknown> | null = null, timeout?: number): Promise<any> => {
+    const r = (await remoteHttpRequest(serverUrl, route(ip, sub), method, body, timeout)) as { success?: boolean; data?: unknown; error?: string } | null;
+    if (!r?.success) throw new Error(r?.error || 'Request failed.');
+    return r.data;
+  };
+  return {
+    // Same `{ ok, error? }` contract as the controller's attach; 25 s matches the Console's own relay attach timeout.
+    attach: (ip) => call(ip, 'attach', 'POST', {}, 25_000).then(() => ({ ok: true }), (e: unknown) => ({ ok: false, error: e instanceof Error ? e.message : String(e) })),
+    detach: (ip) => call(ip, 'detach', 'POST', {}),
+    status: (ip) => call(ip, 'status', 'GET'),
+    getStop: async (ip) => ({
+      ip,
+      stackFrames: await call(ip, 'stack-trace', 'POST', {}).catch(() => undefined),
+      variables: await call(ip, 'variables', 'POST', {}).catch(() => undefined),
+      partial: true
+    }),
+    getBreakpoints: async () => {
+      throw new Error('Breakpoint listing is not available for an RDS Relay device — the relay server owns the session and exposes no breakpoint list. debugger_set_breakpoints / debugger_remove_breakpoints return the affected entries.');
+    },
+    continue: (ip) => call(ip, 'continue', 'POST', {}),
+    pause: (ip) => call(ip, 'pause', 'POST', {}),
+    stepOver: (ip, threadIndex) => call(ip, 'step-over', 'POST', { threadIndex }),
+    stepIn: (ip, threadIndex) => call(ip, 'step-in', 'POST', { threadIndex }),
+    stepOut: (ip, threadIndex) => call(ip, 'step-out', 'POST', { threadIndex }),
+    stackTrace: (ip, threadIndex) => call(ip, 'stack-trace', 'POST', { threadIndex }),
+    variables: (ip, opts) => call(ip, 'variables', 'POST', { ...opts }),
+    execute: (ip, sourceCode, opts) => call(ip, 'execute', 'POST', { sourceCode, ...opts }),
+    addBreakpoints: (ip, breakpoints) => call(ip, 'add-breakpoints', 'POST', { breakpoints }),
+    removeBreakpointsByLocation: (ip, locations) => call(ip, 'remove-breakpoints-by-location', 'POST', { locations }),
+    setExceptionBreakpoints: (ip, filters) => call(ip, 'set-exception-breakpoints', 'POST', { filters })
+  };
+}
+
 /**
  * Execute one debugger verb against the shared controller. Returns `{ data }`
  * (already IPC-plain JSON) for a known verb, or `{ unknownVerb: true }`. Most
@@ -1269,7 +1721,7 @@ function normalizeBridgeBreakpoints(input: unknown): Array<Record<string, unknow
  * running are queued (returned with `pending:true`) until the next stop.
  */
 async function runDebuggerVerb(
-  controller: DebugSessionController,
+  controller: BrsDebugDriver,
   verb: string,
   ip: string,
   body: JsonObject
@@ -1280,28 +1732,29 @@ async function runDebuggerVerb(
     case 'attach': {
       const r = await controller.attach(ip);
       if (!r.ok) throw new Error(r.error || 'Attach failed.');
-      notifyAgentAction({ level: 'info', summary: `AI agent attached the debugger to ${deviceLabel(ip)}` });
-      return { data: { ...controller.status(ip), attached: true } };
+      notifyAgentAction({ level: 'info', summary: `AI agent attached the debugger to ${deviceLabel(ip)}`, ip });
+      return { data: { ...(await controller.status(ip)), attached: true } };
     }
     case 'detach': {
       await controller.detach(ip);
-      notifyAgentAction({ level: 'info', summary: `AI agent detached the debugger from ${deviceLabel(ip)}` });
+      notifyAgentAction({ level: 'info', summary: `AI agent detached the debugger from ${deviceLabel(ip)}`, ip });
       return { data: { ip, detached: true } };
     }
     case 'status':
-      return { data: controller.status(ip) };
+      return { data: await controller.status(ip) };
     case 'wait-for-stop': {
       const timeoutMs = Math.min(num(body.timeoutMs) ?? DEBUGGER_WAIT_DEFAULT_MS, DEBUGGER_WAIT_MAX_MS);
       const deadline = Date.now() + timeoutMs;
       for (;;) {
-        const st = controller.status(ip);
+        const st = await controller.status(ip);
         if (st.state === 'stopped') {
           // The device flips to `stopped` synchronously, but the snapshot (threads/stack/
           // variables — 3 device round-trips) lands a beat later; `getStop` returns null until
           // then. Keep polling rather than handing back `stopped:true, stop:null` — the snapshot
           // is always the very next thing the controller assigns, so this never waits long
           // (bounded by the same overall `timeoutMs` deadline as everything else here).
-          const stop = controller.getStop(ip);
+          // Over a relay `getStop` fetches the snapshot on demand, so it resolves first time.
+          const stop = await controller.getStop(ip);
           if (stop) return { data: { stopped: true, state: st.state, stop } };
         } else if (st.state === 'disconnected' || st.state === 'error') {
           return { data: { stopped: false, state: st.state } };
@@ -1312,7 +1765,7 @@ async function runDebuggerVerb(
     }
     case 'continue':
       await controller.continue(ip);
-      return { data: { ip, state: controller.status(ip).state } };
+      return { data: { ip, state: (await controller.status(ip)).state } };
     case 'pause':
       await controller.pause(ip);
       return { data: { ip, requested: 'pause' } };
@@ -1356,7 +1809,16 @@ async function runDebuggerVerb(
       return { data: await controller.removeBreakpointsByLocation(ip, locations) };
     }
     case 'list-breakpoints':
-      return { data: { breakpoints: controller.getBreakpoints(ip) } };
+      return { data: { breakpoints: await controller.getBreakpoints(ip) } };
+    case 'set-exception-breakpoints': {
+      // Roku OS 14.1+ (protocol 3.3): break where an exception is thrown — caught by try/catch and/or uncaught.
+      const condition = str(body.condition).trim();
+      const filters = (['caught', 'uncaught'] as const)
+        .filter((k) => body[k] === true)
+        .map((filter) => ({ filter, ...(condition ? { conditionExpression: condition } : {}) }));
+      const result = await controller.setExceptionBreakpoints(ip, filters);
+      return { data: { filters, result: result ?? null, supported: result !== undefined } };
+    }
     default:
       return { unknownVerb: true };
   }
@@ -1524,7 +1986,14 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     }
     audit.device = ip;
     try {
-      const result = await ecpQueryDirect(ip, endpoint);
+      // RCE has no ip:8060 and a relay device's LAN may be unroutable — same per-device routing as
+      // `/op/ecp_query` (query_app_ui lands here).
+      const routed = (await runOpForRce('ecp_query', { ip, endpoint })) ?? (await runOpForRemote('ecp_query', { ip, endpoint }));
+      if (routed && routed.status >= 400) {
+        sendJson(res, routed.status, routed.body);
+        return;
+      }
+      const result = routed ? routed.body : await ecpQueryDirect(ip, endpoint);
       sendJson(res, 200, { ip, endpoint, result });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -1605,7 +2074,8 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await rokuApi.launch(ip, appId, params);
       notifyAgentAction({
         level: 'info',
-        summary: `AI agent launched app \`${appId}\` on ${deviceLabel(ip)}`
+        summary: `AI agent launched app \`${appId}\` on ${deviceLabel(ip)}`,
+        ip
       });
       sendJson(res, 200, { ip, appId, result });
     } catch (e) {
@@ -1649,7 +2119,8 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await rokuApi.deeplink(ip, appId, contentId, mediaType);
       notifyAgentAction({
         level: 'info',
-        summary: `AI agent deep-linked \`${appId}\` on ${deviceLabel(ip)}`
+        summary: `AI agent deep-linked \`${appId}\` on ${deviceLabel(ip)}`,
+        ip
       });
       sendJson(res, 200, { ip, appId, contentId, mediaType, result });
     } catch (e) {
@@ -1672,7 +2143,8 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await rokuApi.post(ip, endpoint);
       notifyAgentAction({
         level: 'destructive',
-        summary: `AI agent POSTed \`${endpoint}\` to ${deviceLabel(ip)}`
+        summary: `AI agent POSTed \`${endpoint}\` to ${deviceLabel(ip)}`,
+        ip
       });
       sendJson(res, 200, { ip, endpoint, result });
     } catch (e) {
@@ -1722,9 +2194,11 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     }
     try {
       const result = await rokuApi.sideloadChannel({ ip, filePath, password });
+      if (result.success) recordRsgStamp(ip, filePath);
       notifyAgentAction({
         level: 'destructive',
-        summary: `AI agent sideloaded \`${path.basename(filePath)}\` on ${deviceLabel(ip)}`
+        summary: `AI agent sideloaded \`${path.basename(filePath)}\` on ${deviceLabel(ip)}`,
+        ip
       });
       sendJson(res, result.success ? 200 : 502, { ip, filePath, ...result });
     } catch (e) {
@@ -1754,7 +2228,8 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const result = await rokuApi.deleteSideload({ ip, password });
       notifyAgentAction({
         level: 'destructive',
-        summary: `AI agent removed the sideloaded channel on ${deviceLabel(ip)}`
+        summary: `AI agent removed the sideloaded channel on ${deviceLabel(ip)}`,
+        ip
       });
       sendJson(res, result.success ? 200 : 502, { ip, ...result });
     } catch (e) {
@@ -1794,7 +2269,8 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       const bufBytes = imageBuf ? imageBuf.length : 0;
       notifyAgentAction({
         level: 'info',
-        summary: `AI agent captured a screenshot from ${deviceLabel(ip)}`
+        summary: `AI agent captured a screenshot from ${deviceLabel(ip)}`,
+        ip
       });
       const payload: Record<string, unknown> = {
         ip,
@@ -1943,7 +2419,11 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     const isScreenshot = opId === 'screenshot';
     const agentWantsImage = isScreenshot ? params.returnImageBase64 !== false : true;
     if (isScreenshot) params.returnImageBase64 = true;
-    const result = (await runOpForRce(opId, params)) ?? (await rokuApi.runOpForHttp(op, params));
+    const result =
+      (await runOpForRce(opId, params)) ?? (await runOpForRemote(opId, params)) ?? (await rokuApi.runOpForHttp(op, params));
+    if ((opId === 'sideload' || opId === 'delete_sideload') && result.status >= 200 && result.status < 300 && typeof params.ip === 'string') {
+      recordRsgStampForOp(opId, params as { ip: string; filePath?: unknown; contentBase64?: unknown });
+    }
     if (
       isScreenshot &&
       result.status >= 200 &&
@@ -1975,7 +2455,8 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     if (result.status >= 200 && result.status < 300 && op.destructive) {
       notifyAgentAction({
         level: 'destructive',
-        summary: `AI agent ran ${op.title} on ${deviceLabel((params.ip as string) || null)}`
+        summary: `AI agent ran ${op.title} on ${deviceLabel((params.ip as string) || null)}`,
+        ip: (params.ip as string) || null
       });
     } else if (result.status >= 200 && result.status < 300 && !op.destructive) {
       // Silent for read-only; no toast.
@@ -2022,7 +2503,8 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       if (tool !== 'get_action_script_run') {
         notifyAgentAction({
           level: 'destructive',
-          summary: `AI agent ran \`${tool}\` on ${deviceLabel(resolveIp(target))}`
+          summary: `AI agent ran \`${tool}\` on ${deviceLabel(resolveIp(target))}`,
+          ip: resolveIp(target)
         });
       }
       sendJson(res, 200, result.data ?? {});
@@ -2097,30 +2579,58 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
   // Network Inspector (read-only). Whole-hotspot capture lives in the main
   // process, so these are bespoke main-direct routes (not /op/<id>): the
   // op framework can't reach the Electron-main NetworkInspectorService
-  // singleton. Every route is gated on the feature being enabled.
+  // singleton. Every route is gated on the feature being enabled. A
+  // connected RDS-Relay device is served from ITS relay's /network/* routes
+  // instead (networkInspectorTargetFor decides; same response shapes, plus
+  // `relayServerUrl`).
   // ============================================================
 
   if (method === 'GET' && pathname === '/network-inspector/status') {
+    const qIdx = url.indexOf('?');
+    const t = networkInspectorTargetFor(res, qIdx >= 0 ? new URLSearchParams(url.slice(qIdx + 1)).get('device') : undefined);
+    if (!t) return;
+    if (t.kind === 'remote') {
+      const status = (await relayNetwork(t.serverUrl, '/network/status')).status as NetworkInspectorStatus;
+      const readiness = status?.enabled
+        ? networkInspectorReadiness(status, RELAY_WHERE)
+        : { ready: false, notice: relayNiDisabled(t.serverUrl).error, remediation: relayNiDisabled(t.serverUrl).remediation };
+      sendJson(res, 200, { status, ready: readiness.ready, notice: readiness.notice, remediation: readiness.remediation, deviceIp: t.ip, relayServerUrl: t.serverUrl });
+      return;
+    }
     const svc = networkInspectorService();
     const status = svc.getStatus();
-    const readiness = networkInspectorReadiness(svc);
+    const readiness = networkInspectorReadiness(status);
     sendJson(res, 200, { status, ready: readiness.ready, notice: readiness.notice, remediation: readiness.remediation });
     return;
   }
 
   if (method === 'POST' && pathname === '/network-inspector/events') {
-    const svc = networkInspectorGate(res);
-    if (!svc) return;
     const body = await readJsonLoose(req);
     if (!send400IfJsonErr(res, body)) return;
-    const deviceIp = resolveNetworkInspectorDeviceIp(body.device);
-    const query: NetworkEventQuery = {
-      deviceIp,
+    const t = networkInspectorTargetFor(res, body.device);
+    if (!t) return;
+    const filters: Omit<NetworkEventQuery, 'deviceIp'> = {
       ...networkEventQueryFilters(body),
       limit: typeof body.limit === 'number' ? body.limit : undefined
     };
-    const events = svc.queryEventSummaries(query);
-    const readiness = networkInspectorReadiness(svc);
+    if (t.kind === 'remote') {
+      const status = await relayNetworkInspectorGate(res, t);
+      if (!status) return;
+      const events = filterEventSummaries(await relayDeviceEvents(t), filters);
+      const readiness = networkInspectorReadiness(status, RELAY_WHERE);
+      const payload: Record<string, unknown> = { events, count: events.length, deviceIp: t.ip, relayServerUrl: t.serverUrl };
+      if (events.length === 0 && !readiness.ready) {
+        payload.notice = readiness.notice;
+        payload.remediation = readiness.remediation;
+      }
+      sendJson(res, 200, payload);
+      return;
+    }
+    const svc = networkInspectorGate(res);
+    if (!svc) return;
+    const deviceIp = t.deviceIp;
+    const events = svc.queryEventSummaries({ deviceIp, ...filters });
+    const readiness = networkInspectorReadiness(svc.getStatus());
     const payload: Record<string, unknown> = { events, count: events.length, deviceIp: deviceIp ?? null };
     if (events.length === 0 && !readiness.ready) {
       payload.notice = readiness.notice;
@@ -2131,16 +2641,24 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
   }
 
   if (method === 'POST' && pathname === '/network-inspector/event-detail') {
-    const svc = networkInspectorGate(res);
-    if (!svc) return;
     const body = await readJsonLoose(req);
     if (!send400IfJsonErr(res, body)) return;
+    const t = networkInspectorTargetFor(res, body.device);
+    if (!t) return;
     const id = typeof body.id === 'string' ? body.id.trim() : '';
     if (!id) return void sendJson(res, 400, { error: 'Missing required `id` (from network_inspector_list_events).' });
     const includeFullBody = body.includeFullBody === true;
     const maxBodyChars =
       typeof body.maxBodyChars === 'number' && body.maxBodyChars > 0 ? Math.floor(body.maxBodyChars) : 4096;
-    const detail = await svc.getEventDetail(id);
+    let detail: ParsedNetworkEvent | null;
+    if (t.kind === 'remote') {
+      if (!(await relayNetworkInspectorGate(res, t))) return;
+      detail = ((await relayNetwork(t.serverUrl, `/network/event/${encodeURIComponent(id)}`)).event as ParsedNetworkEvent | null) ?? null;
+    } else {
+      const svc = networkInspectorGate(res);
+      if (!svc) return;
+      detail = await svc.getEventDetail(id);
+    }
     if (!detail) {
       sendJson(res, 404, {
         error: `No stored detail for event "${id}". It may be a DNS/TLS event (no body), or it was evicted from the buffer. Re-list events and use a current id.`
@@ -2148,18 +2666,34 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       return;
     }
     const { event, warnings } = sanitizeEventDetail(detail, { includeFullBody, maxBodyChars });
-    sendJson(res, 200, { event, warnings });
+    sendJson(res, 200, t.kind === 'remote' ? { event, warnings, relayServerUrl: t.serverUrl } : { event, warnings });
     return;
   }
 
   if (method === 'POST' && pathname === '/network-inspector/analyze') {
-    const svc = networkInspectorGate(res);
-    if (!svc) return;
     const body = await readJsonLoose(req);
     if (!send400IfJsonErr(res, body)) return;
-    const deviceIp = resolveNetworkInspectorDeviceIp(body.device);
+    const t = networkInspectorTargetFor(res, body.device);
+    if (!t) return;
+    if (t.kind === 'remote') {
+      const status = await relayNetworkInspectorGate(res, t);
+      if (!status) return;
+      // Same aggregation as the local branch (shared pure function), over the relay's summary window.
+      const analysis = analyzeEventSummaries(await relayDeviceEvents(t), networkEventQueryFilters(body));
+      const readiness = networkInspectorReadiness(status, RELAY_WHERE);
+      const payload: Record<string, unknown> = { analysis, deviceIp: t.ip, relayServerUrl: t.serverUrl };
+      if (analysis.totalMatched === 0 && !readiness.ready) {
+        payload.notice = readiness.notice;
+        payload.remediation = readiness.remediation;
+      }
+      sendJson(res, 200, payload);
+      return;
+    }
+    const svc = networkInspectorGate(res);
+    if (!svc) return;
+    const deviceIp = t.deviceIp;
     const analysis = svc.analyzeEvents({ deviceIp, ...networkEventQueryFilters(body) });
-    const readiness = networkInspectorReadiness(svc);
+    const readiness = networkInspectorReadiness(svc.getStatus());
     const payload: Record<string, unknown> = { analysis, deviceIp: deviceIp ?? null };
     if (analysis.totalMatched === 0 && !readiness.ready) {
       payload.notice = readiness.notice;
@@ -2170,11 +2704,10 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
   }
 
   if (method === 'POST' && pathname === '/network-inspector/find') {
-    const svc = networkInspectorGate(res);
-    if (!svc) return;
     const body = await readJsonLoose(req);
     if (!send400IfJsonErr(res, body)) return;
-    const deviceIp = resolveNetworkInspectorDeviceIp(body.device);
+    const t = networkInspectorTargetFor(res, body.device);
+    if (!t) return;
     const query = typeof body.query === 'string' ? body.query : '';
     if (!query.trim()) {
       sendJson(res, 400, { error: 'Missing required `query` (the text or regex to search for).' });
@@ -2193,6 +2726,28 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     });
     const limit =
       typeof body.limit === 'number' && body.limit > 0 ? Math.min(Math.floor(body.limit), 500) : 50;
+    if (t.kind === 'remote') {
+      const status = await relayNetworkInspectorGate(res, t);
+      if (!status) return;
+      // Same enrichment as the local branch: the relay's /network/find returns {id, total, scopes}
+      // for ONE device; cross-reference against that device's summary window for host/url/method/status.
+      const matches: Array<{ id: string }> = options
+        ? (await relayNetwork(t.serverUrl, '/network/find', 'POST', { deviceIp: t.ip, options })).matches ?? []
+        : [];
+      const byId = new Map((await relayDeviceEvents(t)).map((e) => [e.id, e]));
+      const enriched = matches.map((m) => ({ ...m, event: byId.get(m.id) ?? null })).slice(0, limit);
+      const readiness = networkInspectorReadiness(status, RELAY_WHERE);
+      const payload: Record<string, unknown> = { matches: enriched, count: enriched.length, deviceIp: t.ip, relayServerUrl: t.serverUrl };
+      if (enriched.length === 0 && !readiness.ready) {
+        payload.notice = readiness.notice;
+        payload.remediation = readiness.remediation;
+      }
+      sendJson(res, 200, payload);
+      return;
+    }
+    const svc = networkInspectorGate(res);
+    if (!svc) return;
+    const deviceIp = t.deviceIp;
     // Find only returns {id, total, scopes} — cross-reference against the summary buffer so the
     // agent gets host/url/method/status back in one call instead of a get_event_detail per hit.
     const summaries = svc.queryEventSummaries({ deviceIp, limit: 2000 });
@@ -2206,7 +2761,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       .flat()
       .map((m) => ({ ...m, event: byId.get(m.id) ?? null }))
       .slice(0, limit);
-    const readiness = networkInspectorReadiness(svc);
+    const readiness = networkInspectorReadiness(svc.getStatus());
     const payload: Record<string, unknown> = { matches: enriched, count: enriched.length, deviceIp: deviceIp ?? null };
     if (enriched.length === 0 && !readiness.ready) {
       payload.notice = readiness.notice;
@@ -2217,6 +2772,23 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
   }
 
   if (method === 'GET' && pathname === '/network-inspector/ca-info') {
+    const qIdx = url.indexOf('?');
+    const t = networkInspectorTargetFor(res, qIdx >= 0 ? new URLSearchParams(url.slice(qIdx + 1)).get('device') : undefined);
+    if (!t) return;
+    if (t.kind === 'remote') {
+      // The relay's CA, not the desktop's — a Roku behind that relay must trust the relay's proxy cert.
+      const [ca, st] = await Promise.all([relayNetwork(t.serverUrl, '/network/ca/info'), relayNetwork(t.serverUrl, '/network/status')]);
+      const status = st.status as NetworkInspectorStatus;
+      sendJson(res, 200, {
+        caInfo: ca.caInfo,
+        mitmEnabled: status?.mitmEnabled === true,
+        mitmActive: status?.mitmActive === true,
+        mitmListenAddress: status?.mitmListenAddress,
+        deviceIp: t.ip,
+        relayServerUrl: t.serverUrl
+      });
+      return;
+    }
     const svc = networkInspectorService();
     const status = svc.getStatus();
     sendJson(res, 200, {
@@ -2228,9 +2800,87 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     return;
   }
 
+  // Hermes stack trace → `.tsx` lines. Map comes from the device's installed package (its RDS-detected
+  // project) or an explicit `projectRoot` (newest dist-*/bundle map there). No device call is made.
+  if (method === 'POST' && pathname === '/decode-stack-trace') {
+    const body = await readJsonLoose(req);
+    if (!send400IfJsonErr(res, body)) return;
+    audit.params = { ...body, stackTrace: typeof body.stackTrace === 'string' ? `${body.stackTrace.length} chars` : body.stackTrace };
+    const stackTrace = typeof body.stackTrace === 'string' ? body.stackTrace : '';
+    const frames = parseHermesStackTrace(stackTrace);
+    if (frames.length === 0) {
+      sendJson(res, 400, { error: 'No Hermes frames found in `stackTrace` (expected lines like `at fn (/source/compiled/index.js:LINE:COL)`).' });
+      return;
+    }
+    let decoder: SourceMapDecoder | null = null;
+    let source: string | null = null;
+    const projectRoot = typeof body.projectRoot === 'string' ? body.projectRoot.trim() : '';
+    if (projectRoot) {
+      const info = detectRsgProject(path.join(projectRoot, 'roku-config.ts'));
+      decoder = SourceMapDecoder.forInfo(info ? { ...info, projectRoot } : { projectRoot });
+      source = decoder ? 'projectRoot' : null;
+    } else {
+      const target = resolveTarget(typeof body.device === 'string' ? body.device : undefined);
+      const ip = resolveIp(target) || state.selectedDevice?.ip || '';
+      const serial = target?.targetSerial || connectedDevices().find((d) => d.ip === ip)?.serial || undefined;
+      decoder = resolveLocalDecoder(ip, serial);
+      source = decoder ? 'device' : null;
+      audit.device = ip || null;
+    }
+    const decoded = frames.map((f) => ({ ...f, original: decoder ? decoder.decode(f) : null }));
+    sendJson(res, 200, {
+      sourceMap: decoder?.mapPath ?? null,
+      sourceMapFrom: source,
+      frames: decoded,
+      text: decoded.map((f) => formatDecodedFrame(f, f.original)).join('\n'),
+      ...(decoder ? {} : { warning: 'No source map known. Install the package from its project folder in Roku Dev Studio, or pass `projectRoot`.' })
+    });
+    return;
+  }
+
+  if (method === 'POST' && pathname.startsWith('/ts-debugger/')) {
+    const verb = pathname.slice('/ts-debugger/'.length);
+    const body = await readJsonLoose(req);
+    if (!send400IfJsonErr(res, body)) return;
+    audit.params = body;
+    const ctx = resolveIpForConnectedDevice(res, body);
+    if (!ctx) return;
+    const { ip } = ctx;
+    audit.device = ip;
+    // A relay device's TS session is owned by its relay server (9999 is single-client) — forward the verb to
+    // the relay's routes; local + RCE devices drive main's own controller.
+    const dev = connectedDevices().find((d) => d.ip === ip);
+    let driver: TsDebugDriver = getTsDebugSessionController();
+    if (dev?.source === 'remote') {
+      const serverUrl = relayServerUrlFor(dev);
+      if (!serverUrl) {
+        sendJson(res, 409, { error: `The RDS Relay location for ${ip} could not be resolved — reconnect the device in Roku Dev Studio and retry.` });
+        return;
+      }
+      driver = relayTsDebugDriver(serverUrl);
+    }
+    try {
+      const result = await runTsDebuggerVerb(driver, verb, ip, body);
+      if (result.unknownVerb) {
+        sendJson(res, 404, { error: `Unknown ts-debugger verb "${verb}".` });
+        return;
+      }
+      sendJson(res, 200, result.data);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      sendJson(res, /attach first|not attached/i.test(msg) ? 409 : 502, { error: msg });
+    }
+    return;
+  }
+
   // BrightScript socket debugger — one dispatcher for every `/debugger/<verb>` route
   // (attach, detach, status, wait-for-stop, continue, pause, step, callstack, variables,
   // evaluate, set-/remove-/list-breakpoints). See runDebuggerVerb.
+  // Three device sources, one verb runner: a LOCAL device drives main's own controller (8081 dialed
+  // directly); an RCE device drives that same controller through the instance's ports-bridge socket
+  // factory (`attachDebuggerForDevice`, shared with the Console's IPC attach — its "ip" is the serial);
+  // a RELAY device's session is relay-hosted (8081 is single-client and the Console attached through
+  // the relay), so every verb is forwarded to the relay's `/device/<ip>/debugger/*` routes instead.
   if (method === 'POST' && pathname.startsWith('/debugger/')) {
     const verb = pathname.slice('/debugger/'.length);
     const body = await readJsonLoose(req);
@@ -2240,8 +2890,18 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     if (!ctx) return;
     const { ip } = ctx;
     audit.device = ip;
+    const dev = connectedDevices().find((d) => d.ip === ip);
+    let driver: BrsDebugDriver = localBrsDebugDriver();
+    if (dev?.source === 'remote') {
+      const serverUrl = relayServerUrlFor(dev);
+      if (!serverUrl) {
+        sendJson(res, 409, { error: `The RDS Relay location for ${ip} could not be resolved — reconnect the device in Roku Dev Studio and retry.` });
+        return;
+      }
+      driver = relayBrsDebugDriver(serverUrl);
+    }
     try {
-      const result = await runDebuggerVerb(getDebugSessionController(), verb, ip, body);
+      const result = await runDebuggerVerb(driver, verb, ip, body);
       if (result.unknownVerb) {
         sendJson(res, 404, { error: `Unknown debugger verb "${verb}".` });
         return;
@@ -2324,7 +2984,8 @@ function sanitizeOneDevice(d: Record<string, unknown>): DeviceSnapshot {
     remoteLocationId: typeof d.remoteLocationId === 'string' ? d.remoteLocationId : null,
     isTabFocused: !!d.isTabFocused,
     isTabOpen: d.isTabOpen == null ? undefined : !!d.isTabOpen,
-    isReachable: d.isReachable == null ? undefined : !!d.isReachable
+    isReachable: d.isReachable == null ? undefined : !!d.isReachable,
+    rsg2: d.rsg2 == null ? undefined : !!d.rsg2
   };
 }
 
@@ -2332,6 +2993,13 @@ function sanitizeStatePush(raw: unknown): Partial<BridgeState> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Partial<BridgeState> = {};
   const o = raw as Record<string, unknown>;
+
+  if (Array.isArray(o.knownDevices)) {
+    out.knownDevices = o.knownDevices
+      .filter((d): d is Record<string, unknown> => d != null && typeof d === 'object' && !Array.isArray(d))
+      .map(sanitizeOneDevice);
+    out.knownDevicesObservedAt = new Date().toISOString();
+  }
 
   if (o.selectedDevice != null && typeof o.selectedDevice === 'object' && !Array.isArray(o.selectedDevice)) {
     const d = o.selectedDevice as Record<string, unknown>;
@@ -2347,6 +3015,10 @@ function sanitizeStatePush(raw: unknown): Partial<BridgeState> {
     const prev = state.selectedDevice;
     const sameDevice =
       !!prev && ((!!incoming.ip && prev.ip === incoming.ip) || (!!incoming.serial && prev.serial === incoming.serial));
+    // The panel's device object also has no `remoteLocationId` (it lives on the tab) and, for a relay tab, often
+    // no serial — but the device-list snapshot for the same ip has both, and every focused-device route that
+    // resolves a relay URL or a serial-keyed record reads them from here. Fill from that entry.
+    const known = incoming.ip ? (out.knownDevices ?? state.knownDevices).find((d) => d.ip === incoming.ip) : undefined;
     out.selectedDevice = {
       ...incoming,
       ...(sameDevice
@@ -2355,20 +3027,23 @@ function sanitizeStatePush(raw: unknown): Partial<BridgeState> {
             friendlyDeviceName: incoming.friendlyDeviceName ?? prev!.friendlyDeviceName,
             modelName: incoming.modelName ?? prev!.modelName,
             modelNumber: incoming.modelNumber ?? prev!.modelNumber,
-            softwareVersion: incoming.softwareVersion ?? prev!.softwareVersion
+            softwareVersion: incoming.softwareVersion ?? prev!.softwareVersion,
+            // The Action Scripts panel's leaner push doesn't carry rsg2 — don't let it clobber a known value.
+            rsg2: incoming.rsg2 ?? prev!.rsg2
+          }
+        : {}),
+      ...(known
+        ? {
+            serial: incoming.serial ?? (sameDevice ? prev!.serial : null) ?? known.serial,
+            remoteLocationId: incoming.remoteLocationId ?? known.remoteLocationId,
+            source: incoming.source === 'unknown' ? known.source : incoming.source,
+            friendlyDeviceName: incoming.friendlyDeviceName ?? (sameDevice ? prev!.friendlyDeviceName : null) ?? known.friendlyDeviceName
           }
         : {}),
       observedAt: new Date().toISOString()
     };
   } else if (o.selectedDevice === null) {
     out.selectedDevice = null;
-  }
-
-  if (Array.isArray(o.knownDevices)) {
-    out.knownDevices = o.knownDevices
-      .filter((d): d is Record<string, unknown> => d != null && typeof d === 'object' && !Array.isArray(d))
-      .map(sanitizeOneDevice);
-    out.knownDevicesObservedAt = new Date().toISOString();
   }
 
   if (o.appConnector != null && typeof o.appConnector === 'object' && !Array.isArray(o.appConnector)) {

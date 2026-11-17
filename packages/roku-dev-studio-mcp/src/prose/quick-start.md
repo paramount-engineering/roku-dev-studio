@@ -11,9 +11,8 @@ device through the Roku Dev Studio desktop app and exposes **two surfaces**:
    `app_connector_disconnect`, `rale_get_node_by_id`,
    `telnet_connect` / `telnet_disconnect` / `get_telnet_log`,
    `console_monitor_findings`, `device_performance_metrics`.
-   Two of these (`sideload`, `delete_sideload`) do **not** work against a
-   Roku Cloud Emulator (`rce`) device — see §4 for the three device kinds
-   and which tools each one supports.
+   All of these work against every device kind — see §4 for `local` /
+   `remote` / `rce`.
 2. **Action Scripts** — `validate_script` + `send_script_to_builder`.
    A script opens in the Builder UI for the human to review. Nothing runs
    automatically — unless the user has turned on **Settings → Action
@@ -93,14 +92,13 @@ Every entry from `list_devices` / `get_selected_device` carries a `source`:
   will never start one on your behalf, and no MCP tool does — if it's not
   running, tell the user to start it in Roku Dev Studio first.
 
-**Most tools work the same against `rce` as `local`/`remote`.** The bridge
+**Every tool works the same against `rce` as `local`/`remote`.** The bridge
 detects an `rce` target and dials its Device API directly instead of a real
 IP — `keypress`, `launch_app`, `ecp_query`, `ecp_post`, `input_text`,
-`deep_link`, `get_app_icon`, `test_connection`, and `screenshot` all work
-normally, no extra step needed. `rale_command`/`app_function`/`telnet_*`
-also work unchanged (renderer-routed regardless of device kind). **Only
-`sideload` and `delete_sideload` don't yet support `rce`** — use Dev
-Studio's Sideload Relay or the Dev App tab for those instead.
+`deep_link`, `get_app_icon`, `test_connection`, `screenshot`, `sideload`
+and `delete_sideload` all work normally, no extra step needed.
+`rale_command`/`app_function`/`telnet_*` also work unchanged
+(renderer-routed regardless of device kind).
 
 ## 5. Doing a single action (direct ops path)
 
@@ -296,6 +294,11 @@ The port is only open when the channel was launched **with debugging**
 does not open it, and `debugger_attach` returns an actionable error.
 Breakpoints added while the channel is running come back `pending: true`
 and register at the next stop.
+
+This section is the BrightScript (8081) debugger. Check `rsg2` in the device
+snapshot first (`get_selected_device` / `list_devices`): when it is `true` the
+foreground app is RSG 2.0 (TypeScript / Hermes) — use `ts_debugger_attach`
+(port 9999) and the `ts_debugger_*` tools instead of `debugger_attach`.
 
 ## 10. Network Inspector (captured device traffic)
 

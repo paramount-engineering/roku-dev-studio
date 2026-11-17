@@ -32,6 +32,7 @@ const catalogs = require('roku-dev-studio-api/lib/catalogs') as {
   POST_PRESETS: ReadonlyArray<{ endpoint: string; label: string }>;
   MEDIA_PLAYER_STATES: ReadonlyArray<{ value: string; label: string }>;
   ACTIVE_APP_IF_ATTRIBUTES: ReadonlyArray<{ value: string; label: string }>;
+  APP_UI_NODE_ATTRIBUTES: ReadonlyArray<{ value: string; label: string }>;
   WAIT_SOURCES: readonly string[];
   IF_SOURCES: readonly string[];
   DEVICE_PERFORMANCE_CHART_IDS: readonly string[];
@@ -135,6 +136,7 @@ export function buildCapabilityBundle(): object {
       ifSources: catalogs.IF_SOURCES,
       mediaPlayerStates: catalogs.MEDIA_PLAYER_STATES,
       activeAppAttributes: catalogs.ACTIVE_APP_IF_ATTRIBUTES,
+      appUiNodeAttributes: catalogs.APP_UI_NODE_ATTRIBUTES,
       raleNodeFieldOperators: catalogs.NODE_FIELD_OPERATOR_DEFS
     },
     devicePerformanceCharts: catalogs.DEVICE_PERFORMANCE_CHART_IDS,
