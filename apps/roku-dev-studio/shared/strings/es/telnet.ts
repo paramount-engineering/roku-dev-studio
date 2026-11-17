@@ -10,7 +10,7 @@
 export const telnet = {
   // Connection status pill (right of the console header)
   statusConnecting: 'Conectando...',
-  markerLine: (n: number, time: string): string => `──────── Mark ${n} · ${time} ────────`, // i18n-todo
+  markerLine: (n: number, time: string): string => `──────── Marca ${n} · ${time} ────────`,
   connectionFailed: 'La conexión falló',
   connectionLost: 'Se perdió la conexión',
   unknownError: 'Error desconocido',

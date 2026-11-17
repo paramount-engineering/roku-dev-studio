@@ -49,14 +49,14 @@ export const consoleLog = {
   urlSpanTitle: 'Faceți clic pentru previzualizare. ⌘-clic sau Ctrl-clic pentru a deschide în browser.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
-  modeSelectAria: 'Find, Filter or Exclude mode', // i18n-todo
+  modeSelectAria: 'Mod Caută, Filtrează sau Exclude',
   modeFind: 'Caută',
   modeFilter: 'Filtrează',
-  modeExclude: 'Exclude', // i18n-todo
-  levelSelectAria: 'Log Level', // i18n-todo
-  levelAll: 'All Levels', // i18n-todo
-  levelWarnings: 'Warnings & Errors', // i18n-todo
-  levelErrors: 'Errors Only', // i18n-todo
+  modeExclude: 'Exclude',
+  levelSelectAria: 'Nivel jurnal',
+  levelAll: 'Toate nivelurile',
+  levelWarnings: 'Avertismente și erori',
+  levelErrors: 'Doar erori',
   queryPlaceholder: 'Caută...',
   queryAria: 'Interogare de căutare sau filtrare',
   // Option-button tooltips: `alt` appends the (Alt+…) shortcut hint the main window binds.
@@ -82,7 +82,7 @@ export const consoleLog = {
   filteringRemote: 'Se filtrează…',
   searchFailed: 'Căutarea a eșuat',
   filterFailed: 'Filtrarea a eșuat',
-  linesKept: (n: number, capped: boolean): string => `${n.toLocaleString()} line${n === 1 ? '' : 's'} kept${capped ? ' (capped)' : ''}`, // i18n-todo
+  linesKept: (n: number, capped: boolean): string => `${n.toLocaleString()} ${n % 100 === 0 || n % 100 >= 20 ? 'de ' : ''}${n === 1 ? 'linie păstrată' : 'linii păstrate'}${capped ? ' (limitat)' : ''}`,
   linesMatched: (n: number, capped: boolean): string => {
     const mod100 = n % 100;
     const useDe = mod100 === 0 || (mod100 >= 20 && mod100 <= 99);
@@ -160,7 +160,7 @@ export const consoleLog = {
   // Romanian copy for each catalog entry, keyed by the entry `id` (same ids/shape as the
   // English catalog). BrightScript/Roku technical tokens, code literals, API/type names and
   // message signatures are kept verbatim; only the surrounding prose is translated.
-  crashSourceMap: (sha: string): string => `Source map ${sha}`, // i18n-todo
+  crashSourceMap: (sha: string): string => `Source map ${sha}`,
   errors: {
     'type-mismatch': {
       title: 'Nepotrivire de tip',
@@ -487,46 +487,46 @@ export const consoleLog = {
       fix: 'Vedeți blocarea + urma stivei în Monitor consolă; protejați apelul defectuos cu try/catch sau corectați linia defectuoasă.',
     },
     'ts-hbc-not-permitted': {
-      title: 'Compiled Hermes bytecode refused', // i18n-todo
-      meaning: "The app's manifest ts_path points at a Hermes bytecode file (.hbc) and this device will not run it; the app exits right after launch.", // i18n-todo
-      cause: 'The package was built with `rk dev --compile-ts` (or a dist-build bytecode bundle) and the device has no Roku-issued rsg_typescript token.', // i18n-todo
-      fix: 'Build and sideload the JavaScript bundle instead (`rk dev --no-sideload`, zip dist-dev/pkg-dir). Bytecode needs a per-device token Roku issues out of band.', // i18n-todo
+      title: 'Bytecode Hermes compilat refuzat',
+      meaning: 'ts_path din manifestul aplicației indică un fișier bytecode Hermes (.hbc), iar acest dispozitiv nu îl va rula; aplicația se închide imediat după lansare.',
+      cause: 'Pachetul a fost construit cu `rk dev --compile-ts` (sau ca bundle bytecode dist-build), iar dispozitivul nu are un token rsg_typescript emis de Roku.',
+      fix: 'Construiți și încărcați în schimb bundle-ul JavaScript (`rk dev --no-sideload`, arhivați dist-dev/pkg-dir). Bytecode-ul are nevoie de un token per dispozitiv pe care Roku îl emite separat.',
     },
     'ts-debugger-wait-timeout': {
-      title: 'No TypeScript debugger connected in time', // i18n-todo
-      meaning: 'The app was launched with inspect=true, waited about five seconds for a debugger on port 9999, and then continued without one.', // i18n-todo
-      cause: 'Nothing connected to the Hermes inspector during the wait window.', // i18n-todo
-      fix: 'Attach the TS Debugger before launching, or launch without the inspect flag if you do not need to break on startup.', // i18n-todo
+      title: 'Niciun depanator TypeScript nu s-a conectat la timp',
+      meaning: 'Aplicația a fost lansată cu inspect=true, a așteptat circa cinci secunde un depanator pe portul 9999 și apoi a continuat fără el.',
+      cause: 'Nimic nu s-a conectat la inspectorul Hermes în fereastra de așteptare.',
+      fix: 'Atașați Depanatorul TypeScript înainte de lansare sau lansați fără indicatorul inspect dacă nu aveți nevoie de oprire la pornire.',
     },
     'ts-debugger-wait': {
-      title: 'Waiting for a TypeScript debugger', // i18n-todo
-      meaning: 'The app is holding its TypeScript program until a debugger connects on port 9999 (launched with inspect=true).', // i18n-todo
-      cause: 'Expected when a debugger launch is requested; it is not an error.', // i18n-todo
-      fix: 'Nothing to fix. Connect a debugger within the window or wait for the timeout line.', // i18n-todo
+      title: 'Se așteaptă un depanator TypeScript',
+      meaning: 'Aplicația își reține programul TypeScript până când un depanator se conectează pe portul 9999 (lansată cu inspect=true).',
+      cause: 'Așteptat când se solicită o lansare cu depanator; nu este o eroare.',
+      fix: 'Nimic de remediat. Conectați un depanator în fereastra de așteptare sau așteptați linia de expirare.',
     },
     'ts-debugger-connected': {
-      title: 'TypeScript debugger connected', // i18n-todo
-      meaning: 'A Chrome DevTools Protocol client connected to the Hermes inspector and the program resumed.', // i18n-todo
-      cause: 'A debugger attached during the inspect wait window.', // i18n-todo
-      fix: 'Nothing to fix.', // i18n-todo
+      title: 'Depanator TypeScript conectat',
+      meaning: 'Un client Chrome DevTools Protocol s-a conectat la inspectorul Hermes și programul a fost reluat.',
+      cause: 'Un depanator s-a atașat în fereastra de așteptare inspect.',
+      fix: 'Nimic de remediat.',
     },
     'ts-component-render-error': {
-      title: 'A TypeScript component threw while rendering', // i18n-todo
-      meaning: "A component function threw inside the SDK's ErrorBoundary; that anchor renders nothing and the rest of the app keeps running.", // i18n-todo
-      cause: 'An exception in a component body or in a reactive expression (often reading a property of an undefined input or a missing node).', // i18n-todo
-      fix: "Read the stack printed after this line; decode it against the build's source map (`rk decode-stack`) to get the .tsx line, and guard the input.", // i18n-todo
+      title: 'O componentă TypeScript a aruncat o excepție la randare',
+      meaning: 'O funcție de componentă a aruncat o excepție în interiorul ErrorBoundary din SDK; acea ancoră nu randează nimic, iar restul aplicației continuă să ruleze.',
+      cause: 'O excepție în corpul unei componente sau într-o expresie reactivă (adesea citirea unei proprietăți a unei intrări nedefinite sau a unui nod lipsă).',
+      fix: 'Citiți stiva afișată după această linie; decodați-o cu source map-ul build-ului (`rk decode-stack`) pentru a obține linia .tsx și protejați intrarea.',
     },
     'ts-uncaught-exception': {
-      title: 'Uncaught TypeScript exception', // i18n-todo
-      meaning: 'The TypeScript program ended on an uncaught JavaScript exception; this line names the build\'s source-map SHA. The frames are printed only when the app calls enableExceptionTagging(); while the TypeScript Debugger is attached, its Errors carry them.', // i18n-todo
-      cause: 'An exception escaped every handler on the Program thread.', // i18n-todo
-      fix: "Decode the stack with the matching build's source map (`rk decode-stack`), then add a try/catch or fix the faulting expression.", // i18n-todo
+      title: 'Excepție TypeScript neprinsă',
+      meaning: 'Programul TypeScript s-a încheiat cu o excepție JavaScript neprinsă; această linie indică SHA-ul source map-ului build-ului. Cadrele sunt afișate doar când aplicația apelează enableExceptionTagging(); cât timp Depanatorul TypeScript este atașat, panoul său Erori le conține.',
+      cause: 'O excepție a scăpat de toate handler-ele de pe thread-ul Program.',
+      fix: 'Decodați stiva cu source map-ul build-ului corespunzător (`rk decode-stack`), apoi adăugați un try/catch sau corectați expresia defectă.',
     },
     'ts-sourcemap-tag': {
-      title: 'Source-map-tagged stack trace', // i18n-todo
-      meaning: 'The stack above this tag was produced by a build whose source map has this SHA; the tag lets a decoder pick the right map.', // i18n-todo
-      cause: "enableExceptionTagging() is on, so every Error.stack carries its build's SHA.", // i18n-todo
-      fix: 'Nothing to fix. Keep the dist-*/bundle/source/compiled map of that build to decode the frames.', // i18n-todo
+      title: 'Urmă a stivei etichetată cu source map',
+      meaning: 'Stiva de deasupra acestei etichete a fost produsă de un build al cărui source map are acest SHA; eticheta permite decodorului să aleagă harta potrivită.',
+      cause: 'enableExceptionTagging() este activ, așa că fiecare Error.stack poartă SHA-ul build-ului său.',
+      fix: 'Nimic de remediat. Păstrați harta dist-*/bundle/source/compiled a acelui build pentru a decoda cadrele.',
     },
   },
 
@@ -542,7 +542,7 @@ export const consoleLog = {
     'Network/HTTP': 'Rețea/HTTP',
     'Deploy': 'Implementare',
     'Debugger': 'Depanator',
-    'TypeScript/Hermes': 'TypeScript/Hermes', // i18n-todo
+    'TypeScript/Hermes': 'TypeScript/Hermes',
     'Other': 'Altele',
   },
 };

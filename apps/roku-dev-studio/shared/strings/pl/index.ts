@@ -24,14 +24,10 @@ import { utils } from './utils.js';
 import { logFileViewer } from './log-file-viewer.js';
 import { menu } from './menu.js';
 import { staticAnalysis } from './static-analysis.js';
-// Placeholder: reuse the English Debugger strings until a Polish translation exists.
-import { debuggerStrings } from '../debugger.js';
-// Placeholder: reuse the English "Try Demo App" strings until a Polish translation exists.
-import { tryDemoApp } from '../try-demo-app.js';
-// Placeholder: reuse the English Crash Report strings until a translation exists.
-import { crashReport } from '../crashReport.js';
-// Placeholder: reuse the English Ports window strings until a translation exists.
-import { portTerminal } from '../port-terminal.js';
+import { debuggerStrings } from './debugger.js';
+import { tryDemoApp } from './try-demo-app.js';
+import { crashReport } from './crashReport.js';
+import { portTerminal } from './port-terminal.js';
 import { toolRequests } from './tool-requests.js';
 
 export const pl = {

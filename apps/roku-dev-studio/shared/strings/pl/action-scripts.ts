@@ -85,11 +85,11 @@ export const actionScripts = {
   sourceActiveApp: 'Aktywna aplikacja',
   sourceRaleNodeField: 'Pole węzła RALE',
   sourceVariables: 'Zmienne',
-  sourceAppUiNode: 'App UI Node', // i18n-todo
-  labelNodeName: 'Node Name', // i18n-todo
-  labelNodeType: 'Node Type', // i18n-todo
-  placeholderNodeName: 'name attribute, e.g. titleLabel', // i18n-todo
-  placeholderNodeType: 'Optional, e.g. Label', // i18n-todo
+  sourceAppUiNode: 'Węzeł App UI',
+  labelNodeName: 'Nazwa węzła',
+  labelNodeType: 'Typ węzła',
+  placeholderNodeName: 'atrybut name, np. titleLabel',
+  placeholderNodeType: 'Opcjonalnie, np. Label',
 
   // Value-with-operator label (Builder compare cells)
   labelValue: 'Wartość',
@@ -337,8 +337,8 @@ export const actionScripts = {
       strona RALE warunku Oczekiwania, ale oceniana jednorazowo na potrzeby rozgałęzienia.
     </p>
   `,
-  helpBodyWaitAppUi: `<p>Polls ECP <code>/query/app-ui</code> — the rendered SceneGraph tree — until one attribute of a node matches the comparison (operator + value). Find the node by its <strong>name</strong> (its SceneGraph id), its <strong>type</strong>, or both.</p><p>Works for BrightScript and TypeScript (RSG 2.0) Apps and needs no App Connector. <code>exists</code>, <code>visible</code> and <code>focused</code> compare against <code>true</code> / <code>false</code>; a missing node only satisfies <code>exists</code> checks, every other attribute keeps polling until the node appears.</p>`, // i18n-todo
-  helpBodyIfAppUi: `<p>One-shot check of an <strong>App UI node</strong> attribute from <code>/query/app-ui</code> (name and/or type, attribute, operator, value). Same shape as the App UI side of a Wait condition, but evaluated once for branching.</p>`, // i18n-todo
+  helpBodyWaitAppUi: `<p>Odpytuje ECP <code>/query/app-ui</code> — wyrenderowane drzewo SceneGraph — aż jeden atrybut węzła spełni porównanie (operator + wartość). Znajdź węzeł po jego <strong>nazwie</strong> (id SceneGraph), <strong>typie</strong> lub obu.</p><p>Działa dla aplikacji BrightScript i TypeScript (RSG 2.0) i nie wymaga App Connector. <code>exists</code>, <code>visible</code> i <code>focused</code> są porównywane z <code>true</code> / <code>false</code>; brakujący węzeł spełnia tylko sprawdzenia <code>exists</code>, każdy inny atrybut jest odpytywany dalej, aż węzeł się pojawi.</p>`,
+  helpBodyIfAppUi: `<p>Jednorazowe sprawdzenie atrybutu <strong>węzła App UI</strong> z <code>/query/app-ui</code> (nazwa i/lub typ, atrybut, operator, wartość). Taka sama struktura jak strona App UI warunku Oczekiwania, ale oceniana jednorazowo na potrzeby rozgałęzienia.</p>`,
   helpBodyIfVariables: `
     <p>
       Porównuje wartość zapisaną w <strong>zmiennej skryptu</strong> (z poprzedniego polecenia RALE lub przypisania funkcji aplikacji)
@@ -573,13 +573,13 @@ export const actionScripts = {
   ifDetailVariableEmpty: 'Zmienna: nie ustawiono',
   ifDetailActiveApp: (attr: string): string => `Aktywna aplikacja ${attr}`,
   ifDetailActiveAppEmpty: 'Aktywna aplikacja: nie ustawiono',
-  waitDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
-  waitDetailAppUiIncomplete: 'App UI Node: incomplete', // i18n-todo
-  ifDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
-  ifDetailAppUiEmpty: 'App UI Node: not set', // i18n-todo
-  logWaitingAppUiNode: (line: string): string => `Waiting for App UI node: ${line}`, // i18n-todo
-  pollAppUiValue: (value: string): string => `value "${value}"`, // i18n-todo
-  pollAppUiNodeMissing: 'node not found', // i18n-todo
+  waitDetailAppUi: (line: string): string => `Węzeł App UI: ${line}`,
+  waitDetailAppUiIncomplete: 'Węzeł App UI: niekompletne',
+  ifDetailAppUi: (line: string): string => `Węzeł App UI: ${line}`,
+  ifDetailAppUiEmpty: 'Węzeł App UI: nie ustawiono',
+  logWaitingAppUiNode: (line: string): string => `Oczekiwanie na węzeł App UI: ${line}`,
+  pollAppUiValue: (value: string): string => `wartość "${value}"`,
+  pollAppUiNodeMissing: 'nie znaleziono węzła',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Oczekiwanie ${ms} ms...`,

@@ -48,14 +48,14 @@ export const consoleLog = {
   urlSpanTitle: 'Натисніть для попереднього перегляду. ⌘+клік або Ctrl+клік, щоб відкрити у браузері.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
-  modeSelectAria: 'Find, Filter or Exclude mode', // i18n-todo
+  modeSelectAria: 'Режим: Пошук, Фільтр або Виключити',
   modeFind: 'Пошук',
   modeFilter: 'Фільтр',
-  modeExclude: 'Exclude', // i18n-todo
-  levelSelectAria: 'Log Level', // i18n-todo
-  levelAll: 'All Levels', // i18n-todo
-  levelWarnings: 'Warnings & Errors', // i18n-todo
-  levelErrors: 'Errors Only', // i18n-todo
+  modeExclude: 'Виключити',
+  levelSelectAria: 'Рівень журналу',
+  levelAll: 'Усі рівні',
+  levelWarnings: 'Попередження та помилки',
+  levelErrors: 'Лише помилки',
   queryPlaceholder: 'Пошук...',
   queryAria: 'Запит пошуку або фільтра',
   // Option-button tooltips: `alt` appends the (Alt+…) shortcut hint the main window binds.
@@ -81,7 +81,7 @@ export const consoleLog = {
   filteringRemote: 'Фільтрування…',
   searchFailed: 'Помилка пошуку',
   filterFailed: 'Помилка фільтра',
-  linesKept: (n: number, capped: boolean): string => `${n.toLocaleString()} line${n === 1 ? '' : 's'} kept${capped ? ' (capped)' : ''}`, // i18n-todo
+  linesKept: (n: number, capped: boolean): string => `Збережено ${n.toLocaleString()} ${n % 10 === 1 && n % 100 !== 11 ? 'рядок' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'рядки' : 'рядків'}${capped ? ' (обмежено)' : ''}`,
   linesMatched: (n: number, capped: boolean): string => {
     const mod10 = n % 10;
     const mod100 = n % 100;
@@ -186,7 +186,7 @@ export const consoleLog = {
   // ── BrightScript error catalog (brightscript-error-catalog.ts) ────────────────────────
   // Локалізований текст для кожного запису каталогу з ключем за `id`. Технічні токени
   // BrightScript/Roku (типи, API, оператори, сигнатури повідомлень) залишаються без змін.
-  crashSourceMap: (sha: string): string => `Source map ${sha}`, // i18n-todo
+  crashSourceMap: (sha: string): string => `Source map ${sha}`,
   errors: {
     'type-mismatch': {
       title: 'Невідповідність типів',
@@ -513,46 +513,46 @@ export const consoleLog = {
       fix: 'Перегляньте збій + трасування в Моніторі консолі; захистіть проблемний виклик за допомогою try/catch або виправте проблемний рядок.',
     },
     'ts-hbc-not-permitted': {
-      title: 'Compiled Hermes bytecode refused', // i18n-todo
-      meaning: "The app's manifest ts_path points at a Hermes bytecode file (.hbc) and this device will not run it; the app exits right after launch.", // i18n-todo
-      cause: 'The package was built with `rk dev --compile-ts` (or a dist-build bytecode bundle) and the device has no Roku-issued rsg_typescript token.', // i18n-todo
-      fix: 'Build and sideload the JavaScript bundle instead (`rk dev --no-sideload`, zip dist-dev/pkg-dir). Bytecode needs a per-device token Roku issues out of band.', // i18n-todo
+      title: 'Скомпільований байт-код Hermes відхилено',
+      meaning: 'ts_path у маніфесті застосунку вказує на файл байт-коду Hermes (.hbc), і цей пристрій його не виконає; застосунок завершується одразу після запуску.',
+      cause: 'Пакет зібрано з `rk dev --compile-ts` (або як bundle байт-коду dist-build), а пристрій не має токена rsg_typescript, виданого Roku.',
+      fix: 'Натомість зберіть і завантажте bundle JavaScript (`rk dev --no-sideload`, заархівуйте dist-dev/pkg-dir). Для байт-коду потрібен токен на пристрій, який Roku видає окремо.',
     },
     'ts-debugger-wait-timeout': {
-      title: 'No TypeScript debugger connected in time', // i18n-todo
-      meaning: 'The app was launched with inspect=true, waited about five seconds for a debugger on port 9999, and then continued without one.', // i18n-todo
-      cause: 'Nothing connected to the Hermes inspector during the wait window.', // i18n-todo
-      fix: 'Attach the TS Debugger before launching, or launch without the inspect flag if you do not need to break on startup.', // i18n-todo
+      title: 'Налагоджувач TypeScript не підключився вчасно',
+      meaning: 'Застосунок запущено з inspect=true, він близько п’яти секунд чекав на налагоджувач на порту 9999, а потім продовжив без нього.',
+      cause: 'Ніхто не підключився до інспектора Hermes протягом вікна очікування.',
+      fix: 'Підключіть Налагоджувач TypeScript перед запуском або запускайте без прапорця inspect, якщо зупинка на старті не потрібна.',
     },
     'ts-debugger-wait': {
-      title: 'Waiting for a TypeScript debugger', // i18n-todo
-      meaning: 'The app is holding its TypeScript program until a debugger connects on port 9999 (launched with inspect=true).', // i18n-todo
-      cause: 'Expected when a debugger launch is requested; it is not an error.', // i18n-todo
-      fix: 'Nothing to fix. Connect a debugger within the window or wait for the timeout line.', // i18n-todo
+      title: 'Очікування налагоджувача TypeScript',
+      meaning: 'Застосунок утримує свою програму TypeScript, доки налагоджувач не підключиться на порту 9999 (запущено з inspect=true).',
+      cause: 'Очікувано, коли запитано запуск із налагоджувачем; це не помилка.',
+      fix: 'Виправляти нічого. Підключіть налагоджувач протягом вікна або дочекайтеся рядка про тайм-аут.',
     },
     'ts-debugger-connected': {
-      title: 'TypeScript debugger connected', // i18n-todo
-      meaning: 'A Chrome DevTools Protocol client connected to the Hermes inspector and the program resumed.', // i18n-todo
-      cause: 'A debugger attached during the inspect wait window.', // i18n-todo
-      fix: 'Nothing to fix.', // i18n-todo
+      title: 'Налагоджувач TypeScript підключено',
+      meaning: 'Клієнт Chrome DevTools Protocol підключився до інспектора Hermes, і програма продовжила роботу.',
+      cause: 'Налагоджувач підключився протягом вікна очікування inspect.',
+      fix: 'Виправляти нічого.',
     },
     'ts-component-render-error': {
-      title: 'A TypeScript component threw while rendering', // i18n-todo
-      meaning: "A component function threw inside the SDK's ErrorBoundary; that anchor renders nothing and the rest of the app keeps running.", // i18n-todo
-      cause: 'An exception in a component body or in a reactive expression (often reading a property of an undefined input or a missing node).', // i18n-todo
-      fix: "Read the stack printed after this line; decode it against the build's source map (`rk decode-stack`) to get the .tsx line, and guard the input.", // i18n-todo
+      title: 'Компонент TypeScript викинув виняток під час рендерингу',
+      meaning: 'Функція компонента викинула виняток усередині ErrorBoundary SDK; цей якір нічого не рендерить, а решта застосунку працює далі.',
+      cause: 'Виняток у тілі компонента або в реактивному виразі (часто читання властивості невизначеного вхідного значення чи відсутнього вузла).',
+      fix: 'Прочитайте стек, надрукований після цього рядка; декодуйте його за source map збірки (`rk decode-stack`), щоб отримати рядок .tsx, і захистіть вхідне значення.',
     },
     'ts-uncaught-exception': {
-      title: 'Uncaught TypeScript exception', // i18n-todo
-      meaning: 'The TypeScript program ended on an uncaught JavaScript exception; this line names the build\'s source-map SHA. The frames are printed only when the app calls enableExceptionTagging(); while the TypeScript Debugger is attached, its Errors carry them.', // i18n-todo
-      cause: 'An exception escaped every handler on the Program thread.', // i18n-todo
-      fix: "Decode the stack with the matching build's source map (`rk decode-stack`), then add a try/catch or fix the faulting expression.", // i18n-todo
+      title: 'Неперехоплений виняток TypeScript',
+      meaning: 'Програма TypeScript завершилася через неперехоплений виняток JavaScript; цей рядок містить SHA source map збірки. Кадри друкуються лише тоді, коли застосунок викликає enableExceptionTagging(); поки підключено Налагоджувач TypeScript, їх містить його панель «Помилки».',
+      cause: 'Виняток пройшов повз усі обробники в потоці Program.',
+      fix: 'Декодуйте стек за source map відповідної збірки (`rk decode-stack`), а потім додайте try/catch або виправте помилковий вираз.',
     },
     'ts-sourcemap-tag': {
-      title: 'Source-map-tagged stack trace', // i18n-todo
-      meaning: 'The stack above this tag was produced by a build whose source map has this SHA; the tag lets a decoder pick the right map.', // i18n-todo
-      cause: "enableExceptionTagging() is on, so every Error.stack carries its build's SHA.", // i18n-todo
-      fix: 'Nothing to fix. Keep the dist-*/bundle/source/compiled map of that build to decode the frames.', // i18n-todo
+      title: 'Трасування стека з тегом source map',
+      meaning: 'Стек над цим тегом створила збірка, чий source map має цей SHA; тег дає декодеру змогу вибрати правильну мапу.',
+      cause: 'enableExceptionTagging() увімкнено, тож кожен Error.stack містить SHA своєї збірки.',
+      fix: 'Виправляти нічого. Збережіть мапу dist-*/bundle/source/compiled цієї збірки, щоб декодувати кадри.',
     },
   },
 
@@ -568,7 +568,7 @@ export const consoleLog = {
     'Network/HTTP': 'Мережа/HTTP',
     'Deploy': 'Розгортання',
     'Debugger': 'Налагоджувач',
-    'TypeScript/Hermes': 'TypeScript/Hermes', // i18n-todo
+    'TypeScript/Hermes': 'TypeScript/Hermes',
     'Other': 'Інше',
   },
 };

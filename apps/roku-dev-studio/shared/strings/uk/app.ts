@@ -135,7 +135,7 @@ export const app = {
     devApp: { label: 'Dev App', desc: 'Sideload застосунків розробки' },
     console: { label: 'Консоль', desc: 'Налагоджувальний вивід BrightScript' },
     debugger: { label: 'Налагоджувач', desc: 'Точки зупинки, покрокове виконання, перегляд змінних' },
-    tsDebugger: { label: 'TypeScript Debugger', desc: 'Hermes Inspector on Port 9999, Breakpoints, JS Heap' }, // i18n-todo
+    tsDebugger: { label: 'Налагоджувач TypeScript', desc: 'Hermes Inspector на порту 9999, точки зупинки, JS Heap' },
     appConnector: { label: 'App Connector', desc: 'Інтеграція RALE TrackerTask' },
     networkInspector: { label: 'Інспектор мережі', desc: 'Захоплення DNS/SNI/HTTP + MITM-проксі' }
   },
@@ -459,31 +459,31 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   objectsModeCount: 'Кількість',
   objectsModeMemory: 'Пам’ять',
   objectsTop10: 'Топ-10',
-  jsHeap: 'JS Heap', // i18n-todo
-  jsCpu: 'JS CPU', // i18n-todo
-  jsAllocations: 'JS Allocations', // i18n-todo
-  rsgBadge: 'RSG 2.0', // i18n-todo
-  rsgChartBadgeTitle: 'Hermes chart — drawn while an RSG 2.0 (TypeScript) app is in front', // i18n-todo
-  perfJsHeap: 'JS Heap', // i18n-todo
-  perfJsCpu: 'JS CPU', // i18n-todo
-  perfJsAlloc: 'JS Alloc', // i18n-todo
-  perfStateLive: 'Live', // i18n-todo
-  perfStateConnecting: 'Connecting', // i18n-todo
-  perfStateOffline: 'Offline', // i18n-todo
-  collectGarbage: 'Collect Garbage', // i18n-todo
-  saveHeapSnapshot: 'Save Heap Snapshot', // i18n-todo
-  jsCpuMetricsMode: 'JS CPU View', // i18n-todo
-  jsAllocMetricsMode: 'JS Allocations View', // i18n-todo
-  jsModeActivity: 'Activity', // i18n-todo
-  jsModeTimeline: 'Timeline', // i18n-todo
-  jsModeFunctions: 'Functions', // i18n-todo
-  legendRetained: 'Retained', // i18n-todo
-  legendGarbage: 'Garbage', // i18n-todo
-  legendGc: 'GC', // i18n-todo
-  legendJsBusy: 'JS Busy', // i18n-todo
-  legendNative: 'Native', // i18n-todo
-  legendHost: 'Host', // i18n-todo
-  legendAllocatedPerPoll: 'Allocated / Poll', // i18n-todo
+  jsHeap: 'JS Heap',
+  jsCpu: 'JS CPU',
+  jsAllocations: 'Алокації JS',
+  rsgBadge: 'RSG 2.0',
+  rsgChartBadgeTitle: 'Графік Hermes — малюється, поки застосунок RSG 2.0 (TypeScript) на передньому плані',
+  perfJsHeap: 'JS Heap',
+  perfJsCpu: 'JS CPU',
+  perfJsAlloc: 'Алок. JS',
+  perfStateLive: 'Наживо',
+  perfStateConnecting: 'Підключення',
+  perfStateOffline: 'Офлайн',
+  collectGarbage: 'Зібрати сміття',
+  saveHeapSnapshot: 'Зберегти знімок купи',
+  jsCpuMetricsMode: 'Подання JS CPU',
+  jsAllocMetricsMode: 'Подання алокацій JS',
+  jsModeActivity: 'Активність',
+  jsModeTimeline: 'Часова шкала',
+  jsModeFunctions: 'Функції',
+  legendRetained: 'Утримано',
+  legendGarbage: 'Сміття',
+  legendGc: 'GC',
+  legendJsBusy: 'JS зайнятий',
+  legendNative: 'Нативний',
+  legendHost: 'Хост',
+  legendAllocatedPerPoll: 'Виділено / опитування',
   objectsThreadFilterTitle: 'Фільтрувати за потоком',
   objectsThreadFilterAria: 'Фільтрувати обʼєкти BrightScript за потоком',
   objectsThreadsPanelTitle: 'Потоки',
@@ -578,7 +578,7 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   clickCapture: 'Захоплення за кліком',
 
   // Query tab
-  queries: 'Queries', // i18n-todo
+  queries: 'Запити',
   queryDeviceInfo: 'Device Info',
   queryAllApps: 'All Apps',
   queryActiveApp: 'Active App',
@@ -588,16 +588,16 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   openFiddle: 'Відкрити Fiddle',
   openFiddleTitle: 'Відкрити BrightScript Fiddle з попередньо вибраним цим пристроєм',
   openFiddleAria: 'Відкрити BrightScript Fiddle для цього пристрою',
-  qsDevice: 'Device', // i18n-todo
+  qsDevice: 'Пристрій',
   qsSceneGraph: 'SceneGraph',
   qsSgRendezvous: 'SG Rendezvous',
   qsFwBeacons: 'FW Beacons',
   qsPerformance: 'Продуктивність',
   qsOther: 'Інше',
-  qsTracking: 'Tracking', // i18n-todo
+  qsTracking: 'Відстеження',
   queryAllNodes: 'All Nodes',
   queryRootNodes: 'Root Nodes',
-  queryAppUiTree: 'App UI Tree', // i18n-todo
+  queryAppUiTree: 'App UI Tree',
   track: 'Track',
   events: 'Events',
   untrack: 'Untrack',
@@ -607,7 +607,7 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   queryRegistry: 'Registry',
   queryObjectCounts: 'Object Counts',
   run: 'Запустити',
-  customQueryPlaceholder: 'напр. /query/device-info або free', // i18n-todo
+  customQueryPlaceholder: 'Шукайте в ECP або введіть команду…',
   results: 'Результати',
   removePluginPlaceholder: 'ID застосунку (напр., 987654_cf9a)',
   removePlugin: 'Видалити плагін',
@@ -617,7 +617,7 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   copyAllLogs: 'Копіювати всі журнали',
   saveLogsToFile: 'Зберегти журнали у файл',
   clearConsole: 'Очистити консоль',
-  insertLogMarker: 'Insert Log Marker', // i18n-todo
+  insertLogMarker: 'Вставити позначку в журнал',
   clearOptions: 'Параметри очищення',
   clearRelayOnly: 'Очистити (лише на relay-сервері)',
   clearLocalAndRelay: 'Очистити (локально та на relay-сервері)',
@@ -631,7 +631,6 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   jumpToLatestLogs: 'Перейти до останніх журналів',
 
   // App Connector tab
-  connection: 'Підключення',
   port: 'Порт',
   logVerbosity: 'Докладність журналу',
   logVerbosityTitle: 'Рівень RALE Logger, що застосовується при підключенні',
@@ -642,7 +641,6 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
   verbosityDebug: 'Налагодження',
   integrationGuide: 'Посібник з інтеграції',
   integrationGuideTitle: 'Як інтегрувати TrackerTask з App Connector',
-  executeFunction: 'Виконати функцію',
   functionLabel: 'Функція',
   connectToLoadFunctions: '-- Підключіться, щоб завантажити функції --',
   execute: 'Виконати',

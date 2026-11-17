@@ -415,24 +415,24 @@ export const modals = {
       'Beacony wydajności firmware: uruchomienie, ładowanie, ekran powitalny, wznowienie, wstrzymanie, wyjście, uruchomienie EPG, VOD Start i zmiana kanału na żywo, każdy mierzony od beaconu początku do beaconu zakończenia. Śledzenie jest włączane, gdy ten wykres jest widoczny.',
     beaconsDurationDesc: 'Sekundy między beaconem początku a beaconem zakończenia tego wystąpienia; wielokropek oznacza, że się rozpoczęło, ale jeszcze nie zakończyło.',
     beaconsCompletedDesc: 'Czas zegarowy nadejścia beaconu zakończenia. Każde wystąpienie ma własny wiersz i pozostaje przez okno historii wykresu.',
-    jsheapTitle: 'Chart Info: JS Heap', // i18n-todo
-    jsheapIntro: 'Hermes JavaScript heap of the RSG 2.0 app, read from the inspector on port 9999 at the TypeScript Heap Poll cadence (Settings → Timing & Network). One inspector session is shared with the TypeScript debugger.', // i18n-todo
-    jsheapUsedDesc: 'Bytes the JavaScript heap holds right now, garbage included; it saws between collections.', // i18n-todo
-    jsheapRetainedDesc: 'Where Used fell to at the last collection — what the app really keeps. A floor that climbs over time is the leak signal.', // i18n-todo
-    jsheapGarbageDesc: 'The band between Retained and Used: memory the next collection will reclaim.', // i18n-todo
-    jsheapTotalDesc: 'The heap the engine has reserved (1 MB at launch on Roku OS 16).', // i18n-todo
-    jsheapGcDesc: 'A garbage collection — forced with the header button, or detected as a drop of a quarter or more between two polls.', // i18n-todo
-    jsheapToolsDesc: 'Force a collection to separate retained from reclaimable memory; save a .heapsnapshot wherever you choose to open in Chrome DevTools → Memory.', // i18n-todo
-    jscpuTitle: 'Chart Info: JS CPU', // i18n-todo
-    jscpuIntro: 'The Hermes sampling profiler runs between polls; each poll stops it, reads the window and starts it again. Activity plots the shares over the chart history; Functions ranks self time over the same window.', // i18n-todo
-    jscpuBusyDesc: 'Share of the poll window the JavaScript thread was doing anything (JavaScript, native and host calls together).', // i18n-todo
-    jscpuNativeDesc: 'Share spent in the engine’s native built-ins (array and string methods, JSON, …).', // i18n-todo
-    jscpuHostDesc: 'Share spent in host calls — SceneGraph node and platform bridges invoked from TypeScript.', // i18n-todo
-    jscpuFunctionsDesc: 'Top 10 functions by self time over the history window, with the share of busy time next to each bar. Locations map to .tsx when RDS knows the app’s source map, otherwise to the compiled index.js.', // i18n-todo
-    jsallocTitle: 'Chart Info: JS Allocations', // i18n-todo
-    jsallocIntro: 'Allocation sampling from the Hermes inspector, polled at the TypeScript Heap Poll cadence. Timeline shows how much the app allocates between polls; Functions shows where the bytes come from.', // i18n-todo
-    jsallocColumnsDesc: 'Bytes allocated since the previous poll (sampled every 1 KB). Steady columns while JS Heap’s Retained floor stays flat is healthy turnover; columns that climb with it point at a leak.', // i18n-todo
-    jsallocFunctionsDesc: 'Top 10 allocating functions over the history window by sampled bytes, with each function’s share.', // i18n-todo
+    jsheapTitle: 'Informacje o Wykresie: Sterta JS',
+    jsheapIntro: 'Sterta JavaScript Hermes aplikacji RSG 2.0, odczytywana z inspektora na porcie 9999 w rytmie ustawienia „Odpytywanie sterty TypeScript” (Ustawienia → Czasy i sieć). Jedna sesja inspektora jest współdzielona z debuggerem TypeScript.',
+    jsheapUsedDesc: 'Bajty, które sterta JavaScript zajmuje w tej chwili, łącznie ze śmieciami; wykres piłuje między kolejnymi odśmiecaniami.',
+    jsheapRetainedDesc: 'Poziom, do którego spadło Użyte przy ostatnim odśmiecaniu — to, co aplikacja naprawdę zatrzymuje. Dolna granica rosnąca w czasie to sygnał wycieku.',
+    jsheapGarbageDesc: 'Pasmo między Zatrzymane a Użyte: pamięć, którą odzyska następne odśmiecanie.',
+    jsheapTotalDesc: 'Sterta zarezerwowana przez silnik (1 MB przy starcie na Roku OS 16).',
+    jsheapGcDesc: 'Odśmiecanie — wymuszone przyciskiem w nagłówku albo wykryte jako spadek o co najmniej jedną czwartą między dwoma odpytaniami.',
+    jsheapToolsDesc: 'Wymuś odśmiecanie, aby oddzielić pamięć zatrzymaną od możliwej do odzyskania; zapisz plik .heapsnapshot w wybranym miejscu i otwórz go w Chrome DevTools → Memory.',
+    jscpuTitle: 'Informacje o Wykresie: CPU JS',
+    jscpuIntro: 'Profiler próbkujący Hermes działa między odpytaniami; każde odpytanie zatrzymuje go, odczytuje okno i uruchamia ponownie. Aktywność rysuje udziały w historii wykresu; Funkcje szeregują czas własny w tym samym oknie.',
+    jscpuBusyDesc: 'Udział okna odpytania, w którym wątek JavaScript cokolwiek robił (JavaScript, wywołania natywne i hosta razem).',
+    jscpuNativeDesc: 'Udział spędzony w natywnych funkcjach wbudowanych silnika (metody tablic i ciągów, JSON, …).',
+    jscpuHostDesc: 'Udział spędzony w wywołaniach hosta — mostkach węzłów SceneGraph i platformy wywoływanych z TypeScript.',
+    jscpuFunctionsDesc: 'Top 10 funkcji według czasu własnego w oknie historii, z udziałem w czasie zajętości obok każdego słupka. Lokalizacje mapują się na .tsx, gdy RDS zna mapę źródeł aplikacji, w przeciwnym razie na skompilowany index.js.',
+    jsallocTitle: 'Informacje o Wykresie: Alokacje JS',
+    jsallocIntro: 'Próbkowanie alokacji z inspektora Hermes, odpytywane w rytmie ustawienia „Odpytywanie sterty TypeScript”. Oś czasu pokazuje, ile aplikacja alokuje między odpytaniami; Funkcje pokazują, skąd pochodzą bajty.',
+    jsallocColumnsDesc: 'Bajty zaalokowane od poprzedniego odpytania (próbkowanie co 1 KB). Równe słupki, gdy dolna granica Zatrzymane na wykresie Sterta JS pozostaje płaska, to zdrowa rotacja; słupki rosnące razem z nią wskazują na wyciek.',
+    jsallocFunctionsDesc: 'Top 10 funkcji alokujących w oknie historii według próbkowanych bajtów, z udziałem każdej funkcji.',
 
     dataSource: 'Źródło danych:',
     systemNote: '(System)',

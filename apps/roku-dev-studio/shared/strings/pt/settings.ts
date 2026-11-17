@@ -156,13 +156,13 @@ export const settings = {
     list_app_connector_functions: "Listar as funções RALE disponíveis do app em execução e seus parâmetros.",
     rale_command: 'Executar qualquer comando RALE embutido, incluindo operações destrutivas de registro.',
     rale_get_node_by_id: 'Busca somente leitura de um nó SceneGraph pelo id.',
-    query_app_ui: 'Read the rendered SceneGraph tree (ECP /query/app-ui): node types, names, text, bounds and focus for BrightScript and TypeScript apps, no App Connector needed.', // i18n-todo
+    query_app_ui: 'Ler a árvore SceneGraph renderizada (ECP /query/app-ui): tipos de nó, nomes, texto, limites e foco de apps BrightScript e TypeScript, sem precisar de App Connector.',
     debugger_attach: 'Abrir uma sessão de depuração BrightScript (o app deve ser iniciado com depuração ativada).',
     debugger_status: 'Retornar o estado da sessão sem bloquear.',
     debugger_set_breakpoints: 'Adicionar breakpoints — registrados imediatamente se estiver parado.',
     debugger_list_breakpoints: 'Listar os breakpoints rastreados e seu estado (verificado / na fila).',
     debugger_remove_breakpoints: 'Remover breakpoints por arquivo e linha.',
-    debugger_set_exception_breakpoints: 'Break where exceptions are thrown — caught, uncaught, or both (Roku OS 14.1+).', // i18n-todo
+    debugger_set_exception_breakpoints: 'Parar onde exceções são lançadas — capturadas, não capturadas ou ambas (Roku OS 14.1+).',
     debugger_pause: 'Solicitar a parada de um app em execução.',
     debugger_continue: 'Retomar a execução a partir de um estado parado.',
     debugger_step: 'Executar passo a passo a thread parada (over / in / out).',
@@ -171,24 +171,24 @@ export const settings = {
     debugger_get_variables: 'Retornar as variáveis no escopo de um quadro da pilha.',
     debugger_evaluate: 'Executar uma expressão BrightScript no quadro parado (REPL).',
     debugger_detach: 'Fechar a sessão de depuração.',
-    ts_debugger_attach: 'Connect to the Hermes inspector (port 9999) of the running RSG 2.0 TypeScript app.', // i18n-todo
-    ts_debugger_status: 'Session state, reason, call frames while paused and the last JS heap sample.', // i18n-todo
-    ts_debugger_evaluate: 'Run a JavaScript expression in the attached TypeScript app.', // i18n-todo
-    ts_debugger_console: 'console.* output since attach, cursor-paged.', // i18n-todo
-    ts_debugger_errors: 'Uncaught TypeScript exceptions with compiled-code frames.', // i18n-todo
-    ts_debugger_heap_snapshot: 'Save a Hermes heap snapshot (.heapsnapshot) of the attached TypeScript app.', // i18n-todo
-    ts_debugger_pause: 'Pause the TypeScript program.', // i18n-todo
-    ts_debugger_continue: 'Resume the paused TypeScript program.', // i18n-todo
-    ts_debugger_step: 'Step the paused TypeScript program over, in or out.', // i18n-todo
-    ts_debugger_wait_for_stop: 'Wait until the TypeScript app pauses (breakpoint, exception or pause), then return its call frames.', // i18n-todo
-    ts_debugger_get_callstack: 'Call frames of the paused TypeScript program, decoded to .tsx positions when a source map is known.', // i18n-todo
-    ts_debugger_get_variables: 'Expand a scope or object of the paused TypeScript program (CDP Runtime.getProperties).', // i18n-todo
-    ts_debugger_set_breakpoints: 'Set TypeScript breakpoints by .tsx file and line, optionally conditional.', // i18n-todo
-    ts_debugger_remove_breakpoints: 'Remove TypeScript breakpoints by id.', // i18n-todo
-    ts_debugger_list_breakpoints: 'List the TypeScript session’s breakpoints and exception-breakpoint setting.', // i18n-todo
-    ts_debugger_set_exception_breakpoints: 'Pause the TypeScript app on caught and/or uncaught exceptions.', // i18n-todo
-    ts_debugger_detach: 'Close the TypeScript debug session.', // i18n-todo
-    decode_stack_trace: 'Map a Hermes TypeScript stack trace to .tsx lines through the project source map.', // i18n-todo
+    ts_debugger_attach: 'Conectar ao inspector Hermes (porta 9999) do app TypeScript RSG 2.0 em execução.',
+    ts_debugger_status: 'Estado da sessão, motivo, quadros de chamada enquanto pausado e a última amostra do heap JS.',
+    ts_debugger_evaluate: 'Executar uma expressão JavaScript no app TypeScript anexado.',
+    ts_debugger_console: 'Saída de console.* desde a anexação, paginada por cursor.',
+    ts_debugger_errors: 'Exceções TypeScript não capturadas com quadros do código compilado.',
+    ts_debugger_heap_snapshot: 'Salvar um snapshot do heap Hermes (.heapsnapshot) do app TypeScript anexado.',
+    ts_debugger_pause: 'Pausar o programa TypeScript.',
+    ts_debugger_continue: 'Retomar o programa TypeScript pausado.',
+    ts_debugger_step: 'Executar passo a passo o programa TypeScript pausado (over, in ou out).',
+    ts_debugger_wait_for_stop: 'Aguardar o app TypeScript pausar (breakpoint, exceção ou pausa) e então retornar seus quadros de chamada.',
+    ts_debugger_get_callstack: 'Quadros de chamada do programa TypeScript pausado, decodificados para posições .tsx quando um source map é conhecido.',
+    ts_debugger_get_variables: 'Expandir um escopo ou objeto do programa TypeScript pausado (CDP Runtime.getProperties).',
+    ts_debugger_set_breakpoints: 'Definir breakpoints TypeScript por arquivo .tsx e linha, opcionalmente condicionais.',
+    ts_debugger_remove_breakpoints: 'Remover breakpoints TypeScript por id.',
+    ts_debugger_list_breakpoints: 'Listar os breakpoints da sessão TypeScript e a configuração de breakpoints de exceção.',
+    ts_debugger_set_exception_breakpoints: 'Pausar o app TypeScript em exceções capturadas e/ou não capturadas.',
+    ts_debugger_detach: 'Fechar a sessão de depuração TypeScript.',
+    decode_stack_trace: 'Mapear um stack trace TypeScript do Hermes para linhas .tsx pelo source map do projeto.',
     network_inspector_status: 'Relatar o estado de captura / MITM e os pré-requisitos de configuração.',
     network_inspector_list_events: 'Listar os eventos de rede capturados como resumos leves e filtráveis.',
     network_inspector_get_event_detail: 'Obter os cabeçalhos e o corpo completos de um evento capturado.',
@@ -301,7 +301,7 @@ export const settings = {
     CONNECTION_CHECK_INTERVAL: { title: 'Verificação de dispositivo ativo', hint: 'Com que frequência os dispositivos conectados são consultados: informações do dispositivo, estado ECP e se o Dev App está em primeiro plano.' },
     DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Taxa de amostragem', hint: 'Cadência de consulta do Chanperf + contagem de objetos. Menor = dados mais recentes, mais tráfego ECP; requer o Modo de desenvolvedor e Control by Mobile Apps.' },
     DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Tempo de histórico do gráfico', hint: 'Até onde os gráficos de CPU e System Memory retrocedem' },
-    TS_DEBUGGER_HEAP_POLL_MS: { title: 'TypeScript Heap Poll', hint: 'How often the TypeScript Debugger asks Hermes for JS heap usage while attached — one Runtime.getHeapUsage request on the debugger socket per tick.' }, // i18n-todo
+    TS_DEBUGGER_HEAP_POLL_MS: { title: 'Consulta do heap TypeScript', hint: 'Com que frequência o Depurador TypeScript pede ao Hermes o uso do heap JS enquanto anexado — uma requisição Runtime.getHeapUsage no socket do depurador por tick.' },
     TOAST_DISPLAY_DURATION: { title: 'Duração do toast', hint: 'Visibilidade do toast de sucesso/erro.' },
     STATUS_MESSAGE_DURATION: { title: 'Duração da mensagem de status', hint: 'Visibilidade da linha de status do cabeçalho.' },
   },

@@ -7,7 +7,7 @@ export const common = {
   save: 'Zapisz',
   open: 'Otwórz',
   cancel: 'Anuluj',
-  allFiles: 'All Files', // i18n-todo
+  allFiles: 'Wszystkie pliki',
   close: 'Zamknij',
   ok: 'OK',
   apply: 'Zastosuj',

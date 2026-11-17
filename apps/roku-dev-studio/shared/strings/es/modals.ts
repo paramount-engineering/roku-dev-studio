@@ -415,24 +415,24 @@ export const modals = {
       'Beacons de rendimiento del firmware: inicio, carga, splash, reanudación, suspensión, salida, inicio de EPG, VOD Start y cambio de canal en vivo, cada uno medido desde su beacon de inicio hasta el de finalización. El seguimiento se activa mientras se muestra este gráfico.',
     beaconsDurationDesc: 'Segundos entre el beacon de inicio y el de finalización de esa ocurrencia; unos puntos suspensivos indican que comenzó pero aún no terminó.',
     beaconsCompletedDesc: 'Hora de reloj en que llegó el beacon de finalización. Cada ocurrencia tiene su propia fila y permanece durante la ventana de historial del gráfico.',
-    jsheapTitle: 'Chart Info: JS Heap', // i18n-todo
-    jsheapIntro: 'Hermes JavaScript heap of the RSG 2.0 app, read from the inspector on port 9999 at the TypeScript Heap Poll cadence (Settings → Timing & Network). One inspector session is shared with the TypeScript debugger.', // i18n-todo
-    jsheapUsedDesc: 'Bytes the JavaScript heap holds right now, garbage included; it saws between collections.', // i18n-todo
-    jsheapRetainedDesc: 'Where Used fell to at the last collection — what the app really keeps. A floor that climbs over time is the leak signal.', // i18n-todo
-    jsheapGarbageDesc: 'The band between Retained and Used: memory the next collection will reclaim.', // i18n-todo
-    jsheapTotalDesc: 'The heap the engine has reserved (1 MB at launch on Roku OS 16).', // i18n-todo
-    jsheapGcDesc: 'A garbage collection — forced with the header button, or detected as a drop of a quarter or more between two polls.', // i18n-todo
-    jsheapToolsDesc: 'Force a collection to separate retained from reclaimable memory; save a .heapsnapshot wherever you choose to open in Chrome DevTools → Memory.', // i18n-todo
-    jscpuTitle: 'Chart Info: JS CPU', // i18n-todo
-    jscpuIntro: 'The Hermes sampling profiler runs between polls; each poll stops it, reads the window and starts it again. Activity plots the shares over the chart history; Functions ranks self time over the same window.', // i18n-todo
-    jscpuBusyDesc: 'Share of the poll window the JavaScript thread was doing anything (JavaScript, native and host calls together).', // i18n-todo
-    jscpuNativeDesc: 'Share spent in the engine’s native built-ins (array and string methods, JSON, …).', // i18n-todo
-    jscpuHostDesc: 'Share spent in host calls — SceneGraph node and platform bridges invoked from TypeScript.', // i18n-todo
-    jscpuFunctionsDesc: 'Top 10 functions by self time over the history window, with the share of busy time next to each bar. Locations map to .tsx when RDS knows the app’s source map, otherwise to the compiled index.js.', // i18n-todo
-    jsallocTitle: 'Chart Info: JS Allocations', // i18n-todo
-    jsallocIntro: 'Allocation sampling from the Hermes inspector, polled at the TypeScript Heap Poll cadence. Timeline shows how much the app allocates between polls; Functions shows where the bytes come from.', // i18n-todo
-    jsallocColumnsDesc: 'Bytes allocated since the previous poll (sampled every 1 KB). Steady columns while JS Heap’s Retained floor stays flat is healthy turnover; columns that climb with it point at a leak.', // i18n-todo
-    jsallocFunctionsDesc: 'Top 10 allocating functions over the history window by sampled bytes, with each function’s share.', // i18n-todo
+    jsheapTitle: 'Información del Gráfico: JS Heap',
+    jsheapIntro: 'Heap de JavaScript de Hermes de la app RSG 2.0, leído desde el inspector en el puerto 9999 con la cadencia de Sondeo del heap de TypeScript (Configuración → Tiempos y red). Se comparte una sola sesión del inspector con el depurador de TypeScript.',
+    jsheapUsedDesc: 'Bytes que el heap de JavaScript ocupa ahora mismo, basura incluida; oscila en dientes de sierra entre recolecciones.',
+    jsheapRetainedDesc: 'Hasta dónde bajó Usada en la última recolección — lo que la app realmente conserva. Un suelo que sube con el tiempo es la señal de una fuga.',
+    jsheapGarbageDesc: 'La banda entre Retenida y Usada: memoria que la próxima recolección recuperará.',
+    jsheapTotalDesc: 'El heap que el motor ha reservado (1 MB al inicio en Roku OS 16).',
+    jsheapGcDesc: 'Una recolección de basura — forzada con el botón del encabezado o detectada como una caída de un cuarto o más entre dos sondeos.',
+    jsheapToolsDesc: 'Fuerza una recolección para separar la memoria retenida de la recuperable; guarda un .heapsnapshot donde elijas para abrirlo en Chrome DevTools → Memory.',
+    jscpuTitle: 'Información del Gráfico: JS CPU',
+    jscpuIntro: 'El perfilador de muestreo de Hermes se ejecuta entre sondeos; cada sondeo lo detiene, lee la ventana y lo vuelve a iniciar. Actividad traza las proporciones a lo largo del historial del gráfico; Funciones clasifica el tiempo propio en esa misma ventana.',
+    jscpuBusyDesc: 'Parte de la ventana de sondeo en que el hilo de JavaScript hizo algo (JavaScript, llamadas nativas y de host en conjunto).',
+    jscpuNativeDesc: 'Parte dedicada a las funciones nativas integradas del motor (métodos de arreglos y cadenas, JSON, …).',
+    jscpuHostDesc: 'Parte dedicada a llamadas de host — puentes de nodos de SceneGraph y de plataforma invocados desde TypeScript.',
+    jscpuFunctionsDesc: 'Las 10 funciones con más tiempo propio en la ventana de historial, con la parte del tiempo ocupado junto a cada barra. Las ubicaciones apuntan a .tsx cuando RDS conoce el source map de la app; de lo contrario, al index.js compilado.',
+    jsallocTitle: 'Información del Gráfico: Asignaciones de JS',
+    jsallocIntro: 'Muestreo de asignaciones del inspector de Hermes, sondeado con la cadencia de Sondeo del heap de TypeScript. Línea de tiempo muestra cuánto asigna la app entre sondeos; Funciones muestra de dónde provienen los bytes.',
+    jsallocColumnsDesc: 'Bytes asignados desde el sondeo anterior (muestreados cada 1 KB). Columnas estables mientras el suelo Retenida de JS Heap se mantiene plano es una rotación sana; columnas que suben junto con él apuntan a una fuga.',
+    jsallocFunctionsDesc: 'Las 10 funciones que más asignan en la ventana de historial según los bytes muestreados, con la parte de cada función.',
 
     dataSource: 'Fuente de datos:',
     systemNote: '(Sistema)',

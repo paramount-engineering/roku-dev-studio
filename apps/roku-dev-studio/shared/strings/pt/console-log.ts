@@ -49,14 +49,14 @@ export const consoleLog = {
   urlSpanTitle: 'Clique para visualizar. ⌘+clique ou Ctrl+clique para abrir no navegador.',
 
   // ── Find/filter bar markup (console-find-bar-markup.ts) ───────────────────────────────
-  modeSelectAria: 'Find, Filter or Exclude mode', // i18n-todo
+  modeSelectAria: 'Modo Buscar, Filtrar ou Excluir',
   modeFind: 'Buscar',
   modeFilter: 'Filtrar',
-  modeExclude: 'Exclude', // i18n-todo
-  levelSelectAria: 'Log Level', // i18n-todo
-  levelAll: 'All Levels', // i18n-todo
-  levelWarnings: 'Warnings & Errors', // i18n-todo
-  levelErrors: 'Errors Only', // i18n-todo
+  modeExclude: 'Excluir',
+  levelSelectAria: 'Nível de log',
+  levelAll: 'Todos os níveis',
+  levelWarnings: 'Avisos e erros',
+  levelErrors: 'Somente erros',
   queryPlaceholder: 'Buscar...',
   queryAria: 'Consulta de busca ou filtro',
   // Option-button tooltips: `alt` appends the (Alt+…) shortcut hint the main window binds.
@@ -82,7 +82,7 @@ export const consoleLog = {
   filteringRemote: 'Filtrando…',
   searchFailed: 'Falha na busca',
   filterFailed: 'Falha no filtro',
-  linesKept: (n: number, capped: boolean): string => `${n.toLocaleString()} line${n === 1 ? '' : 's'} kept${capped ? ' (capped)' : ''}`, // i18n-todo
+  linesKept: (n: number, capped: boolean): string => `${n.toLocaleString()} linha${n === 1 ? '' : 's'} mantida${n === 1 ? '' : 's'}${capped ? ' (limitado)' : ''}`,
   linesMatched: (n: number, capped: boolean): string =>
     `${n.toLocaleString()} linhas${capped ? ' (limitado)' : ''}`,
 
@@ -139,7 +139,7 @@ export const consoleLog = {
   // ── BrightScript error catalog (brightscript-error-catalog.ts) ────────────────────────
   // Cópia localizável de cada entrada do catálogo, com chave pelo `id` da entrada. Os tokens
   // técnicos do BrightScript/Roku são mantidos como estão.
-  crashSourceMap: (sha: string): string => `Source map ${sha}`, // i18n-todo
+  crashSourceMap: (sha: string): string => `Source map ${sha}`,
   errors: {
     'type-mismatch': {
       title: 'Incompatibilidade de tipos',
@@ -466,46 +466,46 @@ export const consoleLog = {
       fix: 'Veja o travamento + backtrace no Console Monitor; proteja a chamada com falha usando try/catch ou corrija a linha com falha.',
     },
     'ts-hbc-not-permitted': {
-      title: 'Compiled Hermes bytecode refused', // i18n-todo
-      meaning: "The app's manifest ts_path points at a Hermes bytecode file (.hbc) and this device will not run it; the app exits right after launch.", // i18n-todo
-      cause: 'The package was built with `rk dev --compile-ts` (or a dist-build bytecode bundle) and the device has no Roku-issued rsg_typescript token.', // i18n-todo
-      fix: 'Build and sideload the JavaScript bundle instead (`rk dev --no-sideload`, zip dist-dev/pkg-dir). Bytecode needs a per-device token Roku issues out of band.', // i18n-todo
+      title: 'Bytecode Hermes compilado recusado',
+      meaning: 'O ts_path do manifest do app aponta para um arquivo de bytecode Hermes (.hbc) e este dispositivo não o executa; o app encerra logo após o início.',
+      cause: 'O pacote foi compilado com `rk dev --compile-ts` (ou um bundle de bytecode dist-build) e o dispositivo não tem um token rsg_typescript emitido pela Roku.',
+      fix: 'Compile e faça sideload do bundle JavaScript em vez disso (`rk dev --no-sideload`, compacte dist-dev/pkg-dir). Bytecode exige um token por dispositivo que a Roku emite separadamente.',
     },
     'ts-debugger-wait-timeout': {
-      title: 'No TypeScript debugger connected in time', // i18n-todo
-      meaning: 'The app was launched with inspect=true, waited about five seconds for a debugger on port 9999, and then continued without one.', // i18n-todo
-      cause: 'Nothing connected to the Hermes inspector during the wait window.', // i18n-todo
-      fix: 'Attach the TS Debugger before launching, or launch without the inspect flag if you do not need to break on startup.', // i18n-todo
+      title: 'Nenhum depurador TypeScript conectou a tempo',
+      meaning: 'O app foi iniciado com inspect=true, aguardou cerca de cinco segundos por um depurador na porta 9999 e então continuou sem ele.',
+      cause: 'Nada se conectou ao inspector Hermes durante a janela de espera.',
+      fix: 'Anexe o Depurador TypeScript antes de iniciar, ou inicie sem a flag inspect se não precisar parar na inicialização.',
     },
     'ts-debugger-wait': {
-      title: 'Waiting for a TypeScript debugger', // i18n-todo
-      meaning: 'The app is holding its TypeScript program until a debugger connects on port 9999 (launched with inspect=true).', // i18n-todo
-      cause: 'Expected when a debugger launch is requested; it is not an error.', // i18n-todo
-      fix: 'Nothing to fix. Connect a debugger within the window or wait for the timeout line.', // i18n-todo
+      title: 'Aguardando um depurador TypeScript',
+      meaning: 'O app está segurando seu programa TypeScript até que um depurador se conecte na porta 9999 (iniciado com inspect=true).',
+      cause: 'Esperado quando um início com depurador é solicitado; não é um erro.',
+      fix: 'Nada a corrigir. Conecte um depurador dentro da janela ou aguarde a linha de tempo esgotado.',
     },
     'ts-debugger-connected': {
-      title: 'TypeScript debugger connected', // i18n-todo
-      meaning: 'A Chrome DevTools Protocol client connected to the Hermes inspector and the program resumed.', // i18n-todo
-      cause: 'A debugger attached during the inspect wait window.', // i18n-todo
-      fix: 'Nothing to fix.', // i18n-todo
+      title: 'Depurador TypeScript conectado',
+      meaning: 'Um cliente do Chrome DevTools Protocol se conectou ao inspector Hermes e o programa foi retomado.',
+      cause: 'Um depurador anexou durante a janela de espera do inspect.',
+      fix: 'Nada a corrigir.',
     },
     'ts-component-render-error': {
-      title: 'A TypeScript component threw while rendering', // i18n-todo
-      meaning: "A component function threw inside the SDK's ErrorBoundary; that anchor renders nothing and the rest of the app keeps running.", // i18n-todo
-      cause: 'An exception in a component body or in a reactive expression (often reading a property of an undefined input or a missing node).', // i18n-todo
-      fix: "Read the stack printed after this line; decode it against the build's source map (`rk decode-stack`) to get the .tsx line, and guard the input.", // i18n-todo
+      title: 'Um componente TypeScript lançou uma exceção ao renderizar',
+      meaning: 'Uma função de componente lançou uma exceção dentro do ErrorBoundary do SDK; essa âncora não renderiza nada e o restante do app continua em execução.',
+      cause: 'Uma exceção no corpo de um componente ou em uma expressão reativa (geralmente ao ler uma propriedade de uma entrada indefinida ou de um nó ausente).',
+      fix: 'Leia a pilha impressa após esta linha; decodifique-a com o source map do build (`rk decode-stack`) para obter a linha .tsx e proteja a entrada.',
     },
     'ts-uncaught-exception': {
-      title: 'Uncaught TypeScript exception', // i18n-todo
-      meaning: 'The TypeScript program ended on an uncaught JavaScript exception; this line names the build\'s source-map SHA. The frames are printed only when the app calls enableExceptionTagging(); while the TypeScript Debugger is attached, its Errors carry them.', // i18n-todo
-      cause: 'An exception escaped every handler on the Program thread.', // i18n-todo
-      fix: "Decode the stack with the matching build's source map (`rk decode-stack`), then add a try/catch or fix the faulting expression.", // i18n-todo
+      title: 'Exceção TypeScript não capturada',
+      meaning: 'O programa TypeScript terminou com uma exceção JavaScript não capturada; esta linha informa o SHA do source map do build. Os quadros só são impressos quando o app chama enableExceptionTagging(); enquanto o Depurador TypeScript está anexado, o painel Erros dele os traz.',
+      cause: 'Uma exceção escapou de todos os handlers na thread Program.',
+      fix: 'Decodifique a pilha com o source map do build correspondente (`rk decode-stack`) e então adicione um try/catch ou corrija a expressão com falha.',
     },
     'ts-sourcemap-tag': {
-      title: 'Source-map-tagged stack trace', // i18n-todo
-      meaning: 'The stack above this tag was produced by a build whose source map has this SHA; the tag lets a decoder pick the right map.', // i18n-todo
-      cause: "enableExceptionTagging() is on, so every Error.stack carries its build's SHA.", // i18n-todo
-      fix: 'Nothing to fix. Keep the dist-*/bundle/source/compiled map of that build to decode the frames.', // i18n-todo
+      title: 'Stack trace marcado com source map',
+      meaning: 'A pilha acima desta marca foi produzida por um build cujo source map tem este SHA; a marca permite ao decodificador escolher o mapa certo.',
+      cause: 'enableExceptionTagging() está ativo, então todo Error.stack carrega o SHA do seu build.',
+      fix: 'Nada a corrigir. Mantenha o mapa dist-*/bundle/source/compiled desse build para decodificar os quadros.',
     },
   },
 
@@ -520,7 +520,7 @@ export const consoleLog = {
     'Network/HTTP': 'Rede/HTTP',
     'Deploy': 'Deploy',
     'Debugger': 'Depurador',
-    'TypeScript/Hermes': 'TypeScript/Hermes', // i18n-todo
+    'TypeScript/Hermes': 'TypeScript/Hermes',
     'Other': 'Outros',
   },
 };

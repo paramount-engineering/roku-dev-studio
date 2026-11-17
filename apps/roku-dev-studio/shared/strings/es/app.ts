@@ -127,7 +127,7 @@ export const app = {
     devApp: { label: 'Dev App', desc: 'Sideload de Apps de desarrollo' },
     console: { label: 'Consola', desc: 'Salida de depuración de BrightScript' },
     debugger: { label: 'Depurador', desc: 'Puntos de interrupción, ejecución paso a paso, inspección de variables' },
-    tsDebugger: { label: 'TypeScript Debugger', desc: 'Hermes Inspector on Port 9999, Breakpoints, JS Heap' }, // i18n-todo
+    tsDebugger: { label: 'Depurador de TypeScript', desc: 'Hermes Inspector en el puerto 9999, puntos de interrupción, JS Heap' },
     appConnector: { label: 'App Connector', desc: 'Integración de RALE TrackerTask' },
     networkInspector: { label: 'Inspector de red', desc: 'Capturar DNS/SNI/HTTP + proxy MITM' }
   },
@@ -443,31 +443,31 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   objectsModeCount: 'Conteo',
   objectsModeMemory: 'Memoria',
   objectsTop10: 'Top 10',
-  jsHeap: 'JS Heap', // i18n-todo
-  jsCpu: 'JS CPU', // i18n-todo
-  jsAllocations: 'JS Allocations', // i18n-todo
-  rsgBadge: 'RSG 2.0', // i18n-todo
-  rsgChartBadgeTitle: 'Hermes chart — drawn while an RSG 2.0 (TypeScript) app is in front', // i18n-todo
-  perfJsHeap: 'JS Heap', // i18n-todo
-  perfJsCpu: 'JS CPU', // i18n-todo
-  perfJsAlloc: 'JS Alloc', // i18n-todo
-  perfStateLive: 'Live', // i18n-todo
-  perfStateConnecting: 'Connecting', // i18n-todo
-  perfStateOffline: 'Offline', // i18n-todo
-  collectGarbage: 'Collect Garbage', // i18n-todo
-  saveHeapSnapshot: 'Save Heap Snapshot', // i18n-todo
-  jsCpuMetricsMode: 'JS CPU View', // i18n-todo
-  jsAllocMetricsMode: 'JS Allocations View', // i18n-todo
-  jsModeActivity: 'Activity', // i18n-todo
-  jsModeTimeline: 'Timeline', // i18n-todo
-  jsModeFunctions: 'Functions', // i18n-todo
-  legendRetained: 'Retained', // i18n-todo
-  legendGarbage: 'Garbage', // i18n-todo
-  legendGc: 'GC', // i18n-todo
-  legendJsBusy: 'JS Busy', // i18n-todo
-  legendNative: 'Native', // i18n-todo
-  legendHost: 'Host', // i18n-todo
-  legendAllocatedPerPoll: 'Allocated / Poll', // i18n-todo
+  jsHeap: 'JS Heap',
+  jsCpu: 'JS CPU',
+  jsAllocations: 'Asignaciones de JS',
+  rsgBadge: 'RSG 2.0',
+  rsgChartBadgeTitle: 'Gráfico de Hermes — se dibuja mientras una app RSG 2.0 (TypeScript) está en primer plano',
+  perfJsHeap: 'JS Heap',
+  perfJsCpu: 'JS CPU',
+  perfJsAlloc: 'Asign. JS',
+  perfStateLive: 'En vivo',
+  perfStateConnecting: 'Conectando',
+  perfStateOffline: 'Sin conexión',
+  collectGarbage: 'Recolectar basura',
+  saveHeapSnapshot: 'Guardar instantánea del heap',
+  jsCpuMetricsMode: 'Vista de JS CPU',
+  jsAllocMetricsMode: 'Vista de asignaciones de JS',
+  jsModeActivity: 'Actividad',
+  jsModeTimeline: 'Línea de tiempo',
+  jsModeFunctions: 'Funciones',
+  legendRetained: 'Retenida',
+  legendGarbage: 'Basura',
+  legendGc: 'GC',
+  legendJsBusy: 'JS ocupado',
+  legendNative: 'Nativo',
+  legendHost: 'Host',
+  legendAllocatedPerPoll: 'Asignado / sondeo',
   objectsThreadFilterTitle: 'Filtrar por hilo',
   objectsThreadFilterAria: 'Filtrar objetos de BrightScript por hilo',
   objectsThreadsPanelTitle: 'Hilos',
@@ -562,7 +562,7 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   clickCapture: 'Clic para capturar',
 
   // Query tab
-  queries: 'Queries', // i18n-todo
+  queries: 'Consultas',
   queryDeviceInfo: 'Device Info',
   queryAllApps: 'All Apps',
   queryActiveApp: 'Active App',
@@ -572,16 +572,16 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   openFiddle: 'Abrir Fiddle',
   openFiddleTitle: 'Abrir BrightScript Fiddle con este dispositivo preseleccionado',
   openFiddleAria: 'Abrir BrightScript Fiddle para este dispositivo',
-  qsDevice: 'Device', // i18n-todo
+  qsDevice: 'Dispositivo',
   qsSceneGraph: 'SceneGraph',
   qsSgRendezvous: 'SG Rendezvous',
   qsFwBeacons: 'FW Beacons',
   qsPerformance: 'Rendimiento',
   qsOther: 'Otros',
-  qsTracking: 'Tracking', // i18n-todo
+  qsTracking: 'Seguimiento',
   queryAllNodes: 'All Nodes',
   queryRootNodes: 'Root Nodes',
-  queryAppUiTree: 'App UI Tree', // i18n-todo
+  queryAppUiTree: 'App UI Tree',
   track: 'Track',
   events: 'Events',
   untrack: 'Untrack',
@@ -591,7 +591,7 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   queryRegistry: 'Registry',
   queryObjectCounts: 'Object Counts',
   run: 'Ejecutar',
-  customQueryPlaceholder: 'p. ej. /query/device-info o free', // i18n-todo
+  customQueryPlaceholder: 'Buscar en ECP o escribir un comando…',
   results: 'Resultados',
   removePluginPlaceholder: 'ID de app (p. ej., 987654_cf9a)',
   removePlugin: 'Quitar plugin',
@@ -601,7 +601,7 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   copyAllLogs: 'Copiar todos los registros',
   saveLogsToFile: 'Guardar registros en archivo',
   clearConsole: 'Borrar consola',
-  insertLogMarker: 'Insert Log Marker', // i18n-todo
+  insertLogMarker: 'Insertar marca en el registro',
   clearOptions: 'Opciones de borrado',
   clearRelayOnly: 'Borrar (solo en el servidor relay)',
   clearLocalAndRelay: 'Borrar (local y en el servidor relay)',
@@ -615,7 +615,6 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   jumpToLatestLogs: 'Ir a los registros más recientes',
 
   // App Connector tab
-  connection: 'Conexión',
   port: 'Puerto',
   logVerbosity: 'Verbosidad del registro',
   logVerbosityTitle: 'Nivel del registrador RALE aplicado al conectar',
@@ -626,7 +625,6 @@ MAC de WiFi: ${d.wifiMac || 'N/D'}`,
   verbosityDebug: 'Depuración',
   integrationGuide: 'Guía de integración',
   integrationGuideTitle: 'Cómo integrar TrackerTask con App Connector',
-  executeFunction: 'Ejecutar función',
   functionLabel: 'Función',
   connectToLoadFunctions: '-- Conéctese para cargar funciones --',
   execute: 'Ejecutar',

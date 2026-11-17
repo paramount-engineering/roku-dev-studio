@@ -12,7 +12,7 @@
 export const telnet = {
   // Connection status pill (right of the console header)
   statusConnecting: 'Conectando...',
-  markerLine: (n: number, time: string): string => `──────── Mark ${n} · ${time} ────────`, // i18n-todo
+  markerLine: (n: number, time: string): string => `──────── Marca ${n} · ${time} ────────`,
   connectionFailed: 'Falha na conexão',
   connectionLost: 'Conexão perdida',
   unknownError: 'Erro desconhecido',
@@ -37,7 +37,7 @@ export const telnet = {
   lineConnectionError: (msg: string): string => `--- Erro de conexão: ${msg} ---`,
   lineDisconnected: '--- Desconectado ---',
   lineDebuggerOutputRouted:
-    '--- Um depurador foi anexado antes nesta execução do app, então o Roku está enviando a saída de print do app para esse depurador em vez deste console 8085. Reinicie o app (Relaunch na barra lateral de depuração, ou faça o sideload novamente) se tiver algum problema. ---',
+    '--- Um depurador foi anexado antes nesta execução do app, então o Roku está enviando a saída de print do app para esse depurador em vez deste console 8085. Reinicie o app (Relançar na barra lateral de depuração, ou faça o sideload novamente) se tiver algum problema. ---',
   lineError: (err: string): string => `--- Erro: ${err} ---`,
   lineConnectionClosed: (aliveStr: string | null, bytes: number): string => {
     let s = '--- Conexão encerrada';

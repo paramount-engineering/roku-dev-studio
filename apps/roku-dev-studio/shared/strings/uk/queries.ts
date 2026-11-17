@@ -8,81 +8,81 @@ export const queries = {
   // Results card
   findInResults: 'Знайти в результатах',
   saveResultsDialog: 'Зберегти результати',
-  treeView: 'Tree View', // i18n-todo
-  treeTabTree: 'Tree', // i18n-todo
-  treeTabGraph: 'Graph', // i18n-todo
-  expandAll: 'Expand All', // i18n-todo
-  collapseAll: 'Collapse All', // i18n-todo
-  graphMoreAttrs: (n: number): string => `+${n} more`, // i18n-todo
-  graphNodesCapped: (shown: number, total: number): string => `Showing ${shown} of ${total} nodes`, // i18n-todo
-  graphHint: 'Double-click to zoom in · Ctrl/⌘ + wheel to zoom · drag to pan', // i18n-todo
-  graphShowLess: 'Show Less', // i18n-todo
-  nodeFocused: 'Focused', // i18n-todo
-  nodeChildren: (n: number): string => `${n} ${n === 1 ? 'child' : 'children'}`, // i18n-todo
+  treeView: 'Подання дерева',
+  treeTabTree: 'Дерево',
+  treeTabGraph: 'Граф',
+  expandAll: 'Розгорнути все',
+  collapseAll: 'Згорнути все',
+  graphMoreAttrs: (n: number): string => `+ще ${n}`,
+  graphNodesCapped: (shown: number, total: number): string => `Показано ${shown} з ${total} вузлів`,
+  graphHint: 'Подвійний клік — наблизити · Ctrl/⌘ + коліщатко — масштаб · перетягування — панорамування',
+  graphShowLess: 'Показати менше',
+  nodeFocused: 'У фокусі',
+  nodeChildren: (n: number): string => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'нащадок' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'нащадки' : 'нащадків'}`,
 
   // Results empty state — one line per visit, rotated while empty (queries/index.ts). Backticks → code.
   emptyLines: [
-    'Pick a query. The Roku is listening.', // i18n-todo
-    'Nothing here yet. Your Roku has secrets, though.', // i18n-todo
-    'Results land here. Hit a row, or type an endpoint above.', // i18n-todo
-    'Quiet on the wire. Ask the device something.', // i18n-todo
-    'No results yet. `/query/device-info` is a classic opener.', // i18n-todo
-    'Empty, like a channel with no deep links.', // i18n-todo
-    'The device awaits your command. Try `free`.', // i18n-todo
-    'Run something and this space fills up with XML.', // i18n-todo
-    'Zero bytes of results. Infinite possibilities.', // i18n-todo
-    'Type a word like `nodes` and see what the reference turns up.', // i18n-todo
+    'Виберіть запит. Roku слухає.',
+    'Поки що порожньо. Але у вашого Roku є секрети.',
+    'Результати з’являться тут. Натисніть рядок або введіть endpoint вище.',
+    'На лінії тиша. Запитайте щось у пристрою.',
+    'Результатів ще немає. `/query/device-info` — класичний початок.',
+    'Порожньо, як канал без deep links.',
+    'Пристрій чекає на вашу команду. Спробуйте `free`.',
+    'Запустіть щось — і це місце заповниться XML.',
+    'Нуль байтів результатів. Нескінченні можливості.',
+    'Введіть слово на кшталт `nodes` і подивіться, що знайде довідник.',
   ],
 
   // Custom field = search over the ECP reference (query-combobox.ts)
-  ecpReference: 'ECP Reference', // i18n-todo
-  hintMove: 'move', // i18n-todo
-  hintFillRun: 'fill & run', // i18n-todo
-  hintFillOnly: 'fill only', // i18n-todo
-  hintClose: 'close', // i18n-todo
+  ecpReference: 'Довідник ECP',
+  hintMove: 'перейти',
+  hintFillRun: 'заповнити й запустити',
+  hintFillOnly: 'лише заповнити',
+  hintClose: 'закрити',
   // One line per catalog entry (shared/ecp-reference.ts), keyed by id. Roku tokens stay as-is.
   ecpRef: {
-    'device-info': 'Device model, OS version, network and power state', // i18n-todo
-    'apps': 'Every installed app with its id and version', // i18n-todo
-    'active-app': 'The foreground app, and the screensaver when one is up', // i18n-todo
-    'media-player': 'Playback state, position, duration and buffering', // i18n-todo
-    'tv-channels': 'Channel list of a Roku TV tuner', // i18n-todo
-    'tv-active-channel': 'The Roku TV channel currently showing', // i18n-todo
-    'sgnodes-all': 'Every node the running app has created, with reference counts', // i18n-todo
-    'sgnodes-roots': 'Parentless nodes kept alive by BrightScript references', // i18n-todo
-    'sgnodes-node': 'Nodes whose id field matches the given value', // i18n-todo
-    'app-ui': 'Rendered UI tree of the running app', // i18n-todo
-    'sgrendezvous': 'Rendezvous events since tracking began or the last query', // i18n-todo
-    'fwbeacons': 'App and media lifecycle beacons since tracking began or the last query', // i18n-todo
-    'chanperf': 'Memory and CPU usage of the foreground app', // i18n-todo
-    'chanperf-app': 'Memory and CPU usage of one installed app over a duration', // i18n-todo
-    'graphics-frame-rate': 'Recent graphics frame rate (not the video frame rate)', // i18n-todo
-    'r2d2-bitmaps': 'Bitmaps in texture memory and texture memory usage', // i18n-todo
-    'registry': 'Registry entries of an app; dev is the sideloaded app', // i18n-todo
-    'app-state': 'Whether an app is active, in the background or inactive', // i18n-todo
-    'app-object-counts': 'Count of each BrightScript object type in an app', // i18n-todo
-    'keypress': 'Press and release a remote key, or Lit_x for a character', // i18n-todo
-    'keydown': 'Hold a remote key down', // i18n-todo
-    'keyup': 'Release a held remote key', // i18n-todo
-    'launch': 'Launch an app, optionally deep-linked to content', // i18n-todo
-    'input': 'Send name=value pairs to the running app as an roInput event', // i18n-todo
-    'exit-app': 'Suspend an app; append /true to terminate it', // i18n-todo
-    'sgrendezvous-track': 'Start logging node rendezvous events', // i18n-todo
-    'sgrendezvous-untrack': 'Stop logging rendezvous events', // i18n-todo
-    'fwbeacons-track': 'Start tracking app and media lifecycle beacons', // i18n-todo
-    'fwbeacons-untrack': 'Stop tracking beacons and discard queued events', // i18n-todo
-    'plugins': 'Installed apps as the 8080 console lists them', // i18n-todo
-    'free': 'Snapshot of in-use and free device memory', // i18n-todo
-    'brightscript-warnings': 'How many BrightScript warnings the debug console shows', // i18n-todo
-    'chanperf-repeat': 'Repeat the memory and CPU report every N seconds on 8085', // i18n-todo
-    'logrendezvous': 'Console logging of thread rendezvous on or off', // i18n-todo
-    'loaded-textures': 'Images currently loaded into texture memory', // i18n-todo
-    'r2d2-bitmaps-console': 'Texture assets with free, used and maximum texture memory', // i18n-todo
-    'remove-plugin': 'Remove an app from this device and its linked devices', // i18n-todo
-    'sgnodes-id': 'Nodes whose id field matches the given id', // i18n-todo
-    'sgperf': 'Node operation timings and rendezvous percentage', // i18n-todo
-    'sgversion': 'Override the manifest rsg_version observer model', // i18n-todo
-    'fps-display': 'On-screen FPS and free-memory meter off or on', // i18n-todo
+    'device-info': 'Модель пристрою, версія ОС, стан мережі та живлення',
+    'apps': 'Усі встановлені застосунки з їх id і версією',
+    'active-app': 'Застосунок на передньому плані та заставка, коли вона активна',
+    'media-player': 'Стан відтворення, позиція, тривалість і буферизація',
+    'tv-channels': 'Список каналів тюнера Roku TV',
+    'tv-active-channel': 'Канал Roku TV, який зараз показується',
+    'sgnodes-all': 'Усі вузли, створені запущеним застосунком, із лічильниками посилань',
+    'sgnodes-roots': 'Вузли без батьків, які утримуються посиланнями BrightScript',
+    'sgnodes-node': 'Вузли, чиє поле id збігається із заданим значенням',
+    'app-ui': 'Відрендерене дерево UI запущеного застосунку',
+    'sgrendezvous': 'Події rendezvous від початку відстеження або останнього запиту',
+    'fwbeacons': 'Маяки життєвого циклу застосунку та медіа від початку відстеження або останнього запиту',
+    'chanperf': 'Використання пам’яті та CPU застосунком на передньому плані',
+    'chanperf-app': 'Використання пам’яті та CPU одним встановленим застосунком протягом періоду',
+    'graphics-frame-rate': 'Нещодавня частота графічних кадрів (не частота кадрів відео)',
+    'r2d2-bitmaps': 'Растрові зображення в пам’яті текстур і використання пам’яті текстур',
+    'registry': 'Записи реєстру застосунку; dev — це завантажений (sideload) застосунок',
+    'app-state': 'Чи застосунок активний, у фоні або неактивний',
+    'app-object-counts': 'Кількість об’єктів BrightScript кожного типу в застосунку',
+    'keypress': 'Натиснути й відпустити кнопку пульта або Lit_x для символу',
+    'keydown': 'Утримувати кнопку пульта натиснутою',
+    'keyup': 'Відпустити утримувану кнопку пульта',
+    'launch': 'Запустити застосунок, за потреби з deep link на вміст',
+    'input': 'Надіслати пари name=value запущеному застосунку як подію roInput',
+    'exit-app': 'Призупинити застосунок; додайте /true, щоб завершити його',
+    'sgrendezvous-track': 'Почати журналювання подій rendezvous вузлів',
+    'sgrendezvous-untrack': 'Зупинити журналювання подій rendezvous',
+    'fwbeacons-track': 'Почати відстеження маяків життєвого циклу застосунку та медіа',
+    'fwbeacons-untrack': 'Зупинити відстеження маяків і відкинути події в черзі',
+    'plugins': 'Встановлені застосунки так, як їх перелічує консоль 8080',
+    'free': 'Знімок використаної та вільної пам’яті пристрою',
+    'brightscript-warnings': 'Скільки попереджень BrightScript показує консоль налагодження',
+    'chanperf-repeat': 'Повторювати звіт про пам’ять і CPU кожні N секунд на 8085',
+    'logrendezvous': 'Увімкнути чи вимкнути журналювання rendezvous потоків у консолі',
+    'loaded-textures': 'Зображення, наразі завантажені в пам’ять текстур',
+    'r2d2-bitmaps-console': 'Текстурні ресурси з вільною, використаною та максимальною пам’яттю текстур',
+    'remove-plugin': 'Видалити застосунок із цього пристрою та пов’язаних із ним пристроїв',
+    'sgnodes-id': 'Вузли, чиє поле id збігається із заданим id',
+    'sgperf': 'Тривалість операцій із вузлами та відсоток rendezvous',
+    'sgversion': 'Перевизначити модель спостерігачів rsg_version із маніфесту',
+    'fps-display': 'Увімкнути чи вимкнути екранний індикатор FPS і вільної пам’яті',
   },
 
   // Shared error / status text (rendered into the results output)

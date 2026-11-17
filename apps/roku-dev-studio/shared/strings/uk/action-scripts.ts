@@ -85,11 +85,11 @@ export const actionScripts = {
   sourceActiveApp: 'Активний застосунок',
   sourceRaleNodeField: 'Поле вузла RALE',
   sourceVariables: 'Змінні',
-  sourceAppUiNode: 'App UI Node', // i18n-todo
-  labelNodeName: 'Node Name', // i18n-todo
-  labelNodeType: 'Node Type', // i18n-todo
-  placeholderNodeName: 'name attribute, e.g. titleLabel', // i18n-todo
-  placeholderNodeType: 'Optional, e.g. Label', // i18n-todo
+  sourceAppUiNode: 'Вузол App UI',
+  labelNodeName: 'Назва вузла',
+  labelNodeType: 'Тип вузла',
+  placeholderNodeName: 'атрибут name, напр. titleLabel',
+  placeholderNodeType: 'Необов’язково, напр. Label',
 
   // Value-with-operator label (Builder compare cells)
   labelValue: 'Значення',
@@ -337,8 +337,8 @@ export const actionScripts = {
       RALE-частина умови Очікування, але оцінюється один раз для розгалуження.
     </p>
   `,
-  helpBodyWaitAppUi: `<p>Polls ECP <code>/query/app-ui</code> — the rendered SceneGraph tree — until one attribute of a node matches the comparison (operator + value). Find the node by its <strong>name</strong> (its SceneGraph id), its <strong>type</strong>, or both.</p><p>Works for BrightScript and TypeScript (RSG 2.0) Apps and needs no App Connector. <code>exists</code>, <code>visible</code> and <code>focused</code> compare against <code>true</code> / <code>false</code>; a missing node only satisfies <code>exists</code> checks, every other attribute keeps polling until the node appears.</p>`, // i18n-todo
-  helpBodyIfAppUi: `<p>One-shot check of an <strong>App UI node</strong> attribute from <code>/query/app-ui</code> (name and/or type, attribute, operator, value). Same shape as the App UI side of a Wait condition, but evaluated once for branching.</p>`, // i18n-todo
+  helpBodyWaitAppUi: `<p>Опитує ECP <code>/query/app-ui</code> — відрендерене дерево SceneGraph — доки один атрибут вузла не збігатиметься з порівнянням (оператор + значення). Знайдіть вузол за його <strong>назвою</strong> (id у SceneGraph), <strong>типом</strong> або обома.</p><p>Працює для застосунків BrightScript і TypeScript (RSG 2.0) і не потребує App Connector. <code>exists</code>, <code>visible</code> і <code>focused</code> порівнюються з <code>true</code> / <code>false</code>; відсутній вузол задовольняє лише перевірки <code>exists</code>, для будь-якого іншого атрибута опитування триває, доки вузол не з’явиться.</p>`,
+  helpBodyIfAppUi: `<p>Одноразова перевірка атрибута <strong>вузла App UI</strong> з <code>/query/app-ui</code> (назва та/або тип, атрибут, оператор, значення). Та сама форма, що й App UI-частина умови очікування, але обчислюється один раз для розгалуження.</p>`,
   helpBodyIfVariables: `
     <p>
       Порівнює значення, збережене у <strong>змінній скрипту</strong> (з попередньої команди RALE або присвоєння функції застосунку)
@@ -572,13 +572,13 @@ export const actionScripts = {
   ifDetailVariableEmpty: 'Змінна: не задано',
   ifDetailActiveApp: (attr: string): string => `Активний застосунок ${attr}`,
   ifDetailActiveAppEmpty: 'Активний застосунок: не задано',
-  waitDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
-  waitDetailAppUiIncomplete: 'App UI Node: incomplete', // i18n-todo
-  ifDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
-  ifDetailAppUiEmpty: 'App UI Node: not set', // i18n-todo
-  logWaitingAppUiNode: (line: string): string => `Waiting for App UI node: ${line}`, // i18n-todo
-  pollAppUiValue: (value: string): string => `value "${value}"`, // i18n-todo
-  pollAppUiNodeMissing: 'node not found', // i18n-todo
+  waitDetailAppUi: (line: string): string => `Вузол App UI: ${line}`,
+  waitDetailAppUiIncomplete: 'Вузол App UI: неповне',
+  ifDetailAppUi: (line: string): string => `Вузол App UI: ${line}`,
+  ifDetailAppUiEmpty: 'Вузол App UI: не задано',
+  logWaitingAppUiNode: (line: string): string => `Очікування вузла App UI: ${line}`,
+  pollAppUiValue: (value: string): string => `значення "${value}"`,
+  pollAppUiNodeMissing: 'вузол не знайдено',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Очікування ${ms} мс...`,

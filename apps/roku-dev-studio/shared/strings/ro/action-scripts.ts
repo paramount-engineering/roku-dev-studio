@@ -85,11 +85,11 @@ export const actionScripts = {
   sourceActiveApp: 'Aplicație activă',
   sourceRaleNodeField: 'Câmp nod RALE',
   sourceVariables: 'Variabile',
-  sourceAppUiNode: 'App UI Node', // i18n-todo
-  labelNodeName: 'Node Name', // i18n-todo
-  labelNodeType: 'Node Type', // i18n-todo
-  placeholderNodeName: 'name attribute, e.g. titleLabel', // i18n-todo
-  placeholderNodeType: 'Optional, e.g. Label', // i18n-todo
+  sourceAppUiNode: 'Nod App UI',
+  labelNodeName: 'Nume nod',
+  labelNodeType: 'Tip nod',
+  placeholderNodeName: 'atributul name, ex. titleLabel',
+  placeholderNodeType: 'Opțional, ex. Label',
 
   // Value-with-operator label (Builder compare cells)
   labelValue: 'Valoare',
@@ -336,8 +336,8 @@ export const actionScripts = {
       latura RALE a unei condiții de Așteptare, dar evaluată o singură dată pentru ramificare.
     </p>
   `,
-  helpBodyWaitAppUi: `<p>Polls ECP <code>/query/app-ui</code> — the rendered SceneGraph tree — until one attribute of a node matches the comparison (operator + value). Find the node by its <strong>name</strong> (its SceneGraph id), its <strong>type</strong>, or both.</p><p>Works for BrightScript and TypeScript (RSG 2.0) Apps and needs no App Connector. <code>exists</code>, <code>visible</code> and <code>focused</code> compare against <code>true</code> / <code>false</code>; a missing node only satisfies <code>exists</code> checks, every other attribute keeps polling until the node appears.</p>`, // i18n-todo
-  helpBodyIfAppUi: `<p>One-shot check of an <strong>App UI node</strong> attribute from <code>/query/app-ui</code> (name and/or type, attribute, operator, value). Same shape as the App UI side of a Wait condition, but evaluated once for branching.</p>`, // i18n-todo
+  helpBodyWaitAppUi: `<p>Interoghează ECP <code>/query/app-ui</code> — arborele SceneGraph randat — până când un atribut al unui nod corespunde comparației (operator + valoare). Găsiți nodul după <strong>nume</strong> (id-ul său SceneGraph), după <strong>tip</strong> sau după ambele.</p><p>Funcționează pentru aplicații BrightScript și TypeScript (RSG 2.0) și nu are nevoie de App Connector. <code>exists</code>, <code>visible</code> și <code>focused</code> se compară cu <code>true</code> / <code>false</code>; un nod lipsă satisface doar verificările <code>exists</code>, orice alt atribut continuă interogarea până când nodul apare.</p>`,
+  helpBodyIfAppUi: `<p>Verificare unică a unui atribut de <strong>nod App UI</strong> din <code>/query/app-ui</code> (nume și/sau tip, atribut, operator, valoare). Aceeași formă ca partea App UI a unei condiții de așteptare, dar evaluată o singură dată pentru ramificare.</p>`,
   helpBodyIfVariables: `
     <p>
       Compară o valoare stocată într-o <strong>variabilă de script</strong> (dintr-o comandă RALE anterioară sau o atribuire de funcție de aplicație)
@@ -571,13 +571,13 @@ export const actionScripts = {
   ifDetailVariableEmpty: 'Variabilă: nesetată',
   ifDetailActiveApp: (attr: string): string => `Aplicație activă ${attr}`,
   ifDetailActiveAppEmpty: 'Aplicație activă: nesetată',
-  waitDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
-  waitDetailAppUiIncomplete: 'App UI Node: incomplete', // i18n-todo
-  ifDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
-  ifDetailAppUiEmpty: 'App UI Node: not set', // i18n-todo
-  logWaitingAppUiNode: (line: string): string => `Waiting for App UI node: ${line}`, // i18n-todo
-  pollAppUiValue: (value: string): string => `value "${value}"`, // i18n-todo
-  pollAppUiNodeMissing: 'node not found', // i18n-todo
+  waitDetailAppUi: (line: string): string => `Nod App UI: ${line}`,
+  waitDetailAppUiIncomplete: 'Nod App UI: incomplet',
+  ifDetailAppUi: (line: string): string => `Nod App UI: ${line}`,
+  ifDetailAppUiEmpty: 'Nod App UI: nesetat',
+  logWaitingAppUiNode: (line: string): string => `Se așteaptă nodul App UI: ${line}`,
+  pollAppUiValue: (value: string): string => `valoare "${value}"`,
+  pollAppUiNodeMissing: 'nodul nu a fost găsit',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Se așteaptă ${ms} ms...`,

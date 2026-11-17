@@ -129,7 +129,7 @@ export const app = {
     devApp: { label: 'Dev App', desc: 'Încarcă lateral aplicații de dezvoltare' },
     console: { label: 'Consolă', desc: 'Ieșire de depanare BrightScript' },
     debugger: { label: 'Depanator', desc: 'Puncte de întrerupere, execuție pas cu pas, inspecția variabilelor' },
-    tsDebugger: { label: 'TypeScript Debugger', desc: 'Hermes Inspector on Port 9999, Breakpoints, JS Heap' }, // i18n-todo
+    tsDebugger: { label: 'Depanator TypeScript', desc: 'Hermes Inspector pe portul 9999, puncte de întrerupere, JS Heap' },
     appConnector: { label: 'App Connector', desc: 'Integrare RALE TrackerTask' },
     networkInspector: { label: 'Inspector de rețea', desc: 'Capturează DNS/SNI/HTTP + proxy MITM' }
   },
@@ -446,31 +446,31 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   objectsModeCount: 'Număr',
   objectsModeMemory: 'Memorie',
   objectsTop10: 'Top 10',
-  jsHeap: 'JS Heap', // i18n-todo
-  jsCpu: 'JS CPU', // i18n-todo
-  jsAllocations: 'JS Allocations', // i18n-todo
-  rsgBadge: 'RSG 2.0', // i18n-todo
-  rsgChartBadgeTitle: 'Hermes chart — drawn while an RSG 2.0 (TypeScript) app is in front', // i18n-todo
-  perfJsHeap: 'JS Heap', // i18n-todo
-  perfJsCpu: 'JS CPU', // i18n-todo
-  perfJsAlloc: 'JS Alloc', // i18n-todo
-  perfStateLive: 'Live', // i18n-todo
-  perfStateConnecting: 'Connecting', // i18n-todo
-  perfStateOffline: 'Offline', // i18n-todo
-  collectGarbage: 'Collect Garbage', // i18n-todo
-  saveHeapSnapshot: 'Save Heap Snapshot', // i18n-todo
-  jsCpuMetricsMode: 'JS CPU View', // i18n-todo
-  jsAllocMetricsMode: 'JS Allocations View', // i18n-todo
-  jsModeActivity: 'Activity', // i18n-todo
-  jsModeTimeline: 'Timeline', // i18n-todo
-  jsModeFunctions: 'Functions', // i18n-todo
-  legendRetained: 'Retained', // i18n-todo
-  legendGarbage: 'Garbage', // i18n-todo
-  legendGc: 'GC', // i18n-todo
-  legendJsBusy: 'JS Busy', // i18n-todo
-  legendNative: 'Native', // i18n-todo
-  legendHost: 'Host', // i18n-todo
-  legendAllocatedPerPoll: 'Allocated / Poll', // i18n-todo
+  jsHeap: 'JS Heap',
+  jsCpu: 'JS CPU',
+  jsAllocations: 'Alocări JS',
+  rsgBadge: 'RSG 2.0',
+  rsgChartBadgeTitle: 'Grafic Hermes — desenat cât timp o aplicație RSG 2.0 (TypeScript) este în prim-plan',
+  perfJsHeap: 'JS Heap',
+  perfJsCpu: 'JS CPU',
+  perfJsAlloc: 'Aloc. JS',
+  perfStateLive: 'În direct',
+  perfStateConnecting: 'Se conectează',
+  perfStateOffline: 'Offline',
+  collectGarbage: 'Colectează gunoiul',
+  saveHeapSnapshot: 'Salvează instantaneul heap',
+  jsCpuMetricsMode: 'Vizualizare JS CPU',
+  jsAllocMetricsMode: 'Vizualizare alocări JS',
+  jsModeActivity: 'Activitate',
+  jsModeTimeline: 'Cronologie',
+  jsModeFunctions: 'Funcții',
+  legendRetained: 'Reținută',
+  legendGarbage: 'Gunoi',
+  legendGc: 'GC',
+  legendJsBusy: 'JS ocupat',
+  legendNative: 'Nativ',
+  legendHost: 'Host',
+  legendAllocatedPerPoll: 'Alocat / interogare',
   objectsThreadFilterTitle: 'Filtrează după fir',
   objectsThreadFilterAria: 'Filtrează obiectele BrightScript după fir',
   objectsThreadsPanelTitle: 'Fire',
@@ -565,7 +565,7 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   clickCapture: 'Faceți clic pe Capturează',
 
   // Query tab
-  queries: 'Queries', // i18n-todo
+  queries: 'Interogări',
   queryDeviceInfo: 'Device Info',
   queryAllApps: 'All Apps',
   queryActiveApp: 'Active App',
@@ -575,16 +575,16 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   openFiddle: 'Deschide Fiddle',
   openFiddleTitle: 'Deschide BrightScript Fiddle cu acest dispozitiv preselectat',
   openFiddleAria: 'Deschide BrightScript Fiddle pentru acest dispozitiv',
-  qsDevice: 'Device', // i18n-todo
+  qsDevice: 'Dispozitiv',
   qsSceneGraph: 'SceneGraph',
   qsSgRendezvous: 'SG Rendezvous',
   qsFwBeacons: 'FW Beacons',
   qsPerformance: 'Performanță',
   qsOther: 'Altele',
-  qsTracking: 'Tracking', // i18n-todo
+  qsTracking: 'Urmărire',
   queryAllNodes: 'All Nodes',
   queryRootNodes: 'Root Nodes',
-  queryAppUiTree: 'App UI Tree', // i18n-todo
+  queryAppUiTree: 'App UI Tree',
   track: 'Track',
   events: 'Events',
   untrack: 'Untrack',
@@ -594,7 +594,7 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   queryRegistry: 'Registry',
   queryObjectCounts: 'Object Counts',
   run: 'Rulează',
-  customQueryPlaceholder: 'ex. /query/device-info sau free', // i18n-todo
+  customQueryPlaceholder: 'Caută în ECP sau tastează o comandă…',
   results: 'Rezultate',
   removePluginPlaceholder: 'ID aplicație (ex.: 987654_cf9a)',
   removePlugin: 'Elimină plugin-ul',
@@ -604,7 +604,7 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   copyAllLogs: 'Copiază toate jurnalele',
   saveLogsToFile: 'Salvează jurnalele într-un fișier',
   clearConsole: 'Golește consola',
-  insertLogMarker: 'Insert Log Marker', // i18n-todo
+  insertLogMarker: 'Inserează marcaj în jurnal',
   clearOptions: 'Opțiuni de golire',
   clearRelayOnly: 'Golește (doar pe serverul releu)',
   clearLocalAndRelay: 'Golește (local și pe serverul releu)',
@@ -618,7 +618,6 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   jumpToLatestLogs: 'Sari la cele mai recente jurnale',
 
   // App Connector tab
-  connection: 'Conexiune',
   port: 'Port',
   logVerbosity: 'Detaliere jurnal',
   logVerbosityTitle: 'Nivelul logger-ului RALE aplicat la conectare',
@@ -629,7 +628,6 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
   verbosityDebug: 'Depanare',
   integrationGuide: 'Ghid de integrare',
   integrationGuideTitle: 'Cum se integrează TrackerTask cu App Connector',
-  executeFunction: 'Execută funcția',
   functionLabel: 'Funcție',
   connectToLoadFunctions: '-- Conectați-vă pentru a încărca funcțiile --',
   execute: 'Execută',

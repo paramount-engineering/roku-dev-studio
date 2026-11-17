@@ -65,13 +65,13 @@ export const devApp = {
   autoConnect: 'Conexão automática',
   autoConnectConsole: '8085',
   autoConnectConsoleTitle: 'Conectar o Console (8085) ao instalar e iniciar.',
-  autoConnectDebugger: 'BRS', // i18n-todo
-  autoConnectDebuggerTitle: 'Instalar com o protocolo de depuração (8081) ativado e anexar o Depurador.', // i18n-todo
-  autoConnectTsDebugger: 'TS', // i18n-todo
-  autoConnectTsDebuggerTitle: 'Install with the TypeScript debugger (9999) enabled and attach it on Install and Launch.', // i18n-todo
-  rsgBadge: 'RSG 2.0', // i18n-todo
-  rsgBadgePackageTitle: 'The installed package is an RSG 2.0 (TypeScript) app.', // i18n-todo
-  hbcPackageWarning: 'Hermes bytecode package: retail Rokus refuse to launch .hbc without the rsg_typescript device token. Rebuild without --compile-ts for a JavaScript package.', // i18n-todo
+  autoConnectDebugger: 'BRS',
+  autoConnectDebuggerTitle: 'Instalar com o protocolo de depuração BrightScript (8081) ativado e anexar o Depurador.',
+  autoConnectTsDebugger: 'TS',
+  autoConnectTsDebuggerTitle: 'Instalar com o depurador TypeScript (9999) ativado e anexá-lo ao instalar e iniciar.',
+  rsgBadge: 'RSG 2.0',
+  rsgBadgePackageTitle: 'O pacote instalado é um app RSG 2.0 (TypeScript).',
+  hbcPackageWarning: 'Pacote de bytecode Hermes: Rokus de varejo se recusam a iniciar .hbc sem o token de dispositivo rsg_typescript. Recompile sem --compile-ts para um pacote JavaScript.',
   install: 'Instalar',
   unknownError: 'Erro desconhecido',
   deleteSideloadedChannelConfirm: 'Excluir o app carregado via sideload?',
@@ -125,8 +125,8 @@ export const devApp = {
   exportAsJson: 'Exportar como JSON',
   exportAsCsv: 'Exportar como CSV',
   exportAsImage: 'Exportar como Imagem',
-  exportHeapSnapshot: 'Export Heap Snapshot', // i18n-todo
-  exportHeapSnapshotDialogTitle: 'Save Heap Snapshot', // i18n-todo
+  exportHeapSnapshot: 'Exportar Snapshot do Heap',
+  exportHeapSnapshotDialogTitle: 'Salvar Snapshot do Heap',
   exportCpuDialogTitle: 'Exportar Dados de Uso da CPU',
   exportMemoryDialogTitle: 'Exportar Dados de Uso de Memória',
   exportObjectsDialogTitle: 'Exportar Dados de Objetos BrightScript',
@@ -227,26 +227,26 @@ export const devApp = {
   perfTrackingStarting: 'Iniciando o rastreamento no dispositivo…',
   perfTrackingDropped: (n: number): string => `Rastreando · ${n} descartados`,
   perfNotTracking: 'Sem rastreamento',
-  perfInspectorConnecting: 'Connecting to the Hermes inspector…', // i18n-todo
-  perfInspectorUnreachable: 'Could not reach the Hermes inspector on this device. RDS keeps retrying while the RSG 2.0 app runs.', // i18n-todo
-  perfInspectorRefused: (n: number): string => `Port 9999 refused · ${n} attempts`, // i18n-todo
-  perfStateLiveTip: 'Hermes inspector attached — reading live', // i18n-todo
-  jsCpuBusyOf: (pct: string, window: string): string => `Busy ${pct} of the last ${window}`, // i18n-todo
-  jsCpuFunctionsStatus: (n: number, window: string): string => `Self time over the last ${window} · ${n} functions seen`, // i18n-todo
-  jsAllocFunctionsStatus: (size: string, window: string): string => `${size} allocated in the last ${window}`, // i18n-todo
-  jsCpuFunctionsEmpty: (window: string): string => `No JavaScript activity in the last ${window}`, // i18n-todo
-  jsAllocFunctionsEmpty: (window: string): string => `No allocations sampled in the last ${window}`, // i18n-todo
-  jsFnTipSelf: (ms: string): string => `Self time: ${ms}`, // i18n-todo
-  jsFnTipShare: (pct: string): string => `Share of busy time: ${pct}`, // i18n-todo
-  jsFnTipSamples: (n: number): string => `Samples: ${n}`, // i18n-todo
-  jsAllocTipBytes: (size: string): string => `Allocated: ${size}`, // i18n-todo
-  jsAllocTipShare: (pct: string): string => `Share of allocations: ${pct}`, // i18n-todo
-  jsAllocColumnTip: (size: string): string => `Allocated ${size} since the previous poll`, // i18n-todo
-  jsHeapGcLegend: (n: number, ago: string): string => `${n} · ${ago} ago`, // i18n-todo
-  jsGcToast: (size: string): string => `Garbage collected · JS heap now ${size}`, // i18n-todo
-  captionJsHeap: 'JS Heap', // i18n-todo
-  captionJsCpu: 'JS CPU', // i18n-todo
-  captionJsAllocations: 'JS Allocations', // i18n-todo
+  perfInspectorConnecting: 'Conectando ao inspector Hermes…',
+  perfInspectorUnreachable: 'Não foi possível acessar o inspector Hermes neste dispositivo. O RDS continua tentando enquanto o app RSG 2.0 estiver em execução.',
+  perfInspectorRefused: (n: number): string => `Porta 9999 recusada · ${n} tentativas`,
+  perfStateLiveTip: 'Inspector Hermes anexado — leitura ao vivo',
+  jsCpuBusyOf: (pct: string, window: string): string => `Ocupado ${pct} dos últimos ${window}`,
+  jsCpuFunctionsStatus: (n: number, window: string): string => `Tempo próprio nos últimos ${window} · ${n} funções vistas`,
+  jsAllocFunctionsStatus: (size: string, window: string): string => `${size} alocados nos últimos ${window}`,
+  jsCpuFunctionsEmpty: (window: string): string => `Sem atividade JavaScript nos últimos ${window}`,
+  jsAllocFunctionsEmpty: (window: string): string => `Nenhuma alocação amostrada nos últimos ${window}`,
+  jsFnTipSelf: (ms: string): string => `Tempo próprio: ${ms}`,
+  jsFnTipShare: (pct: string): string => `Parcela do tempo ocupado: ${pct}`,
+  jsFnTipSamples: (n: number): string => `Amostras: ${n}`,
+  jsAllocTipBytes: (size: string): string => `Alocado: ${size}`,
+  jsAllocTipShare: (pct: string): string => `Parcela das alocações: ${pct}`,
+  jsAllocColumnTip: (size: string): string => `${size} alocados desde a consulta anterior`,
+  jsHeapGcLegend: (n: number, ago: string): string => `${n} · há ${ago}`,
+  jsGcToast: (size: string): string => `Lixo coletado · JS heap agora ${size}`,
+  captionJsHeap: 'JS Heap',
+  captionJsCpu: 'JS CPU',
+  captionJsAllocations: 'Alocações JS',
   perfEmptyBackground: 'Pausado enquanto o Dev App está em segundo plano. Inicie ou alterne para ele no dispositivo para retomar.',
   beaconsEmpty:
     'Nenhum beacon desde o início do rastreamento. O dispositivo os registra a partir de agora: saia e reinicie o app para os beacons de inicialização, carregamento e splash, ou inicie uma reprodução para VOD Start.',
@@ -304,10 +304,10 @@ export const devApp = {
   failedToSaveScreenshot: (detail: string): string => `Falha ao salvar a captura de tela: ${detail}`,
 
   // ── Rebuild & Install errors (main: rsg-rebuild-handlers.ts) ──────────────
-  rsgRebuildErrNoIp: 'A device IP is required.', // i18n-todo
-  rsgRebuildErrAlreadyRunning: 'A rebuild is already running for this device.', // i18n-todo
-  rsgRebuildErrNoProject: 'No RSG 2.0 project is known for this device — install its zip from the project folder first.', // i18n-todo
-  rsgRebuildErrNoPkgDir: 'Build finished but no dist-<kind>/pkg-dir with a manifest was found.', // i18n-todo
-  rsgRebuildErrStart: (exec: string, detail: string): string => `Could not start rk (${exec}): ${detail}`, // i18n-todo
-  rsgRebuildErrExit: (code: string, tail: string): string => `rk dev exited with code ${code}${tail ? ` — ${tail}` : ''}`, // i18n-todo
+  rsgRebuildErrNoIp: 'O IP do dispositivo é obrigatório.',
+  rsgRebuildErrAlreadyRunning: 'Já há uma recompilação em andamento para este dispositivo.',
+  rsgRebuildErrNoProject: 'Nenhum projeto RSG 2.0 é conhecido para este dispositivo — instale primeiro o zip dele a partir da pasta do projeto.',
+  rsgRebuildErrNoPkgDir: 'O build terminou, mas nenhum dist-<kind>/pkg-dir com manifest foi encontrado.',
+  rsgRebuildErrStart: (exec: string, detail: string): string => `Não foi possível iniciar o rk (${exec}): ${detail}`,
+  rsgRebuildErrExit: (code: string, tail: string): string => `rk dev saiu com o código ${code}${tail ? ` — ${tail}` : ''}`,
 };

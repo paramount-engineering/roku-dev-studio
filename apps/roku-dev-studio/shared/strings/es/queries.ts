@@ -9,81 +9,81 @@ export const queries = {
   // Results card
   findInResults: 'Buscar en los resultados',
   saveResultsDialog: 'Guardar resultados',
-  treeView: 'Tree View', // i18n-todo
-  treeTabTree: 'Tree', // i18n-todo
-  treeTabGraph: 'Graph', // i18n-todo
-  expandAll: 'Expand All', // i18n-todo
-  collapseAll: 'Collapse All', // i18n-todo
-  graphMoreAttrs: (n: number): string => `+${n} more`, // i18n-todo
-  graphNodesCapped: (shown: number, total: number): string => `Showing ${shown} of ${total} nodes`, // i18n-todo
-  graphHint: 'Double-click to zoom in · Ctrl/⌘ + wheel to zoom · drag to pan', // i18n-todo
-  graphShowLess: 'Show Less', // i18n-todo
-  nodeFocused: 'Focused', // i18n-todo
-  nodeChildren: (n: number): string => `${n} ${n === 1 ? 'child' : 'children'}`, // i18n-todo
+  treeView: 'Vista de árbol',
+  treeTabTree: 'Árbol',
+  treeTabGraph: 'Grafo',
+  expandAll: 'Expandir todo',
+  collapseAll: 'Contraer todo',
+  graphMoreAttrs: (n: number): string => `+${n} más`,
+  graphNodesCapped: (shown: number, total: number): string => `Mostrando ${shown} de ${total} nodos`,
+  graphHint: 'Doble clic para acercar · Ctrl/⌘ + rueda para hacer zoom · arrastra para desplazar',
+  graphShowLess: 'Mostrar menos',
+  nodeFocused: 'Con foco',
+  nodeChildren: (n: number): string => `${n} ${n === 1 ? 'hijo' : 'hijos'}`,
 
   // Results empty state — one line per visit, rotated while empty (queries/index.ts). Backticks → code.
   emptyLines: [
-    'Pick a query. The Roku is listening.', // i18n-todo
-    'Nothing here yet. Your Roku has secrets, though.', // i18n-todo
-    'Results land here. Hit a row, or type an endpoint above.', // i18n-todo
-    'Quiet on the wire. Ask the device something.', // i18n-todo
-    'No results yet. `/query/device-info` is a classic opener.', // i18n-todo
-    'Empty, like a channel with no deep links.', // i18n-todo
-    'The device awaits your command. Try `free`.', // i18n-todo
-    'Run something and this space fills up with XML.', // i18n-todo
-    'Zero bytes of results. Infinite possibilities.', // i18n-todo
-    'Type a word like `nodes` and see what the reference turns up.', // i18n-todo
+    'Elige una consulta. El Roku está escuchando.',
+    'Aún no hay nada. Pero tu Roku guarda secretos.',
+    'Los resultados aparecen aquí. Pulsa una fila o escribe un endpoint arriba.',
+    'Silencio en la línea. Pregúntale algo al dispositivo.',
+    'Aún sin resultados. `/query/device-info` es un clásico para empezar.',
+    'Vacío, como un canal sin deep links.',
+    'El dispositivo espera tu orden. Prueba `free`.',
+    'Ejecuta algo y este espacio se llenará de XML.',
+    'Cero bytes de resultados. Infinitas posibilidades.',
+    'Escribe una palabra como `nodes` y mira qué encuentra la referencia.',
   ],
 
   // Custom field = search over the ECP reference (query-combobox.ts)
-  ecpReference: 'ECP Reference', // i18n-todo
-  hintMove: 'move', // i18n-todo
-  hintFillRun: 'fill & run', // i18n-todo
-  hintFillOnly: 'fill only', // i18n-todo
-  hintClose: 'close', // i18n-todo
+  ecpReference: 'Referencia ECP',
+  hintMove: 'mover',
+  hintFillRun: 'rellenar y ejecutar',
+  hintFillOnly: 'solo rellenar',
+  hintClose: 'cerrar',
   // One line per catalog entry (shared/ecp-reference.ts), keyed by id. Roku tokens stay as-is.
   ecpRef: {
-    'device-info': 'Device model, OS version, network and power state', // i18n-todo
-    'apps': 'Every installed app with its id and version', // i18n-todo
-    'active-app': 'The foreground app, and the screensaver when one is up', // i18n-todo
-    'media-player': 'Playback state, position, duration and buffering', // i18n-todo
-    'tv-channels': 'Channel list of a Roku TV tuner', // i18n-todo
-    'tv-active-channel': 'The Roku TV channel currently showing', // i18n-todo
-    'sgnodes-all': 'Every node the running app has created, with reference counts', // i18n-todo
-    'sgnodes-roots': 'Parentless nodes kept alive by BrightScript references', // i18n-todo
-    'sgnodes-node': 'Nodes whose id field matches the given value', // i18n-todo
-    'app-ui': 'Rendered UI tree of the running app', // i18n-todo
-    'sgrendezvous': 'Rendezvous events since tracking began or the last query', // i18n-todo
-    'fwbeacons': 'App and media lifecycle beacons since tracking began or the last query', // i18n-todo
-    'chanperf': 'Memory and CPU usage of the foreground app', // i18n-todo
-    'chanperf-app': 'Memory and CPU usage of one installed app over a duration', // i18n-todo
-    'graphics-frame-rate': 'Recent graphics frame rate (not the video frame rate)', // i18n-todo
-    'r2d2-bitmaps': 'Bitmaps in texture memory and texture memory usage', // i18n-todo
-    'registry': 'Registry entries of an app; dev is the sideloaded app', // i18n-todo
-    'app-state': 'Whether an app is active, in the background or inactive', // i18n-todo
-    'app-object-counts': 'Count of each BrightScript object type in an app', // i18n-todo
-    'keypress': 'Press and release a remote key, or Lit_x for a character', // i18n-todo
-    'keydown': 'Hold a remote key down', // i18n-todo
-    'keyup': 'Release a held remote key', // i18n-todo
-    'launch': 'Launch an app, optionally deep-linked to content', // i18n-todo
-    'input': 'Send name=value pairs to the running app as an roInput event', // i18n-todo
-    'exit-app': 'Suspend an app; append /true to terminate it', // i18n-todo
-    'sgrendezvous-track': 'Start logging node rendezvous events', // i18n-todo
-    'sgrendezvous-untrack': 'Stop logging rendezvous events', // i18n-todo
-    'fwbeacons-track': 'Start tracking app and media lifecycle beacons', // i18n-todo
-    'fwbeacons-untrack': 'Stop tracking beacons and discard queued events', // i18n-todo
-    'plugins': 'Installed apps as the 8080 console lists them', // i18n-todo
-    'free': 'Snapshot of in-use and free device memory', // i18n-todo
-    'brightscript-warnings': 'How many BrightScript warnings the debug console shows', // i18n-todo
-    'chanperf-repeat': 'Repeat the memory and CPU report every N seconds on 8085', // i18n-todo
-    'logrendezvous': 'Console logging of thread rendezvous on or off', // i18n-todo
-    'loaded-textures': 'Images currently loaded into texture memory', // i18n-todo
-    'r2d2-bitmaps-console': 'Texture assets with free, used and maximum texture memory', // i18n-todo
-    'remove-plugin': 'Remove an app from this device and its linked devices', // i18n-todo
-    'sgnodes-id': 'Nodes whose id field matches the given id', // i18n-todo
-    'sgperf': 'Node operation timings and rendezvous percentage', // i18n-todo
-    'sgversion': 'Override the manifest rsg_version observer model', // i18n-todo
-    'fps-display': 'On-screen FPS and free-memory meter off or on', // i18n-todo
+    'device-info': 'Modelo del dispositivo, versión del SO, estado de red y de energía',
+    'apps': 'Todas las apps instaladas con su id y versión',
+    'active-app': 'La app en primer plano, y el salvapantallas cuando está activo',
+    'media-player': 'Estado de reproducción, posición, duración y almacenamiento en búfer',
+    'tv-channels': 'Lista de canales del sintonizador de un Roku TV',
+    'tv-active-channel': 'El canal de Roku TV que se muestra actualmente',
+    'sgnodes-all': 'Todos los nodos creados por la app en ejecución, con conteos de referencias',
+    'sgnodes-roots': 'Nodos sin padre mantenidos vivos por referencias de BrightScript',
+    'sgnodes-node': 'Nodos cuyo campo id coincide con el valor indicado',
+    'app-ui': 'Árbol de UI renderizado de la app en ejecución',
+    'sgrendezvous': 'Eventos de rendezvous desde que comenzó el seguimiento o la última consulta',
+    'fwbeacons': 'Beacons del ciclo de vida de la app y de medios desde que comenzó el seguimiento o la última consulta',
+    'chanperf': 'Uso de memoria y CPU de la app en primer plano',
+    'chanperf-app': 'Uso de memoria y CPU de una app instalada durante un período',
+    'graphics-frame-rate': 'Velocidad de fotogramas gráficos reciente (no la del video)',
+    'r2d2-bitmaps': 'Bitmaps en memoria de texturas y uso de la memoria de texturas',
+    'registry': 'Entradas del registro de una app; dev es la app cargada por sideload',
+    'app-state': 'Si una app está activa, en segundo plano o inactiva',
+    'app-object-counts': 'Conteo de cada tipo de objeto de BrightScript en una app',
+    'keypress': 'Pulsar y soltar una tecla del control remoto, o Lit_x para un carácter',
+    'keydown': 'Mantener pulsada una tecla del control remoto',
+    'keyup': 'Soltar una tecla del control remoto mantenida',
+    'launch': 'Iniciar una app, opcionalmente con deep link a un contenido',
+    'input': 'Enviar pares name=value a la app en ejecución como un evento roInput',
+    'exit-app': 'Suspender una app; añade /true para terminarla',
+    'sgrendezvous-track': 'Empezar a registrar los eventos de rendezvous de nodos',
+    'sgrendezvous-untrack': 'Dejar de registrar los eventos de rendezvous',
+    'fwbeacons-track': 'Empezar a seguir los beacons del ciclo de vida de la app y de medios',
+    'fwbeacons-untrack': 'Dejar de seguir beacons y descartar los eventos en cola',
+    'plugins': 'Apps instaladas tal como las lista la consola 8080',
+    'free': 'Instantánea de la memoria del dispositivo en uso y libre',
+    'brightscript-warnings': 'Cuántas advertencias de BrightScript muestra la consola de depuración',
+    'chanperf-repeat': 'Repetir el informe de memoria y CPU cada N segundos en 8085',
+    'logrendezvous': 'Activar o desactivar el registro en consola de los rendezvous de hilos',
+    'loaded-textures': 'Imágenes cargadas actualmente en la memoria de texturas',
+    'r2d2-bitmaps-console': 'Recursos de textura con la memoria de texturas libre, usada y máxima',
+    'remove-plugin': 'Quitar una app de este dispositivo y de sus dispositivos vinculados',
+    'sgnodes-id': 'Nodos cuyo campo id coincide con el id indicado',
+    'sgperf': 'Tiempos de las operaciones de nodos y porcentaje de rendezvous',
+    'sgversion': 'Anular el modelo de observadores rsg_version del manifest',
+    'fps-display': 'Activar o desactivar el medidor en pantalla de FPS y memoria libre',
   },
 
   // Shared error / status text (rendered into the results output)

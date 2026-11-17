@@ -85,11 +85,11 @@ export const actionScripts = {
   sourceActiveApp: 'App ativo',
   sourceRaleNodeField: 'Campo de nó RALE',
   sourceVariables: 'Variáveis',
-  sourceAppUiNode: 'App UI Node', // i18n-todo
-  labelNodeName: 'Node Name', // i18n-todo
-  labelNodeType: 'Node Type', // i18n-todo
-  placeholderNodeName: 'name attribute, e.g. titleLabel', // i18n-todo
-  placeholderNodeType: 'Optional, e.g. Label', // i18n-todo
+  sourceAppUiNode: 'Nó de App UI',
+  labelNodeName: 'Nome do nó',
+  labelNodeType: 'Tipo do nó',
+  placeholderNodeName: 'atributo name, ex. titleLabel',
+  placeholderNodeType: 'Opcional, ex. Label',
 
   // Value-with-operator label (Builder compare cells)
   labelValue: 'Valor',
@@ -328,8 +328,8 @@ export const actionScripts = {
       lado RALE de uma condição de Esperar, mas avaliada uma vez para bifurcar.
     </p>
   `,
-  helpBodyWaitAppUi: `<p>Polls ECP <code>/query/app-ui</code> — the rendered SceneGraph tree — until one attribute of a node matches the comparison (operator + value). Find the node by its <strong>name</strong> (its SceneGraph id), its <strong>type</strong>, or both.</p><p>Works for BrightScript and TypeScript (RSG 2.0) Apps and needs no App Connector. <code>exists</code>, <code>visible</code> and <code>focused</code> compare against <code>true</code> / <code>false</code>; a missing node only satisfies <code>exists</code> checks, every other attribute keeps polling until the node appears.</p>`, // i18n-todo
-  helpBodyIfAppUi: `<p>One-shot check of an <strong>App UI node</strong> attribute from <code>/query/app-ui</code> (name and/or type, attribute, operator, value). Same shape as the App UI side of a Wait condition, but evaluated once for branching.</p>`, // i18n-todo
+  helpBodyWaitAppUi: `<p>Consulta ECP <code>/query/app-ui</code> — a árvore SceneGraph renderizada — até que um atributo de um nó corresponda à comparação (operador + valor). Localize o nó pelo <strong>nome</strong> (seu id no SceneGraph), pelo <strong>tipo</strong> ou por ambos.</p><p>Funciona para apps BrightScript e TypeScript (RSG 2.0) e não precisa de App Connector. <code>exists</code>, <code>visible</code> e <code>focused</code> são comparados com <code>true</code> / <code>false</code>; um nó ausente só satisfaz verificações de <code>exists</code>; qualquer outro atributo continua sendo consultado até o nó aparecer.</p>`,
+  helpBodyIfAppUi: `<p>Verificação única de um atributo de <strong>nó de App UI</strong> a partir de <code>/query/app-ui</code> (nome e/ou tipo, atributo, operador, valor). Mesma forma do lado App UI de uma condição de espera, mas avaliada uma vez para ramificação.</p>`,
   helpBodyIfVariables: `
     <p>
       Compara um valor armazenado em uma <strong>variável de script</strong> (de um comando RALE ou de uma atribuição de função do app anterior)
@@ -563,13 +563,13 @@ export const actionScripts = {
   ifDetailVariableEmpty: 'Variável: não definida',
   ifDetailActiveApp: (attr: string): string => `App ativo ${attr}`,
   ifDetailActiveAppEmpty: 'App ativo: não definido',
-  waitDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
-  waitDetailAppUiIncomplete: 'App UI Node: incomplete', // i18n-todo
-  ifDetailAppUi: (line: string): string => `App UI Node: ${line}`, // i18n-todo
-  ifDetailAppUiEmpty: 'App UI Node: not set', // i18n-todo
-  logWaitingAppUiNode: (line: string): string => `Waiting for App UI node: ${line}`, // i18n-todo
-  pollAppUiValue: (value: string): string => `value "${value}"`, // i18n-todo
-  pollAppUiNodeMissing: 'node not found', // i18n-todo
+  waitDetailAppUi: (line: string): string => `Nó de App UI: ${line}`,
+  waitDetailAppUiIncomplete: 'Nó de App UI: incompleto',
+  ifDetailAppUi: (line: string): string => `Nó de App UI: ${line}`,
+  ifDetailAppUiEmpty: 'Nó de App UI: não definido',
+  logWaitingAppUiNode: (line: string): string => `Aguardando o nó de App UI: ${line}`,
+  pollAppUiValue: (value: string): string => `valor "${value}"`,
+  pollAppUiNodeMissing: 'nó não encontrado',
 
   // ── Executor: results-panel progress log lines (onLog) ──
   logWaitingMs: (ms: number): string => `Aguardando ${ms} ms...`,

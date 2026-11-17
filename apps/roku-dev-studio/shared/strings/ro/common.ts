@@ -9,7 +9,7 @@ export const common = {
   save: 'Salvează',
   open: 'Deschide',
   cancel: 'Anulează',
-  allFiles: 'All Files', // i18n-todo
+  allFiles: 'Toate fișierele',
   close: 'Închide',
   ok: 'OK',
   apply: 'Aplică',

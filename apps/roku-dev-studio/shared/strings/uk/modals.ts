@@ -415,24 +415,24 @@ export const modals = {
       'Маяки продуктивності прошивки: запуск, завантаження, заставка, відновлення, призупинення, вихід, запуск EPG, VOD Start і зміна каналу наживо, кожен виміряний від маяка початку до маяка завершення. Відстеження вмикається, поки показано цей графік.',
     beaconsDurationDesc: 'Секунди між маяком початку та маяком завершення цього випадку; три крапки означають, що він почався, але ще не завершився.',
     beaconsCompletedDesc: 'Час за годинником, коли надійшов маяк завершення. Кожен випадок має власний рядок і залишається протягом вікна історії графіка.',
-    jsheapTitle: 'Chart Info: JS Heap', // i18n-todo
-    jsheapIntro: 'Hermes JavaScript heap of the RSG 2.0 app, read from the inspector on port 9999 at the TypeScript Heap Poll cadence (Settings → Timing & Network). One inspector session is shared with the TypeScript debugger.', // i18n-todo
-    jsheapUsedDesc: 'Bytes the JavaScript heap holds right now, garbage included; it saws between collections.', // i18n-todo
-    jsheapRetainedDesc: 'Where Used fell to at the last collection — what the app really keeps. A floor that climbs over time is the leak signal.', // i18n-todo
-    jsheapGarbageDesc: 'The band between Retained and Used: memory the next collection will reclaim.', // i18n-todo
-    jsheapTotalDesc: 'The heap the engine has reserved (1 MB at launch on Roku OS 16).', // i18n-todo
-    jsheapGcDesc: 'A garbage collection — forced with the header button, or detected as a drop of a quarter or more between two polls.', // i18n-todo
-    jsheapToolsDesc: 'Force a collection to separate retained from reclaimable memory; save a .heapsnapshot wherever you choose to open in Chrome DevTools → Memory.', // i18n-todo
-    jscpuTitle: 'Chart Info: JS CPU', // i18n-todo
-    jscpuIntro: 'The Hermes sampling profiler runs between polls; each poll stops it, reads the window and starts it again. Activity plots the shares over the chart history; Functions ranks self time over the same window.', // i18n-todo
-    jscpuBusyDesc: 'Share of the poll window the JavaScript thread was doing anything (JavaScript, native and host calls together).', // i18n-todo
-    jscpuNativeDesc: 'Share spent in the engine’s native built-ins (array and string methods, JSON, …).', // i18n-todo
-    jscpuHostDesc: 'Share spent in host calls — SceneGraph node and platform bridges invoked from TypeScript.', // i18n-todo
-    jscpuFunctionsDesc: 'Top 10 functions by self time over the history window, with the share of busy time next to each bar. Locations map to .tsx when RDS knows the app’s source map, otherwise to the compiled index.js.', // i18n-todo
-    jsallocTitle: 'Chart Info: JS Allocations', // i18n-todo
-    jsallocIntro: 'Allocation sampling from the Hermes inspector, polled at the TypeScript Heap Poll cadence. Timeline shows how much the app allocates between polls; Functions shows where the bytes come from.', // i18n-todo
-    jsallocColumnsDesc: 'Bytes allocated since the previous poll (sampled every 1 KB). Steady columns while JS Heap’s Retained floor stays flat is healthy turnover; columns that climb with it point at a leak.', // i18n-todo
-    jsallocFunctionsDesc: 'Top 10 allocating functions over the history window by sampled bytes, with each function’s share.', // i18n-todo
+    jsheapTitle: 'Про графік: JS Heap',
+    jsheapIntro: 'Купа JavaScript Hermes застосунку RSG 2.0, зчитана з інспектора на порту 9999 із періодичністю «Опитування купи TypeScript» (Налаштування → Таймінги та мережа). Одна сесія інспектора спільна з налагоджувачем TypeScript.',
+    jsheapUsedDesc: 'Байти, які купа JavaScript займає зараз, разом зі сміттям; між збираннями графік іде зубцями.',
+    jsheapRetainedDesc: 'До якого рівня впало «Використано» під час останнього збирання — те, що застосунок справді утримує. Нижня межа, що зростає з часом, — ознака витоку.',
+    jsheapGarbageDesc: 'Смуга між «Утримано» та «Використано»: пам’ять, яку поверне наступне збирання.',
+    jsheapTotalDesc: 'Купа, яку зарезервував рушій (1 MB на старті в Roku OS 16).',
+    jsheapGcDesc: 'Збирання сміття — примусове кнопкою в заголовку або виявлене як падіння на чверть чи більше між двома опитуваннями.',
+    jsheapToolsDesc: 'Примусово запустіть збирання, щоб відокремити утримувану пам’ять від тієї, що підлягає поверненню; збережіть .heapsnapshot у будь-яке місце, щоб відкрити його в Chrome DevTools → Memory.',
+    jscpuTitle: 'Про графік: JS CPU',
+    jscpuIntro: 'Семплювальний профайлер Hermes працює між опитуваннями; кожне опитування зупиняє його, зчитує вікно й запускає знову. «Активність» відображає частки впродовж історії графіка; «Функції» ранжує власний час за те саме вікно.',
+    jscpuBusyDesc: 'Частка вікна опитування, протягом якої потік JavaScript щось виконував (JavaScript, нативні та host-виклики разом).',
+    jscpuNativeDesc: 'Частка, витрачена на нативні вбудовані функції рушія (методи масивів і рядків, JSON, …).',
+    jscpuHostDesc: 'Частка, витрачена на host-виклики — мости вузлів SceneGraph і платформи, викликані з TypeScript.',
+    jscpuFunctionsDesc: 'Топ-10 функцій за власним часом у вікні історії, із часткою зайнятого часу біля кожного стовпчика. Розташування вказують на .tsx, коли RDS знає source map застосунку, інакше — на скомпільований index.js.',
+    jsallocTitle: 'Про графік: Алокації JS',
+    jsallocIntro: 'Семплювання алокацій з інспектора Hermes, опитуване з періодичністю «Опитування купи TypeScript». «Часова шкала» показує, скільки застосунок виділяє між опитуваннями; «Функції» — звідки походять байти.',
+    jsallocColumnsDesc: 'Байти, виділені з попереднього опитування (семплювання кожен 1 KB). Рівні стовпчики, поки нижня межа «Утримано» в JS Heap лишається пласкою, — здоровий обіг; стовпчики, що ростуть разом із нею, вказують на витік.',
+    jsallocFunctionsDesc: 'Топ-10 функцій за обсягом алокацій у вікні історії за семпльованими байтами, із часткою кожної функції.',
 
     dataSource: 'Джерело даних:',
     systemNote: '(Система)',
