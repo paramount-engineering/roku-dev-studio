@@ -48,9 +48,16 @@
             "url": {
               "raw": "{{bridgeBaseUrl}}/health",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["health"]
+              "path": [
+                "health"
+              ]
             },
             "description": "Confirms the bridge is up and the token is correct. Returns `{ ok: true, pid }`. **Run this first.**"
           },
@@ -65,7 +72,12 @@
               "status": "OK",
               "code": 200,
               "_postman_previewlanguage": "json",
-              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
               "body": "{\n  \"ok\": true,\n  \"pid\": 12345\n}"
             },
             {
@@ -90,9 +102,16 @@
             "url": {
               "raw": "{{bridgeBaseUrl}}/selected-device",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["selected-device"]
+              "path": [
+                "selected-device"
+              ]
             },
             "description": "Returns the most recently focused device's snapshot (`ip`, `serial`, `modelName`, `friendlyDeviceName`, `softwareVersion`, `observedAt`).\n\n**404** if no device tab has been opened in this Dev Studio session yet."
           },
@@ -131,9 +150,16 @@
             "url": {
               "raw": "{{bridgeBaseUrl}}/devices",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["devices"]
+              "path": [
+                "devices"
+              ]
             },
             "description": "Returns every device Dev Studio knows about (local + remote), not just open tabs. Each entry includes `ip`, `serial`, `modelName`, `modelNumber`, `friendlyDeviceName`, `softwareVersion`, `source` (`local` | `remote`), `remoteLocationId`, `isTabOpen` (has an open Dev Studio tab), `isTabFocused` (the currently focused tab), and `isReachable` (answered the last live reachability check — a tab can be open but unreachable if the device is powered off). Backed by the `list_devices` MCP tool."
           },
@@ -160,9 +186,17 @@
             "url": {
               "raw": "{{bridgeBaseUrl}}/app-connector/functions",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["app-connector", "functions"]
+              "path": [
+                "app-connector",
+                "functions"
+              ]
             },
             "description": "Returns the function list the active channel registered via `getExternalControlFunctions`.\n\n`status` is one of:\n- `connected` — App Connector session live, list reflects the channel.\n- `available-not-connected` — channel could connect, currently isn't.\n- `not-applicable` — channel doesn't expose functions.\n- `unknown` — renderer hasn't pushed state yet."
           },
@@ -192,20 +226,31 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"endpoint\": \"/query/active-app\"\n}"
             },
             "url": {
-              "raw": "{{bridgeBaseUrl}}/ecp-query",
+              "raw": "{{bridgeBaseUrl}}/op/ecp_query",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["ecp-query"]
+              "path": [
+                "op",
+                "ecp_query"
+              ]
             },
-            "description": "Runs an ECP GET against the cached selected-device IP. Read-only.\n\nResponses:\n- **200** — `{ ip, endpoint, result }` where `result` is the raw ECP response.\n- **400** — missing `endpoint`.\n- **409** — no device currently selected (open a device tab first).\n- **502** — device returned an error or is unreachable."
+            "description": "Runs an ECP GET against the cached selected-device IP. Read-only.\n\nResponses:\n- **200** — `{ success, data, error? }` (the op body; `data` is the ECP response text) — `result` is the raw ECP response.\n- **400** — missing `endpoint`.\n- **409** — no device currently selected (open a device tab first).\n- **502** — device returned an error or is unreachable."
           }
         },
         {
@@ -213,18 +258,29 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"endpoint\": \"/query/media-player\"\n}"
             },
             "url": {
-              "raw": "{{bridgeBaseUrl}}/ecp-query",
+              "raw": "{{bridgeBaseUrl}}/op/ecp_query",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["ecp-query"]
+              "path": [
+                "op",
+                "ecp_query"
+              ]
             },
             "description": "Read media-player state (Play / Pause / Buffer / etc.). Useful for grounding `wait` conditions."
           }
@@ -234,18 +290,29 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"endpoint\": \"/query/device-info\"\n}"
             },
             "url": {
-              "raw": "{{bridgeBaseUrl}}/ecp-query",
+              "raw": "{{bridgeBaseUrl}}/op/ecp_query",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["ecp-query"]
+              "path": [
+                "op",
+                "ecp_query"
+              ]
             },
             "description": "Full device-info response — model, OS version, network, etc."
           }
@@ -255,20 +322,30 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"path\": [],\n  \"id\": \"yourNodeId\"\n}"
+              "raw": "{\n  \"tool\": \"rale_command\",\n  \"args\": {\n    \"command\": \"getNodeById\",\n    \"args\": {\n      \"path\": [],\n      \"id\": \"yourNodeId\"\n    }\n  }\n}"
             },
             "url": {
-              "raw": "{{bridgeBaseUrl}}/rale/get-node-by-id",
+              "raw": "{{bridgeBaseUrl}}/tool",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["rale", "get-node-by-id"]
+              "path": [
+                "tool"
+              ]
             },
-            "description": "Read-only `getNodeById` against the active App Connector session. The renderer's allowlist restricts this endpoint to `getNodeById`, `getNodeByName`, `getRegistrySections` — anything destructive is rejected.\n\n**Replace `yourNodeId`** with a real id from your channel's SceneGraph (use the Inspector to discover ids).\n\nResponses:\n- **200** — full node payload including `fieldlist`.\n- **400** — missing `id`.\n- **502** — App Connector not connected, no live session, or RALE error.\n\nUse the `path` array to scope the search (e.g. `[0, 'mainScene']`); `[]` searches from the scene root."
+            "description": "`getNodeById` through the renderer-routed `rale_command` tool (the same path the MCP `rale_get_node_by_id` tool takes) against the active App Connector session."
           }
         }
       ]
@@ -282,7 +359,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -291,9 +371,17 @@
             "url": {
               "raw": "{{bridgeBaseUrl}}/builder/drop-script",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["builder", "drop-script"]
+              "path": [
+                "builder",
+                "drop-script"
+              ]
             },
             "description": "Drops the script into the Builder of the most recently active device tab. Returns `{ delivered: true }` on success.\n\nWatch the Dev Studio window — the Action Scripts tab should switch to Builder and you should see a toast `\"AI agent loaded a script into the Builder\"`.\n\nResponses:\n- **200** — delivered.\n- **400** — no script in body.\n- **502** — no active device tab, or renderer ack timed out (15s)."
           }
@@ -303,7 +391,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -312,9 +403,17 @@
             "url": {
               "raw": "{{bridgeBaseUrl}}/builder/drop-script",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["builder", "drop-script"]
+              "path": [
+                "builder",
+                "drop-script"
+              ]
             },
             "description": "Demonstrates a richer script: launch YouTube, wait for media-player to reach `play`, then branch on the active app and screenshot accordingly. Note the required `version: \"2\"` because of the `if` step."
           }
@@ -324,7 +423,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -333,9 +435,17 @@
             "url": {
               "raw": "{{bridgeBaseUrl}}/builder/drop-script",
               "protocol": "http",
-              "host": ["127", "0", "0", "1"],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
               "port": "{{bridgePort}}",
-              "path": ["builder", "drop-script"]
+              "path": [
+                "builder",
+                "drop-script"
+              ]
             },
             "description": "The MCP server validates before posting; if you bypass the server and post directly here, the Builder still re-validates and rejects.\n\nUse this to prove the validator path. Expect a 502 with the renderer's error message in the body."
           }
@@ -351,7 +461,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -359,7 +472,9 @@
             },
             "url": {
               "raw": "stdio://roku-dev-studio-mcp",
-              "host": ["stdio"]
+              "host": [
+                "stdio"
+              ]
             },
             "description": "First message any client sends. Server replies with its `serverInfo`, `protocolVersion`, `capabilities`, and a top-level `instructions` string."
           }
@@ -369,7 +484,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -377,7 +495,9 @@
             },
             "url": {
               "raw": "stdio://roku-dev-studio-mcp",
-              "host": ["stdio"]
+              "host": [
+                "stdio"
+              ]
             },
             "description": "Returns all 19 tools with name, title, description, and JSON Schema for inputs."
           }
@@ -387,7 +507,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -395,7 +518,9 @@
             },
             "url": {
               "raw": "stdio://roku-dev-studio-mcp",
-              "host": ["stdio"]
+              "host": [
+                "stdio"
+              ]
             },
             "description": "All 13 step types with required/optional fields. Static — no Dev Studio required."
           }
@@ -405,7 +530,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -413,7 +541,9 @@
             },
             "url": {
               "raw": "stdio://roku-dev-studio-mcp",
-              "host": ["stdio"]
+              "host": [
+                "stdio"
+              ]
             },
             "description": "One-shot context: actions + vocabularies + RALE built-ins + presets + authoring rules. The thing you'd inject into a system prompt."
           }
@@ -423,7 +553,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -431,7 +564,9 @@
             },
             "url": {
               "raw": "stdio://roku-dev-studio-mcp",
-              "host": ["stdio"]
+              "host": [
+                "stdio"
+              ]
             },
             "description": "Returns `{ ok, errors[], stepCounts }`. Errors include JSON-pointer-ish `path`, `code`, `message`, and (when relevant) `expected` — designed for agent self-correction."
           }
@@ -441,7 +576,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -449,7 +587,9 @@
             },
             "url": {
               "raw": "stdio://roku-dev-studio-mcp",
-              "host": ["stdio"]
+              "host": [
+                "stdio"
+              ]
             },
             "description": "Tells the agent whether Dev Studio is running. Returns `{ live: true, pid, port, startedAt }` or `{ live: false, reason }`."
           }
@@ -459,7 +599,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -467,7 +610,9 @@
             },
             "url": {
               "raw": "stdio://roku-dev-studio-mcp",
-              "host": ["stdio"]
+              "host": [
+                "stdio"
+              ]
             },
             "description": "Validates the script, then asks the bridge to drop it into the Builder. Equivalent to **3. Send Script to Builder → Drop a minimal valid script** in this collection — that one bypasses the server's own validator and goes straight to the renderer."
           }

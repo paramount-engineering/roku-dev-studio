@@ -72,7 +72,7 @@ The contract on each hop:
 3. **Discover surface.** The agent (or user via the host UI) lists `tools/list`, `resources/list`, `prompts/list`. For first-session priming the agent typically reads `roku-dev-studio://quick-start.md` once and (only if it's authoring a script) `roku-dev-studio://capability-bundle.json`.
 4. **Probe the bridge.** First live action calls `probe_bridge`. The server reads `<userData>/mcp-bridge.json`, verifies the listed `pid` is alive, and either returns `{ live: true, port, pid, startedAt }` or `{ live: false, reason }`. If `false`, the agent stops and tells the user to open Dev Studio.
 5. **Pick a surface and execute.**
-   - **Single action:** the agent calls a direct op (e.g. `keypress`). The server posts to `POST /op/<id>` on the bridge with bearer auth. The bridge resolves `device` → `ip`, may fill a remembered Dev Password from the renderer, runs the op via `roku-dev-studio-api`, and returns the result. Destructive ops (`launch_app`, `ecp_post`, `sideload`, `delete_sideload`, `screenshot`, destructive `rale_command`s) emit a non-blocking toast back to the renderer (`McpBridgeAgentAction`) so the user always sees what the agent did.
+   - **Single action:** the agent calls a direct op (e.g. `keypress`). The server posts to `POST /op/<id>` on the bridge with bearer auth. The bridge resolves `device` → `ip`, may fill a remembered Dev Password from the renderer, runs the op via `roku-dev-studio-api`, and returns the result. Every op that changes device state (`launch_app`, `ecp_post`, `sideload`, `delete_sideload`, `screenshot`, `rale_command` writes, …) emits a non-blocking toast back to the renderer (`McpBridgeAgentAction`) so the user always sees what the agent did; read-only renderer tools an agent polls (`get_telnet_log`, `console_monitor_findings`, `device_performance_metrics`) toast at most once a minute per device.
    - **Action Script:** the agent calls `validate_script`. If `ok: false` the response is `isError: true` with structured `errors[]` (path / code / expected) for self-correction. Once `ok`, the agent calls `send_script_to_builder`. The bridge IPCs the script to the renderer, the Builder UI opens with the script staged for review, and the human runs it.
 6. **Shutdown.** When Dev Studio quits it removes `mcp-bridge.json` and closes the HTTP server. Subsequent `probe_bridge` calls return `live: false`.
 
@@ -167,6 +167,11 @@ For RSG 2.0 (TypeScript) apps: one Hermes inspector session per device over CDP 
 | `ts_debugger_console`, `ts_debugger_errors` | live | `console.*` lines since attach (cursor-paged) and uncaught exceptions with compiled-code frames. |
 | `ts_debugger_heap_snapshot` | live | Save a Hermes heap snapshot of the attached app to Downloads (`.heapsnapshot`, for Chrome DevTools → Memory). |
 | `ts_debugger_pause`, `ts_debugger_continue`, `ts_debugger_step` | live | Pause, resume, or step (over / in / out). |
+| `ts_debugger_wait_for_stop` | live | Block (≤ 30 s) until the TypeScript app pauses; returns `stopped`, `state` and the decoded call frames when it did. |
+| `ts_debugger_get_callstack` | live | The paused program’s call frames (compiled position + decoded `.tsx` `original`), without the rest of the status. |
+| `ts_debugger_get_variables` | live | Expand a scope / object by `objectId` (CDP `Runtime.getProperties`) while paused. |
+| `ts_debugger_set_breakpoints`, `ts_debugger_remove_breakpoints`, `ts_debugger_list_breakpoints` | live | Source breakpoints by `.tsx` file + line (optional condition) through the installed package’s source map; list / remove by id. |
+| `ts_debugger_set_exception_breakpoints` | live | Pause on caught and/or uncaught JavaScript exceptions (`Debugger.setPauseOnExceptions`). |
 | `decode_stack_trace` | hybrid | Map Hermes `index.js:LINE:COL` frames to `.tsx` lines through the installed package's project source map (or an explicit `projectRoot`). |
 
 ### Tool Requests (hand-written)
@@ -259,7 +264,6 @@ Per-launch token. Removed on shutdown. `userData` matches Electron's `app.getPat
 | `/tool-requests/status` | GET | `initialize` (short-timeout probe, cached per process) | `{ enabled }`. `false` omits the Tool Requests block from `instructions` and the "unsupported" hint; unknown (app closed, 404) counts as enabled. |
 | `/tool-requests/list`, `/tool-requests/request`, `/tool-requests/context` | POST | `list_tool_requests` / `request_tool` / `add_tool_request_context` | Bodies `BridgeListBody` / `BridgeRequestToolBody` / `BridgeAddContextBody` (shared/tool-requests-types.ts): agent_client + session_id + the live tool list. Always HTTP 200 with the result code in the body; 400 only for unparseable JSON. |
 | `/debugger/<verb>` | POST | every `debugger_*` tool | One verb per tool (`attach`, `status`, `wait-for-stop`, `callstack`, …) against the main-process debug session controller. Unknown verb → 404; no session yet → 409 ("attach first"). |
-| `/ecp-query`, `/keypress`, `/launch`, `/input-text`, `/deep-link`, `/ecp-post`, `/sideload`, `/delete-sideload`, `/screenshot`, `/scan-devices`, `/get-app-icon`, `/test-connection`, `/rale/get-node-by-id` | POST | back-compat | Older per-op aliases kept for stability. New code should prefer `/op/<id>`. |
 
 Every request requires `Authorization: Bearer <token>`. Anything else returns `401 Unauthorized`.
 
@@ -360,7 +364,7 @@ Cursor caches the tool / resource / prompt list at `~/.cursor/projects/<project>
 1. **Cursor → Settings → MCP** → toggle `user-roku-dev-studio` off, then on. Cursor respawns the child process and re-runs discovery.
 2. *Or* `rm -rf ~/.cursor/projects/<project>/mcps/user-roku-dev-studio` and restart Cursor.
 
-After refresh you should see 69 tools (48 bespoke + 21 op-backed), 5 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
+After refresh you should see 76 tools (55 bespoke + 21 op-backed), 5 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
 
 ## Design background
 

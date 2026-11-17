@@ -10,14 +10,43 @@ import { setupImportModal } from './import-modal.js';
 import { fetchAppFunctionsForBuilder } from './fetch-app-functions.js';
 import {
   registerMcpBuilderDropHandler,
-  registerMcpRaleHandler,
   registerMcpFunctionsHandler,
   registerMcpTool,
   pushMcpBridgeState
 } from '../../modules/mcp-bridge-client.js';
 import { getAppConnector } from '../../modules/app-connector/index.js';
 import { rendererWarn } from '../../modules/utils/logger.js';
+import { validateAndNormalizeRaleCommandArgs } from './rale-command-validator.js';
+import { ensureSavedScriptsLoaded, listSavedScripts, loadSavedScript } from './saved-scripts-store.js';
+import { positionalizeFunctionParams } from '../../modules/utils/rale-functions.js';
+import type { TelnetLogQuery } from '../../modules/telnet/telnet-console-panel.js';
 import { S } from '@shared/strings/index.js';
+
+/**
+ * The App Connector function list in the shape the Builder mirror, the MCP bridge state push and the
+ * `list_app_connector_functions` tool all expose — one mapping so none of them drifts (the tool once dropped
+ * `description` by re-mapping on its own).
+ */
+function sanitizeFunctions(fns: ReadonlyArray<unknown> | null | undefined) {
+  return (Array.isArray(fns) ? fns : [])
+    .map((raw: unknown) => {
+      const f = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+      const name = typeof f.name === 'string' ? f.name : '';
+      const paramsRaw = Array.isArray(f.params) ? (f.params as unknown[]) : [];
+      const params = paramsRaw.map((p) => {
+        const po = p && typeof p === 'object' && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
+        return {
+          name: typeof po.name === 'string' ? po.name : '',
+          type: typeof po.type === 'string' ? po.type : undefined
+        };
+      });
+      const description = typeof f.description === 'string' ? f.description.trim() : '';
+      const entry: { name: string; params: typeof params; description?: string } = { name, params };
+      if (description) entry.description = description;
+      return entry;
+    })
+    .filter((f) => f.name !== '');
+}
 
 export function setupActionScripts(panel: DevicePanelRoot, device, api) {
   const container = panel.querySelector('.action-scripts-container');
@@ -186,21 +215,7 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
       const ok = await fetchAppFunctionsForBuilder(panel, api, (raw) => {
         captured = Array.isArray(raw) ? (raw as unknown[]) : [];
       });
-      const collected: Array<{ name: string; params: Array<{ name: string; type?: string }> }> = captured
-        .map((raw: unknown) => {
-          const f = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-          const name = typeof f.name === 'string' ? f.name : '';
-          const paramsRaw = Array.isArray(f.params) ? (f.params as unknown[]) : [];
-          const params = paramsRaw.map((p) => {
-            const po = p && typeof p === 'object' && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
-            return {
-              name: typeof po.name === 'string' ? po.name : '',
-              type: typeof po.type === 'string' ? po.type : undefined
-            };
-          });
-          return { name, params };
-        })
-        .filter((f) => f.name !== '');
+      const collected = sanitizeFunctions(captured);
       if (ok && collected.length > 0) {
         return { ok: true, status: 'connected' as const, functions: collected };
       }
@@ -211,42 +226,6 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
           | 'available-not-connected',
         functions: collected
       };
-    } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
-    }
-  };
-
-  // Read-only RALE command proxy for agents. Uses the same AppConnector
-  // instance the Builder uses (auto-recovery on Not Connected). Allowlist is
-  // read-only; writes must go through an Action Script step for human review.
-  const RALE_READ_ONLY_COMMANDS = new Set([
-    'getNodeById',
-    'getNodeByName',
-    'getRegistrySections'
-  ]);
-  const raleHandler = async ({ command, args }: { command: string; args: unknown }) => {
-    if (!command || typeof command !== 'string') {
-      return { ok: false, error: 'Missing RALE `command`.' };
-    }
-    if (!RALE_READ_ONLY_COMMANDS.has(command)) {
-      return {
-        ok: false,
-        error:
-          `Refusing to run "${command}" via the MCP bridge — only read-only commands are allowed (` +
-          [...RALE_READ_ONLY_COMMANDS].join(', ') +
-          `). Put writes into an Action Script step for human review.`
-      };
-    }
-    if (!api || typeof api.raleCommand !== 'function') {
-      return { ok: false, error: 'No RALE-capable API on the active device tab.' };
-    }
-    try {
-      const connector = getAppConnector(panel, api);
-      const cid = await connector.ensureConnected();
-      if (!cid) return { ok: false, error: 'Could not establish App Connector session.' };
-      const res = await connector.command(command, args || {});
-      if (res && res.success) return { ok: true, data: res.data };
-      return { ok: false, error: (res && res.error) || 'RALE command returned no data' };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
@@ -314,23 +293,49 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     const next = ce.detail?.device?.serialNumber;
     if (typeof next === 'string' && next.trim()) handlerKey.serial = next.trim();
   });
-  registerMcpFunctionsHandler(handlerKey, functionsHandler);
-  registerMcpRaleHandler(handlerKey, raleHandler);
-  registerMcpBuilderDropHandler(handlerKey, dropHandler);
+  // Every MCP registration for this tab is undone when the tab closes (`panel._mcpCleanup`, called from
+  // app.ts's close path) so an untargeted agent call can never land on a removed panel.
+  const unregisterMcp: Array<() => void> = [
+    registerMcpFunctionsHandler(handlerKey, functionsHandler),
+    registerMcpBuilderDropHandler(handlerKey, dropHandler)
+  ];
+  const registerTool: typeof registerMcpTool = (tool, key, handler) => {
+    const off = registerMcpTool(tool, key, handler);
+    unregisterMcp.push(off);
+    return off;
+  };
+  (panel as DevicePanelRoot & { _mcpCleanup?: () => void })._mcpCleanup = () => {
+    for (const off of unregisterMcp.splice(0)) off();
+  };
 
   // Agent-run surface. Main refuses `run_action_script` (HTTP 403) unless Settings → Action Scripts →
   // "Let AI Agents Run Action Scripts" is On, so this handler only runs once the user opted in. The
   // run happens in this tab's Executor exactly like a manual Run (visible steps, Pause/Stop work).
   const argsOf = (raw: unknown) =>
     raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-  registerMcpTool('run_action_script', handlerKey, async (rawArgs: unknown) => {
-    const script = argsOf(rawArgs).script;
-    if (!script || typeof script !== 'object' || Array.isArray(script)) return { ok: false, error: 'Missing `script` object.' };
+  registerTool('run_action_script', handlerKey, async (rawArgs: unknown) => {
+    const a = argsOf(rawArgs);
+    let script: unknown = a.script;
+    const savedName = typeof a.savedName === 'string' ? a.savedName.trim() : '';
+    if (savedName) {
+      // A script the user saved in the Builder, by name (case-insensitive) — the same store the Builder's
+      // Save / the Action Scripts viewer read.
+      await ensureSavedScriptsLoaded();
+      const saved = listSavedScripts();
+      const meta = saved.find((s) => s.name === savedName) ?? saved.find((s) => s.name.toLowerCase() === savedName.toLowerCase());
+      if (!meta) {
+        const names = saved.map((s) => s.name);
+        return { ok: false, error: `No saved Action Script named "${savedName}". Saved scripts: ${names.length ? names.join(', ') : '(none)'}.` };
+      }
+      script = await loadSavedScript(meta.id);
+      if (!script) return { ok: false, error: `Saved Action Script "${meta.name}" could not be loaded.` };
+    }
+    if (!script || typeof script !== 'object' || Array.isArray(script)) return { ok: false, error: 'Missing `script` object (or a `savedName`).' };
     if (!executorApi) return { ok: false, error: 'The Executor is not available on this device tab.' };
     if (executorTab) executorTab.click();
     return executorApi.runScriptForAgent(script);
   });
-  registerMcpTool('get_action_script_run', handlerKey, async (rawArgs: unknown) => {
+  registerTool('get_action_script_run', handlerKey, async (rawArgs: unknown) => {
     const runId = argsOf(rawArgs).runId;
     if (typeof runId !== 'string' || !runId.trim()) return { ok: false, error: 'Missing `runId`.' };
     if (!executorApi) return { ok: false, error: 'The Executor is not available on this device tab.' };
@@ -347,7 +352,7 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
   // RALE_BUILTIN_COMMANDS entry including destructive ones (clearRegistry,
   // removeRegistrySection, etc). Every call is toasted in Dev Studio so the
   // user sees what the agent is doing.
-  registerMcpTool(
+  registerTool(
     'rale_command',
     handlerKey,
     async (rawArgs: unknown) => {
@@ -362,7 +367,11 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
         const cid = await connector.ensureConnected();
         if (!cid) return { ok: false, error: 'Could not establish App Connector session.' };
         const args = a.args != null && typeof a.args === 'object' ? a.args : {};
-        const res = await connector.command(command, args);
+        // Same canonical shape check the Inspector, Builder and engine run before a RALE call, so an
+        // agent gets the normalised "expected shape" error instead of a raw RALE failure.
+        const vr = validateAndNormalizeRaleCommandArgs(command, args);
+        if (!vr.ok) return { ok: false, error: vr.error };
+        const res = await connector.command(command, vr.args);
         if (res && res.success) return { ok: true, data: res.data };
         return { ok: false, error: (res && res.error) || 'RALE command returned no data' };
       } catch (e) {
@@ -371,7 +380,7 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     }
   );
 
-  registerMcpTool(
+  registerTool(
     'app_connector_connect',
     handlerKey,
     async () => {
@@ -389,7 +398,7 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     }
   );
 
-  registerMcpTool(
+  registerTool(
     'app_connector_disconnect',
     handlerKey,
     async () => {
@@ -406,7 +415,7 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     }
   );
 
-  registerMcpTool(
+  registerTool(
     'app_function',
     handlerKey,
     async (rawArgs: unknown) => {
@@ -443,8 +452,11 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
           return { ok: false, error: (fnRes && fnRes.error) || 'Could not fetch App Function list from the channel.' };
         }
         const allFns = connector.getFunctions() || [];
-        const fn = allFns.find((f) => f && f.name === functionName);
-        if (!fn) {
+        // One conversion for every surface (Builder, CLI, MCP): a positional array passes through, a named object is
+        // reordered by the channel's declared parameter names. The MCP tool is the strict caller — an agent gets told
+        // exactly what is wrong instead of the channel reading `params[0] = invalid`.
+        const pos = positionalizeFunctionParams(allFns, functionName, a.functionParams);
+        if (!pos.fn) {
           const names = allFns.map((f) => f && f.name).filter((n) => typeof n === 'string').join(', ');
           return {
             ok: false,
@@ -453,53 +465,32 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
               `Available functions: ${names || '(none — channel exposes no external control functions)'}.`
           };
         }
-
-        const declared = Array.isArray(fn.params) ? fn.params : [];
-        const raw = a.functionParams;
-        let positional: unknown[];
-        if (Array.isArray(raw)) {
-          positional = raw;
-        } else if (raw == null) {
-          positional = [];
-        } else if (typeof raw === 'object') {
-          // Named-object form — normalize using the function's declared param order.
-          // Channel reads params[0], params[1] positionally, so this conversion
-          // is *required* before the call (a stray `{ key: value }` would arrive
-          // as `params[0] = invalid`). The contract documents positional as the
-          // canonical shape; we accept named-object as a convenience for agents
-          // that try it anyway.
-          const o = raw as Record<string, unknown>;
-          positional = declared.map((p) => (p && typeof p.name === 'string' ? o[p.name] : undefined));
-          const missing = declared
-            .map((p, i) => ({ name: p && p.name, hasValue: positional[i] !== undefined }))
-            .filter((x) => !x.hasValue && x.name)
-            .map((x) => x.name);
-          if (missing.length > 0) {
-            return {
-              ok: false,
-              error:
-                `App function "${functionName}" expects param(s) "${declared.map((p) => p && p.name).filter(Boolean).join(', ')}" ` +
-                `but the named-object you sent is missing ${missing.join(', ')}. ` +
-                `Prefer a positional array — see the appFunction section of roku-dev-studio://action-script-contract.md.`
-            };
-          }
-        } else {
+        if (pos.form === 'invalid') {
           return {
             ok: false,
             error:
               '`functionParams` must be an array (preferred) or a named object keyed by the function\'s param names. ' +
-              `Got ${typeof raw}.`
+              `Got ${typeof a.functionParams}.`
           };
         }
-
-        if (declared.length !== positional.length) {
+        if (pos.missing.length > 0) {
           return {
             ok: false,
             error:
-              `App function "${functionName}" expects ${declared.length} param(s), got ${positional.length}. ` +
-              `Declared (in order): ${declared.map((p) => p && p.name).filter(Boolean).join(', ') || '(none)'}.`
+              `App function "${functionName}" expects param(s) "${pos.declared.filter(Boolean).join(', ')}" ` +
+              `but the named-object you sent is missing ${pos.missing.join(', ')}. ` +
+              `Prefer a positional array — see the appFunction section of roku-dev-studio://action-script-contract.md.`
           };
         }
+        if (pos.countMismatch) {
+          return {
+            ok: false,
+            error:
+              `App function "${functionName}" expects ${pos.declared.length} param(s), got ${pos.params.length}. ` +
+              `Declared (in order): ${pos.declared.filter(Boolean).join(', ') || '(none)'}.`
+          };
+        }
+        const positional = pos.params;
 
         const res = await connector.command('executeExternalControlFunction', {
           functionName,
@@ -515,50 +506,81 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     }
   );
 
-  registerMcpTool(
+  registerTool(
     'get_telnet_log',
     handlerKey,
     async (rawArgs: unknown) => {
-      const a = rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? (rawArgs as Record<string, unknown>) : {};
-      const afterCursor = typeof a.afterCursor === 'number' ? a.afterCursor : 0;
-      const maxLines = typeof a.maxLines === 'number' ? a.maxLines : 500;
-      const telnetPanel = panel as unknown as {
-        getTelnetLogSnapshot?: (ac: number, ml: number) => Promise<unknown>;
-      };
-      const snap = typeof telnetPanel.getTelnetLogSnapshot === 'function'
-        ? await telnetPanel.getTelnetLogSnapshot(afterCursor, maxLines)
-        : null;
-      if (!snap) {
+      const a = argsOf(rawArgs);
+      const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+      const when = (v: unknown): number | string | undefined => (typeof v === 'number' || typeof v === 'string' ? v : undefined);
+      const telnetPanel = panel as unknown as { getTelnetLogSnapshot?: (q: TelnetLogQuery) => Promise<unknown> };
+      if (typeof telnetPanel.getTelnetLogSnapshot !== 'function') {
         return {
           ok: false,
           error: 'Telnet console is not initialised on this device tab. Open the Telnet Console tab in Dev Studio and connect first.'
         };
       }
-      return { ok: true, data: snap };
+      try {
+        const snap = await telnetPanel.getTelnetLogSnapshot({
+          afterCursor: num(a.afterCursor),
+          maxLines: num(a.maxLines),
+          tail: num(a.tail),
+          since: when(a.since),
+          until: when(a.until),
+          pattern: typeof a.pattern === 'string' ? a.pattern : undefined
+        });
+        return { ok: true, data: snap };
+      } catch (e) {
+        return { ok: false, error: e instanceof Error ? e.message : String(e) };
+      }
     }
   );
 
-  registerMcpTool(
+  registerTool(
     'console_monitor_findings',
     handlerKey,
-    async () => {
+    async (rawArgs: unknown) => {
+      const a = argsOf(rawArgs);
       const telnetPanel = panel as unknown as {
-        getConsoleMonitorFindings?: () => Promise<unknown>;
+        getConsoleMonitorFindings?: (sinceCursor?: number) => Promise<Record<string, unknown>>;
       };
-      const findings = typeof telnetPanel.getConsoleMonitorFindings === 'function'
-        ? await telnetPanel.getConsoleMonitorFindings()
-        : null;
-      if (!findings) {
+      if (typeof telnetPanel.getConsoleMonitorFindings !== 'function') {
         return {
           ok: false,
           error: 'Telnet console is not initialised on this device tab. Open the Telnet Console tab in Dev Studio and connect first.'
         };
       }
-      return { ok: true, data: findings };
+      const int = (v: unknown, lo: number, hi: number, dflt: number): number =>
+        typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.floor(v))) : dflt;
+      const sinceCursor = typeof a.sinceCursor === 'number' && a.sinceCursor > 0 ? a.sinceCursor : undefined;
+      const full = await telnetPanel.getConsoleMonitorFindings(sinceCursor);
+      // Paging + filtering happen here, on the shared analyzer's full result, so the Console Monitor modal and
+      // this tool keep computing the same findings; only what the agent asked for leaves the renderer.
+      type Finding = Record<string, unknown> & { category?: string; severity?: string; lines?: unknown[] };
+      const category = typeof a.category === 'string' && a.category.trim() ? a.category.trim() : undefined;
+      const severity = typeof a.severity === 'string' && a.severity.trim() ? a.severity.trim().toLowerCase() : undefined;
+      const maxLinesPerFinding = int(a.maxLinesPerFinding, 1, 200, 20);
+      const offset = int(a.offset, 0, Number.MAX_SAFE_INTEGER, 0);
+      const limit = int(a.limit, 1, 200, 50);
+      const all = (Array.isArray(full.findings) ? (full.findings as Finding[]) : []).filter(
+        (f) => (!category || f.category === category) && (!severity || String(f.severity ?? '').toLowerCase() === severity)
+      );
+      const findings = all.slice(offset, offset + limit).map((f) => {
+        const lines = Array.isArray(f.lines) ? f.lines : [];
+        return lines.length > maxLinesPerFinding
+          ? { ...f, lines: lines.slice(0, maxLinesPerFinding), linesTruncated: lines.length - maxLinesPerFinding }
+          : f;
+      });
+      const crashes = Array.isArray(full.crashes)
+        ? a.includeCrashRaw === true
+          ? full.crashes
+          : (full.crashes as Array<Record<string, unknown>>).map(({ raw: _raw, ...rest }) => rest)
+        : [];
+      return { ok: true, data: { ...full, findings, findingsTotal: all.length, offset, limit, crashes } };
     }
   );
 
-  registerMcpTool(
+  registerTool(
     'device_performance_metrics',
     handlerKey,
     async (rawArgs: unknown) => {
@@ -577,19 +599,32 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     }
   );
 
-  registerMcpTool(
+  registerTool(
     'telnet_connect',
     handlerKey,
-    async () => {
+    async (rawArgs: unknown) => {
+      const a = argsOf(rawArgs);
       const telnetPanel = panel as unknown as {
         isTelnetConnected?: () => boolean;
         connectTelnet?: () => Promise<void>;
+        getTelnetLogSnapshot?: (q: TelnetLogQuery) => Promise<{ lines: unknown[]; cursor: number; totalLines: number }>;
+      };
+      // The newest buffered lines ride along (default 50; `tailLines` to change, 0 to skip) so an agent that finds
+      // the console already connected sees what the app has printed without a second call, and gets the cursor
+      // to continue from with get_telnet_log.
+      const tailLines = Math.min(Math.max(0, typeof a.tailLines === 'number' ? Math.floor(a.tailLines) : 50), 2000);
+      const withTail = async (data: Record<string, unknown>): Promise<Record<string, unknown>> => {
+        if (tailLines > 0 && typeof telnetPanel.getTelnetLogSnapshot === 'function') {
+          const snap = await telnetPanel.getTelnetLogSnapshot({ tail: tailLines });
+          return { ...data, lines: snap.lines, cursor: snap.cursor, totalLines: snap.totalLines };
+        }
+        return data;
       };
       const isConnected = typeof telnetPanel.isTelnetConnected === 'function'
         ? telnetPanel.isTelnetConnected()
         : false;
       if (isConnected) {
-        return { ok: true, data: { connected: true, already: true } };
+        return { ok: true, data: await withTail({ connected: true, already: true }) };
       }
       const connect = telnetPanel.connectTelnet;
       if (typeof connect !== 'function') {
@@ -606,11 +641,11 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
       const nowConnected = typeof telnetPanel.isTelnetConnected === 'function'
         ? telnetPanel.isTelnetConnected()
         : true;
-      return { ok: true, data: { connected: nowConnected, already: false } };
+      return { ok: true, data: await withTail({ connected: nowConnected, already: false }) };
     }
   );
 
-  registerMcpTool(
+  registerTool(
     'telnet_disconnect',
     handlerKey,
     async () => {
@@ -777,28 +812,6 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
     // cleared on disconnect), so this listener is the one place that
     // fans the canonical state out to the rest of the renderer.
     const connector = getAppConnector(panel, api);
-    const sanitizeFunctions = (fns: ReadonlyArray<unknown> | null | undefined) =>
-      (Array.isArray(fns) ? fns : [])
-        .map((raw: unknown) => {
-          const f = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-          const name = typeof f.name === 'string' ? f.name : '';
-          const paramsRaw = Array.isArray(f.params) ? (f.params as unknown[]) : [];
-          const params = paramsRaw.map((p) => {
-            const po = p && typeof p === 'object' && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
-            return {
-              name: typeof po.name === 'string' ? po.name : '',
-              type: typeof po.type === 'string' ? po.type : undefined
-            };
-          });
-          const description = typeof f.description === 'string' ? f.description.trim() : '';
-          const entry: { name: string; params: typeof params; description?: string } = {
-            name,
-            params
-          };
-          if (description) entry.description = description;
-          return entry;
-        })
-        .filter((f) => f.name !== '');
 
     const recomputeBridgeAppConnectorState = () => {
       const cached = connector.getFunctions();

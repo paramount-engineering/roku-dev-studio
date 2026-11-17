@@ -19,7 +19,7 @@ import type { RceDevice, RceSideloadResult, RceSocket, WatchDeviceStateHandle } 
 import { resolveSideloadPackageFile, computeSideloadDebugFlags } from './dev-app-handlers';
 import { recordRsgAppInfo } from '../rsg-project-detect';
 import { notifyDebuggerReattach } from './debugger-handlers';
-import { attachTsDebuggerWhenUp, devLaunchInspect } from './ts-debugger-handlers';
+import { attachTsDebuggerWhenUp, launchInspectFor } from './ts-debugger-handlers';
 import {
   getRceAccountNames as getAccountNames,
   getRceAccountToken as getAccountToken,
@@ -261,7 +261,7 @@ export async function sideloadToRceInstance({ instanceApiUrl, token, ip, filePat
   filePath: string;
   password: string;
   remoteDebug?: boolean;
-}): Promise<RceSideloadResult> {
+}): Promise<RceSideloadResult & { remoteDebug?: boolean; inspect?: boolean }> {
   const resolvedFile = resolveSideloadPackageFile(filePath);
   if (!resolvedFile.success) return resolvedFile;
   const { rememberDebugZip } = require('../debug-sideload-memory') as typeof import('../debug-sideload-memory');
@@ -287,10 +287,25 @@ export async function sideloadToRceInstance({ instanceApiUrl, token, ip, filePat
         /* best-effort */
       }
     }
-    return result;
+    return { ...result, remoteDebug: debugEnabled, inspect: tsDebugEnabled };
   } catch (error: unknown) {
     return { success: false, error: errorMessage(error) };
   }
+}
+
+/**
+ * The Dev App tab's Delete for an RCE device, plus the RSG 2.0 record clear (the dev slot is empty now) —
+ * shared by the IPC handler and the MCP bridge so an agent delete and a user delete leave the same state.
+ */
+export async function deleteFromRceInstance({ instanceApiUrl, token, ip, password }: {
+  instanceApiUrl: string;
+  token: string;
+  ip?: string;
+  password: string;
+}): Promise<Awaited<ReturnType<typeof rceDeleteSideload>>> {
+  const result = await rceDeleteSideload({ instanceApiUrl, rceToken: token, devPassword: password });
+  if (result.success && ip) recordRsgAppInfo(ip, undefined, null);
+  return result;
 }
 
 /** Record the RCE user id for accounts stored before it was kept — one call each, once. */
@@ -563,7 +578,7 @@ export function setupRceHandlers(): void {
       // Auto Connect → TS, same as the physical launch (roku-commands.ts): a dev-app launch carries `inspect=true`
       // when the device's TypeScript flag is on and its dev slot holds a known RSG 2.0 package, and main attaches
       // through the tunnel once the inspector answers. `ip` is the RCE serial stand-in those records are keyed by.
-      const ts = appId === 'dev' && ip ? devLaunchInspect(ip) : { inspect: false };
+      const ts = ip ? launchInspectFor(appId, ip) : { inspect: false };
       let query = params;
       if (ts.inspect) {
         const q = new URLSearchParams(params ?? '');
@@ -658,11 +673,11 @@ export function setupRceHandlers(): void {
 
   ipcMain.handle(
     IPC.RceDeleteSideload,
-    async (_e: IpcMainInvokeEvent, { name, instanceApiUrl, password }: EcpCallPayload & { password: string }) => {
+    async (_e: IpcMainInvokeEvent, { name, instanceApiUrl, password, ip }: EcpCallPayload & { password: string; ip?: string }) => {
       const token = getAccountToken(name);
       if (!token) return { success: false, error: S.app.rceNoStoredAccount(name) };
       if (!instanceApiUrl) return { success: false, error: S.app.rceNoInstanceUrl };
-      return rceDeleteSideload({ instanceApiUrl, rceToken: token, devPassword: password });
+      return deleteFromRceInstance({ instanceApiUrl, token, ip, password });
     }
   );
 

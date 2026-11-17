@@ -149,6 +149,9 @@ interface JsonSchemaProperty {
   description?: string;
   enum?: readonly (string | number | boolean)[];
   default?: unknown;
+  /** Numeric bounds (page sizes, caps) — carried into the MCP tool schema so hosts validate before the call. */
+  minimum?: number;
+  maximum?: number;
   items?: JsonSchemaProperty | { oneOf?: Array<{ type: JsonSchemaType }> };
   additionalProperties?: boolean | JsonSchemaProperty;
   properties?: Record<string, JsonSchemaProperty>;
@@ -388,14 +391,15 @@ const KEYPRESS: RokuOp<{ ip: string; key: string }, unknown> = {
   }
 };
 
-const LAUNCH: RokuOp<{ ip: string; appId: string; params?: Record<string, string> }, unknown> = {
+const LAUNCH: RokuOp<{ ip: string; appId: string; params?: Record<string, string>; inspect?: boolean }, unknown> = {
   id: 'launch_app',
   title: 'Launch Roku App',
   description: [
     'Launch a channel / app on the device to its home screen by app id.',
     'Discover ids with ecp_query "/query/apps"; "dev" is the sideloaded Dev App.',
     'Changes device state (foregrounds the app).',
-    'To open the app directly on a specific title use deep_link instead; optional launch params are passed through as ECP query params.'
+    'To open the app directly on a specific title use deep_link instead; optional launch params are passed through as ECP query params.',
+    'RSG 2.0 (TypeScript) dev app: `inspect: true` launches with `inspect=true` — the device holds the app ~5 s for a debugger on port 9999 and Dev Studio auto-attaches its TypeScript debugger. Omitted, a `dev` launch follows the device\'s TypeScript Debugger setting exactly like the Dev App tab\'s Launch. Putting `inspect` inside `params` yourself also holds the app, but then Dev Studio does NOT auto-attach — attach within the hold.'
   ],
   runIn: 'main',
   destructive: false,
@@ -409,6 +413,10 @@ const LAUNCH: RokuOp<{ ip: string; appId: string; params?: Record<string, string
         type: 'object',
         description: 'Optional URL-encoded launch params.',
         additionalProperties: { type: 'string' }
+      },
+      inspect: {
+        type: 'boolean',
+        description: 'Optional. Hold the (TypeScript) app for the debugger on 9999 and let Dev Studio auto-attach. Omit to follow the device\'s TypeScript Debugger setting.'
       }
     },
     required: ['ip', 'appId'],
@@ -418,7 +426,7 @@ const LAUNCH: RokuOp<{ ip: string; appId: string; params?: Record<string, string
   execute: async (p) => {
     const ip = requireIp(p.ip);
     const appId = requireNonEmptyString(p.appId, 'appId');
-    return await launch(ip, appId, p.params);
+    return await launch(ip, appId, p.inspect === true ? { ...(p.params ?? {}), inspect: 'true' } : p.params);
   }
 };
 
@@ -540,7 +548,7 @@ const ECP_POST: RokuOp<{ ip: string; endpoint: string }, unknown> = {
   title: 'ECP POST (raw)',
   description: [
     'POST to an arbitrary ECP endpoint (e.g. /sgrendezvous/track).',
-    'Side-effecting — agents should use list_post_presets for safe defaults.',
+    'Side-effecting — prefer an endpoint from the capability bundle\'s `presets.post` list (`get_capability_bundle`).',
     'For read-only lookups use ecp_query instead.'
   ],
   runIn: 'main',
@@ -553,7 +561,7 @@ const ECP_POST: RokuOp<{ ip: string; endpoint: string }, unknown> = {
       endpoint: {
         type: 'string',
         description:
-          'ECP path to POST to (e.g. "/sgrendezvous/track", "/input/12345"). Prefer a value from list_post_presets; arbitrary paths are sent verbatim.'
+          'ECP path to POST to (e.g. "/sgrendezvous/track", "/input/12345"). Prefer a value from the capability bundle\'s `presets.post`; arbitrary paths are sent verbatim.'
       }
     },
     required: ['ip', 'endpoint'],
@@ -704,90 +712,101 @@ const SIDELOAD: RokuOp<
   execute: async (p) => {
     const ip = requireIp(p.ip);
     const password = requireDevPasswordParam(p.password);
-    const hasFilePath = typeof p.filePath === 'string' && p.filePath.trim() !== '';
-    const hasBase64 = typeof p.contentBase64 === 'string' && p.contentBase64.trim() !== '';
-    if (!hasFilePath && !hasBase64) {
-      throw new RokuOpError(
-        'validation_error',
-        'sideload requires either `filePath` (absolute path on the same machine as Roku Dev Studio) or `contentBase64` + `filename` (zip bytes encoded as base64).',
-        { details: { argument: 'filePath|contentBase64' } }
-      );
-    }
-    if (hasFilePath && hasBase64) {
-      throw new RokuOpError(
-        'validation_error',
-        'sideload accepts EITHER `filePath` OR `contentBase64` (not both). Pick one.',
-        { details: { argument: 'filePath|contentBase64' } }
-      );
-    }
-
-    let filePath = '';
-    let tempPathToCleanup = '';
-    if (hasBase64) {
-      const base64 = (p.contentBase64 as string).trim();
-      let buffer: Buffer;
-      try {
-        buffer = Buffer.from(base64, 'base64');
-      } catch (e) {
-        throw new RokuOpError(
-          'validation_error',
-          'sideload `contentBase64` is not valid base64.',
-          { details: { argument: 'contentBase64' } }
-        );
-      }
-      if (buffer.length === 0) {
-        throw new RokuOpError(
-          'validation_error',
-          'sideload `contentBase64` decoded to zero bytes.',
-          { details: { argument: 'contentBase64' } }
-        );
-      }
-      const safeName = sanitizeUploadFilename(p.filename) || 'agent-upload.zip';
-      const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rds-sideload-'));
-      tempPathToCleanup = path.join(tempDir, safeName);
-      fs.writeFileSync(tempPathToCleanup, buffer);
-      filePath = tempPathToCleanup;
-    } else {
-      filePath = requireNonEmptyString(p.filePath, 'filePath');
-      if (looksLikeAgentSandboxPath(filePath)) {
-        throw new RokuOpError(
-          'validation_error',
-          `sideload \`filePath\` looks like a remote agent sandbox path (\`${filePath}\`). Roku Dev Studio runs on the user's machine and cannot read files from a hosted AI container. Either (a) ask the user to download the .zip locally and re-run with the absolute local path, (b) drag the .zip into Roku Dev Studio's install drop zone, or (c) re-call sideload using \`contentBase64\` + \`filename\` so the bytes travel through MCP.`,
-          { details: { filePath, sandbox: true } }
-        );
-      }
-      // Pre-flight readability check so we surface a precise error instead of
-      // letting curl bubble up as a generic "(26) Failed to open/read local data".
-      const preflight = preflightLocalFile(filePath);
-      if (preflight) {
-        throw new RokuOpError('validation_error', preflight.message, {
-          details: { filePath, code: preflight.code }
-        });
-      }
-    }
-
+    const src = resolveSideloadSource(p as Record<string, unknown>);
     try {
-      const result = await sideloadChannel({ ip, filePath, password });
+      const result = await sideloadChannel({ ip, filePath: src.filePath, password });
       if (!result || result.success === false) {
         throw new RokuOpError(
           'device_error',
           (result && result.error) || 'Sideload failed.',
-          { details: { ip, filePath } }
+          { details: { ip, filePath: src.filePath } }
         );
       }
       return result;
     } finally {
-      if (tempPathToCleanup) {
+      src.cleanup();
+    }
+  }
+};
+
+/**
+ * Resolve the `sideload` op's source arguments — `filePath` XOR `contentBase64` + `filename` — to one readable
+ * on-disk path. The op's own `execute` and the desktop MCP bridge (which installs through the Dev App tab's
+ * per-surface paths instead of `sideloadChannel`) both go through here, so the agent-sandbox-path detection,
+ * readability preflight and filename sanitising are applied exactly once. Throws RokuOpError. Inline bytes land
+ * in a fresh temp dir that `cleanup()` removes — call it in `finally`.
+ */
+function resolveSideloadSource(p: Record<string, unknown>): { filePath: string; cleanup: () => void } {
+  const hasFilePath = typeof p.filePath === 'string' && p.filePath.trim() !== '';
+  const hasBase64 = typeof p.contentBase64 === 'string' && p.contentBase64.trim() !== '';
+  if (!hasFilePath && !hasBase64) {
+    throw new RokuOpError(
+      'validation_error',
+      'sideload requires either `filePath` (absolute path on the same machine as Roku Dev Studio) or `contentBase64` + `filename` (zip bytes encoded as base64).',
+      { details: { argument: 'filePath|contentBase64' } }
+    );
+  }
+  if (hasFilePath && hasBase64) {
+    throw new RokuOpError(
+      'validation_error',
+      'sideload accepts EITHER `filePath` OR `contentBase64` (not both). Pick one.',
+      { details: { argument: 'filePath|contentBase64' } }
+    );
+  }
+
+  if (hasBase64) {
+    const base64 = (p.contentBase64 as string).trim();
+    let buffer: Buffer;
+    try {
+      buffer = Buffer.from(base64, 'base64');
+    } catch (e) {
+      throw new RokuOpError(
+        'validation_error',
+        'sideload `contentBase64` is not valid base64.',
+        { details: { argument: 'contentBase64' } }
+      );
+    }
+    if (buffer.length === 0) {
+      throw new RokuOpError(
+        'validation_error',
+        'sideload `contentBase64` decoded to zero bytes.',
+        { details: { argument: 'contentBase64' } }
+      );
+    }
+    const safeName = sanitizeUploadFilename(p.filename) || 'agent-upload.zip';
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rds-sideload-'));
+    const tempPath = path.join(tempDir, safeName);
+    fs.writeFileSync(tempPath, buffer);
+    return {
+      filePath: tempPath,
+      cleanup: () => {
         try {
-          fs.rmSync(tempPathToCleanup, { force: true });
-          fs.rmdirSync(path.dirname(tempPathToCleanup));
+          fs.rmSync(tempDir, { recursive: true, force: true });
         } catch {
           /* best-effort cleanup; temp dir gets reclaimed by the OS */
         }
       }
-    }
+    };
   }
-};
+
+  const filePath = requireNonEmptyString(p.filePath, 'filePath');
+  if (looksLikeAgentSandboxPath(filePath)) {
+    throw new RokuOpError(
+      'validation_error',
+      `sideload \`filePath\` looks like a remote agent sandbox path (\`${filePath}\`). Roku Dev Studio runs on the user's machine and cannot read files from a hosted AI container. Either (a) ask the user to download the .zip locally and re-run with the absolute local path, (b) drag the .zip into Roku Dev Studio's install drop zone, or (c) re-call sideload using \`contentBase64\` + \`filename\` so the bytes travel through MCP.`,
+      { details: { filePath, sandbox: true } }
+    );
+  }
+  // Pre-flight readability check so we surface a precise error instead of
+  // letting curl bubble up as a generic "(26) Failed to open/read local data".
+  const preflight = preflightLocalFile(filePath);
+  if (preflight) {
+    throw new RokuOpError('validation_error', preflight.message, {
+      details: { filePath, code: preflight.code }
+    });
+  }
+  return { filePath, cleanup: () => {} };
+}
 
 /**
  * Strip any path separators and disallowed characters from an
@@ -995,7 +1014,7 @@ const RALE_COMMAND: RokuOp<
   title: 'RALE Command (full; read + write)',
   description: [
     'Run any built-in RALE command against the active App Connector session — including destructive ones (addRegistryField, removeRegistrySection, clearRegistry, …).',
-    'Use list_rale_builtins for the catalog.',
+    'The command catalog (names, argument templates, which ones are destructive) is `raleBuiltins` in the capability bundle (`get_capability_bundle`).',
     'Every call surfaces as a toast in Dev Studio.',
     'Some commands read (getNodeById, getRegistry) and some write; the tool as a whole is not read-only — for a plain read prefer rale_get_node_by_id.'
   ],
@@ -1006,11 +1025,11 @@ const RALE_COMMAND: RokuOp<
     type: 'object',
     properties: {
       device: { type: 'string', description: 'Optional target device (IP or serial). Omit to use the focused tab.' },
-      command: { type: 'string', description: 'RALE built-in command name exactly as listed by list_rale_builtins (e.g. "getNodeById", "getRegistry", "clearRegistry").' },
+      command: { type: 'string', description: 'RALE built-in command name exactly as listed in the capability bundle\'s `raleBuiltins` (e.g. "getNodeById", "getRegistry", "clearRegistry").' },
       args: {
         type: 'object',
         additionalProperties: true,
-        description: 'Command-specific argument object; the shape depends on `command` (see the `args` template for that entry in list_rale_builtins). Omit for commands that take none.'
+        description: 'Command-specific argument object; the shape depends on `command` (see the `args` template for that entry in the capability bundle\'s `raleBuiltins`). Omit for commands that take none.'
       }
     },
     required: ['command'],
@@ -1113,9 +1132,10 @@ const GET_TELNET_LOG: RokuOp<
   title: 'Get Telnet / BrightScript Console Log',
   description: [
     'Read lines from the BrightScript debug console (port 8085) buffer that Dev Studio holds in memory.',
-    'Returns `{ lines, cursor, totalLines, connected }`.',
-    'Pass `afterCursor` (the `cursor` from a previous call) to get only new lines — use this for polling.',
-    '`maxLines` caps the response (default 500, max 2000).',
+    'Returns `{ lines, cursor, totalLines, connected }`; each line is `{ text, timestamp, at, type }` where `at` is the receive time in ms since epoch (`timestamp` is the Console\'s HH:MM:SS display).',
+    'Pass `afterCursor` (the `cursor` from a previous call) to get only new lines — use this for polling. Cursors are absolute line indices since the console connected, so they stay valid when the in-memory scrollback trims or the user clears it.',
+    '`tail: N` returns only the newest N lines (ignores `afterCursor`) — the usual first call. `since` / `until` (ms since epoch or ISO 8601) select a time range. `pattern` (case-insensitive regex) returns only matching lines, with `matchCount` and `scannedLines`; the returned `cursor` is where scanning stopped, so keep passing it back to continue.',
+    '`maxLines` caps the response (default 200, max 2000) — prefer `tail`, `pattern` or a time range over a big page. Lines reloaded from the on-disk spill have no `at` and are skipped by time-range selection.',
     'Lines only accumulate while the console is **connected**: if `connected` is false call `telnet_connect` first, then re-run this tool.',
     'The Roku 8085 telnet socket only allows one client at a time — `telnet_connect` will close any existing telnet session held by another tool/IDE before attaching.',
     'Read-only — it drains the buffer Dev Studio already holds and never touches the device.'
@@ -1129,11 +1149,28 @@ const GET_TELNET_LOG: RokuOp<
       device: { type: 'string', description: 'Optional target device (IP or serial).' },
       afterCursor: {
         type: 'number',
-        description: 'Cursor returned by a previous call. Omit (or pass 0) for the full buffer.'
+        description: 'Cursor returned by a previous call. Omit (or pass 0) for the oldest lines still in memory.'
       },
       maxLines: {
         type: 'number',
-        description: 'Max lines to return (default 500, max 2000).'
+        description: 'Max lines to return (default 200, max 2000).'
+      },
+      tail: {
+        type: 'number',
+        minimum: 1,
+        description: 'Only the newest N lines (ignores afterCursor). Capped by maxLines.'
+      },
+      since: {
+        type: ['number', 'string'],
+        description: 'Only lines received at or after this time: ms since epoch, or an ISO 8601 string (e.g. "2026-11-17T14:03:00Z").'
+      },
+      until: {
+        type: ['number', 'string'],
+        description: 'Only lines received at or before this time (same formats as since).'
+      },
+      pattern: {
+        type: 'string',
+        description: 'Case-insensitive regular expression; only matching lines are returned (e.g. "ERROR|WARNING", "roUrlEvent").'
       }
     },
     additionalProperties: false
@@ -1144,19 +1181,22 @@ const GET_TELNET_LOG: RokuOp<
       lines: { type: 'array' },
       cursor: { type: 'number' },
       totalLines: { type: 'number' },
-      connected: { type: 'boolean' }
+      connected: { type: 'boolean' },
+      scannedLines: { type: 'number' },
+      matchCount: { type: 'number' }
     },
     additionalProperties: true
   },
   execute: rendererOnlyExecute('get_telnet_log')
 };
 
-const TELNET_CONNECT: RokuOp<{ device?: string }, unknown> = {
+const TELNET_CONNECT: RokuOp<{ device?: string; tailLines?: number }, unknown> = {
   id: 'telnet_connect',
   title: 'Telnet Console: Connect',
   description: [
     'Open the BrightScript debug console (TCP 8085) for the targeted device, exactly as if the user had clicked the Connect button on the Telnet Console tab.',
     'Idempotent: returns `{ connected: true, already: true }` when already attached.',
+    'The result also carries the newest buffered lines (`lines`, default the last 50 — set `tailLines`, 0 to skip) with timestamps, plus `cursor` / `totalLines`, so when the console was already connected you see what the app has printed so far without a second call; pass that `cursor` to `get_telnet_log({ afterCursor })` for what follows.',
     'Lines do not accumulate until this is called. After it returns successfully, poll the buffer with `get_telnet_log({ afterCursor })`.',
     'Roku\'s 8085 socket is single-client: connecting here will displace another tool (e.g. an IDE telnet session) that may currently hold it.',
     'Opening the socket is a side effect (displaces other clients), so this is not read-only.'
@@ -1167,7 +1207,14 @@ const TELNET_CONNECT: RokuOp<{ device?: string }, unknown> = {
   idempotent: true,
   inputSchema: {
     type: 'object',
-    properties: { device: { type: 'string', description: 'Optional target device (IP or serial). Omit to use the focused tab.' } },
+    properties: {
+      device: { type: 'string', description: 'Optional target device (IP or serial). Omit to use the focused tab.' },
+      tailLines: {
+        type: 'number',
+        minimum: 0,
+        description: 'How many of the newest buffered lines to include in the result (default 50, max 2000; 0 = none).'
+      }
+    },
     additionalProperties: false
   },
   outputSchema: {
@@ -1175,6 +1222,9 @@ const TELNET_CONNECT: RokuOp<{ device?: string }, unknown> = {
     properties: {
       connected: { type: 'boolean' },
       already: { type: 'boolean' },
+      lines: { type: 'array' },
+      cursor: { type: 'number' },
+      totalLines: { type: 'number' },
       error: { type: 'string' }
     },
     additionalProperties: true
@@ -1212,14 +1262,27 @@ const TELNET_DISCONNECT: RokuOp<{ device?: string }, unknown> = {
   execute: rendererOnlyExecute('telnet_disconnect')
 };
 
-const CONSOLE_MONITOR_FINDINGS: RokuOp<{ device?: string }, unknown> = {
+const CONSOLE_MONITOR_FINDINGS: RokuOp<
+  {
+    device?: string;
+    category?: string;
+    severity?: string;
+    maxLinesPerFinding?: number;
+    offset?: number;
+    limit?: number;
+    sinceCursor?: number;
+    includeCrashRaw?: boolean;
+  },
+  unknown
+> = {
   id: 'console_monitor_findings',
-  title: 'Console Monitor: BrightScript Findings',
+  title: 'Console Monitor: Findings',
   description: [
-    'Analyze the in-memory BrightScript debug console (port 8085) buffer and return the recognized BrightScript ISSUES and CRASHES — the same data the Console Monitor UI shows.',
-    'Returns `{ connected, scannedLines, totalCaptured, totalIssues, issueTypeCount, byCategory, findings, crashes }`, where each finding is `{ id, title, category, severity, meaning, cause, fix, docsUrl?, count, lines }` and `lines` is that issue\'s unique console lines with per-line `count` and (when present) `file`/`line`.',
-    '`crashes` are Micro Debugger dumps (uncaught runtime errors): each is `{ message, code?, file?, line?, backtrace[], count, exited?, app?, raw }` where `backtrace` is the stack (`{ depth, func, file?, line? }`, innermost first) and `exited` marks a fatal `EXIT_BRIGHTSCRIPT_CRASH`.',
-    'Only Roku/BrightScript-emitted diagnostics (`BRIGHTSCRIPT: ERROR:`/`WARNING:`, rendezvous, FormatJSON, roUrlEvent, …) are recognized — NOT arbitrary app log output.',
+    'Analyze the in-memory debug console (port 8085) buffer and return the recognized ISSUES and CRASHES — the same data the Console Monitor UI shows. Covers BrightScript diagnostics AND the RSG 2.0 / TypeScript ones (Hermes `[TS]:` errors, `tse.*` cues such as a refused `.hbc` launch or a debugger wait timeout, component render errors) and Hermes crashes (with `sourceMapSha`).',
+    'Returns `{ connected, scannedLines, totalCaptured, totalIssues, issueTypeCount, byCategory, findings, findingsTotal, offset, limit, crashes }`, where each finding is `{ id, title, category, severity, meaning, cause, fix, docsUrl?, count, lines, linesTruncated? }` and `lines` is that issue\'s unique console lines (most frequent first) with per-line `count` and (when present) `file`/`line`.',
+    '`crashes` are Micro Debugger dumps (uncaught runtime errors): each is `{ message, code?, file?, line?, backtrace[], count, exited?, app?, sourceMapSha? }` where `backtrace` is the stack (`{ depth, func, file?, line? }`, innermost first) and `exited` marks a fatal `EXIT_BRIGHTSCRIPT_CRASH`. The raw dump text is omitted unless `includeCrashRaw: true`.',
+    'Paging and filtering: `category` / `severity` keep matching findings only; `offset` + `limit` (default 50) page through `findings` (`findingsTotal` is the filtered count); `maxLinesPerFinding` (default 20, max 200) caps `lines` per finding; `sinceCursor` (a `get_telnet_log` cursor) analyses only the lines received after it.',
+    'Only Roku-emitted diagnostics (`BRIGHTSCRIPT: ERROR:`/`WARNING:`, rendezvous, FormatJSON, roUrlEvent, `[TS]:`, `tse.*`, …) are recognized — NOT arbitrary app log output.',
     'Data only accumulates while the console is **connected**: if `connected` is false call `telnet_connect` first.',
     'Read-only — it analyzes the buffer Dev Studio already holds and never touches the device.'
   ],
@@ -1229,7 +1292,14 @@ const CONSOLE_MONITOR_FINDINGS: RokuOp<{ device?: string }, unknown> = {
   inputSchema: {
     type: 'object',
     properties: {
-      device: { type: 'string', description: 'Optional target device (IP or serial). Omit to use the focused tab.' }
+      device: { type: 'string', description: 'Optional target device (IP or serial). Omit to use the focused tab.' },
+      category: { type: 'string', description: 'Optional. Only findings in this category (a `byCategory[].category` value).' },
+      severity: { type: 'string', description: 'Optional. Only findings with this severity (e.g. "error", "warning").' },
+      maxLinesPerFinding: { type: 'number', minimum: 1, maximum: 200, description: 'Max unique console lines per finding (default 20).' },
+      offset: { type: 'number', minimum: 0, description: 'Findings page start (default 0).' },
+      limit: { type: 'number', minimum: 1, maximum: 200, description: 'Findings page size (default 50).' },
+      sinceCursor: { type: 'number', description: 'Optional get_telnet_log cursor: analyse only lines received after it.' },
+      includeCrashRaw: { type: 'boolean', description: 'Include each crash\'s raw Micro Debugger dump text (default false).' }
     },
     additionalProperties: false
   },
@@ -1243,6 +1313,9 @@ const CONSOLE_MONITOR_FINDINGS: RokuOp<{ device?: string }, unknown> = {
       issueTypeCount: { type: 'number' },
       byCategory: { type: 'array' },
       findings: { type: 'array' },
+      findingsTotal: { type: 'number' },
+      offset: { type: 'number' },
+      limit: { type: 'number' },
       crashes: { type: 'array' }
     },
     additionalProperties: true
@@ -1408,82 +1481,6 @@ async function runOpForHttp<P extends Record<string, unknown>, R>(
   }
 }
 
-/**
- * MCP tool adapter — translate a `RokuOp` into the wire shape the MCP
- * server expects (name/title/description/inputSchema/handler that returns
- * content blocks).
- */
-interface McpContentBlock {
-  type: 'text';
-  text: string;
-}
-interface McpToolResult {
-  content: McpContentBlock[];
-  isError?: boolean;
-  structuredContent?: unknown;
-}
-
-/**
- * Translate an op's strict `ip` requirement into the agent-friendly `device`
- * field. Agents pass `device: "<IP or serial>"`; the transport resolves it
- * to an ip before the op runs. We keep the schema looking like what agents
- * actually use.
- */
-function agentFacingSchema(schema: JsonSchemaObject): JsonSchemaObject {
-  const props = schema.properties ? { ...schema.properties } : {};
-  const hadIp = 'ip' in props;
-  if (hadIp) {
-    delete props.ip;
-    props.device = {
-      type: 'string',
-      description:
-        'Target device — IP (e.g. "192.168.1.137") or serial (e.g. "X0004EX9Q7M"). Omit to use the focused device.'
-    };
-  }
-  const required = (schema.required || []).filter((r) => r !== 'ip');
-  return {
-    type: 'object',
-    properties: props,
-    ...(required.length > 0 ? { required } : {}),
-    additionalProperties: schema.additionalProperties ?? false
-  };
-}
-
-function opToMcpTool<P extends Record<string, unknown>, R>(
-  op: RokuOp<P, R>,
-  executor?: (params: Partial<P>) => Promise<R>
-): {
-  name: string;
-  title: string;
-  description: string | string[];
-  inputSchema: JsonSchemaObject;
-  handler: (args: Record<string, unknown>) => Promise<McpToolResult>;
-  destructive: boolean;
-} {
-  const run = executor || ((p: Partial<P>) => runOp(op, p));
-  return {
-    name: op.id,
-    title: op.title,
-    description: op.description,
-    inputSchema: agentFacingSchema(op.inputSchema),
-    destructive: op.destructive,
-    handler: async (args: Record<string, unknown>) => {
-      try {
-        const data = await run(args as Partial<P>);
-        const text = JSON.stringify(data, null, 2);
-        return { content: [{ type: 'text', text }], structuredContent: data };
-      } catch (e) {
-        const err = toRokuOpError(e);
-        return {
-          content: [{ type: 'text', text: `${err.code}: ${err.message}` }],
-          isError: true,
-          structuredContent: err.toWire()
-        };
-      }
-    }
-  };
-}
-
 // =============================================================================
 // Exports
 // =============================================================================
@@ -1513,7 +1510,9 @@ module.exports = {
   // Adapters
   runOp,
   runOpForHttp,
-  opToMcpTool
+  // Argument checks shared with the desktop MCP bridge (it installs through its own per-surface paths)
+  resolveSideloadSource,
+  requireDevPasswordParam
 };
 
-export type { RokuOp, OpRunLocation, JsonSchemaObject, JsonSchemaProperty, McpToolResult };
+export type { RokuOp, OpRunLocation, JsonSchemaObject, JsonSchemaProperty };

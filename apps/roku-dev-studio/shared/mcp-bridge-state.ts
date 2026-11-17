@@ -15,6 +15,8 @@
  * tab's own implementation).
  * `unknown`: the renderer didn't tag a source (shouldn't happen in practice).
  */
+import type { RsgAppSnapshot } from './platform/rsg-app-info';
+
 export type McpBridgeDeviceSource = 'local' | 'remote' | 'rce' | 'unknown';
 
 /** One device row (connected tab, discovered, or known from list). */
@@ -45,6 +47,20 @@ export type McpBridgeDeviceSnapshot = {
    *  discovered-not-connected device just means undetermined, not "BrightScript". It tells an agent which
    *  debugger to use — `ts_debugger_*` (port 9999) when true, `debugger_*` (8081) when false. */
   rsg2?: boolean;
+  /** The installed RSG 2.0 package (manifest title / ts_path / rsg_version / source-map sha, whether a source map
+   *  is on record) — served from main's persisted record for every open tab. `null` = no RSG 2.0 package on record
+   *  (a BrightScript-only package, or nothing installed through RDS); absent = not a connected tab. */
+  rsgApp?: RsgAppSnapshot | null;
+  /** A Hermes inspector answered on 9999 at the last probe — a TypeScript app is running NOW (vs merely installed). */
+  tsRunning?: boolean;
+  /** Per-device Auto Connect flags: BrightScript "Enable Debugger" (sideloads open 8081 and main reattaches) and the
+   *  TypeScript Debugger (installs / dev launches carry `inspect`, main auto-attaches on 9999). */
+  debuggerEnabled?: boolean;
+  tsDebuggerEnabled?: boolean;
+  /** Present only when FALSE: a relay device whose relay build lacks the `/ts-debugger/*` routes (every
+   *  `ts_debugger_*` call answers 503 there). Local and RCE connections, and current relays, always support a TS
+   *  session, so the field is omitted for them. */
+  tsDebuggerSupported?: boolean;
 };
 
 export type McpBridgeSelectedDeviceSnapshot = (McpBridgeDeviceSnapshot & { observedAt: string }) | null;

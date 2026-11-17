@@ -98,4 +98,57 @@ function parseGetExternalControlFunctionsResponse(raleResult: unknown): {
   return { ok: false, error: 'No functions array in response', raw: d };
 }
 
-module.exports = { normalizeRaleFunctions, parseGetExternalControlFunctionsResponse };
+/** What `positionalizeFunctionParams` worked out about an App Function call — callers decide how strict to be. */
+export interface PositionalizedFunctionParams {
+  /** The channel's declaration, when the name exists. */
+  fn: { name: string; params: unknown[]; description?: string } | undefined;
+  /** How `functionParams` arrived: a positional array, a named object, nothing, or something else. */
+  form: 'array' | 'object' | 'empty' | 'invalid';
+  /** The positional array Roku's `ExecuteFunction(name, params)` reads (`params[0]`, `params[1]`, …). */
+  params: unknown[];
+  /** Declared parameter names, in order. */
+  declared: string[];
+  /** Declared names the named-object form did not supply (their slots are `undefined`). */
+  missing: string[];
+  /** `params.length` differs from the declaration. */
+  countMismatch: boolean;
+}
+
+/**
+ * Resolve an `appFunction` call's `functionParams` to the positional array the channel reads — an array passes
+ * through, a named object is reordered by the function's declared parameter names, nothing becomes `[]`. The one
+ * conversion for the Builder/Executor engine, the `rds` CLI runner and the MCP `app_function` tool, so a script
+ * behaves the same on every surface; each caller applies its own policy to `missing` / `countMismatch` / `form`.
+ */
+function positionalizeFunctionParams(
+  fns: ReadonlyArray<{ name?: unknown; params?: unknown }> | null | undefined,
+  functionName: string,
+  raw: unknown
+): PositionalizedFunctionParams {
+  const fn = (Array.isArray(fns) ? fns : []).find((f) => f && f.name === functionName) as
+    | { name: string; params: unknown[]; description?: string }
+    | undefined;
+  const declaredEntries = fn && Array.isArray(fn.params) ? fn.params : [];
+  const declared = declaredEntries.map((p) => (p && typeof p === 'object' && typeof (p as { name?: unknown }).name === 'string' ? (p as { name: string }).name : ''));
+  let form: PositionalizedFunctionParams['form'];
+  let params: unknown[];
+  let missing: string[] = [];
+  if (Array.isArray(raw)) {
+    form = 'array';
+    params = raw;
+  } else if (raw == null) {
+    form = 'empty';
+    params = [];
+  } else if (typeof raw === 'object') {
+    form = 'object';
+    const named = raw as Record<string, unknown>;
+    params = declared.map((name) => (name ? named[name] : undefined));
+    missing = declared.filter((name) => name && named[name] === undefined);
+  } else {
+    form = 'invalid';
+    params = [];
+  }
+  return { fn, form, params, declared, missing, countMismatch: !!fn && params.length !== declared.length };
+}
+
+module.exports = { normalizeRaleFunctions, parseGetExternalControlFunctionsResponse, positionalizeFunctionParams };

@@ -18,6 +18,7 @@
  *      explained inline.
  */
 
+import { statSync } from 'node:fs';
 import { validateScript } from './validator.js';
 import { bridgeRequest, getBridgeStatus } from './bridge-client.js';
 import { wrapValidationForAgent, formatValidationErrorsForAgent } from './agent-contract.js';
@@ -230,12 +231,21 @@ function optionalDevice(args: Record<string, unknown>): string | undefined {
  */
 function bridgeToolFailure(
   label: string,
-  res: { ok: false; status: number; error: string },
+  res: { ok: false; status: number; error: string; code?: string; suggestion?: string },
   extra?: Record<string, unknown>
 ): ToolResult {
-  const message = `${label}: ${res.error} (HTTP ${res.status}). If you have not already, call probe_bridge once to confirm Roku Dev Studio is running; also confirm the correct device tab is focused (or pass device).`;
+  // The bridge's own `suggestion` (e.g. "call connect_device({ device })") is the most specific next step, so it
+  // leads; the generic probe/focus reminder follows.
+  const next = res.suggestion ? ` ${res.suggestion}` : '';
+  const message = `${label}: ${res.error}${next} (HTTP ${res.status}). If you have not already, call probe_bridge once to confirm Roku Dev Studio is running; also confirm the correct device tab is focused (or pass device).`;
   const hint = unsupportedOperationHint(message);
-  return errorResult(hint ? `${message}\n${hint}` : message, { ...extra, httpStatus: res.status, bridgeError: res.error });
+  return errorResult(hint ? `${message}\n${hint}` : message, {
+    ...extra,
+    httpStatus: res.status,
+    bridgeError: res.error,
+    ...(res.code ? { code: res.code } : {}),
+    ...(res.suggestion ? { suggestion: res.suggestion } : {})
+  });
 }
 
 /**
@@ -381,6 +391,27 @@ function getCapabilityBundle(): ToolResult {
 // Tier 3: Bespoke bridge tools (not device ops)
 // ============================================================================
 
+/**
+ * This server binary's mtime when the process started. An app update or rebuild replaces `dist/index.cjs` on disk
+ * while the host keeps the old process in memory — the observed failure mode is new tool parameters answered with
+ * `additionalProperties` errors. `probe_bridge` compares and tells the agent to restart the host.
+ */
+const SERVER_FILE_MTIME_AT_START = (() => {
+  try {
+    return statSync(__filename).mtimeMs;
+  } catch {
+    return 0;
+  }
+})();
+
+function serverBuildReplaced(): boolean {
+  try {
+    return SERVER_FILE_MTIME_AT_START > 0 && statSync(__filename).mtimeMs !== SERVER_FILE_MTIME_AT_START;
+  } catch {
+    return false;
+  }
+}
+
 async function probeBridge(): Promise<ToolResult> {
   const status = await getBridgeStatus();
   if (status.live) {
@@ -394,7 +425,14 @@ async function probeBridge(): Promise<ToolResult> {
       pid: status.descriptor.pid,
       port: status.descriptor.port,
       startedAt: status.descriptor.startedAt,
-      actionScriptAgentRun
+      actionScriptAgentRun,
+      ...(serverBuildReplaced()
+        ? {
+            restartRequired: true,
+            restartReason:
+              'The Roku Dev Studio MCP server binary was updated after this process started (the app was updated or rebuilt). Tool schemas in this process may be stale — ask the user to restart the MCP host/client (reload the server) before relying on new parameters.'
+          }
+        : {})
     });
   }
   return jsonResult({ live: false, reason: status.reason });
@@ -555,10 +593,18 @@ async function sendScriptToBuilder(args: Record<string, unknown>): Promise<ToolR
  * bridge request timeout, so progress is read back with get_action_script_run.
  */
 async function runActionScriptTool(args: Record<string, unknown>): Promise<ToolResult> {
-  const parsed = parseValidatedScriptArg(args, 'run_action_script');
-  if ('error' in parsed) return parsed.error;
+  // A script the user saved in Dev Studio (Builder → Save) runs by name — no JSON travels through the chat.
+  const savedName = typeof args.savedName === 'string' && args.savedName.trim() ? args.savedName.trim() : '';
+  let scriptArgs: Record<string, unknown>;
+  if (savedName) {
+    scriptArgs = { savedName };
+  } else {
+    const parsed = parseValidatedScriptArg(args, 'run_action_script');
+    if ('error' in parsed) return parsed.error;
+    scriptArgs = { script: parsed.script };
+  }
   const device = optionalDevice(args);
-  const payload: Record<string, unknown> = { tool: 'run_action_script', args: { script: parsed.script } };
+  const payload: Record<string, unknown> = { tool: 'run_action_script', args: scriptArgs };
   if (device) payload.device = device;
   const res = await bridgeRequest<{ runId?: unknown; stepCount?: unknown }>({ method: 'POST', pathname: '/tool', body: payload });
   if (!res.ok) {
@@ -609,6 +655,7 @@ async function raleGetNodeByIdTool(args: Record<string, unknown>): Promise<ToolR
       argument: 'id'
     });
   }
+  const fields = Array.isArray(args.fields) ? args.fields.filter((f): f is string => typeof f === 'string' && f.trim() !== '') : [];
   const device = optionalDevice(args);
   const payload: Record<string, unknown> = {
     tool: 'rale_command',
@@ -617,7 +664,24 @@ async function raleGetNodeByIdTool(args: Record<string, unknown>): Promise<ToolR
   if (device) payload.device = device;
   const res = await bridgeRequest({ method: 'POST', pathname: '/tool', body: payload });
   if (!res.ok) return bridgeToolFailure('rale_get_node_by_id', res);
-  return jsonResult(res.body);
+  return jsonResult(fields.length ? pickNodeFields(res.body, fields) : res.body);
+}
+
+/**
+ * `fields` filter for a RALE node: keep only the requested fields (plus the node's identity keys) wherever the
+ * node's field map sits — under `fields` / `node`, or at the top level — so an agent that needs three fields of a
+ * big node does not pay for all of them.
+ */
+function pickNodeFields(body: unknown, fields: string[]): unknown {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+  const want = new Set([...fields, 'id', 'subtype', 'type', 'name']);
+  const pick = (m: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(m).filter(([k]) => want.has(k)));
+  const o = body as Record<string, unknown>;
+  for (const key of ['fields', 'node']) {
+    const inner = o[key];
+    if (inner && typeof inner === 'object' && !Array.isArray(inner)) return { ...o, [key]: pick(inner as Record<string, unknown>) };
+  }
+  return pick(o);
 }
 
 /**
@@ -629,13 +693,14 @@ async function queryAppUiTool(args: Record<string, unknown>): Promise<ToolResult
   const device = optionalDevice(args);
   const payload: Record<string, unknown> = { endpoint: '/query/app-ui' };
   if (device) payload.device = device;
-  const res = await bridgeRequest<{ ip?: string; result?: { success?: boolean; data?: unknown; error?: string } }>({
+  // Same op route as ecp_query — the bridge's per-device routing (local / relay / RCE) and password fill apply.
+  const res = await bridgeRequest<{ success?: boolean; data?: unknown; error?: string }>({
     method: 'POST',
-    pathname: '/ecp-query',
+    pathname: '/op/ecp_query',
     body: payload
   });
   if (!res.ok) return bridgeToolFailure('query_app_ui', res);
-  const r = res.body?.result;
+  const r = res.body;
   if (!r || !r.success || r.data == null) {
     return errorResult(`/query/app-ui failed: ${r?.error ?? 'no response'}`, { code: 'ecp_query_failed' });
   }
@@ -657,14 +722,35 @@ async function queryAppUiTool(args: Record<string, unknown>): Promise<ToolResult
   };
   const attributes = Array.isArray(args.attributes) ? args.attributes.filter((a): a is string => typeof a === 'string') : undefined;
   const filtered = Object.keys(filter).some((k) => k !== 'maxDepth');
-  const nodes = appUi.condenseAppUiNodes(root, filter, attributes);
+  // One representation by default (token budget): the text tree for an unfiltered overview, the node list when
+  // filtering; `format` overrides. The list is capped at `maxNodes` (default 500) with `truncated: true`.
+  const format = args.format === 'list' || args.format === 'tree' || args.format === 'both' ? args.format : filtered ? 'list' : 'tree';
+  const maxNodes = typeof args.maxNodes === 'number' && args.maxNodes >= 1 ? Math.floor(args.maxNodes) : 500;
+  const all = appUi.condenseAppUiNodes(root, filter, attributes);
+  const nodes = format === 'tree' ? [] : all.slice(0, maxNodes);
   return jsonResult({
-    ip: res.body?.ip,
+    ...(device ? { device } : {}),
     nodeCount: appUi.flattenAppUiNodes(root).length,
-    matched: nodes.length,
+    matched: all.length,
     nodes,
-    ...(filtered ? {} : { tree: appUi.formatAppUiTreeText(root, maxDepth) })
+    ...(format !== 'tree' && all.length > nodes.length ? { truncated: true } : {}),
+    ...(format !== 'list' ? { tree: appUi.formatAppUiTreeText(root, maxDepth) } : {}),
+    ...(args.focusChain === true ? { focusChain: focusChainOf(root) } : {})
   });
+}
+
+/** Root → deepest `focused="true"` node, as `{ type, depth, name? }` — the scene's focus path (queued agent request). */
+function focusChainOf(root: AppUiRoot): Array<{ type: string; depth: number; name?: string }> {
+  let best: AppUiRoot[] = [];
+  const walk = (n: AppUiRoot, path: AppUiRoot[]): void => {
+    for (const child of n.children as AppUiRoot[]) {
+      const p = [...path, child];
+      if (child.attrs.focused === 'true' && p.length > best.length) best = p;
+      walk(child, p);
+    }
+  };
+  walk(root, []);
+  return best.map((n) => ({ type: n.type, depth: n.depth, ...(n.attrs.name ? { name: n.attrs.name } : {}) }));
 }
 
 // ----------------------------------------------------------------------------
@@ -1205,6 +1291,12 @@ const TS_DEBUGGER_STATUS_OUTPUT: ToolInputSchema = {
     pausedReason: { type: 'string' },
     callFrames: { type: 'array', items: { type: 'object', additionalProperties: true } },
     heap: { type: 'object', additionalProperties: true },
+    heapPollMs: { type: 'number' },
+    owners: { type: 'array', items: { type: 'string', enum: ['debugger', 'perf'] } },
+    sourceMap: { type: ['string', 'null'] },
+    breakpoints: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    exceptions: { type: 'object', properties: { caught: { type: 'boolean' }, uncaught: { type: 'boolean' } }, additionalProperties: false },
+    watches: { type: 'array', items: { type: 'string' } },
     consoleCount: { type: 'integer' },
     errorCount: { type: 'integer' }
   },
@@ -1326,7 +1418,7 @@ const DEBUGGER_TOOLS: Tool[] = [
   {
     name: 'ts_debugger_errors',
     title: 'TypeScript Debugger: Errors',
-    description: ['Uncaught exceptions the attached app threw (CDP `Runtime.exceptionThrown`): message, description and compiled-code frames (`/source/compiled/index.js:line:column`). Decode frames to `.tsx` lines with the project\'s source map.'],
+    description: ['Uncaught exceptions the attached app threw since attach (CDP `Runtime.exceptionThrown`, newest 200 kept): message, description and frames. Each frame carries the compiled position (`/source/compiled/index.js:line:column`) and, when the project source map is on record for this install, the decoded `.tsx` position in `original` — no separate decode_stack_trace call needed then.'],
     inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
     outputSchema: { type: 'object', properties: { ip: { type: 'string' }, errors: { type: 'array', items: { type: 'object', additionalProperties: true } } }, required: ['ip', 'errors'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -1335,17 +1427,17 @@ const DEBUGGER_TOOLS: Tool[] = [
   {
     name: 'ts_debugger_heap_snapshot',
     title: 'TypeScript Debugger: Heap Snapshot',
-    description: ['Save a Hermes heap snapshot of the attached TypeScript app to the Downloads folder as a `.heapsnapshot` file (open it in Chrome DevTools → Memory). Needs an attached session; large heaps take a while.'],
-    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
-    outputSchema: { type: 'object', properties: { ip: { type: 'string' }, path: { type: 'string' }, bytes: { type: 'number' } }, required: ['ip', 'path', 'bytes'], additionalProperties: false },
+    description: ['Save a Hermes heap snapshot of the attached TypeScript app to the Downloads folder as a `.heapsnapshot` file (open it in Chrome DevTools → Memory). Needs an attached session; large heaps take a while. `collectGarbage: true` runs a full GC first (the Console\'s Collect Garbage button) so the snapshot shows what is really retained, and reports the post-GC `gc: { used, total }`.'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP, collectGarbage: { type: 'boolean', description: 'Optional. Force a GC before the snapshot (leak triage).' } }, additionalProperties: false },
+    outputSchema: { type: 'object', properties: { ip: { type: 'string' }, path: { type: 'string' }, bytes: { type: 'number' }, gc: { type: 'object', properties: { used: { type: 'number' }, total: { type: 'number' } }, additionalProperties: false } }, required: ['ip', 'path', 'bytes'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     handler: async (args) => tsDebuggerCall('heap-snapshot', 'ts_debugger_heap_snapshot', args)
   },
   {
     name: 'ts_debugger_pause',
     title: 'TypeScript Debugger: Pause',
-    description: ['Pause the TypeScript program (`Debugger.pause`); the status then carries the call frames. Resume with `ts_debugger_continue`.'],
-    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    description: ['Pause the TypeScript program (`Debugger.pause`). Hermes only stops on its next JavaScript activity (a timer, an event, a key press), so this waits up to `waitMs` (default 2000, max 10000) for `state: "paused"` before returning the status with its call frames; `state: "attached"` means nothing ran yet — send input (`keypress`) or use `ts_debugger_wait_for_stop`. Resume with `ts_debugger_continue`.'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP, waitMs: { type: 'number', description: 'Max ms to wait for the pause to land (default 2000, capped at 10000).' } }, additionalProperties: false },
     outputSchema: TS_DEBUGGER_STATUS_OUTPUT,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     handler: async (args) => tsDebuggerCall('pause', 'ts_debugger_pause', args)
@@ -1367,6 +1459,158 @@ const DEBUGGER_TOOLS: Tool[] = [
     outputSchema: TS_DEBUGGER_STATUS_OUTPUT,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     handler: async (args) => tsDebuggerCall('step', 'ts_debugger_step', args)
+  },
+  {
+    name: 'ts_debugger_wait_for_stop',
+    title: 'TypeScript Debugger: Wait for Stop',
+    description: [
+      'Block until the attached TypeScript app pauses (breakpoint, exception breakpoint, `ts_debugger_pause`) or `timeoutMs` elapses (default 15000, max 30000) — the TypeScript analog of `debugger_wait_for_stop`.',
+      'Returns `{ stopped, state }` plus `pausedReason` and the decoded `callFrames` when it stopped; returns early with `stopped: false` when the session ends (`state` disconnected / error). Loop on it for waits longer than 30 s.'
+    ],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP, timeoutMs: { type: 'number', description: 'Max ms to wait (default 15000, capped at 30000).' } }, additionalProperties: false },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ip: { type: 'string' },
+        stopped: { type: 'boolean' },
+        state: { type: 'string', enum: ['disconnected', 'connecting', 'attached', 'paused', 'error'] },
+        pausedReason: { type: 'string' },
+        callFrames: { type: 'array', items: { type: 'object', additionalProperties: true } }
+      },
+      required: ['ip', 'stopped', 'state'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('wait-for-stop', 'ts_debugger_wait_for_stop', args)
+  },
+  {
+    name: 'ts_debugger_get_callstack',
+    title: 'TypeScript Debugger: Get Call Stack',
+    description: ['The paused TypeScript program\'s call frames — compiled position plus the decoded `.tsx` `original` when the project source map is on record — without the rest of the status. Each frame\'s `scopeChain[].objectId` (scope type in `scopeChain[].type`) and `thisObjectId` feed `ts_debugger_get_variables`. Empty while running.'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ip: { type: 'string' },
+        state: { type: 'string', enum: ['disconnected', 'connecting', 'attached', 'paused', 'error'] },
+        pausedReason: { type: 'string' },
+        callFrames: { type: 'array', items: { type: 'object', additionalProperties: true } }
+      },
+      required: ['ip', 'state', 'callFrames'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('callstack', 'ts_debugger_get_callstack', args)
+  },
+  {
+    name: 'ts_debugger_get_variables',
+    title: 'TypeScript Debugger: Get Variables',
+    description: [
+      'Expand a JavaScript object while paused (CDP `Runtime.getProperties`) — the TypeScript analog of `debugger_get_variables`. Pass the `objectId` of a scope from a call frame\'s `scopeChain[].objectId` (`ts_debugger_get_callstack`), of `this` (`thisObjectId`), or of an object a `ts_debugger_evaluate` result returned.',
+      'Returns `properties[]`: `name`, `type`, `text` (the value\'s display text) and, on expandable objects, an `objectId` to pass back here. A global scope lists the whole runtime (≈90 entries) — prefer a local/closure scope or `this`.'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: { ...DEVICE_PROP, objectId: { type: 'string', description: 'Required. A CDP RemoteObject id from a scope, `this`, or an evaluate result.' } },
+      required: ['objectId'],
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: { ip: { type: 'string' }, objectId: { type: 'string' }, properties: { type: 'array', items: { type: 'object', additionalProperties: true } } },
+      required: ['ip', 'objectId', 'properties'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('variables', 'ts_debugger_get_variables', args)
+  },
+  {
+    name: 'ts_debugger_set_breakpoints',
+    title: 'TypeScript Debugger: Set Breakpoints',
+    description: [
+      'Set source breakpoints in the attached TypeScript app by project `file` (`.tsx` / `.ts`, e.g. `src/components/shelf.tsx`) and 1-based `line`, optionally with a JavaScript `condition` that must be truthy to pause — the TypeScript analog of `debugger_set_breakpoints`.',
+      'Needs the project source map on record for this install (`list_devices` → `rsgApp.hasSourceMap`); a line the map does not cover comes back with `generated: null` and an `error`. Returns each breakpoint with its `id` (for `ts_debugger_remove_breakpoints`), the compiled `generated` position and the device\'s `deviceId`. The first breakpoint enables the CDP Debugger domain.'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...DEVICE_PROP,
+        breakpoints: {
+          type: 'array',
+          minItems: 1,
+          description: 'Required. One or more { file, line, condition? }.',
+          items: {
+            type: 'object',
+            properties: {
+              file: { type: 'string', description: 'Project source path, e.g. src/components/shelf.tsx.' },
+              line: { type: 'integer', minimum: 1 },
+              condition: { type: 'string', description: 'Optional JavaScript expression; pause only when truthy.' }
+            },
+            required: ['file', 'line'],
+            additionalProperties: false
+          }
+        }
+      },
+      required: ['breakpoints'],
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: { ip: { type: 'string' }, breakpoints: { type: 'array', items: { type: 'object', additionalProperties: true } } },
+      required: ['ip', 'breakpoints'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('set-breakpoints', 'ts_debugger_set_breakpoints', args)
+  },
+  {
+    name: 'ts_debugger_remove_breakpoints',
+    title: 'TypeScript Debugger: Remove Breakpoints',
+    description: ['Remove TypeScript breakpoints by the `id`s returned from `ts_debugger_set_breakpoints` / `ts_debugger_list_breakpoints`.'],
+    inputSchema: {
+      type: 'object',
+      properties: { ...DEVICE_PROP, ids: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'Required. Breakpoint ids.' } },
+      required: ['ids'],
+      additionalProperties: false
+    },
+    outputSchema: { type: 'object', properties: { ip: { type: 'string' }, removed: { type: 'integer' } }, required: ['ip', 'removed'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('remove-breakpoints', 'ts_debugger_remove_breakpoints', args)
+  },
+  {
+    name: 'ts_debugger_list_breakpoints',
+    title: 'TypeScript Debugger: List Breakpoints',
+    description: ['The TypeScript session\'s breakpoints (`id`, `file`, `line`, `condition?`, compiled `generated`, `deviceId`, `error?`) and the current exception-breakpoint setting (`exceptions: { caught, uncaught }`).'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP }, additionalProperties: false },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ip: { type: 'string' },
+        breakpoints: { type: 'array', items: { type: 'object', additionalProperties: true } },
+        exceptions: { type: 'object', properties: { caught: { type: 'boolean' }, uncaught: { type: 'boolean' } }, additionalProperties: false }
+      },
+      required: ['ip', 'breakpoints'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('list-breakpoints', 'ts_debugger_list_breakpoints', args)
+  },
+  {
+    name: 'ts_debugger_set_exception_breakpoints',
+    title: 'TypeScript Debugger: Set Exception Breakpoints',
+    description: ['Choose which thrown JavaScript exceptions pause the TypeScript app (`Debugger.setPauseOnExceptions`): `uncaught: true` for unhandled throws only, `caught: true` for every throw; both false (the default) keeps the session Runtime-only. The TypeScript analog of `debugger_set_exception_breakpoints`.'],
+    inputSchema: { type: 'object', properties: { ...DEVICE_PROP, caught: { type: 'boolean' }, uncaught: { type: 'boolean' } }, additionalProperties: false },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ip: { type: 'string' },
+        exceptions: { type: 'object', properties: { caught: { type: 'boolean' }, uncaught: { type: 'boolean' } }, required: ['caught', 'uncaught'], additionalProperties: false }
+      },
+      required: ['ip', 'exceptions'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => tsDebuggerCall('set-exception-breakpoints', 'ts_debugger_set_exception_breakpoints', args)
   },
   {
     name: 'decode_stack_trace',
@@ -1564,7 +1808,7 @@ const DEBUGGER_TOOLS: Tool[] = [
       'Return variables in scope at a stack frame while HALTED.',
       'With no `variablePath`, returns the frame\'s locals (incl. `m`); each entry has `name`, `type`, `value`, and for containers a `childCount`.',
       'To drill into a container, pass its `variablePath` (e.g. `["m","top"]`; a quoted `"key"` segment forces a case-sensitive AA lookup, a bare number indexes an array) — the response is `[container]` whose `.children` is the next level.',
-      'Optional `stackFrameIndex` (default 0 = top) and `threadIndex`.'
+      'Optional `stackFrameIndex` (default 0 = top) and `threadIndex`. `allFrames: true` returns every frame\'s locals in one call as `frames[]` (`{ stackFrameIndex, frame, variables }`) — one snapshot of the whole stack when the app halts, instead of one call per frame.'
     ],
     inputSchema: {
       type: 'object',
@@ -1572,7 +1816,8 @@ const DEBUGGER_TOOLS: Tool[] = [
         ...DEVICE_PROP,
         variablePath: { type: 'array', description: 'Optional path segments to drill into a container (e.g. ["m","top","count"]). Omit for the frame\'s locals.', items: { type: 'string' } },
         stackFrameIndex: { type: 'number', description: 'Stack frame to read (default 0 = top frame).' },
-        threadIndex: { type: 'number', description: 'Optional thread index (default the stopped/primary thread).' }
+        threadIndex: { type: 'number', description: 'Optional thread index (default the stopped/primary thread).' },
+        allFrames: { type: 'boolean', description: 'Optional. Locals of every frame on the thread in one call (ignores variablePath / stackFrameIndex).' }
       },
       additionalProperties: false
     },
@@ -1587,6 +1832,11 @@ const DEBUGGER_TOOLS: Tool[] = [
             required: ['type', 'isConst', 'isContainer', 'isVirtual', 'refCount'],
             additionalProperties: false
           }
+        },
+        frames: {
+          type: 'array',
+          description: 'Only with allFrames: one entry per stack frame — { stackFrameIndex, frame, variables }.',
+          items: { type: 'object', additionalProperties: true }
         }
       },
       required: ['variables'],
@@ -1820,7 +2070,27 @@ const DEVICE_SNAPSHOT_PROPERTIES = {
   isTabOpen: { type: 'boolean' },
   isTabFocused: { type: 'boolean' },
   isReachable: { type: 'boolean' },
-  rsg2: { type: 'boolean' }
+  rsg2: { type: 'boolean' },
+  // RSG 2.0 facts — present only when known (token budget): the installed package's manifest summary (`null` =
+  // BrightScript-only package), whether a TypeScript app answers on 9999 right now, the device's two Auto Connect
+  // debugger flags, and (relay devices only, only when false) whether the relay build can host a TS session.
+  rsgApp: {
+    type: ['object', 'null'],
+    properties: {
+      title: { type: 'string' },
+      tsPath: { type: 'string' },
+      rsgVersion: { type: 'string' },
+      sourceMapSha: { type: 'string' },
+      bytecode: { type: 'boolean' },
+      hasSourceMap: { type: 'boolean' },
+      installedAt: { type: 'number' }
+    },
+    additionalProperties: false
+  },
+  tsRunning: { type: 'boolean' },
+  debuggerEnabled: { type: 'boolean' },
+  tsDebuggerEnabled: { type: 'boolean' },
+  tsDebuggerSupported: { type: 'boolean' }
 } as const;
 
 const DISCOVERY_TOOLS: Tool[] = [
@@ -2000,7 +2270,7 @@ const BRIDGE_TOOLS: Tool[] = [
     name: 'probe_bridge',
     title: 'Probe Dev Studio Bridge',
     description: [
-      'Returns `{ live, port, pid, startedAt, actionScriptAgentRun }` or `{ live: false, reason }`.',
+      'Returns `{ live, port, pid, startedAt, actionScriptAgentRun }` or `{ live: false, reason }`. `restartRequired: true` means the server binary on disk is newer than this process (app updated/rebuilt): tell the user to reload the MCP server in their host before relying on new tool parameters.',
       'Call **once per session** before the first bridge-dependent tool; once `live=true`, call direct ops (keypress, launch_app, ecp_query, rale_command, …) and `send_script_to_builder` freely without re-probing.',
       '`actionScriptAgentRun` mirrors the user\'s Settings → Action Scripts → "Let AI Agents Run Action Scripts" toggle: `true` means you may call `run_action_script`; `false` (the default) means scripts must go through `send_script_to_builder` for the human to run.'
     ],
@@ -2013,6 +2283,8 @@ const BRIDGE_TOOLS: Tool[] = [
         port: { type: 'number' },
         startedAt: { type: 'string' },
         actionScriptAgentRun: { type: 'boolean' },
+        restartRequired: { type: 'boolean' },
+        restartReason: { type: 'string' },
         reason: { type: 'string' }
       },
       required: ['live'],
@@ -2180,6 +2452,11 @@ const BRIDGE_TOOLS: Tool[] = [
           items: { oneOf: [{ type: 'string' }, { type: 'number' }] }
         },
         id: { type: 'string', description: 'Required. Node id string from the scene / registry.' },
+        fields: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional. Only these fields of the node (plus id/subtype) — e.g. ["text", "visible", "translation"] — instead of the full field set.'
+        },
         device: { type: 'string', description: 'Optional. IP or serial for a specific Dev Studio device tab.' }
       },
       required: ['id'],
@@ -2198,7 +2475,8 @@ const BRIDGE_TOOLS: Tool[] = [
     description: [
       'Read the rendered SceneGraph tree of the foreground app via ECP `/query/app-ui` — node type, `name` (the SceneGraph id), `text`, `bounds`, `translation`, `focused`, `visible`, `uri`, … — condensed to a flat node list instead of raw XML. Read-only.',
       'Works for BrightScript and TypeScript (RSG 2.0) apps and needs no App Connector / RALE; use `rale_get_node_by_id` only when you need a node\'s full field set.',
-      'Optional filters: `name` (exact), `type` (node type, case-insensitive), `text` (substring), `focusedOnly`, `maxDepth`; `attributes` picks which attributes to return. With no filter the result also includes an indented text `tree`.',
+      'Optional filters: `name` (exact), `type` (node type, case-insensitive), `text` (substring), `focusedOnly`, `maxDepth`; `attributes` picks which attributes to return per node.',
+      'Output shape: `format` = `tree` (indented text, the default with no filter), `list` (the default when filtering; capped at `maxNodes`, default 500, `truncated: true` when cut) or `both`. `focusChain: true` adds the path from the root to the focused node (`{ type, depth, name? }[]`).',
       'Optional `device` (IP or serial; omit for the focused tab).'
     ],
     inputSchema: {
@@ -2214,6 +2492,9 @@ const BRIDGE_TOOLS: Tool[] = [
           items: { type: 'string' },
           description: 'Optional. Attribute names to return per node (default: every printed attribute).'
         },
+        format: { type: 'string', enum: ['tree', 'list', 'both'], description: 'Optional. Which representation to return (default: tree when unfiltered, list when filtering).' },
+        maxNodes: { type: 'integer', minimum: 1, description: 'Optional. Cap on the node list (default 500).' },
+        focusChain: { type: 'boolean', description: 'Optional. Also return the root→focused-node path.' },
         device: { type: 'string', description: 'Optional. IP or serial for a specific Dev Studio device tab.' }
       },
       additionalProperties: false
@@ -2225,7 +2506,9 @@ const BRIDGE_TOOLS: Tool[] = [
         nodeCount: { type: 'integer' },
         matched: { type: 'integer' },
         nodes: { type: 'array', items: { type: 'object', additionalProperties: true } },
-        tree: { type: 'string' }
+        truncated: { type: 'boolean' },
+        tree: { type: 'string' },
+        focusChain: { type: 'array', items: { type: 'object', additionalProperties: true } }
       },
       required: ['nodeCount', 'matched', 'nodes'],
       additionalProperties: false
@@ -2281,15 +2564,19 @@ const BRIDGE_TOOLS: Tool[] = [
       'Run a validated Action Script on a device **right now**, inside Dev Studio\'s Executor (the user sees every step and can pause or stop it). Runs the same validation as `validate_script`.',
       'Gated by the user: only works while Settings → Action Scripts → "Let AI Agents Run Action Scripts" is On. `probe_bridge` reports that toggle as `actionScriptAgentRun`; when it is false the bridge answers 403 — use `send_script_to_builder` instead and ask the user to run it (or to turn the setting on).',
       'Returns as soon as the run starts: `{ started, runId, stepCount }`. Poll `get_action_script_run({ runId })` for step status and results — scripts with `wait` steps can take minutes.',
-      'Arguments: `script` (object or JSON string), optional `device`. Never embed `devPassword`; Dev Studio supplies the stored one. One run per device tab at a time.'
+      'Arguments: `script` (object or JSON string) OR `savedName` (an Action Script the user saved in Dev Studio\'s Builder — runs it by name, no JSON needed; an unknown name lists the saved ones), optional `device`. Never embed `devPassword`; Dev Studio supplies the stored one. One run per device tab at a time.'
     ],
     inputSchema: {
       type: 'object',
       properties: {
         script: {
           description:
-            'Required. Same shape as for validate_script: object with `steps` array, or a JSON string that parses to that object.',
+            'Same shape as for validate_script: object with `steps` array, or a JSON string that parses to that object. Omit when passing savedName.',
           oneOf: [{ type: 'object' }, { type: 'string' }]
+        },
+        savedName: {
+          type: 'string',
+          description: 'Name of an Action Script the user saved in Dev Studio (Builder → Save). Alternative to script.'
         },
         device: {
           type: 'string',
@@ -2297,7 +2584,7 @@ const BRIDGE_TOOLS: Tool[] = [
             'Optional. Target Roku IP (e.g. 192.168.1.68) or serial. Must match an open Dev Studio device tab when provided.'
         }
       },
-      required: ['script'],
+      oneOf: [{ required: ['script'] }, { required: ['savedName'] }],
       additionalProperties: false
     },
     outputSchema: {
@@ -2383,7 +2670,7 @@ export function toolDescriptionText(t: Pick<Tool, 'description'>): string {
 // the source arrays above because those don't map to how a person browses capabilities —
 // OP_BACKED_TOOLS alone spans remote control, sideloading, telnet and RALE. Mirrors the in-app
 // "View MCP Tools" modal (apps/roku-dev-studio/renderer/components/settings/mcp-tools-modal.ts,
-// MCP_TOOL_GROUPS) group-for-group and in the same order: `npm run verify:mcp-tools` (in
+// which renders the generated MCP_TOOLS_CATALOG) group-for-group and in the same order: `npm run verify:mcp-tools` (in
 // apps/roku-dev-studio) fails when the two drift, and gen-docs fails on any tool missing here.
 export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
   'Device Connection & Discovery': [
@@ -2403,8 +2690,10 @@ export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
     'debugger_attach', 'debugger_status', 'debugger_set_breakpoints', 'debugger_list_breakpoints', 'debugger_remove_breakpoints', 'debugger_set_exception_breakpoints',
     'debugger_pause', 'debugger_continue', 'debugger_step', 'debugger_wait_for_stop', 'debugger_get_callstack',
     'debugger_get_variables', 'debugger_evaluate', 'debugger_detach',
-    'ts_debugger_attach', 'ts_debugger_status', 'ts_debugger_evaluate', 'ts_debugger_console', 'ts_debugger_errors', 'ts_debugger_heap_snapshot',
-    'ts_debugger_pause', 'ts_debugger_continue', 'ts_debugger_step', 'ts_debugger_detach', 'decode_stack_trace'
+    'ts_debugger_attach', 'ts_debugger_status', 'ts_debugger_set_breakpoints', 'ts_debugger_list_breakpoints', 'ts_debugger_remove_breakpoints',
+    'ts_debugger_set_exception_breakpoints', 'ts_debugger_pause', 'ts_debugger_continue', 'ts_debugger_step', 'ts_debugger_wait_for_stop',
+    'ts_debugger_get_callstack', 'ts_debugger_get_variables', 'ts_debugger_evaluate', 'ts_debugger_console', 'ts_debugger_errors',
+    'ts_debugger_heap_snapshot', 'ts_debugger_detach', 'decode_stack_trace'
   ],
   'Network Inspector': [
     'network_inspector_status', 'network_inspector_list_events', 'network_inspector_get_event_detail', 'network_inspector_find',

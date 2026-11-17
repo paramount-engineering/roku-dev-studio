@@ -14,6 +14,7 @@ ipcRenderer.setMaxListeners(200);
 // `roku-dev-studio-api/...` here — workspace hoisting breaks it; the bundle inlines these files.
 const {
   normalizeRaleFunctions,
+  positionalizeFunctionParams,
   parseGetExternalControlFunctionsResponse
 } = require('../../packages/roku-dev-studio-api/dist/lib/rale-functions-normalize.js');
 const actionScriptWaitCore = require('../../packages/roku-dev-studio-api/dist/lib/action-script-wait-core.js');
@@ -411,8 +412,8 @@ contextBridge.exposeInMainWorld('roku', {
   // Sideload (design doc §6 item 7) — POST /sideload/plugin_install on the Device API.
   rceSideload: (name: string, instanceApiUrl: string, filePath: string, password: string, remoteDebug?: boolean, ip?: string) =>
     ipcRenderer.invoke(IPC.RceSideload, { name, instanceApiUrl, filePath, password, remoteDebug, ip }),
-  rceDeleteSideload: (name: string, instanceApiUrl: string, password: string) =>
-    ipcRenderer.invoke(IPC.RceDeleteSideload, { name, instanceApiUrl, password }),
+  rceDeleteSideload: (name: string, instanceApiUrl: string, password: string, ip?: string) =>
+    ipcRenderer.invoke(IPC.RceDeleteSideload, { name, instanceApiUrl, password, ip }),
 
   // Live video preview (Janus/WebRTC signaling, design doc §7). The offer/status arrive on the
   // onRceVideoOffer/onRceVideoStatus listeners below; the renderer's RTCPeerConnection answers
@@ -972,6 +973,7 @@ contextBridge.exposeInMainWorld('roku', {
 // Shared pure logic from roku-dev-studio-api (renderer has nodeIntegration: false)
 contextBridge.exposeInMainWorld('rokuNormalize', {
   normalizeRaleFunctions: (raw: unknown) => normalizeRaleFunctions(raw),
+  positionalizeFunctionParams: (fns: unknown, functionName: string, raw: unknown) => positionalizeFunctionParams(fns as never, functionName, raw),
   parseGetExternalControlFunctionsResponse: (raleResult: unknown) =>
     parseGetExternalControlFunctionsResponse(raleResult)
 });
@@ -1103,30 +1105,6 @@ contextBridge.exposeInMainWorld('rdsMcpBridge', {
     ) => callback(payload);
     ipcRenderer.on(IPC.McpBridgeDropScript, handler);
     return () => ipcRenderer.removeListener(IPC.McpBridgeDropScript, handler);
-  },
-  ackRale: (payload: { correlationId: string; ok: boolean; data?: unknown; error?: string }) =>
-    ipcRenderer.send(IPC.McpBridgeRaleResult, payload),
-  onRaleRequest: (
-    callback: (payload: {
-      correlationId: string;
-      command: string;
-      args: unknown;
-      targetSerial?: string;
-      targetIp?: string;
-    }) => void
-  ) => {
-    const handler = (
-      _event: IpcRendererEvent,
-      payload: {
-        correlationId: string;
-        command: string;
-        args: unknown;
-        targetSerial?: string;
-        targetIp?: string;
-      }
-    ) => callback(payload);
-    ipcRenderer.on(IPC.McpBridgeRaleRequest, handler);
-    return () => ipcRenderer.removeListener(IPC.McpBridgeRaleRequest, handler);
   },
   ackFunctions: (payload: {
     correlationId: string;

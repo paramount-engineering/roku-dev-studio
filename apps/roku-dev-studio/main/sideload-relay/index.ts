@@ -7,7 +7,7 @@ import { SideloadRelayService } from './service';
 import { createRelayIpcListener } from './electron-ipc-listener';
 import type { RemoteFanoutOps } from './fanout';
 import type { RelayBootConfig } from '../../shared/sideload-relay/types';
-import { sideloadFileToRemote, ensureRemoteTelnetConnected } from '../ipc/remote-handlers';
+import { ensureRemoteTelnetConnected } from '../ipc/remote-handlers';
 import { remoteHttpRequest } from '../remote-http';
 import { S } from '../../shared/strings/index';
 
@@ -15,7 +15,6 @@ const { mainLog } = require('../log');
 
 /** Remote-server ops for fanning a build out to remote-location devices. */
 const remoteFanoutOps: RemoteFanoutOps = {
-  sideload: sideloadFileToRemote,
   ensureConsole: ensureRemoteTelnetConnected,
   // Same `/health` the sidebar's location card polls; 3 s is generous for a LAN relay and short
   // enough that an offline lab server no longer stalls the whole run.

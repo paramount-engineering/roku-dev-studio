@@ -12,7 +12,7 @@ import type {
 } from '../../shared/ipc/payloads';
 import { IPC } from '../../shared/ipc/channels';
 import { withReachabilityHint } from '../device-connection-suspect';
-import { attachTsDebuggerWhenUp, devLaunchInspect } from './ts-debugger-handlers';
+import { attachTsDebuggerWhenUp, launchInspectFor } from './ts-debugger-handlers';
 
 const {
   keypress,
@@ -52,7 +52,7 @@ function setupRokuCommands(_mainWindow: BrowserWindow | undefined, _getDeviceInf
     withReachabilityHint(ip, async () => {
       // Auto Connect → TS: a dev-app launch from RDS carries `inspect=true` and main attaches the TypeScript
       // Debugger as soon as the inspector answers — the 9999 analog of what `remotedebug` + the 8081 cue do.
-      const ts = appId === 'dev' ? devLaunchInspect(ip) : { inspect: false };
+      const ts = launchInspectFor(appId, ip);
       const query = ts.inspect ? withQueryParam(params, 'inspect', 'true') : params;
       const r = await launch(ip, appId, query);
       if (ts.inspect) void attachTsDebuggerWhenUp(ip, ts.serial);

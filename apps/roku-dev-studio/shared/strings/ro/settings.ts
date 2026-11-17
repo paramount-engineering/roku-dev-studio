@@ -182,6 +182,13 @@ export const settings = {
     ts_debugger_pause: 'Pause the TypeScript program.', // i18n-todo
     ts_debugger_continue: 'Resume the paused TypeScript program.', // i18n-todo
     ts_debugger_step: 'Step the paused TypeScript program over, in or out.', // i18n-todo
+    ts_debugger_wait_for_stop: 'Wait until the TypeScript app pauses (breakpoint, exception or pause), then return its call frames.', // i18n-todo
+    ts_debugger_get_callstack: 'Call frames of the paused TypeScript program, decoded to .tsx positions when a source map is known.', // i18n-todo
+    ts_debugger_get_variables: 'Expand a scope or object of the paused TypeScript program (CDP Runtime.getProperties).', // i18n-todo
+    ts_debugger_set_breakpoints: 'Set TypeScript breakpoints by .tsx file and line, optionally conditional.', // i18n-todo
+    ts_debugger_remove_breakpoints: 'Remove TypeScript breakpoints by id.', // i18n-todo
+    ts_debugger_list_breakpoints: 'List the TypeScript session’s breakpoints and exception-breakpoint setting.', // i18n-todo
+    ts_debugger_set_exception_breakpoints: 'Pause the TypeScript app on caught and/or uncaught exceptions.', // i18n-todo
     ts_debugger_detach: 'Close the TypeScript debug session.', // i18n-todo
     decode_stack_trace: 'Map a Hermes TypeScript stack trace to .tsx lines through the project source map.', // i18n-todo
     network_inspector_status: 'Raportează starea capturii / MITM și cerințele preliminare de configurare.',

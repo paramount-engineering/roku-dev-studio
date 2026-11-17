@@ -3,7 +3,7 @@
 import type { McpToolsCatalog } from './mcp-tools-catalog-types';
 
 export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
-  "count": 69,
+  "count": 76,
   "categories": [
     "Device Connection & Discovery",
     "Remote Control & ECP",
@@ -20,7 +20,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "probe_bridge",
       "title": "Probe Dev Studio Bridge",
       "description": [
-        "Returns `{ live, port, pid, startedAt, actionScriptAgentRun }` or `{ live: false, reason }`.",
+        "Returns `{ live, port, pid, startedAt, actionScriptAgentRun }` or `{ live: false, reason }`. `restartRequired: true` means the server binary on disk is newer than this process (app updated/rebuilt): tell the user to reload the MCP server in their host before relying on new tool parameters.",
         "Call **once per session** before the first bridge-dependent tool; once `live=true`, call direct ops (keypress, launch_app, ecp_query, rale_command, …) and `send_script_to_builder` freely without re-probing.",
         "`actionScriptAgentRun` mirrors the user's Settings → Action Scripts → \"Let AI Agents Run Action Scripts\" toggle: `true` means you may call `run_action_script`; `false` (the default) means scripts must go through `send_script_to_builder` for the human to run."
       ],
@@ -48,6 +48,12 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "actionScriptAgentRun": {
             "type": "boolean"
+          },
+          "restartRequired": {
+            "type": "boolean"
+          },
+          "restartReason": {
+            "type": "string"
           },
           "reason": {
             "type": "string"
@@ -183,6 +189,48 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
                   "type": "boolean"
                 },
                 "rsg2": {
+                  "type": "boolean"
+                },
+                "rsgApp": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "tsPath": {
+                      "type": "string"
+                    },
+                    "rsgVersion": {
+                      "type": "string"
+                    },
+                    "sourceMapSha": {
+                      "type": "string"
+                    },
+                    "bytecode": {
+                      "type": "boolean"
+                    },
+                    "hasSourceMap": {
+                      "type": "boolean"
+                    },
+                    "installedAt": {
+                      "type": "number"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "tsRunning": {
+                  "type": "boolean"
+                },
+                "debuggerEnabled": {
+                  "type": "boolean"
+                },
+                "tsDebuggerEnabled": {
+                  "type": "boolean"
+                },
+                "tsDebuggerSupported": {
                   "type": "boolean"
                 }
               },
@@ -373,6 +421,48 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "rsg2": {
             "type": "boolean"
           },
+          "rsgApp": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "tsPath": {
+                "type": "string"
+              },
+              "rsgVersion": {
+                "type": "string"
+              },
+              "sourceMapSha": {
+                "type": "string"
+              },
+              "bytecode": {
+                "type": "boolean"
+              },
+              "hasSourceMap": {
+                "type": "boolean"
+              },
+              "installedAt": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          },
+          "tsRunning": {
+            "type": "boolean"
+          },
+          "debuggerEnabled": {
+            "type": "boolean"
+          },
+          "tsDebuggerEnabled": {
+            "type": "boolean"
+          },
+          "tsDebuggerSupported": {
+            "type": "boolean"
+          },
           "observedAt": {
             "type": "string"
           }
@@ -521,7 +611,8 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "Launch a channel / app on the device to its home screen by app id.",
         "Discover ids with ecp_query \"/query/apps\"; \"dev\" is the sideloaded Dev App.",
         "Changes device state (foregrounds the app).",
-        "To open the app directly on a specific title use deep_link instead; optional launch params are passed through as ECP query params."
+        "To open the app directly on a specific title use deep_link instead; optional launch params are passed through as ECP query params.",
+        "RSG 2.0 (TypeScript) dev app: `inspect: true` launches with `inspect=true` — the device holds the app ~5 s for a debugger on port 9999 and Dev Studio auto-attaches its TypeScript debugger. Omitted, a `dev` launch follows the device's TypeScript Debugger setting exactly like the Dev App tab's Launch. Putting `inspect` inside `params` yourself also holds the app, but then Dev Studio does NOT auto-attach — attach within the hold."
       ],
       "category": "Remote Control & ECP",
       "example": {
@@ -540,6 +631,10 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "inspect": {
+            "type": "boolean",
+            "description": "Optional. Hold the (TypeScript) app for the debugger on 9999 and let Dev Studio auto-attach. Omit to follow the device's TypeScript Debugger setting."
           },
           "device": {
             "type": "string",
@@ -727,7 +822,8 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "description": [
         "Read the rendered SceneGraph tree of the foreground app via ECP `/query/app-ui` — node type, `name` (the SceneGraph id), `text`, `bounds`, `translation`, `focused`, `visible`, `uri`, … — condensed to a flat node list instead of raw XML. Read-only.",
         "Works for BrightScript and TypeScript (RSG 2.0) apps and needs no App Connector / RALE; use `rale_get_node_by_id` only when you need a node's full field set.",
-        "Optional filters: `name` (exact), `type` (node type, case-insensitive), `text` (substring), `focusedOnly`, `maxDepth`; `attributes` picks which attributes to return. With no filter the result also includes an indented text `tree`.",
+        "Optional filters: `name` (exact), `type` (node type, case-insensitive), `text` (substring), `focusedOnly`, `maxDepth`; `attributes` picks which attributes to return per node.",
+        "Output shape: `format` = `tree` (indented text, the default with no filter), `list` (the default when filtering; capped at `maxNodes`, default 500, `truncated: true` when cut) or `both`. `focusChain: true` adds the path from the root to the focused node (`{ type, depth, name? }[]`).",
         "Optional `device` (IP or serial; omit for the focused tab)."
       ],
       "category": "Remote Control & ECP",
@@ -770,6 +866,24 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             },
             "description": "Optional. Attribute names to return per node (default: every printed attribute)."
           },
+          "format": {
+            "type": "string",
+            "enum": [
+              "tree",
+              "list",
+              "both"
+            ],
+            "description": "Optional. Which representation to return (default: tree when unfiltered, list when filtering)."
+          },
+          "maxNodes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional. Cap on the node list (default 500)."
+          },
+          "focusChain": {
+            "type": "boolean",
+            "description": "Optional. Also return the root→focused-node path."
+          },
           "device": {
             "type": "string",
             "description": "Optional. IP or serial for a specific Dev Studio device tab."
@@ -796,8 +910,18 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
               "additionalProperties": true
             }
           },
+          "truncated": {
+            "type": "boolean"
+          },
           "tree": {
             "type": "string"
+          },
+          "focusChain": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
           }
         },
         "required": [
@@ -819,7 +943,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "title": "ECP POST (raw)",
       "description": [
         "POST to an arbitrary ECP endpoint (e.g. /sgrendezvous/track).",
-        "Side-effecting — agents should use list_post_presets for safe defaults.",
+        "Side-effecting — prefer an endpoint from the capability bundle's `presets.post` list (`get_capability_bundle`).",
         "For read-only lookups use ecp_query instead."
       ],
       "category": "Remote Control & ECP",
@@ -831,7 +955,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "properties": {
           "endpoint": {
             "type": "string",
-            "description": "ECP path to POST to (e.g. \"/sgrendezvous/track\", \"/input/12345\"). Prefer a value from list_post_presets; arbitrary paths are sent verbatim."
+            "description": "ECP path to POST to (e.g. \"/sgrendezvous/track\", \"/input/12345\"). Prefer a value from the capability bundle's `presets.post`; arbitrary paths are sent verbatim."
           },
           "device": {
             "type": "string",
@@ -1224,6 +1348,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "description": [
         "Open the BrightScript debug console (TCP 8085) for the targeted device, exactly as if the user had clicked the Connect button on the Telnet Console tab.",
         "Idempotent: returns `{ connected: true, already: true }` when already attached.",
+        "The result also carries the newest buffered lines (`lines`, default the last 50 — set `tailLines`, 0 to skip) with timestamps, plus `cursor` / `totalLines`, so when the console was already connected you see what the app has printed so far without a second call; pass that `cursor` to `get_telnet_log({ afterCursor })` for what follows.",
         "Lines do not accumulate until this is called. After it returns successfully, poll the buffer with `get_telnet_log({ afterCursor })`.",
         "Roku's 8085 socket is single-client: connecting here will displace another tool (e.g. an IDE telnet session) that may currently hold it.",
         "Opening the socket is a side effect (displaces other clients), so this is not read-only."
@@ -1238,6 +1363,11 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "device": {
             "type": "string",
             "description": "Optional target device (IP or serial). Omit to use the focused tab."
+          },
+          "tailLines": {
+            "type": "number",
+            "minimum": 0,
+            "description": "How many of the newest buffered lines to include in the result (default 50, max 2000; 0 = none)."
           }
         },
         "additionalProperties": false
@@ -1250,6 +1380,15 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "already": {
             "type": "boolean"
+          },
+          "lines": {
+            "type": "array"
+          },
+          "cursor": {
+            "type": "number"
+          },
+          "totalLines": {
+            "type": "number"
           },
           "error": {
             "type": "string"
@@ -1314,9 +1453,10 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "title": "Get Telnet / BrightScript Console Log",
       "description": [
         "Read lines from the BrightScript debug console (port 8085) buffer that Dev Studio holds in memory.",
-        "Returns `{ lines, cursor, totalLines, connected }`.",
-        "Pass `afterCursor` (the `cursor` from a previous call) to get only new lines — use this for polling.",
-        "`maxLines` caps the response (default 500, max 2000).",
+        "Returns `{ lines, cursor, totalLines, connected }`; each line is `{ text, timestamp, at, type }` where `at` is the receive time in ms since epoch (`timestamp` is the Console's HH:MM:SS display).",
+        "Pass `afterCursor` (the `cursor` from a previous call) to get only new lines — use this for polling. Cursors are absolute line indices since the console connected, so they stay valid when the in-memory scrollback trims or the user clears it.",
+        "`tail: N` returns only the newest N lines (ignores `afterCursor`) — the usual first call. `since` / `until` (ms since epoch or ISO 8601) select a time range. `pattern` (case-insensitive regex) returns only matching lines, with `matchCount` and `scannedLines`; the returned `cursor` is where scanning stopped, so keep passing it back to continue.",
+        "`maxLines` caps the response (default 200, max 2000) — prefer `tail`, `pattern` or a time range over a big page. Lines reloaded from the on-disk spill have no `at` and are skipped by time-range selection.",
         "Lines only accumulate while the console is **connected**: if `connected` is false call `telnet_connect` first, then re-run this tool.",
         "The Roku 8085 telnet socket only allows one client at a time — `telnet_connect` will close any existing telnet session held by another tool/IDE before attaching.",
         "Read-only — it drains the buffer Dev Studio already holds and never touches the device."
@@ -1334,11 +1474,34 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "afterCursor": {
             "type": "number",
-            "description": "Cursor returned by a previous call. Omit (or pass 0) for the full buffer."
+            "description": "Cursor returned by a previous call. Omit (or pass 0) for the oldest lines still in memory."
           },
           "maxLines": {
             "type": "number",
-            "description": "Max lines to return (default 500, max 2000)."
+            "description": "Max lines to return (default 200, max 2000)."
+          },
+          "tail": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Only the newest N lines (ignores afterCursor). Capped by maxLines."
+          },
+          "since": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Only lines received at or after this time: ms since epoch, or an ISO 8601 string (e.g. \"2026-11-17T14:03:00Z\")."
+          },
+          "until": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Only lines received at or before this time (same formats as since)."
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Case-insensitive regular expression; only matching lines are returned (e.g. \"ERROR|WARNING\", \"roUrlEvent\")."
           }
         },
         "additionalProperties": false
@@ -1357,6 +1520,12 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "connected": {
             "type": "boolean"
+          },
+          "scannedLines": {
+            "type": "number"
+          },
+          "matchCount": {
+            "type": "number"
           }
         },
         "additionalProperties": true
@@ -1370,12 +1539,13 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
     },
     {
       "name": "console_monitor_findings",
-      "title": "Console Monitor: BrightScript Findings",
+      "title": "Console Monitor: Findings",
       "description": [
-        "Analyze the in-memory BrightScript debug console (port 8085) buffer and return the recognized BrightScript ISSUES and CRASHES — the same data the Console Monitor UI shows.",
-        "Returns `{ connected, scannedLines, totalCaptured, totalIssues, issueTypeCount, byCategory, findings, crashes }`, where each finding is `{ id, title, category, severity, meaning, cause, fix, docsUrl?, count, lines }` and `lines` is that issue's unique console lines with per-line `count` and (when present) `file`/`line`.",
-        "`crashes` are Micro Debugger dumps (uncaught runtime errors): each is `{ message, code?, file?, line?, backtrace[], count, exited?, app?, raw }` where `backtrace` is the stack (`{ depth, func, file?, line? }`, innermost first) and `exited` marks a fatal `EXIT_BRIGHTSCRIPT_CRASH`.",
-        "Only Roku/BrightScript-emitted diagnostics (`BRIGHTSCRIPT: ERROR:`/`WARNING:`, rendezvous, FormatJSON, roUrlEvent, …) are recognized — NOT arbitrary app log output.",
+        "Analyze the in-memory debug console (port 8085) buffer and return the recognized ISSUES and CRASHES — the same data the Console Monitor UI shows. Covers BrightScript diagnostics AND the RSG 2.0 / TypeScript ones (Hermes `[TS]:` errors, `tse.*` cues such as a refused `.hbc` launch or a debugger wait timeout, component render errors) and Hermes crashes (with `sourceMapSha`).",
+        "Returns `{ connected, scannedLines, totalCaptured, totalIssues, issueTypeCount, byCategory, findings, findingsTotal, offset, limit, crashes }`, where each finding is `{ id, title, category, severity, meaning, cause, fix, docsUrl?, count, lines, linesTruncated? }` and `lines` is that issue's unique console lines (most frequent first) with per-line `count` and (when present) `file`/`line`.",
+        "`crashes` are Micro Debugger dumps (uncaught runtime errors): each is `{ message, code?, file?, line?, backtrace[], count, exited?, app?, sourceMapSha? }` where `backtrace` is the stack (`{ depth, func, file?, line? }`, innermost first) and `exited` marks a fatal `EXIT_BRIGHTSCRIPT_CRASH`. The raw dump text is omitted unless `includeCrashRaw: true`.",
+        "Paging and filtering: `category` / `severity` keep matching findings only; `offset` + `limit` (default 50) page through `findings` (`findingsTotal` is the filtered count); `maxLinesPerFinding` (default 20, max 200) caps `lines` per finding; `sinceCursor` (a `get_telnet_log` cursor) analyses only the lines received after it.",
+        "Only Roku-emitted diagnostics (`BRIGHTSCRIPT: ERROR:`/`WARNING:`, rendezvous, FormatJSON, roUrlEvent, `[TS]:`, `tse.*`, …) are recognized — NOT arbitrary app log output.",
         "Data only accumulates while the console is **connected**: if `connected` is false call `telnet_connect` first.",
         "Read-only — it analyzes the buffer Dev Studio already holds and never touches the device."
       ],
@@ -1389,6 +1559,39 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "device": {
             "type": "string",
             "description": "Optional target device (IP or serial). Omit to use the focused tab."
+          },
+          "category": {
+            "type": "string",
+            "description": "Optional. Only findings in this category (a `byCategory[].category` value)."
+          },
+          "severity": {
+            "type": "string",
+            "description": "Optional. Only findings with this severity (e.g. \"error\", \"warning\")."
+          },
+          "maxLinesPerFinding": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Max unique console lines per finding (default 20)."
+          },
+          "offset": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Findings page start (default 0)."
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Findings page size (default 50)."
+          },
+          "sinceCursor": {
+            "type": "number",
+            "description": "Optional get_telnet_log cursor: analyse only lines received after it."
+          },
+          "includeCrashRaw": {
+            "type": "boolean",
+            "description": "Include each crash's raw Micro Debugger dump text (default false)."
           }
         },
         "additionalProperties": false
@@ -1416,6 +1619,15 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "findings": {
             "type": "array"
+          },
+          "findingsTotal": {
+            "type": "number"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
           },
           "crashes": {
             "type": "array"
@@ -1644,7 +1856,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "title": "RALE Command (full; read + write)",
       "description": [
         "Run any built-in RALE command against the active App Connector session — including destructive ones (addRegistryField, removeRegistrySection, clearRegistry, …).",
-        "Use list_rale_builtins for the catalog.",
+        "The command catalog (names, argument templates, which ones are destructive) is `raleBuiltins` in the capability bundle (`get_capability_bundle`).",
         "Every call surfaces as a toast in Dev Studio.",
         "Some commands read (getNodeById, getRegistry) and some write; the tool as a whole is not read-only — for a plain read prefer rale_get_node_by_id."
       ],
@@ -1662,12 +1874,12 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "command": {
             "type": "string",
-            "description": "RALE built-in command name exactly as listed by list_rale_builtins (e.g. \"getNodeById\", \"getRegistry\", \"clearRegistry\")."
+            "description": "RALE built-in command name exactly as listed in the capability bundle's `raleBuiltins` (e.g. \"getNodeById\", \"getRegistry\", \"clearRegistry\")."
           },
           "args": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Command-specific argument object; the shape depends on `command` (see the `args` template for that entry in list_rale_builtins). Omit for commands that take none."
+            "description": "Command-specific argument object; the shape depends on `command` (see the `args` template for that entry in the capability bundle's `raleBuiltins`). Omit for commands that take none."
           }
         },
         "required": [
@@ -1720,6 +1932,13 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "id": {
             "type": "string",
             "description": "Required. Node id string from the scene / registry."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional. Only these fields of the node (plus id/subtype) — e.g. [\"text\", \"visible\", \"translation\"] — instead of the full field set."
           },
           "device": {
             "type": "string",
@@ -2567,7 +2786,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "Return variables in scope at a stack frame while HALTED.",
         "With no `variablePath`, returns the frame's locals (incl. `m`); each entry has `name`, `type`, `value`, and for containers a `childCount`.",
         "To drill into a container, pass its `variablePath` (e.g. `[\"m\",\"top\"]`; a quoted `\"key\"` segment forces a case-sensitive AA lookup, a bare number indexes an array) — the response is `[container]` whose `.children` is the next level.",
-        "Optional `stackFrameIndex` (default 0 = top) and `threadIndex`."
+        "Optional `stackFrameIndex` (default 0 = top) and `threadIndex`. `allFrames: true` returns every frame's locals in one call as `frames[]` (`{ stackFrameIndex, frame, variables }`) — one snapshot of the whole stack when the app halts, instead of one call per frame."
       ],
       "category": "Debugger",
       "example": {
@@ -2599,6 +2818,10 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "threadIndex": {
             "type": "number",
             "description": "Optional thread index (default the stopped/primary thread)."
+          },
+          "allFrames": {
+            "type": "boolean",
+            "description": "Optional. Locals of every frame on the thread in one call (ignores variablePath / stackFrameIndex)."
           }
         },
         "additionalProperties": false
@@ -2648,6 +2871,14 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
                 "refCount"
               ],
               "additionalProperties": false
+            }
+          },
+          "frames": {
+            "type": "array",
+            "description": "Only with allFrames: one entry per stack frame — { stackFrameIndex, frame, variables }.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
             }
           }
         },
@@ -2864,6 +3095,50 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "type": "object",
             "additionalProperties": true
           },
+          "heapPollMs": {
+            "type": "number"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debugger",
+                "perf"
+              ]
+            }
+          },
+          "sourceMap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "exceptions": {
+            "type": "object",
+            "properties": {
+              "caught": {
+                "type": "boolean"
+              },
+              "uncaught": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "watches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "consoleCount": {
             "type": "integer"
           },
@@ -2942,6 +3217,50 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "type": "object",
             "additionalProperties": true
           },
+          "heapPollMs": {
+            "type": "number"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debugger",
+                "perf"
+              ]
+            }
+          },
+          "sourceMap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "exceptions": {
+            "type": "object",
+            "properties": {
+              "caught": {
+                "type": "boolean"
+              },
+              "uncaught": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "watches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "consoleCount": {
             "type": "integer"
           },
@@ -2953,6 +3272,835 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "ip",
           "state"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_set_breakpoints",
+      "title": "TypeScript Debugger: Set Breakpoints",
+      "description": [
+        "Set source breakpoints in the attached TypeScript app by project `file` (`.tsx` / `.ts`, e.g. `src/components/shelf.tsx`) and 1-based `line`, optionally with a JavaScript `condition` that must be truthy to pause — the TypeScript analog of `debugger_set_breakpoints`.",
+        "Needs the project source map on record for this install (`list_devices` → `rsgApp.hasSourceMap`); a line the map does not cover comes back with `generated: null` and an `error`. Returns each breakpoint with its `id` (for `ts_debugger_remove_breakpoints`), the compiled `generated` position and the device's `deviceId`. The first breakpoint enables the CDP Debugger domain."
+      ],
+      "category": "Debugger",
+      "example": {
+        "breakpoints": [
+          {
+            "file": "src/components/shelf.tsx",
+            "line": 150,
+            "condition": "index === 2"
+          }
+        ]
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          },
+          "breakpoints": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Required. One or more { file, line, condition? }.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "description": "Project source path, e.g. src/components/shelf.tsx."
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "condition": {
+                  "type": "string",
+                  "description": "Optional JavaScript expression; pause only when truthy."
+                }
+              },
+              "required": [
+                "file",
+                "line"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "breakpoints"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "ip",
+          "breakpoints"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_list_breakpoints",
+      "title": "TypeScript Debugger: List Breakpoints",
+      "description": [
+        "The TypeScript session's breakpoints (`id`, `file`, `line`, `condition?`, compiled `generated`, `deviceId`, `error?`) and the current exception-breakpoint setting (`exceptions: { caught, uncaught }`)."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "exceptions": {
+            "type": "object",
+            "properties": {
+              "caught": {
+                "type": "boolean"
+              },
+              "uncaught": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "ip",
+          "breakpoints"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_remove_breakpoints",
+      "title": "TypeScript Debugger: Remove Breakpoints",
+      "description": [
+        "Remove TypeScript breakpoints by the `id`s returned from `ts_debugger_set_breakpoints` / `ts_debugger_list_breakpoints`."
+      ],
+      "category": "Debugger",
+      "example": {
+        "ids": [
+          "bp-1"
+        ]
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          },
+          "ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "description": "Required. Breakpoint ids."
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "removed"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_set_exception_breakpoints",
+      "title": "TypeScript Debugger: Set Exception Breakpoints",
+      "description": [
+        "Choose which thrown JavaScript exceptions pause the TypeScript app (`Debugger.setPauseOnExceptions`): `uncaught: true` for unhandled throws only, `caught: true` for every throw; both false (the default) keeps the session Runtime-only. The TypeScript analog of `debugger_set_exception_breakpoints`."
+      ],
+      "category": "Debugger",
+      "example": {
+        "uncaught": true,
+        "caught": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          },
+          "caught": {
+            "type": "boolean"
+          },
+          "uncaught": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "exceptions": {
+            "type": "object",
+            "properties": {
+              "caught": {
+                "type": "boolean"
+              },
+              "uncaught": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "caught",
+              "uncaught"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "ip",
+          "exceptions"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_pause",
+      "title": "TypeScript Debugger: Pause",
+      "description": [
+        "Pause the TypeScript program (`Debugger.pause`). Hermes only stops on its next JavaScript activity (a timer, an event, a key press), so this waits up to `waitMs` (default 2000, max 10000) for `state: \"paused\"` before returning the status with its call frames; `state: \"attached\"` means nothing ran yet — send input (`keypress`) or use `ts_debugger_wait_for_stop`. Resume with `ts_debugger_continue`."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          },
+          "waitMs": {
+            "type": "number",
+            "description": "Max ms to wait for the pause to land (default 2000, capped at 10000)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "heap": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "heapPollMs": {
+            "type": "number"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debugger",
+                "perf"
+              ]
+            }
+          },
+          "sourceMap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "exceptions": {
+            "type": "object",
+            "properties": {
+              "caught": {
+                "type": "boolean"
+              },
+              "uncaught": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "watches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_continue",
+      "title": "TypeScript Debugger: Continue",
+      "description": [
+        "Resume a paused TypeScript program (`Debugger.resume`)."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "heap": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "heapPollMs": {
+            "type": "number"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debugger",
+                "perf"
+              ]
+            }
+          },
+          "sourceMap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "exceptions": {
+            "type": "object",
+            "properties": {
+              "caught": {
+                "type": "boolean"
+              },
+              "uncaught": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "watches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_step",
+      "title": "TypeScript Debugger: Step",
+      "description": [
+        "Single-step the paused TypeScript program: `kind` = `over` (default), `in` or `out`."
+      ],
+      "category": "Debugger",
+      "example": {
+        "kind": "over"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "over",
+              "in",
+              "out"
+            ]
+          },
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "heap": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "heapPollMs": {
+            "type": "number"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debugger",
+                "perf"
+              ]
+            }
+          },
+          "sourceMap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "exceptions": {
+            "type": "object",
+            "properties": {
+              "caught": {
+                "type": "boolean"
+              },
+              "uncaught": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "watches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_wait_for_stop",
+      "title": "TypeScript Debugger: Wait for Stop",
+      "description": [
+        "Block until the attached TypeScript app pauses (breakpoint, exception breakpoint, `ts_debugger_pause`) or `timeoutMs` elapses (default 15000, max 30000) — the TypeScript analog of `debugger_wait_for_stop`.",
+        "Returns `{ stopped, state }` plus `pausedReason` and the decoded `callFrames` when it stopped; returns early with `stopped: false` when the session ends (`state` disconnected / error). Loop on it for waits longer than 30 s."
+      ],
+      "category": "Debugger",
+      "example": {
+        "timeoutMs": 15000
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Max ms to wait (default 15000, capped at 30000)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "stopped": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "ip",
+          "stopped",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_get_callstack",
+      "title": "TypeScript Debugger: Get Call Stack",
+      "description": [
+        "The paused TypeScript program's call frames — compiled position plus the decoded `.tsx` `original` when the project source map is on record — without the rest of the status. Each frame's `scopeChain[].objectId` (scope type in `scopeChain[].type`) and `thisObjectId` feed `ts_debugger_get_variables`. Empty while running."
+      ],
+      "category": "Debugger",
+      "example": {
+        "device": "192.168.1.137"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "callFrames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "ip",
+          "state",
+          "callFrames"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ts_debugger_get_variables",
+      "title": "TypeScript Debugger: Get Variables",
+      "description": [
+        "Expand a JavaScript object while paused (CDP `Runtime.getProperties`) — the TypeScript analog of `debugger_get_variables`. Pass the `objectId` of a scope from a call frame's `scopeChain[].objectId` (`ts_debugger_get_callstack`), of `this` (`thisObjectId`), or of an object a `ts_debugger_evaluate` result returned.",
+        "Returns `properties[]`: `name`, `type`, `text` (the value's display text) and, on expandable objects, an `objectId` to pass back here. A global scope lists the whole runtime (≈90 entries) — prefer a local/closure scope or `this`."
+      ],
+      "category": "Debugger",
+      "example": {
+        "objectId": "{\"injectedScriptId\":1,\"id\":42}"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          },
+          "objectId": {
+            "type": "string",
+            "description": "Required. A CDP RemoteObject id from a scope, `this`, or an evaluate result."
+          }
+        },
+        "required": [
+          "objectId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "objectId": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "ip",
+          "objectId",
+          "properties"
+        ],
+        "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3080,7 +4228,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "ts_debugger_errors",
       "title": "TypeScript Debugger: Errors",
       "description": [
-        "Uncaught exceptions the attached app threw (CDP `Runtime.exceptionThrown`): message, description and compiled-code frames (`/source/compiled/index.js:line:column`). Decode frames to `.tsx` lines with the project's source map."
+        "Uncaught exceptions the attached app threw since attach (CDP `Runtime.exceptionThrown`, newest 200 kept): message, description and frames. Each frame carries the compiled position (`/source/compiled/index.js:line:column`) and, when the project source map is on record for this install, the decoded `.tsx` position in `original` — no separate decode_stack_trace call needed then."
       ],
       "category": "Debugger",
       "example": {
@@ -3127,7 +4275,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "ts_debugger_heap_snapshot",
       "title": "TypeScript Debugger: Heap Snapshot",
       "description": [
-        "Save a Hermes heap snapshot of the attached TypeScript app to the Downloads folder as a `.heapsnapshot` file (open it in Chrome DevTools → Memory). Needs an attached session; large heaps take a while."
+        "Save a Hermes heap snapshot of the attached TypeScript app to the Downloads folder as a `.heapsnapshot` file (open it in Chrome DevTools → Memory). Needs an attached session; large heaps take a while. `collectGarbage: true` runs a full GC first (the Console's Collect Garbage button) so the snapshot shows what is really retained, and reports the post-GC `gc: { used, total }`."
       ],
       "category": "Debugger",
       "example": {
@@ -3139,6 +4287,10 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "device": {
             "type": "string",
             "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
+          },
+          "collectGarbage": {
+            "type": "boolean",
+            "description": "Optional. Force a GC before the snapshot (leak triage)."
           }
         },
         "additionalProperties": false
@@ -3154,6 +4306,18 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "bytes": {
             "type": "number"
+          },
+          "gc": {
+            "type": "object",
+            "properties": {
+              "used": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -3166,248 +4330,6 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": true
-      }
-    },
-    {
-      "name": "ts_debugger_pause",
-      "title": "TypeScript Debugger: Pause",
-      "description": [
-        "Pause the TypeScript program (`Debugger.pause`); the status then carries the call frames. Resume with `ts_debugger_continue`."
-      ],
-      "category": "Debugger",
-      "example": {
-        "device": "192.168.1.137"
-      },
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "device": {
-            "type": "string",
-            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
-          }
-        },
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "ip": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "disconnected",
-              "connecting",
-              "attached",
-              "paused",
-              "error"
-            ]
-          },
-          "reason": {
-            "type": "string"
-          },
-          "error": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "pausedReason": {
-            "type": "string"
-          },
-          "callFrames": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "heap": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "consoleCount": {
-            "type": "integer"
-          },
-          "errorCount": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "ip",
-          "state"
-        ]
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": true,
-        "openWorldHint": true
-      }
-    },
-    {
-      "name": "ts_debugger_continue",
-      "title": "TypeScript Debugger: Continue",
-      "description": [
-        "Resume a paused TypeScript program (`Debugger.resume`)."
-      ],
-      "category": "Debugger",
-      "example": {
-        "device": "192.168.1.137"
-      },
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "device": {
-            "type": "string",
-            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
-          }
-        },
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "ip": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "disconnected",
-              "connecting",
-              "attached",
-              "paused",
-              "error"
-            ]
-          },
-          "reason": {
-            "type": "string"
-          },
-          "error": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "pausedReason": {
-            "type": "string"
-          },
-          "callFrames": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "heap": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "consoleCount": {
-            "type": "integer"
-          },
-          "errorCount": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "ip",
-          "state"
-        ]
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": true
-      }
-    },
-    {
-      "name": "ts_debugger_step",
-      "title": "TypeScript Debugger: Step",
-      "description": [
-        "Single-step the paused TypeScript program: `kind` = `over` (default), `in` or `out`."
-      ],
-      "category": "Debugger",
-      "example": {
-        "kind": "over"
-      },
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "over",
-              "in",
-              "out"
-            ]
-          },
-          "device": {
-            "type": "string",
-            "description": "Optional. Roku IP or serial; must match a connected Dev Studio tab. Omit to use the focused tab."
-          }
-        },
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "ip": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "disconnected",
-              "connecting",
-              "attached",
-              "paused",
-              "error"
-            ]
-          },
-          "reason": {
-            "type": "string"
-          },
-          "error": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "pausedReason": {
-            "type": "string"
-          },
-          "callFrames": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "heap": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "consoleCount": {
-            "type": "integer"
-          },
-          "errorCount": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "ip",
-          "state"
-        ]
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
       }
@@ -5040,7 +5962,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "Run a validated Action Script on a device **right now**, inside Dev Studio's Executor (the user sees every step and can pause or stop it). Runs the same validation as `validate_script`.",
         "Gated by the user: only works while Settings → Action Scripts → \"Let AI Agents Run Action Scripts\" is On. `probe_bridge` reports that toggle as `actionScriptAgentRun`; when it is false the bridge answers 403 — use `send_script_to_builder` instead and ask the user to run it (or to turn the setting on).",
         "Returns as soon as the run starts: `{ started, runId, stepCount }`. Poll `get_action_script_run({ runId })` for step status and results — scripts with `wait` steps can take minutes.",
-        "Arguments: `script` (object or JSON string), optional `device`. Never embed `devPassword`; Dev Studio supplies the stored one. One run per device tab at a time."
+        "Arguments: `script` (object or JSON string) OR `savedName` (an Action Script the user saved in Dev Studio's Builder — runs it by name, no JSON needed; an unknown name lists the saved ones), optional `device`. Never embed `devPassword`; Dev Studio supplies the stored one. One run per device tab at a time."
       ],
       "category": "Action Scripts",
       "example": {
@@ -5066,7 +5988,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "type": "object",
         "properties": {
           "script": {
-            "description": "Required. Same shape as for validate_script: object with `steps` array, or a JSON string that parses to that object.",
+            "description": "Same shape as for validate_script: object with `steps` array, or a JSON string that parses to that object. Omit when passing savedName.",
             "oneOf": [
               {
                 "type": "object"
@@ -5076,13 +5998,26 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
               }
             ]
           },
+          "savedName": {
+            "type": "string",
+            "description": "Name of an Action Script the user saved in Dev Studio (Builder → Save). Alternative to script."
+          },
           "device": {
             "type": "string",
             "description": "Optional. Target Roku IP (e.g. 192.168.1.68) or serial. Must match an open Dev Studio device tab when provided."
           }
         },
-        "required": [
-          "script"
+        "oneOf": [
+          {
+            "required": [
+              "script"
+            ]
+          },
+          {
+            "required": [
+              "savedName"
+            ]
+          }
         ],
         "additionalProperties": false
       },

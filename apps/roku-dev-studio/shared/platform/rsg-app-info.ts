@@ -96,3 +96,31 @@ export function isRsgManifest(info: RsgManifestInfo | undefined | null): boolean
 export function isHermesBytecodeTsPath(tsPath: string | undefined | null): boolean {
   return /\.hbc\s*$/i.test(tsPath ?? '');
 }
+
+/** The agent-facing summary of an installed RSG 2.0 package — the MCP device snapshot's `rsgApp` and the `sideload` result. */
+export interface RsgAppSnapshot {
+  title?: string;
+  /** `ts_path` — `…/index.js` (JavaScript) or `…/index.hbc` (Hermes bytecode). */
+  tsPath?: string;
+  rsgVersion?: string;
+  /** `hbc_source_map_sha` — matches the `source_map_sha=` a Hermes crash prints. */
+  sourceMapSha?: string;
+  /** Hermes bytecode: retail devices refuse to launch it without the `rsg_typescript` token. */
+  bytecode: boolean;
+  /** A project folder is on record for this install, so `.tsx` decode (and breakpoints) can work. */
+  hasSourceMap: boolean;
+  /** Install time (ms since epoch). */
+  installedAt?: number;
+}
+
+export function toRsgAppSnapshot(info: RsgAppInfo): RsgAppSnapshot {
+  return {
+    ...(info.title ? { title: info.title } : {}),
+    ...(info.tsPath ? { tsPath: info.tsPath } : {}),
+    ...(info.rsgVersion ? { rsgVersion: info.rsgVersion } : {}),
+    ...(info.sourceMapSha ? { sourceMapSha: info.sourceMapSha } : {}),
+    bytecode: isHermesBytecodeTsPath(info.tsPath),
+    hasSourceMap: !!(info.bundleDir || info.projectRoot),
+    ...(typeof info.at === 'number' ? { installedAt: info.at } : {})
+  };
+}

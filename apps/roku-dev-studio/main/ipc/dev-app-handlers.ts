@@ -262,7 +262,24 @@ export async function sideloadPackageFile({ ip, filePath, password, remoteDebug,
     }
     // Auto Connect → TS: the 9999 analog of the reattach above — main waits for the inspector and attaches.
     if (tsDebugEnabled && sideloadSucceeded) void attachTsDebuggerWhenUp(ip, serial);
-    return result;
+    // The debug flags this install actually carried — the MCP `sideload` result surfaces them so an agent knows
+    // whether 8081 is open (`remoteDebug`) and whether main is already auto-attaching on 9999 (`inspect`).
+    return { ...result, remoteDebug: debugEnabled, inspect: tsDebugEnabled };
+}
+
+/**
+ * The Dev App tab's Delete: remove the dev channel and clear the device's RSG 2.0 record (the slot is empty now).
+ * Shared by the IPC handler and the MCP bridge so an agent delete and a user delete leave the same state. `serial`
+ * is the record's key when known (the IPC caller passes the tab's serial; the bridge resolves the connected tab's).
+ */
+export async function deleteSideloadFromDevice({ ip, password, serial }: { ip: string; password?: string; serial?: string }): Promise<{ success: boolean; error?: string }> {
+  const result = (await deleteSideload({ ip, password })) as { success: boolean; error?: string };
+  if (result && result.success !== false) {
+    // The record is keyed by serial when known: the IPC caller sends only the ip, so fall back to the discovery registry.
+    const knownSerial = serial || (require('roku-dev-studio-api') as { resolveDeviceSerial: (ip: string) => string | undefined }).resolveDeviceSerial(ip);
+    recordRsgAppInfo(ip, knownSerial, null);
+  }
+  return result;
 }
 
 function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dialog) {
@@ -316,8 +333,8 @@ function setupDevAppHandlers(mainWindow: BrowserWindow | undefined, dialog: Dial
   });
 
   // Delete sideloaded channel (shared logic in lib/roku-plugin-install.js)
-  ipcMain.handle(IPC.RokuDeleteSideload, async (_event: IpcMainInvokeEvent, { ip, password }: IpPasswordPayload) => {
-    return deleteSideload({ ip, password });
+  ipcMain.handle(IPC.RokuDeleteSideload, async (_event: IpcMainInvokeEvent, { ip, password, serial }: IpPasswordPayload & { serial?: string }) => {
+    return deleteSideloadFromDevice({ ip, password, serial });
   });
 
   // Reboot the device via the Developer Application Installer (plugin_swup).

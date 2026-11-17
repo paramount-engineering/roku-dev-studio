@@ -6,7 +6,7 @@
  * Nothing here talks to a device; the live "is a TypeScript app running" signal is the Hermes
  * inspector probe in ipc/ts-app-handlers.ts.
  */
-import { RSG_APP_INFO_KEY, isRsgManifest, withRsgAppInfo, type RsgAppInfo, type RsgManifestInfo } from '../shared/platform/rsg-app-info';
+import { RSG_APP_INFO_KEY, getRsgAppInfo, isRsgManifest, withRsgAppInfo, type RsgAppInfo, type RsgManifestInfo } from '../shared/platform/rsg-app-info';
 import { mainLog, mainWarn } from './log.js';
 
 const fs = require('fs');
@@ -15,6 +15,16 @@ const AdmZip = require('adm-zip');
 
 /** The project facts a caller may already know (Rebuild & Install, the demo) instead of walking up from the zip. */
 export type RsgProjectInfo = Pick<RsgAppInfo, 'projectRoot' | 'bundleDir'>;
+
+/** The persisted RSG 2.0 record for a device — what the Dev App card's chip and the MCP `sideload` result read. */
+export function readRsgAppInfo(ip: string, serial?: string): RsgAppInfo | undefined {
+  try {
+    const settingsMod = require('./settings') as { loadSettings: () => Record<string, unknown> };
+    return getRsgAppInfo(settingsMod.loadSettings()[RSG_APP_INFO_KEY], { serial, ip });
+  } catch {
+    return undefined;
+  }
+}
 
 /** `roku-config.ts` is what `rk create` writes; the SDK also loads `.js/.mjs/.cjs/.cts/.mts` variants. */
 const ROKU_CONFIG_NAMES = ['roku-config.ts', 'roku-config.mts', 'roku-config.cts', 'roku-config.js', 'roku-config.mjs', 'roku-config.cjs'];
@@ -134,6 +144,9 @@ export function recordRsgAppInfo(
   project?: RsgProjectInfo
 ): void {
   try {
+    // Records are keyed by serial when known; a caller that only has the ip (the debugger sidebar's Relaunch, a
+    // local delete) must still address the same entry, so fall back to the local discovery registry's serial.
+    serial ??= (require('roku-dev-studio-api') as { resolveDeviceSerial: (ip: string) => string | undefined }).resolveDeviceSerial(ip);
     let info: RsgAppInfo | null = null;
     if (zipPath) {
       manifest ??= readZipManifestInfo(zipPath);

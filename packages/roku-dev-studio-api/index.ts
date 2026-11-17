@@ -180,7 +180,8 @@ module.exports = {
   findOp: operations.findOp,
   runOp: operations.runOp,
   runOpForHttp: operations.runOpForHttp,
-  opToMcpTool: operations.opToMcpTool,
+  resolveSideloadSource: operations.resolveSideloadSource,
+  requireDevPasswordParam: operations.requireDevPasswordParam,
   // Canonical catalogs (step schema, keypress, RALE built-ins, authoring rules)
   STEP_SCHEMA: catalogs.STEP_SCHEMA,
   SCRIPT_VERSIONS: catalogs.SCRIPT_VERSIONS,

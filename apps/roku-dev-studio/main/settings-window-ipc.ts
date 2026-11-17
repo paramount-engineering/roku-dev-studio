@@ -7,6 +7,7 @@ import type { Dialog, IpcMain, IpcMainInvokeEvent, Menu } from 'electron';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
 import { loadSettings, saveSettings, ACTION_SCRIPTS_AGENT_RUN_KEY } from './settings';
+import { readRemoteLocations } from './remote-locations';
 import { DEVICE_PERFORMANCE_REMEMBER_KEY } from '../shared/platform/device-performance-settings';
 import {
   applyMcpClients,
@@ -201,37 +202,6 @@ function syncFileMenuCheckboxes(
     if (item.label === 'Privacy Mode') item.checked = privacy;
     if (item.label === 'Debug Logging') item.checked = debug;
   }
-}
-
-/** Connected Remote Locations (id/name/serverUrl) for the Settings Network Inspector place picker. */
-function readRemoteLocations(
-  settings: Record<string, unknown>
-): Array<{ id: string; name: string; serverUrl: string; host: string }> {
-  const raw = settings['remote-locations'];
-  if (!Array.isArray(raw)) return [];
-  const out: Array<{ id: string; name: string; serverUrl: string; host: string }> = [];
-  for (const entry of raw) {
-    if (!entry || typeof entry !== 'object') continue;
-    const o = entry as Record<string, unknown>;
-    const serverUrl = typeof o.serverUrl === 'string' ? o.serverUrl : '';
-    if (!serverUrl) continue;
-    // Prefer the stored host; fall back to parsing it out of the server URL.
-    let host = typeof o.host === 'string' && o.host.trim() ? o.host.trim() : '';
-    if (!host) {
-      try {
-        host = new URL(serverUrl).hostname;
-      } catch {
-        host = '';
-      }
-    }
-    out.push({
-      id: typeof o.id === 'string' ? o.id : serverUrl,
-      name: typeof o.name === 'string' && o.name.trim() ? o.name : serverUrl,
-      serverUrl,
-      host
-    });
-  }
-  return out;
 }
 
 /** Minimal JSON HTTP request to a remote location server (probe capabilities / network config). */

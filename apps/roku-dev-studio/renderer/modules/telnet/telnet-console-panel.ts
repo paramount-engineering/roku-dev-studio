@@ -78,15 +78,43 @@ export type TelnetConsoleApi = {
   telnetClearRelayBuffer?: () => Promise<{ success?: boolean; error?: string; clearedBytes?: number }>;
 };
 
-export type TelnetLogLine = { text: string; timestamp: string | null; type: string };
+export type TelnetLogLine = {
+  text: string;
+  /** Display time (`HH:MM:SS`, local) — null for lines reloaded from the disk spill. */
+  timestamp: string | null;
+  /** Receive time, ms since epoch — null for lines reloaded from the disk spill. */
+  at: number | null;
+  type: string;
+};
+
+/** `getTelnetLogSnapshot` selection — every field optional; `tail` wins over `afterCursor`. */
+export type TelnetLogQuery = {
+  /** Absolute cursor from a previous snapshot; lines after it (default 0 = from the oldest in memory). */
+  afterCursor?: number;
+  /** Max lines returned (default 200, capped at 2000). */
+  maxLines?: number;
+  /** Only the newest N in-memory lines (ignores `afterCursor`). */
+  tail?: number;
+  /** Only lines received at/after this time — ms since epoch or an ISO 8601 / `Date.parse`-able string. */
+  since?: number | string;
+  /** Only lines received at/before this time (same formats as `since`). */
+  until?: number | string;
+  /** Case-insensitive regular expression; only matching lines are returned (scanning continues until `maxLines`
+   *  matches or the buffer end — the returned `cursor` is where scanning stopped). */
+  pattern?: string;
+};
 
 export type TelnetLogSnapshot = {
   lines: TelnetLogLine[];
-  /** Opaque cursor: pass as `afterCursor` on the next call to get only new lines. */
+  /** Opaque cursor: pass as `afterCursor` on the next call to get only new lines. Absolute line index since
+   *  this Connect, so it keeps meaning the same line after the in-memory scrollback trims or is cleared. */
   cursor: number;
-  /** Total lines in the scrollback buffer at time of call. */
+  /** Total lines received since this Connect, including ones no longer in the in-memory scrollback. */
   totalLines: number;
   connected: boolean;
+  /** With `pattern` / `since` / `until`: how many lines were examined and how many matched (= `lines.length`). */
+  scannedLines?: number;
+  matchCount?: number;
 };
 
 export type TelnetPanelElement = HTMLElement & {
@@ -94,17 +122,17 @@ export type TelnetPanelElement = HTMLElement & {
   /** Async: flushes any queued-but-not-yet-parsed lines through the per-connection worker first. */
   getTelnetLogText?: () => Promise<string>;
   /**
-   * Cursor-aware log snapshot for MCP agents.
-   * - `afterCursor` (default 0): skip lines already seen; pass back the previous `cursor`.
-   * - `maxLines` (default 500, capped at 2000): max lines returned in one call.
+   * Cursor-aware log snapshot for MCP agents — see {@link TelnetLogQuery} for the selection options
+   * (`afterCursor` paging, `tail`, a `since`/`until` time range, a `pattern` regex). Throws on an invalid regex.
    */
-  getTelnetLogSnapshot?: (afterCursor?: number, maxLines?: number) => Promise<TelnetLogSnapshot>;
+  getTelnetLogSnapshot?: (query?: TelnetLogQuery) => Promise<TelnetLogSnapshot>;
   /**
    * Console Monitor findings — the recognized BrightScript issues in the buffer, aggregated exactly as
    * the Console Monitor modal renders them (via the shared `computeConsoleFindings`). Backs the
-   * `console_monitor_findings` MCP tool.
+   * `console_monitor_findings` MCP tool. `sinceCursor` (a `getTelnetLogSnapshot` cursor) analyses only the
+   * lines after it.
    */
-  getConsoleMonitorFindings?: () => Promise<
+  getConsoleMonitorFindings?: (sinceCursor?: number) => Promise<
     ConsoleFindings & {
       connected: boolean;
       scannedLines: number;
@@ -211,6 +239,8 @@ export function setupTelnet(
   type TelnetLogEntry = {
     text: string;
     timestamp: string | null;
+    /** Receive time (ms since epoch) for the MCP snapshot's time-range selection; absent on spilled lines. */
+    at?: number;
     type: string;
     structuredTargets?: StructuredConsolePayload[];
     /** Whether this line is a recognized BrightScript issue (see brightscript-error-catalog).
@@ -245,6 +275,12 @@ export function setupTelnet(
   let spillId: string | null = null;
   let spilledEntryCount = 0;
   let spillCapHit = false;
+  /**
+   * Lines that left the FRONT of `logLines` since this Connect (scrollback trim, Clear), minus any the spill
+   * auto-load put back. Makes the MCP `getTelnetLogSnapshot` cursor an absolute line index, so an agent's
+   * `afterCursor` from before a trim still points at the same line instead of skipping or re-reading.
+   */
+  let droppedLineCount = 0;
 
   // Mount the shared console-log surface — find bar + virtualizer + viewer
   // shortcuts + filter-on-mount + JSON+/find-highlight bind/unbind, all in
@@ -796,6 +832,7 @@ export function setupTelnet(
     // memory. `splice(0, n)` returns the removed segment in one call and is
     // measurably faster than n × `shift()` on large arrays.
     const trimmed = logLines.splice(0, overflow);
+    droppedLineCount += trimmed.length;
     recognizedIssueCount -= countIssues(trimmed);
 
     const toRemove = overflow;
@@ -975,8 +1012,10 @@ export function setupTelnet(
     }
     if (parsed.length === 0) return;
 
+    const now = Date.now();
     const newEntries: TelnetLogEntry[] = parsed.map((p) => ({
       text: p.text,
+      at: now,
       // 24-hour format (`23:44:21`) — matches BrightScript's own `[DEBUG]
       // 23:44:21.234` log prefix style and avoids the `AM/PM` suffix
       // doubling the timestamp gutter width. `[]` lets the user's locale
@@ -1091,6 +1130,7 @@ export function setupTelnet(
       // identity. Then the surface relayouts.
       const beforeST = outputEl.scrollTop;
       logLines.splice(0, 0, ...spilled);
+      droppedLineCount = Math.max(0, droppedLineCount - spilled.length);
       const addedPx = surface.notifyPrepended(spilled.length);
       // Anchor the user's view on the same logical line they were looking
       // at: we just shoved `addedPx` of new content above their current
@@ -1204,6 +1244,7 @@ export function setupTelnet(
           // surface holds the same `logLines` array reference (see
           // `clearConsoleLocal`), so reassigning would orphan the virtualizer.
           logLines.length = 0;
+          droppedLineCount = 0;
           recognizedIssueCount = 0;
           // Drop any filter-mode size-cache pins from the previous session before
           // resetting the count — `onLinesCleared()` below only re-arms the filter
@@ -1528,6 +1569,7 @@ export function setupTelnet(
     // reference as `entries`. Reassigning (`logLines = []`) would leave the
     // virtualizer + find bar observing a stale array while new IPC batches
     // push into a fresh one: the line counter increments but nothing renders.
+    droppedLineCount += logLines.length; // keeps MCP cursors absolute across a Clear
     logLines.length = 0;
     recognizedIssueCount = 0;
     // Drive the row teardown THROUGH the virtualizer rather than blowing
@@ -1750,29 +1792,69 @@ export function setupTelnet(
     await flushTelnetPendingLines();
     return logLines.map(log => (log.timestamp ? `[${log.timestamp}] ${log.text}` : log.text)).join('\n');
   };
-  panel.getTelnetLogSnapshot = async function (afterCursor = 0, maxLines = 500) {
+  panel.getTelnetLogSnapshot = async function (query: TelnetLogQuery = {}) {
     await flushTelnetPendingLines();
-    const cap = Math.min(Math.max(1, maxLines), 2000);
-    const start = Math.max(0, Math.min(afterCursor, logLines.length));
-    const slice = logLines.slice(start, start + cap);
+    const cap = Math.min(Math.max(1, query.maxLines ?? 200), 2000);
+    const when = (v: number | string | undefined): number | null => {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+      if (typeof v === 'string' && v.trim()) {
+        const t = Date.parse(v);
+        if (!Number.isNaN(t)) return t;
+        throw new Error(`Unrecognised time "${v}" — pass ms since epoch or an ISO 8601 string.`);
+      }
+      return null;
+    };
+    const since = when(query.since);
+    const until = when(query.until);
+    let re: RegExp | null = null;
+    if (typeof query.pattern === 'string' && query.pattern !== '') {
+      try {
+        re = new RegExp(query.pattern, 'i');
+      } catch (e) {
+        throw new Error(`Invalid \`pattern\` regular expression: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    const filtering = !!re || since !== null || until !== null;
+    const tail = typeof query.tail === 'number' && query.tail > 0 ? Math.min(Math.floor(query.tail), cap) : 0;
+    // Cursors are absolute since Connect; `droppedLineCount` lines are no longer at the front of `logLines`.
+    const start = tail
+      ? Math.max(0, logLines.length - tail)
+      : Math.max(0, Math.min((query.afterCursor ?? 0) - droppedLineCount, logLines.length));
+    const lines: TelnetLogLine[] = [];
+    let i = start;
+    for (; i < logLines.length && lines.length < cap; i++) {
+      const l = logLines[i]!;
+      if (until !== null && l.at !== undefined && l.at > until) break; // chronological: nothing later qualifies
+      if ((since !== null || until !== null) && (l.at === undefined || (since !== null && l.at < since))) continue;
+      if (re && !re.test(l.text)) continue;
+      lines.push({ text: l.text, timestamp: l.timestamp ?? null, at: l.at ?? null, type: l.type });
+    }
     return {
-      lines: slice.map(l => ({ text: l.text, timestamp: l.timestamp ?? null, type: l.type })),
-      cursor: start + slice.length,
-      totalLines: logLines.length,
-      connected: isConnected
+      lines,
+      cursor: droppedLineCount + i,
+      totalLines: droppedLineCount + logLines.length,
+      connected: isConnected,
+      ...(filtering ? { scannedLines: i - start, matchCount: lines.length } : {})
     };
   };
   panel.isTelnetConnected = function () {
     return isConnected;
   };
-  panel.getConsoleMonitorFindings = async function () {
+  panel.getConsoleMonitorFindings = async function (sinceCursor?: number) {
     await flushTelnetPendingLines();
-    const texts = logLines.map((e) => e.text);
+    // `sinceCursor` is a `getTelnetLogSnapshot` cursor (absolute since Connect): analyse only the lines after it,
+    // keeping each entry's real buffer index so `indices` still point at the right rows.
+    const start =
+      typeof sinceCursor === 'number' && sinceCursor > 0
+        ? Math.max(0, Math.min(sinceCursor - droppedLineCount, logLines.length))
+        : 0;
+    const entries = start > 0 ? logLines.slice(start).map((e, k) => ({ text: e.text, hasIssue: e.hasIssue, index: start + k })) : logLines;
+    const texts = entries.map((e) => e.text);
     return {
       connected: isConnected,
-      scannedLines: logLines.length,
+      scannedLines: entries.length,
       totalCaptured: spilledEntryCount + logLines.length,
-      ...computeConsoleFindings(logLines, detectBrsCrashes(texts), detectBeaconTimings(texts))
+      ...computeConsoleFindings(entries, detectBrsCrashes(texts), detectBeaconTimings(texts))
     };
   };
   panel.connectTelnet = connectTelnet;

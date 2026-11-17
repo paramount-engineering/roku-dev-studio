@@ -89,6 +89,13 @@ export const TOOL_EXAMPLES: Record<string, Record<string, unknown>> = {
   ts_debugger_pause: { device: DEVICE },
   ts_debugger_continue: { device: DEVICE },
   ts_debugger_step: { kind: 'over' },
+  ts_debugger_wait_for_stop: { timeoutMs: 15000 },
+  ts_debugger_get_callstack: { device: DEVICE },
+  ts_debugger_get_variables: { objectId: '{"injectedScriptId":1,"id":42}' },
+  ts_debugger_set_breakpoints: { breakpoints: [{ file: 'src/components/shelf.tsx', line: 150, condition: 'index === 2' }] },
+  ts_debugger_remove_breakpoints: { ids: ['bp-1'] },
+  ts_debugger_list_breakpoints: { device: DEVICE },
+  ts_debugger_set_exception_breakpoints: { uncaught: true, caught: false },
   ts_debugger_detach: { device: DEVICE },
   decode_stack_trace: { stackTrace: "TypeError: Cannot read property 'uri' of undefined\n    at onSelect (/source/compiled/index.js:2994:30)" },
 

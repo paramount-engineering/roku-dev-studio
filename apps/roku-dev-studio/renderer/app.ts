@@ -31,10 +31,10 @@ import {
 } from './modules/index.js';
 import { attachInstantTooltips } from './modules/utils/instant-tooltip.js';
 import { wirePrivacyModeButtons } from './modules/utils/privacy-mode-button.js';
-import { bindPanelDevice } from './modules/utils/device-debugger-flag.js';
+import { bindPanelDevice, DEBUGGER_ENABLED_CHANGED_EVENT, TS_DEBUGGER_ENABLED_CHANGED_EVENT } from './modules/utils/device-debugger-flag.js';
 import { debugEventTargetsDevice } from '@shared/ipc/debug-telnet-connection-id.js';
 import { bindRsgAppPanel, RSG_APP_CHANGED_EVENT } from './modules/utils/device-rsg-app.js';
-import { isRsgManifest } from '@shared/platform/rsg-app-info.js';
+import { isRsgManifest, toRsgAppSnapshot, type RsgAppInfo, type RsgAppSnapshot } from '@shared/platform/rsg-app-info.js';
 import { shouldAutoScan, groupAutoScanReasons, type AutoScanReason } from '@shared/auto-scan-policy.js';
 import {
   openTryDemoAppModal,
@@ -571,6 +571,12 @@ type DeviceSnap = {
   isTabOpen: boolean;
   isReachable: boolean;
   rsg2: boolean;
+  // Present only when known — see shared/mcp-bridge-state.ts.
+  rsgApp?: RsgAppSnapshot | null;
+  tsRunning?: boolean;
+  debuggerEnabled?: boolean;
+  tsDebuggerEnabled?: boolean;
+  tsDebuggerSupported?: boolean;
 };
 
 function snapDevice(
@@ -581,6 +587,8 @@ function snapDevice(
     isTabFocused: boolean;
     isReachable: boolean;
     remoteLocationId: string | null;
+    /** Relay tabs: the api adapter's capability flag; local/RCE always support a TS session. */
+    tsDebuggerSupported?: boolean;
   }
 ): DeviceSnap {
   return {
@@ -610,7 +618,20 @@ function snapDevice(
     // RSG 2.0 (TypeScript/Hermes) app on this device — the live 9999 probe (local) OR the persisted
     // install manifest (`ts_path`/`rsg_version`, works local + remote). Both are stamped on this same
     // device object by device-rsg-app.ts. Discovered-not-connected devices have neither → false.
-    rsg2: dev.tsAppRunning === true || isRsgManifest((dev.rsgApp as Parameters<typeof isRsgManifest>[0]) ?? undefined)
+    rsg2: dev.tsAppRunning === true || isRsgManifest((dev.rsgApp as Parameters<typeof isRsgManifest>[0]) ?? undefined),
+    // Lean on purpose (token budget): a field appears only when the fact is known. `rsgApp` is the record
+    // device-rsg-app.ts stamps (null = known BrightScript-only package); the two debugger flags are stamped by
+    // device-debugger-flag.ts; `tsDebuggerSupported` appears only when FALSE (an old relay), since every other
+    // connection can host a TS session.
+    ...(dev.rsgApp === null
+      ? { rsgApp: null }
+      : dev.rsgApp && typeof dev.rsgApp === 'object'
+        ? { rsgApp: toRsgAppSnapshot(dev.rsgApp as RsgAppInfo) }
+        : {}),
+    ...(typeof dev.tsAppRunning === 'boolean' ? { tsRunning: dev.tsAppRunning } : {}),
+    ...(typeof dev.debuggerEnabled === 'boolean' ? { debuggerEnabled: dev.debuggerEnabled } : {}),
+    ...(typeof dev.tsDebuggerEnabled === 'boolean' ? { tsDebuggerEnabled: dev.tsDebuggerEnabled } : {}),
+    ...(extras.tsDebuggerSupported === false ? { tsDebuggerSupported: false } : {})
   };
 }
 
@@ -628,6 +649,9 @@ function pushDeviceListToMcpBridge(): void {
       // must be checked before the generic remote fallback — see dev-app-types.ts's isRceDevice.
       const source: DeviceSnap['source'] = isRceDevice(conn) ? 'rce' : conn?.isRemote ? 'remote' : 'local';
       const locId = typeof conn?.locationId === 'string' ? (conn.locationId as string) : null;
+      // Same rule as createApiAdapter's `tsDebuggerSupported`: a relay tab can host a TS session only when
+      // its location's /capabilities advertised `tsDebugger`; local and RCE tabs always can.
+      const relayCaps = source === 'remote' && locId ? (state.remoteLocations.get(locId)?.capabilities as Record<string, unknown> | null | undefined) : null;
       connected.push(
         snapDevice(dev, {
           source,
@@ -636,7 +660,8 @@ function pushDeviceListToMcpBridge(): void {
           // Undefined (no reachability check has run for this tab yet) reads as reachable —
           // only an explicit failed check should block a live command.
           isReachable: conn?.isReachable !== false,
-          isTabFocused: typeof conn?.tabId === 'string' && conn.tabId === activeTabId
+          isTabFocused: typeof conn?.tabId === 'string' && conn.tabId === activeTabId,
+          tsDebuggerSupported: source !== 'remote' || relayCaps?.['tsDebugger'] === true
         })
       );
       connectedKeys.add(key);
@@ -704,7 +729,12 @@ function pushDeviceListToMcpBridge(): void {
             isTabFocused: true,
             isTabOpen: true,
             isReachable: focused.isReachable,
-            rsg2: focused.rsg2
+            rsg2: focused.rsg2,
+            rsgApp: focused.rsgApp,
+            tsRunning: focused.tsRunning,
+            debuggerEnabled: focused.debuggerEnabled,
+            tsDebuggerEnabled: focused.tsDebuggerEnabled,
+            tsDebuggerSupported: focused.tsDebuggerSupported
           }
         : null
     });
@@ -1295,7 +1325,7 @@ function createRceApiAdapter(accountName: string, device: { id: number; ip: stri
     // ignored — RCE resolves its own identity from `device.ip` (the serial), not this param.
     sideload: wrap('sideload', (filePath: unknown, password: unknown, remoteDebug?: unknown) =>
       roku.rceSideload(accountName, instanceApiUrl(), filePath, password, !!remoteDebug, device.ip)),
-    deleteSideload: wrap('deleteSideload', (password: unknown) => roku.rceDeleteSideload(accountName, instanceApiUrl(), password)),
+    deleteSideload: wrap('deleteSideload', (password: unknown) => roku.rceDeleteSideload(accountName, instanceApiUrl(), password, device.ip)),
     // App Connector (RALE, port 49200) — wake and connect are RCE-specific (ECP-proxy wake,
     // ports-bridge tunnel dial); once connected, the device's synthetic `ip` IS the connectionId,
     // so command/disconnect reuse the same local-device RALE IPC unchanged (see channels.ts).
@@ -4154,6 +4184,9 @@ function disconnectDevice(deviceKey) {
     if (panel._screenshotsCleanup) {
       panel._screenshotsCleanup();
     }
+    if (panel._mcpCleanup) {
+      panel._mcpCleanup();
+    }
     if (panel._enrichmentCleanup) {
       panel._enrichmentCleanup();
     }
@@ -6304,6 +6337,9 @@ function createDevicePanel(device, tabId, isRemote = false, serverUrl = null, lo
   // Detection resolves/changes asynchronously (the setting read after connect, the live probe, an
   // install) — re-push so the MCP snapshot's `rsg2` flag tracks it instead of going stale.
   panel.addEventListener(RSG_APP_CHANGED_EVENT, () => pushDeviceListToMcpBridge());
+  // The snapshot also carries the two Auto Connect debugger flags — re-push when either toggles.
+  panel.addEventListener(DEBUGGER_ENABLED_CHANGED_EVENT, () => pushDeviceListToMcpBridge());
+  panel.addEventListener(TS_DEBUGGER_ENABLED_CHANGED_EVENT, () => pushDeviceListToMcpBridge());
   
   // Add remote-specific data attributes
   if (isRemote) {

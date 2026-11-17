@@ -10,9 +10,9 @@
  * chip and the TS knob stay once it exits; {@link clearRsgAppInfo} drops the record when the dev slot
  * holds a different app or none. The running probe rides
  * the panel's shared active-app poller (`dev-app-active-polled` fires on change plus a 30 s
- * heartbeat), so it costs one small read-only request per change of foreground app. Local and Cloud
- * Emulator devices probe (main tunnels an RCE device's 9999 through its ports bridge); relay
- * locations would need a proxy route, so they only get the installed record.
+ * heartbeat), so it costs one small read-only request per change of foreground app. Local devices
+ * probe 9999 directly, Cloud Emulator devices through the instance's ports bridge (main tunnels it),
+ * relay devices through the relay's `/ts-debugger/probe` route.
  */
 import { RSG_APP_INFO_KEY, getRsgAppInfo, withRsgAppInfo, type RsgAppInfo } from '@shared/platform/rsg-app-info.js';
 

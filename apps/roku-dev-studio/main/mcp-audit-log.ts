@@ -13,7 +13,7 @@
  * Shape (one JSON object per line):
  *   {
  *     "ts": "2026-05-08T14:22:09.118Z",
- *     "op": "launch_app",         // op id, tool name, or pathname:method for the back-compat aliases
+ *     "op": "launch_app",         // op id, `tool:<name>`, or `debugger:<verb>` / `ts-debugger:<verb>`
  *     "device": "192.168.1.164",  // resolved IP, or null for non-device ops (scan, builder drop)
  *     "durationMs": 142,
  *     "status": 200,              // HTTP status the bridge returned
@@ -53,7 +53,7 @@ let writesInFlight = 0;
 export type McpAuditRecord = {
   /** ISO-8601 timestamp at the moment the response finished flushing. */
   ts: string;
-  /** Op id (`keypress`), tool name (`rale_command`), or canonical endpoint (`alias:/screenshot`). */
+  /** Op id (`keypress`), renderer tool (`tool:rale_command`), or debugger verb (`debugger:attach`, `ts-debugger:pause`). */
   op: string;
   /** Resolved target IP, or null for ops that don't target a device. */
   device: string | null;
@@ -170,14 +170,4 @@ export function recordMcpAudit(record: McpAuditRecord): void {
       writesInFlight--;
     }
   });
-}
-
-/** Test/diagnostic helper. */
-export function getMcpAuditLogPath(): string | null {
-  return logDir ? path.join(logDir, FILE_NAME) : null;
-}
-
-/** Test/diagnostic helper. */
-export function getMcpAuditWritesInFlight(): number {
-  return writesInFlight;
 }

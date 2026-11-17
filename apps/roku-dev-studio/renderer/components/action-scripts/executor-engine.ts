@@ -43,7 +43,7 @@ import {
 import { devicePerformanceChartLabel, queryEndpointToTelnetCommand, queryEndpointLabel } from './action-registry.js';
 import { resolveDevPassword } from '../../modules/utils/dev-password.js';
 import { isRaleNotConnectedResult } from '../../modules/utils/rale-result-guards.js';
-import { normalizeRaleFunctions } from '../../modules/utils/rale-functions.js';
+import { normalizeRaleFunctions, positionalizeFunctionParams } from '../../modules/utils/rale-functions.js';
 import { S } from '@shared/strings/index.js';
 
 function errMsg(e: unknown): string {
@@ -748,48 +748,22 @@ export async function runScript(script, context, callbacks) {
             stepSummary = S.actionScripts.stepSummarySkipped(skipReason);
             break;
           }
-          // Normalize named-object functionParams to a positional array using
-          // the channel's declared param order. Roku's `ExecuteFunction(name,
-          // params)` reads `params[0], params[1], ...`, so a named object
-          // would arrive as `params[0] = invalid` on the device. The validator
-          // already does this normalization for the validation pass; we
-          // mirror it here so a saved/imported script in named-object form
-          // (legacy or agent-generated) still runs correctly.
+          // A named-object `functionParams` is reordered into the positional array Roku's `ExecuteFunction(name,
+          // params)` reads — the same conversion the CLI runner and the MCP tool use (`positionalizeFunctionParams`).
+          // The engine stays tolerant: unknown function or missing values pass through and the device reports it.
           let runtimeParams = step.functionParams;
-          if (
-            runtimeParams != null &&
-            typeof runtimeParams === 'object' &&
-            !Array.isArray(runtimeParams)
-          ) {
+          if (runtimeParams != null && typeof runtimeParams === 'object' && !Array.isArray(runtimeParams)) {
             try {
               const fnList = (await engineRaleCommand('getExternalControlFunctions', {})) as {
                 success?: boolean;
                 data?: { functions?: unknown[] };
               };
-              // The wire shape uses `functionName`, not `name`. Always normalize
-              // (which renames `functionName` → `name`) before lookup; reading
-              // raw `fnList.data.functions` and matching `f.name` would silently
-              // never find anything. See engineering-principles.md
-              // §"normalize at the boundary".
-              const rawFns = fnList && fnList.success && Array.isArray(fnList.data?.functions)
-                ? (fnList.data!.functions as unknown[])
-                : [];
-              const fns = normalizeRaleFunctions(rawFns) as Array<{
-                name?: string;
-                params?: Array<{ name?: string }>;
-              }>;
-              const fn = fns.find((f) => f && f.name === step.functionName);
-              const declared = fn && Array.isArray(fn.params) ? fn.params : [];
-              if (declared.length > 0) {
-                const named = runtimeParams as Record<string, unknown>;
-                runtimeParams = declared.map((p) =>
-                  p && typeof p.name === 'string' ? named[p.name] : undefined
-                );
-              }
+              const rawFns = fnList && fnList.success && Array.isArray(fnList.data?.functions) ? (fnList.data!.functions as unknown[]) : [];
+              const pos = positionalizeFunctionParams(normalizeRaleFunctions(rawFns), step.functionName, runtimeParams);
+              if (pos.fn && pos.declared.length > 0) runtimeParams = pos.params;
             } catch {
-              // If normalization fails (e.g. App Connector temporarily down),
-              // fall back to the raw value so the existing skip-on-not-connected
-              // path below catches it consistently.
+              // If normalization fails (e.g. App Connector temporarily down), fall back to the raw value so the
+              // existing skip-on-not-connected path below catches it consistently.
             }
           }
           // Connector.command handles verify-and-reconnect internally. A final

@@ -42,21 +42,6 @@ type McpBridgeApi = {
       targetIp?: string;
     }) => void
   ) => (() => void) | void;
-  ackRale: (payload: {
-    correlationId: string;
-    ok: boolean;
-    data?: unknown;
-    error?: string;
-  }) => void;
-  onRaleRequest: (
-    callback: (payload: {
-      correlationId: string;
-      command: string;
-      args: unknown;
-      targetSerial?: string;
-      targetIp?: string;
-    }) => void
-  ) => (() => void) | void;
   ackFunctions: (payload: {
     correlationId: string;
     ok: boolean;
@@ -126,9 +111,6 @@ declare global {
 type DropResult = { ok: boolean; message?: string };
 type DropHandler = (jsonScript: string) => Promise<DropResult>;
 
-type RaleResult = { ok: boolean; data?: unknown; error?: string };
-type RaleHandler = (req: { command: string; args: unknown }) => Promise<RaleResult>;
-
 type FunctionsResult = {
   ok: boolean;
   status?: AppConnectorState['status'];
@@ -159,7 +141,6 @@ type HandlerEntry<T> = {
 };
 
 const dropHandlers: HandlerEntry<DropHandler>[] = [];
-const raleHandlers: HandlerEntry<RaleHandler>[] = [];
 const functionsHandlers: HandlerEntry<FunctionsHandler>[] = [];
 let connectResolver: ConnectResolver | null = null;
 
@@ -168,7 +149,6 @@ let focusedSerial: string | null = null;
 let focusedIp: string | null = null;
 
 let dropListenerInstalled = false;
-let raleListenerInstalled = false;
 let functionsListenerInstalled = false;
 let connectListenerInstalled = false;
 let toolListenerInstalled = false;
@@ -266,9 +246,10 @@ function pickHandler<T>(
       const hit = list.find((e) => (e.key.ip || null) === focusedIp);
       if (hit) return hit.handler;
     }
-    // Last resort: use the most-recently-registered handler. This preserves
-    // the old behaviour when nothing has claimed focus yet.
-    if (list.length > 0) return list[list.length - 1].handler;
+    // Nothing focused yet (startup, or the focused tab just closed): the one open tab is the only
+    // sensible target. With several tabs we refuse rather than guess — handlers are unregistered on
+    // tab close (`panel._mcpCleanup`), so "the one left" is never a dead panel.
+    if (list.length === 1) return list[0].handler;
   }
   return null;
 }
@@ -347,46 +328,6 @@ function ensureDropListener(): void {
     }
   });
   dropListenerInstalled = true;
-}
-
-// ============================================================
-// RALE handler registry
-// ============================================================
-
-export function registerMcpRaleHandler(key: HandlerKey, handler: RaleHandler): () => void {
-  const entry = upsertEntry(raleHandlers, key, handler);
-  ensureRaleListener();
-  return () => removeEntry(raleHandlers, entry);
-}
-
-function ensureRaleListener(): void {
-  if (raleListenerInstalled) return;
-  const api = getApi();
-  if (!api) return;
-  api.onRaleRequest(async (payload) => {
-    const correlationId = payload?.correlationId;
-    if (typeof correlationId !== 'string') return;
-    try {
-      const handler = pickHandler(raleHandlers, payload);
-      if (!handler) {
-        api.ackRale({ correlationId, ok: false, error: explainMiss(payload) });
-        return;
-      }
-      const result = await handler({
-        command: typeof payload.command === 'string' ? payload.command : '',
-        args: payload.args
-      });
-      api.ackRale({
-        correlationId,
-        ok: result.ok,
-        data: result.data,
-        error: result.ok ? undefined : result.error || 'RALE command failed'
-      });
-    } catch (e) {
-      api.ackRale({ correlationId, ok: false, error: e instanceof Error ? e.message : String(e) });
-    }
-  });
-  raleListenerInstalled = true;
 }
 
 // ============================================================

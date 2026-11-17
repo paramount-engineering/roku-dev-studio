@@ -26,13 +26,7 @@ import { RokuEmulator } from './roku-emulator';
 import { runFanout, type FanoutTarget, type RemoteFanoutOps } from './fanout';
 import { resolveRemoteDeviceIp } from '../remote-device-registry';
 import { resolveRceDeviceBySerial } from '../rce-device-registry';
-import { notifyDebuggerReattach } from '../ipc/debugger-handlers';
 import { CONSOLE_REPLAY_WINDOW_MS } from '../../shared/console/roku-beacons';
-// RSG 2.0 bookkeeping, same as the single-device sideload (dev-app-handlers.ts / rce-handlers.ts):
-// the manifest is read ONCE per run, decides `inspect`, and stamps/clears each installed device's record.
-import { readZipManifestInfo, recordRsgAppInfo } from '../rsg-project-detect';
-import { isRsgManifest, type RsgManifestInfo } from '../../shared/platform/rsg-app-info';
-import { TS_DEBUGGER_ENABLED_DEVICES_KEY, isTsDebuggerEnabled } from '../../shared/platform/ts-debugger-enabled';
 
 const { mainLog, mainWarn } = require('../log');
 const { loadSettings, saveSettings } = require('../settings') as typeof import('../settings');
@@ -300,14 +294,13 @@ export class SideloadRelayService {
     return ok;
   }
 
-  private buildFanoutTargets(autoDebug = false, rsgBuild = false): FanoutTarget[] {
+  private buildFanoutTargets(autoDebug = false): FanoutTarget[] {
     // Per-device install password comes ONLY from the shared device-credential
     // store (validated via the setup modal / Dev App). The relay's own Dev
     // Password (IDE→RDS auth) is a separate concept and not used here.
     const pwds = this.config.targetPasswords || {};
     const settings = loadSettings();
     const debuggerEnabledList = settings[DEBUGGER_ENABLED_DEVICES_KEY];
-    const tsDebuggerEnabledList = settings[TS_DEBUGGER_ENABLED_DEVICES_KEY];
     const targets = this.enabledTargets().map((t) => ({
       id: t.id,
       serial: t.serial,
@@ -327,10 +320,9 @@ export class SideloadRelayService {
       // OR the uploaded build carries STOP breakpoints / the IDE asked for a debug
       // launch (autoDebug). Honored for remote targets too — the remote server runs
       // its own DebugSessionController with real network access to the device.
-      remoteDebug: isDebuggerEnabled(debuggerEnabledList, { serial: t.serial, ip: t.ip }) || autoDebug,
-      // Auto Connect → TS: an RSG 2.0 build plus the device's "TypeScript Debugger" flag (same
-      // predicate as dev-app-handlers.ts's computeSideloadDebugFlags).
-      inspect: rsgBuild && isTsDebuggerEnabled(tsDebuggerEnabledList, { serial: t.serial, ip: t.ip })
+      // (The per-surface install helper adds the RSG 2.0 `inspect` hold itself from the build's manifest + the
+      // device's TypeScript Debugger flag — same predicate as a single-device install.)
+      remoteDebug: isDebuggerEnabled(debuggerEnabledList, { serial: t.serial, ip: t.ip }) || autoDebug
     }));
 
     // `readTargets` (relay-handlers.ts) only dedupes by stored `id` (serial, else ip) — a device
@@ -474,13 +466,7 @@ export class SideloadRelayService {
       /* scan best-effort */
     }
     const autoDebug = discovered > 0 || !!upload.remotedebug;
-    let manifest: RsgManifestInfo | undefined;
-    try {
-      manifest = readZipManifestInfo(upload.filePath);
-    } catch {
-      /* manifest best-effort */
-    }
-    const targets = this.buildFanoutTargets(autoDebug, isRsgManifest(manifest));
+    const targets = this.buildFanoutTargets(autoDebug);
     const debugLaunch = upload.remotedebug;
 
     const run: RelayRunStarted = {
@@ -542,10 +528,9 @@ export class SideloadRelayService {
       }
     }
     const consoleDone = new Set<string>();
-    // Debug-enabled targets get their debugger reattached once their install lands.
+    // Debug-enabled targets: the per-surface install helper reattaches the debugger once each install lands.
     const debugTargets = targets.filter((t) => t.remoteDebug);
-    const debugTargetIps = new Set(debugTargets.map((t) => t.ip));
-    if (debugTargetIps.size) {
+    if (debugTargets.length) {
       // Remember the package per debug target (Restart + STOP re-scan need the local
       // zip), and persist the auto-enable so the sidebar / future runs stay in debug
       // mode (only when the build actually carried STOPs, matching single-device).
@@ -571,21 +556,6 @@ export class SideloadRelayService {
       onDeviceResult: (result) => {
         this.lastResults.set(result.targetId, result);
         this.listener.onDeviceResult(result);
-        if (result.done && result.install.state === 'ok') {
-          const target = targets.find((t) => t.id === result.targetId);
-          // Stamp (RSG 2.0) or clear (BrightScript-only) the device's record — the Dev App chip, the
-          // Console TS tab, MCP's rsg2 flag and source-map decode all read it. An RCE target's `ip`
-          // is its serial stand-in, so no separate serial (same as rce-handlers.ts).
-          recordRsgAppInfo(result.ip, result.rce ? undefined : target?.serial, upload.filePath, manifest);
-          if (debugTargetIps.has(result.ip)) {
-            try {
-              notifyDebuggerReattach(result.ip, {
-                discovered,
-                ...(target?.remote ? { isRemote: true, serverUrl: target.serverUrl } : {})
-              });
-            } catch { /* best-effort */ }
-          }
-        }
         if (result.done && !consoleDone.has(result.targetId)) {
           consoleDone.add(result.targetId);
           const ok = result.install.state === 'ok';

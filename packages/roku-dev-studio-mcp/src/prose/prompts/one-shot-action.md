@@ -19,7 +19,7 @@ Device: {{deviceDisplay}}
    - SceneGraph read-only lookup → `rale_get_node_by_id({ id, path? })`
    - Screenshot → `screenshot({})`
    - Install / remove dev channel → `sideload({ filePath })` / `delete_sideload({})` (destructive)
-   - Device reachability → `test_connection({ ip })`
+   - Device reachability → `test_connection({ device })`
    - Discover Rokus on LAN → `scan_devices({ includeSubnetScan? })`
 3. Call it. Pass `device` only if the user named a specific IP / serial; otherwise omit it to target the focused tab.
 4. Summarise the result in plain text; surface any `isError=true` response verbatim.

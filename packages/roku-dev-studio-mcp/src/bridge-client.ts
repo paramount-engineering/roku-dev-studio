@@ -137,7 +137,8 @@ export type BridgeRequest = {
 
 export type BridgeResponse<T = unknown> =
   | { ok: true; status: number; body: T }
-  | { ok: false; status: number; error: string };
+  /** `code` / `suggestion` are the bridge's op-error extras when the body carried them (e.g. 409 "not connected"). */
+  | { ok: false; status: number; error: string; code?: string; suggestion?: string };
 
 export async function bridgeRequest<T = unknown>(req: BridgeRequest): Promise<BridgeResponse<T>> {
   const status = await getBridgeStatus();
@@ -181,11 +182,15 @@ export async function bridgeRequest<T = unknown>(req: BridgeRequest): Promise<Br
           if (code >= 200 && code < 300) {
             resolve({ ok: true, status: code, body: parsed as T });
           } else {
-            const errMsg =
-              parsed && typeof parsed === 'object' && parsed !== null && 'error' in parsed
-                ? String((parsed as { error: unknown }).error)
-                : `HTTP ${code}`;
-            resolve({ ok: false, status: code, error: errMsg });
+            const body = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+            const errMsg = body && 'error' in body ? String(body.error) : `HTTP ${code}`;
+            resolve({
+              ok: false,
+              status: code,
+              error: errMsg,
+              ...(body && typeof body.code === 'string' ? { code: body.code } : {}),
+              ...(body && typeof body.suggestion === 'string' ? { suggestion: body.suggestion } : {})
+            });
           }
         });
       }

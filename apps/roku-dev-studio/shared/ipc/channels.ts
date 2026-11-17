@@ -43,10 +43,6 @@ export const IPC = {
   McpBridgeDropScript: 'mcp-bridge:drop-script',
   /** Main acks the drop result back to whoever initiated it (the bridge). */
   McpBridgeDropScriptResult: 'mcp-bridge:drop-script-result',
-  /** Main asks the renderer to run a read-only RALE command (e.g. getNodeById) using the active App Connector session. */
-  McpBridgeRaleRequest: 'mcp-bridge:rale-request',
-  /** Renderer relays the RALE command result back to main. */
-  McpBridgeRaleResult: 'mcp-bridge:rale-result',
   /** Main asks the renderer to fetch the current channel's App Connector Function list (borrow-and-disconnect when needed). */
   McpBridgeFunctionsRequest: 'mcp-bridge:functions-request',
   /** Renderer relays the function-list result back to main. */

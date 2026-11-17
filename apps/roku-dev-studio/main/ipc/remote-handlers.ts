@@ -33,6 +33,7 @@ import { isSafeRelayUrl, remoteHttpRequest, remoteHttpRequestBinary } from '../r
 import { recordRemoteDeviceSeen, resolveRemoteDeviceSerial } from '../remote-device-registry';
 import { S } from '../../shared/strings/index';
 import { notifyDebuggerReattach } from './debugger-handlers';
+import { relayBrsDebugDriver, relayTsDebugDriver, type BrsDebugDriver } from '../relay-debug-client';
 import { SYSTEM_TELNET_DEFAULT_PORT, normalizeSystemTelnetPort, systemTelnetConnectionId } from './telnet-handlers';
 import { createHeldPool, type SystemTelnetConnectResult, type SystemTelnetHolder } from './held-console-pool';
 import { broadcastToPortTerminals } from '../port-terminal-broadcast';
@@ -792,7 +793,7 @@ export async function sideloadToRelayDevice({ serverUrl, ip, serial, filePath, p
   filePath: string;
   password?: string;
   remoteDebug?: boolean;
-}): Promise<{ success: boolean; error?: string }> {
+}): Promise<{ success: boolean; error?: string; remoteDebug?: boolean; inspect?: boolean }> {
   // Pass the manifest so `tsDebugEnabled` resolves for an RSG 2.0 package: it rides to the relay's /sideload
   // route as `inspect=1`, and the relay attaches its own TS session once the inspector answers.
   const devAppHandlers = require('./dev-app-handlers') as typeof import('./dev-app-handlers');
@@ -837,7 +838,24 @@ export async function sideloadToRelayDevice({ serverUrl, ip, serial, filePath, p
   // Auto Connect → TS happens ON the relay (its /sideload route auto-attaches after an `inspect` install): a
   // relay device's TS session is relay-hosted and 9999 is single-client — dialing it from here would displace
   // that session. The renderer adopts the relay's status over the stream.
-  return result;
+  return { ...result, remoteDebug: debugEnabled, inspect: tsDebugEnabled };
+}
+
+/**
+ * The Dev App tab's Delete for a relay device, plus the RSG 2.0 record clear (the dev slot is empty now) —
+ * shared by the IPC handler and the MCP bridge so an agent delete and a user delete leave the same state.
+ */
+export async function deleteFromRelayDevice({ serverUrl, ip, serial, password }: {
+  serverUrl: string;
+  ip: string;
+  serial?: string;
+  password?: string;
+}): Promise<Record<string, unknown>> {
+  const result = (await remoteHttpRequest(serverUrl, devicePath(ip, '/delete-sideload'), 'POST', { password })) as Record<string, unknown> | null;
+  if (result && result.success !== false) {
+    (require('./dev-app-handlers') as typeof import('./dev-app-handlers')).recordRsgAppInfo(ip, serial, null);
+  }
+  return result ?? { success: false, error: 'No response from the relay.' };
 }
 
 /** Launch a channel on a device via a remote RDS server. */
@@ -1233,8 +1251,8 @@ function setupRemoteHandlers(mainWindow: BrowserWindow | undefined, safeSendToRe
     // Auto Connect → TS for a relay device: same "TS flag on + known RSG 2.0 dev app" test as the local launch
     // (roku-commands.ts), but the relay adds `inspect=true` and attaches its own session — 9999 is single-client
     // and relay-hosted, so nothing is dialed from here. A remote device's serial lives in the remote registry.
-    const { devLaunchInspect } = require('./ts-debugger-handlers') as typeof import('./ts-debugger-handlers');
-    const inspect = appId === 'dev' && devLaunchInspect(ip, resolveRemoteDeviceSerial(ip)).inspect;
+    const { launchInspectFor } = require('./ts-debugger-handlers') as typeof import('./ts-debugger-handlers');
+    const { inspect } = launchInspectFor(appId, ip, resolveRemoteDeviceSerial(ip));
     return await remoteHttpRequest(serverUrl, devicePath(ip, `/launch/${encodeURIComponent(appId)}`), 'POST', { params, ...(inspect ? { inspect: true } : {}) });
   });
 
@@ -1313,68 +1331,38 @@ function setupRemoteHandlers(mainWindow: BrowserWindow | undefined, safeSendToRe
     return result;
   });
 
-  // BrightScript Debugger (control port 8081) via remote server. The session runs
-  // ON the remote server (real network access to the device); these just proxy
-  // each request over HTTP and translate its { success } envelope to the { ok }
-  // shape the renderer's debug sidebar already expects from the local IPC surface.
-  ipcMain.handle(IPC.RemoteDebuggerAttach, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string }) => {
-    const { serverUrl, ip } = payload;
-    const r = await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/attach'), 'POST', {}, DEBUGGER_ATTACH_TIMEOUT_MS);
-    return r && r.success ? { ok: true } : { ok: false, error: (r && r.error) || 'Attach failed.' };
-  });
-  ipcMain.handle(IPC.RemoteDebuggerDetach, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string }) => {
-    const { serverUrl, ip } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/detach'), 'POST', {}));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerStatus, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string }) => {
-    const { serverUrl, ip } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/status'), 'GET'));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerContinue, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string }) => {
-    const { serverUrl, ip } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/continue'), 'POST', {}));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerPause, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string }) => {
-    const { serverUrl, ip } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/pause'), 'POST', {}));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerStepOver, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; threadIndex?: number }) => {
-    const { serverUrl, ip, threadIndex } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/step-over'), 'POST', { threadIndex }));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerStepIn, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; threadIndex?: number }) => {
-    const { serverUrl, ip, threadIndex } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/step-in'), 'POST', { threadIndex }));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerStepOut, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; threadIndex?: number }) => {
-    const { serverUrl, ip, threadIndex } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/step-out'), 'POST', { threadIndex }));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerStackTrace, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; threadIndex?: number }) => {
-    const { serverUrl, ip, threadIndex } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/stack-trace'), 'POST', { threadIndex }));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerVariables, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; threadIndex?: number; stackFrameIndex?: number; variablePath?: string[] }) => {
-    const { serverUrl, ip, threadIndex, stackFrameIndex, variablePath } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/variables'), 'POST', { threadIndex, stackFrameIndex, variablePath }));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerAddBreakpoints, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; breakpoints?: unknown }) => {
-    const { serverUrl, ip, breakpoints } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/add-breakpoints'), 'POST', { breakpoints }));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerSetExceptionBreakpoints, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; filters?: unknown }) => {
-    const { serverUrl, ip, filters } = payload;
-    // A relay older than this route 404s with `{ success: false, error: 'Not Found' }`, which the envelope passes through.
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/set-exception-breakpoints'), 'POST', { filters }));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerRemoveBreakpointsByLocation, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; locations?: Array<{ filePath: string; lineNumber: number }> }) => {
-    const { serverUrl, ip, locations } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/remove-breakpoints-by-location'), 'POST', { locations }));
-  });
-  ipcMain.handle(IPC.RemoteDebuggerExecute, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; sourceCode: string; threadIndex?: number; stackFrameIndex?: number }) => {
-    const { serverUrl, ip, sourceCode, threadIndex, stackFrameIndex } = payload;
-    return toDebuggerOkEnvelope(await remoteHttpRequest(serverUrl, devicePath(ip, '/debugger/execute'), 'POST', { sourceCode, threadIndex, stackFrameIndex }));
-  });
+  // BrightScript Debugger (control port 8081) via the relay. The session runs ON the relay (real network access to
+  // the device); `relayBrsDebugDriver` (relay-debug-client.ts) is the one relay client — the MCP bridge drives the same
+  // object — translated here to the { ok, data?, error? } envelope the renderer's debug sidebar expects.
+  type RelayIp = { serverUrl: string; ip: string };
+  const okEnvelope = async <T>(run: () => T | Promise<T>): Promise<{ ok: boolean; data?: unknown; error?: string }> => {
+    try {
+      return { ok: true, data: await run() };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  };
+  const brs = (p: RelayIp) => relayBrsDebugDriver(p.serverUrl);
+  ipcMain.handle(IPC.RemoteDebuggerAttach, async (_event: IpcMainInvokeEvent, p: RelayIp) => brs(p).attach(p.ip));
+  ipcMain.handle(IPC.RemoteDebuggerDetach, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => brs(p).detach(p.ip)));
+  ipcMain.handle(IPC.RemoteDebuggerStatus, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => brs(p).status(p.ip)));
+  ipcMain.handle(IPC.RemoteDebuggerContinue, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => brs(p).continue(p.ip)));
+  ipcMain.handle(IPC.RemoteDebuggerPause, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => brs(p).pause(p.ip)));
+  ipcMain.handle(IPC.RemoteDebuggerStepOver, async (_event: IpcMainInvokeEvent, p: RelayIp & { threadIndex?: number }) => okEnvelope(() => brs(p).stepOver(p.ip, p.threadIndex)));
+  ipcMain.handle(IPC.RemoteDebuggerStepIn, async (_event: IpcMainInvokeEvent, p: RelayIp & { threadIndex?: number }) => okEnvelope(() => brs(p).stepIn(p.ip, p.threadIndex)));
+  ipcMain.handle(IPC.RemoteDebuggerStepOut, async (_event: IpcMainInvokeEvent, p: RelayIp & { threadIndex?: number }) => okEnvelope(() => brs(p).stepOut(p.ip, p.threadIndex)));
+  ipcMain.handle(IPC.RemoteDebuggerStackTrace, async (_event: IpcMainInvokeEvent, p: RelayIp & { threadIndex?: number }) => okEnvelope(() => brs(p).stackTrace(p.ip, p.threadIndex)));
+  ipcMain.handle(IPC.RemoteDebuggerVariables, async (_event: IpcMainInvokeEvent, p: RelayIp & { threadIndex?: number; stackFrameIndex?: number; variablePath?: string[] }) =>
+    okEnvelope(() => brs(p).variables(p.ip, { threadIndex: p.threadIndex, stackFrameIndex: p.stackFrameIndex, variablePath: p.variablePath })));
+  ipcMain.handle(IPC.RemoteDebuggerAddBreakpoints, async (_event: IpcMainInvokeEvent, p: RelayIp & { breakpoints?: unknown }) =>
+    okEnvelope(() => brs(p).addBreakpoints(p.ip, p.breakpoints as Parameters<BrsDebugDriver['addBreakpoints']>[1])));
+  ipcMain.handle(IPC.RemoteDebuggerSetExceptionBreakpoints, async (_event: IpcMainInvokeEvent, p: RelayIp & { filters?: unknown }) =>
+    // A relay older than this route 404s with `{ success: false, error: 'Not Found' }`, which the driver throws as-is.
+    okEnvelope(() => brs(p).setExceptionBreakpoints(p.ip, p.filters as Parameters<BrsDebugDriver['setExceptionBreakpoints']>[1])));
+  ipcMain.handle(IPC.RemoteDebuggerRemoveBreakpointsByLocation, async (_event: IpcMainInvokeEvent, p: RelayIp & { locations?: Array<{ filePath: string; lineNumber: number }> }) =>
+    okEnvelope(() => brs(p).removeBreakpointsByLocation(p.ip, (p.locations ?? []) as Parameters<BrsDebugDriver['removeBreakpointsByLocation']>[1])));
+  ipcMain.handle(IPC.RemoteDebuggerExecute, async (_event: IpcMainInvokeEvent, p: RelayIp & { sourceCode: string; threadIndex?: number; stackFrameIndex?: number }) =>
+    okEnvelope(() => brs(p).execute(p.ip, p.sourceCode, { threadIndex: p.threadIndex, stackFrameIndex: p.stackFrameIndex })));
 
   // Live debugger event stream (server-wide — one relay per server, like the Network
   // Inspector stream above). Reference-counted per tabId so multiple device panels
@@ -1397,48 +1385,37 @@ function setupRemoteHandlers(mainWindow: BrowserWindow | undefined, safeSendToRe
     return { success: true };
   });
 
-  // TypeScript (Hermes 9999) debugger — proxied to the relay's /device/:ip/ts-debugger/* routes, the same
-  // { success } -> { ok } translation as the BrightScript handlers above. The session runs on the relay.
-  const tsPost = (ch: string, suffix: string, bodyFrom: (p: Record<string, unknown>) => Record<string, unknown> = () => ({}), method: 'GET' | 'POST' = 'POST', timeoutMs?: number) =>
-    ipcMain.handle(ch, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string } & Record<string, unknown>) =>
-      toDebuggerOkEnvelope(await remoteHttpRequest(payload.serverUrl, devicePath(payload.ip, suffix), method, method === 'GET' ? null : bodyFrom(payload), timeoutMs)));
-  // The relay has no Settings: the desktop's Settings → Timing heap-poll cadence rides along on attach and
-  // perf-start, so the relay-hosted session (and the sidebar's "Polled every N s") follow it.
-  const { tsHeapPollMs } = require('./ts-debugger-handlers') as typeof import('./ts-debugger-handlers');
-  tsPost(IPC.RemoteTsDebuggerAttach, '/ts-debugger/attach', () => ({ heapPollMs: tsHeapPollMs() }), 'POST', DEBUGGER_ATTACH_TIMEOUT_MS);
-  tsPost(IPC.RemoteTsDebuggerDetach, '/ts-debugger/detach');
-  tsPost(IPC.RemoteTsDebuggerStatus, '/ts-debugger/status', () => ({}), 'GET');
-  tsPost(IPC.RemoteTsDebuggerProbe, '/ts-debugger/probe', () => ({}), 'GET');
-  tsPost(IPC.RemoteTsDebuggerEvaluate, '/ts-debugger/evaluate', (p) => ({ expression: p.expression, frameIndex: p.frameIndex }));
-  tsPost(IPC.RemoteTsDebuggerPause, '/ts-debugger/pause');
-  tsPost(IPC.RemoteTsDebuggerContinue, '/ts-debugger/continue');
-  tsPost(IPC.RemoteTsDebuggerStepOver, '/ts-debugger/step', () => ({ kind: 'over' }));
-  tsPost(IPC.RemoteTsDebuggerStepIn, '/ts-debugger/step', () => ({ kind: 'in' }));
-  tsPost(IPC.RemoteTsDebuggerStepOut, '/ts-debugger/step', () => ({ kind: 'out' }));
-  tsPost(IPC.RemoteTsDebuggerConsole, '/ts-debugger/console', (p) => ({ afterCursor: p.afterCursor }));
-  // The relay has no project source map, so the desktop resolves the compiled position from its own
-  // RSG record (recorded at relay sideload) and sends it along; the relay's controller uses it verbatim.
-  ipcMain.handle(IPC.RemoteTsDebuggerSetBreakpoint, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; ip: string; serial?: string; file?: unknown; line?: unknown; condition?: unknown }) => {
-    const { resolveLocalDecoder } = require('./ts-debugger-handlers') as typeof import('./ts-debugger-handlers');
-    const file = String(payload.file ?? '');
-    const line = Number(payload.line);
-    const generated = file && line > 0 ? (resolveLocalDecoder(payload.ip, payload.serial)?.generated(file, line) ?? null) : null;
-    return toDebuggerOkEnvelope(
-      await remoteHttpRequest(payload.serverUrl, devicePath(payload.ip, '/ts-debugger/set-breakpoint'), 'POST', {
-        file,
-        line,
-        condition: payload.condition,
-        ...(generated ? { generated: { line: generated.line, column: generated.column } } : {})
-      })
-    );
-  });
-  tsPost(IPC.RemoteTsDebuggerRemoveBreakpoint, '/ts-debugger/remove-breakpoint', (p) => ({ id: p.id }));
-  tsPost(IPC.RemoteTsDebuggerSetExceptionBreakpoints, '/ts-debugger/set-exception-breakpoints', (p) => ({ caught: p.caught, uncaught: p.uncaught }));
-  tsPost(IPC.RemoteTsDebuggerSetWatches, '/ts-debugger/set-watches', (p) => ({ watches: p.watches }));
-  tsPost(IPC.RemoteTsDebuggerVariables, '/ts-debugger/variables', (p) => ({ objectId: p.objectId }));
-  tsPost(IPC.RemoteTsDebuggerPerfStart, '/ts-debugger/perf-start', (p) => ({ serial: p.serial, heapPollMs: tsHeapPollMs() }));
-  tsPost(IPC.RemoteTsDebuggerPerfStop, '/ts-debugger/perf-stop');
-  tsPost(IPC.RemoteTsDebuggerCollectGarbage, '/ts-debugger/collect-garbage');
+  // TypeScript (Hermes 9999) debugger — the relay-hosted session through the same `relayTsDebugDriver` the MCP
+  // bridge uses (relay-debug-client.ts): the desktop's heap-poll cadence, the source-map decode of relay frames and
+  // the breakpoint position resolution live there once.
+  const ts = (p: RelayIp) => relayTsDebugDriver(p.serverUrl);
+  ipcMain.handle(IPC.RemoteTsDebuggerAttach, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).attach(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerDetach, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).detach(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerStatus, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).status(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerProbe, async (_event: IpcMainInvokeEvent, p: RelayIp) =>
+    toDebuggerOkEnvelope(await remoteHttpRequest(p.serverUrl, devicePath(p.ip, '/ts-debugger/probe'), 'GET')));
+  ipcMain.handle(IPC.RemoteTsDebuggerEvaluate, async (_event: IpcMainInvokeEvent, p: RelayIp & { expression?: unknown; frameIndex?: unknown }) =>
+    okEnvelope(() => ts(p).evaluate(p.ip, String(p.expression ?? ''), typeof p.frameIndex === 'number' ? p.frameIndex : undefined)));
+  ipcMain.handle(IPC.RemoteTsDebuggerPause, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).pause(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerContinue, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).resume(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerStepOver, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).stepOver(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerStepIn, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).stepIn(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerStepOut, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).stepOut(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerConsole, async (_event: IpcMainInvokeEvent, p: RelayIp & { afterCursor?: unknown }) =>
+    okEnvelope(() => ts(p).console(p.ip, typeof p.afterCursor === 'number' ? p.afterCursor : 0)));
+  // The relay has no project source map; the driver resolves the compiled position from the desktop's own RSG record.
+  ipcMain.handle(IPC.RemoteTsDebuggerSetBreakpoint, async (_event: IpcMainInvokeEvent, p: RelayIp & { file?: unknown; line?: unknown; condition?: unknown }) =>
+    okEnvelope(() => ts(p).setBreakpoint(p.ip, String(p.file ?? ''), Number(p.line), typeof p.condition === 'string' ? p.condition : undefined)));
+  ipcMain.handle(IPC.RemoteTsDebuggerRemoveBreakpoint, async (_event: IpcMainInvokeEvent, p: RelayIp & { id?: unknown }) => okEnvelope(() => ts(p).removeBreakpoint(p.ip, String(p.id ?? ''))));
+  ipcMain.handle(IPC.RemoteTsDebuggerSetExceptionBreakpoints, async (_event: IpcMainInvokeEvent, p: RelayIp & { caught?: unknown; uncaught?: unknown }) =>
+    okEnvelope(() => ts(p).setExceptionBreakpoints(p.ip, { caught: !!p.caught, uncaught: !!p.uncaught })));
+  ipcMain.handle(IPC.RemoteTsDebuggerSetWatches, async (_event: IpcMainInvokeEvent, p: RelayIp & { watches?: unknown }) =>
+    okEnvelope(async () => ts(p).setWatches(p.ip, Array.isArray(p.watches) ? p.watches.filter((w): w is string => typeof w === 'string') : [])));
+  ipcMain.handle(IPC.RemoteTsDebuggerVariables, async (_event: IpcMainInvokeEvent, p: RelayIp & { objectId?: unknown }) => okEnvelope(() => ts(p).variables(p.ip, String(p.objectId ?? ''))));
+  ipcMain.handle(IPC.RemoteTsDebuggerPerfStart, async (_event: IpcMainInvokeEvent, p: RelayIp & { serial?: unknown }) =>
+    okEnvelope(() => ts(p).perfStart(p.ip, typeof p.serial === 'string' ? p.serial : undefined)));
+  ipcMain.handle(IPC.RemoteTsDebuggerPerfStop, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).perfStop(p.ip)));
+  ipcMain.handle(IPC.RemoteTsDebuggerCollectGarbage, async (_event: IpcMainInvokeEvent, p: RelayIp) => okEnvelope(() => ts(p).collectGarbage(p.ip)));
 
   ipcMain.handle(IPC.RemoteTsDebuggerStreamConnect, async (_event: IpcMainInvokeEvent, payload: { serverUrl: string; holder?: string }) => {
     const { serverUrl, holder } = payload;
@@ -1475,7 +1452,7 @@ function setupRemoteHandlers(mainWindow: BrowserWindow | undefined, safeSendToRe
   // Delete sideload via remote server
   ipcMain.handle(IPC.RemoteDeleteSideload, async (_event: IpcMainInvokeEvent, payload: RemoteSideloadPayload) => {
     const { serverUrl, ip, password } = payload;
-    return await remoteHttpRequest(serverUrl, devicePath(ip, '/delete-sideload'), 'POST', { password });
+    return await deleteFromRelayDevice({ serverUrl, ip, serial: resolveRemoteDeviceSerial(ip), password });
   });
 
   // RALE wake via remote server

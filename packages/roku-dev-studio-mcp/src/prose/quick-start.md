@@ -262,8 +262,9 @@ Recipe — "show me what the channel just printed":
 2. Trigger whatever you want to observe (`keypress`, `launch_app`,
    `appFunction` step, …).
 3. Poll `get_telnet_log({ afterCursor })` — pass back the `cursor` from the
-   previous response so you only get **new** lines. Default page size is
-   500, max 2000.
+   previous response so you only get **new** lines (page size and caps are in
+   the tool's schema). First look: `{ tail: 100 }`; a search: `{ pattern:
+   "ERROR|WARNING" }`; a time window: `{ since: "<ISO time>" }`.
 4. Optional: `telnet_disconnect({})` if you're done so other tools / IDEs
    can attach to 8085 again.
 

@@ -1,17 +1,13 @@
 /**
  * Per-tool token-bucket rate limiter for the MCP bridge.
  *
- * Generalizes the existing `scan_devices` cooldown into a small bucket
- * per (tool / endpoint) so a runaway agent loop can't saturate a device,
- * the LAN, or the bridge worker pool. Process-local; reset on every
+ * A small bucket per (tool / endpoint) so a runaway agent loop can't saturate
+ * a device, the LAN, or the bridge worker pool. Process-local; reset on every
  * Dev Studio launch.
  *
  * Defaults (per minute):
  *   - read-only ops:  60
  *   - destructive ops: 20
- *
- * `scan_devices` keeps its own (longer, 10s) cooldown because the
- * fan-out cost is not "1 request" but "an arp/SSDP sweep across the LAN".
  *
  * Buckets refill linearly at `capacity / windowMs` tokens per ms.
  * `take()` returns `{ allowed, retryAfterMs }`. The retry hint is what
@@ -24,6 +20,8 @@
  *   - Deterministic recovery: the agent gets a precise `retryAfterMs`,
  *     not "wait until the window slides".
  */
+
+import { classifyMcpRoute } from './mcp-route-class';
 
 type Bucket = {
   /** Available tokens (fractional during refill). */
@@ -95,24 +93,6 @@ export function take(key: string, capacity: number, windowMs: number): RateDecis
   return { allowed: false, retryAfterMs };
 }
 
-/** Test helper — reset all buckets between tests. */
-export function _resetMcpRateLimitForTests(): void {
-  buckets.clear();
-}
-
-/**
- * Decide which bucket (if any) a given request belongs to. Returns null
- * for endpoints that should not be rate-limited:
- *   - GET /health, /selected-device, /devices — read-only state queries
- *     served from in-memory cache; never touch a device.
- *   - POST /scan-devices — has its own (stricter) 10s cooldown elsewhere.
- *
- * For `/op/<id>` we look up the op descriptor so a destructive op gets
- * the tighter cap. For `/tool` (renderer-routed dispatcher) and the
- * back-compat aliases we use a hand-tuned mapping; renderer-routed tools
- * are mostly destructive (RALE writes, telnet send, app connector control)
- * so the cap defaults to "destructive" there.
- */
 export type RateBudget = {
   key: string;
   capacity: number;
@@ -123,50 +103,17 @@ const READ_CAP = 60;
 const DESTRUCTIVE_CAP = 20;
 const WINDOW_MS = 60_000;
 
-const DESTRUCTIVE_ALIAS_PATHS = new Set(['/ecp-post', '/sideload', '/delete-sideload', '/screenshot']);
-
 /**
- * Pathname → rate budget. Caller passes a `lookupOp` so the bridge can
- * map `/op/<id>` to its op descriptor without this module having to
- * import `roku-dev-studio-api`.
+ * Which bucket (if any) a request belongs to — derived from the shared route table in `mcp-route-class.ts`, the
+ * same table the audit log classifies with, so the two can never disagree. Null = never rate-limited (in-memory
+ * state GETs).
  */
 export function rateBudgetForRequest(
   method: string,
   pathname: string,
   lookupOp: (id: string) => { destructive: boolean } | undefined
 ): RateBudget | null {
-  if (method === 'GET') {
-    if (pathname === '/health' || pathname === '/selected-device' || pathname === '/devices') return null;
-    if (pathname === '/app-connector/functions') {
-      return { key: 'GET:/app-connector/functions', capacity: READ_CAP, windowMs: WINDOW_MS };
-    }
-    return null;
-  }
-  if (method !== 'POST') return null;
-  if (pathname === '/scan-devices') return null;
-
-  if (pathname.startsWith('/op/')) {
-    const opId = pathname.slice('/op/'.length);
-    const op = lookupOp(opId);
-    const destructive = op ? op.destructive : true;
-    return {
-      key: `op:${opId}`,
-      capacity: destructive ? DESTRUCTIVE_CAP : READ_CAP,
-      windowMs: WINDOW_MS
-    };
-  }
-  if (pathname === '/tool') {
-    return { key: 'tool', capacity: DESTRUCTIVE_CAP, windowMs: WINDOW_MS };
-  }
-  if (pathname === '/builder/drop-script') {
-    return { key: 'tool:builder/drop-script', capacity: DESTRUCTIVE_CAP, windowMs: WINDOW_MS };
-  }
-  if (pathname === '/connect-device') {
-    return { key: 'tool:connect-device', capacity: READ_CAP, windowMs: WINDOW_MS };
-  }
-  // Back-compat aliases (kept for older clients; new code uses /op/<id>).
-  if (DESTRUCTIVE_ALIAS_PATHS.has(pathname)) {
-    return { key: `path:${pathname}`, capacity: DESTRUCTIVE_CAP, windowMs: WINDOW_MS };
-  }
-  return { key: `path:${pathname}`, capacity: READ_CAP, windowMs: WINDOW_MS };
+  const cls = classifyMcpRoute(method, pathname, lookupOp);
+  if (!cls || !cls.rateKey) return null;
+  return { key: cls.rateKey, capacity: cls.rateCap === 'destructive' ? DESTRUCTIVE_CAP : READ_CAP, windowMs: WINDOW_MS };
 }

@@ -110,6 +110,9 @@ declare global {
     /** Session-screenshot-gallery teardown — deletes every remaining temp file this panel's
      *  captures wrote to disk, so a closed tab doesn't leave them orphaned. See screenshots.ts. */
     _screenshotsCleanup?: () => void;
+    /** Unregisters every MCP bridge handler/tool this panel registered (action-scripts/index.ts), so a
+     *  closed tab can't receive an agent's untargeted renderer-routed call. */
+    _mcpCleanup?: () => void;
     /** Unsubscribes this panel's `deviceEnrichmentListeners` subscription (dev-mode/ECP warning
      *  banners) — registered once in `createDevicePanel`, must be torn down on disconnect or it
      *  leaks one listener per device ever connected-then-disconnected in a session. */
@@ -147,6 +150,7 @@ declare global {
     | {
         normalizeRaleFunctions: (raw: unknown) => unknown;
         parseGetExternalControlFunctionsResponse: (raleResult: unknown) => unknown;
+        positionalizeFunctionParams: (fns: unknown, functionName: string, raw: unknown) => unknown;
       }
     | undefined;
 

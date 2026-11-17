@@ -158,6 +158,19 @@ export function devLaunchInspect(ip: string, serial = deviceSerialFor(ip)): { in
   }
 }
 
+/**
+ * The one rule for a dev-app launch's `inspect`, shared by the Dev App tab's launch IPCs (local / RCE / relay) and
+ * the MCP `launch_app` op: an explicit choice wins — `inspect: true` on the call, or an `inspect` launch param the
+ * caller set themselves (then they attach, not main) — otherwise a `dev` launch follows {@link devLaunchInspect}.
+ * Non-dev app ids never carry it.
+ */
+export function launchInspectFor(appId: string, ip: string, serial?: string, explicit?: boolean, launchParams?: unknown): { inspect: boolean; serial?: string } {
+  if (explicit === true) return { inspect: true, serial };
+  const callerChose = !!launchParams && typeof launchParams === 'object' && 'inspect' in (launchParams as Record<string, unknown>);
+  if (appId !== 'dev' || callerChose) return { inspect: false, serial };
+  return devLaunchInspect(ip, serial);
+}
+
 /** Called by the Settings save path when timing overrides change (lazy-required there to avoid a cycle). */
 export function refreshTsHeapPolling(): void {
   controllerSingleton?.refreshHeapPolling();
