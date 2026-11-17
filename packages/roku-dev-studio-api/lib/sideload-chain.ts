@@ -64,6 +64,8 @@ export interface SideloadChainOpts {
   /** Explicit Delete-then-Install. Resets the dev channel's registry — opt-in only. */
   cleanInstall?: boolean;
   log?: LogFn;
+  /** ECP path used to relaunch an identical build (default `/launch/dev`; e.g. `/launch/dev?inspect=true`). */
+  launchPath?: string;
   /** Test seam for the app-state poll delay. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -192,9 +194,9 @@ async function closeDevChannel(t: SideloadTransport, log: LogFn, sleep: (ms: num
 }
 
 /** The device already has this exact build and did not launch it — launch it over ECP. */
-async function launchDev(t: SideloadTransport, log: LogFn, why: string): Promise<SideloadResult> {
-  log(`Sideload: ${why} — relaunching the installed channel (launch/dev) instead of reinstalling.`);
-  const r = await t.ecpPost('/launch/dev');
+async function launchDev(t: SideloadTransport, log: LogFn, why: string, launchPath = '/launch/dev'): Promise<SideloadResult> {
+  log(`Sideload: ${why} — relaunching the installed channel (${launchPath}) instead of reinstalling.`);
+  const r = await t.ecpPost(launchPath);
   const ok = r.statusCode >= 200 && r.statusCode < 300;
   log(ok ? `Sideload[Launch]: status=${r.statusCode} ok` : `Sideload[Launch]: status=${r.statusCode} body=${snippet(r.text)}`);
   if (ok) return { success: true, message: 'Same build already installed — channel relaunched on the device.' };
@@ -205,7 +207,7 @@ async function launchDev(t: SideloadTransport, log: LogFn, why: string): Promise
 }
 
 export async function runSideloadChain(t: SideloadTransport, opts: SideloadChainOpts): Promise<SideloadResult> {
-  const { files, extraFields = [], cleanInstall = false, log = () => undefined, sleep = defaultSleep } = opts;
+  const { files, extraFields = [], cleanInstall = false, log = () => undefined, sleep = defaultSleep, launchPath = '/launch/dev' } = opts;
   const postWith = (submit: string) => t.postInstall([{ name: 'mysubmit', value: submit }, ...extraFields], files);
   const postDelete = () =>
     t.postInstall(
@@ -260,7 +262,7 @@ export async function runSideloadChain(t: SideloadTransport, opts: SideloadChain
   const replaceIdentical = isIdenticalBuildReply(text);
   let parsed = parsePluginInstallResponse(text);
   logResp('Replace', statusCode, text, !replaceIdentical && parsed.success);
-  if (replaceIdentical) return launchDev(t, log, 'device reported an identical build');
+  if (replaceIdentical) return launchDev(t, log, 'device reported an identical build', launchPath);
 
   // 4) Unrecognized Replace body (older firmware) — retry Install.
   if (!parsed.success && !parsed.authFailed && !isFailureBody(text)) {
@@ -274,7 +276,7 @@ export async function runSideloadChain(t: SideloadTransport, opts: SideloadChain
     logResp('Install', retry.statusCode, retry.text, !retryIdentical && retryParsed.success);
     statusCode = retry.statusCode;
     text = retry.text;
-    if (retryIdentical) return launchDev(t, log, 'device reported an identical build');
+    if (retryIdentical) return launchDev(t, log, 'device reported an identical build', launchPath);
     parsed = retryParsed;
   }
 

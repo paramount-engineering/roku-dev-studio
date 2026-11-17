@@ -153,12 +153,25 @@ function copyDemoRokuAssets() {
     return;
   }
   const dest = join(dist, 'roku-components', 'demo');
-  const entries = ['manifest', 'source', 'components', 'images', 'data'];
-  for (const entry of entries) {
+  // The ONE entry list lives in the (just-built) demo composer.
+  const { DEMO_PACKAGE_ENTRIES } = require(join(dist, 'lib', 'demo-channel-template.js'));
+  for (const entry of DEMO_PACKAGE_ENTRIES) {
     const entrySrc = join(src, entry);
     if (!existsSync(entrySrc)) continue;
     cpSync(entrySrc, join(dest, entry), { recursive: true });
   }
   console.log('build.mjs: copied demo channel Roku assets →', 'dist/roku-components/demo');
+  // The TypeScript (RSG 2.0) Showcase TS ships as the committed overlay `roku-components/demo/dist-ts/` — only
+  // what its rk build adds over the BrightScript files (manifest, compiled bundle + map, rsg-tween-shim; written
+  // by `npm run build:demo-ts` in a temp dir with the SDK's own rk). buildDemoZip composes it over the same files
+  // at install time, so neither this build nor CI needs the SDK toolchain and the BrightScript is never duplicated.
+  // The TypeScript sources/config beside them (src/, roku-config.ts, package.json, …) are not shipped.
+  const tsSrc = join(src, 'dist-ts');
+  if (existsSync(tsSrc)) {
+    cpSync(tsSrc, join(dest, 'dist-ts'), { recursive: true });
+    console.log('build.mjs: copied TypeScript demo overlay →', 'dist/roku-components/demo/dist-ts');
+  } else {
+    console.warn('build.mjs: roku-components/demo/dist-ts not found — run `npm run build:demo-ts`; Try Demo App → Showcase TS will fail at runtime.');
+  }
 }
 copyDemoRokuAssets();

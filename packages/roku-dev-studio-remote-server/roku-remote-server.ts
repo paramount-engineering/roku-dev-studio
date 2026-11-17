@@ -210,6 +210,8 @@ const networkInspector = new NetworkInspectorService(networkListener);
 // decide whether to even offer the BrightScript Debugger UI for a device managed by this server
 // (see `capabilities.debugger` handling in the app's `main/ipc/remote-handlers.ts`).
 let debugSessionController: any = null;
+/** Same `filters` parser the Electron IPC handler uses (assigned with the controller below). */
+let normalizeExceptionFilters: typeof import('roku-dev-studio-api/lib/debugger/debug-session-controller')['normalizeExceptionFilters'] = () => [];
 let DEBUGGER_ENDPOINTS_AVAILABLE = false;
 const debuggerSseClients = new Set<any>();
 
@@ -228,9 +230,79 @@ try {
   const debugControllerPkg =
     require('roku-dev-studio-api/lib/debugger/debug-session-controller') as typeof import('roku-dev-studio-api/lib/debugger/debug-session-controller');
   debugSessionController = new debugControllerPkg.DebugSessionController((event, payload) => debuggerBroadcast(event, payload));
+  normalizeExceptionFilters = debugControllerPkg.normalizeExceptionFilters;
   DEBUGGER_ENDPOINTS_AVAILABLE = true;
 } catch (e) {
   log(`[Debugger] Init failed — BrightScript Debugger routes disabled: ${errMsg(e)}`);
+}
+
+// The TypeScript (RSG 2.0 / Hermes) debugger on CDP port 9999 — the same shared-controller shape as the
+// BrightScript one above (shared from `roku-dev-studio-api/lib/ts-debugger`, the identical code the
+// Electron app runs). One session per device runs HERE (the server has LAN access to 9999) and its events
+// fan out over /ts-debugger/stream, so several desktop clients watching the same device share one
+// single-client inspector session instead of displacing each other. `TS_DEBUGGER_ENDPOINTS_AVAILABLE`
+// gates `capabilities.tsDebugger`, which the desktop app reads to decide whether to offer the UI.
+let tsDebugSessionController: any = null;
+let TS_DEBUGGER_ENDPOINTS_AVAILABLE = false;
+let tsFetchHermesTargets: ((ip: string, timeoutMs?: number) => Promise<Array<{ id: string; title: string }> | null>) | null = null;
+let tsAttachWhenUp: typeof import('roku-dev-studio-api/lib/ts-debugger/auto-attach').attachTsDebuggerWhenUp | null = null;
+const tsDebuggerSseClients = new Set<any>();
+// Heap-poll cadence per device: the relay has no Settings of its own, so the desktop sends its Settings → Timing
+// value on /ts-debugger/attach and /ts-debugger/perf-start (validated in tsNoteHeapPollMs); 2 s until it does.
+const tsHeapPollOverrides = new Map<string, number>();
+
+function tsNoteHeapPollMs(ip: string, v: unknown): void {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 500 || v > 60000) return;
+  if (tsHeapPollOverrides.get(ip) === v) return;
+  tsHeapPollOverrides.set(ip, v);
+  tsDebugSessionController?.refreshHeapPolling(); // re-arms a live session's timer; a fresh attach reads the map itself
+}
+
+/** Auto Connect → TS after an `inspect` install/launch: the shared waiter polls 9999 and attaches HERE (the
+ *  desktop never dials a relay device's 9999 — the session is relay-hosted and fans out over the stream). */
+function tsAutoAttach(ip: string): void {
+  if (!TS_DEBUGGER_ENDPOINTS_AVAILABLE || !tsAttachWhenUp || !tsFetchHermesTargets) return;
+  const probe = tsFetchHermesTargets;
+  void tsAttachWhenUp(tsDebugSessionController, ip, {
+    probe: async (target) => ({ running: !!(await probe(target, 800))?.[0] }),
+    log: (m: string) => log(`[TS Debugger] ${m}`)
+  });
+}
+
+function tsDebuggerBroadcast(type: string, payload: unknown): void {
+  const line = `data: ${JSON.stringify({ type, payload })}\n\n`;
+  for (const client of tsDebuggerSseClients) {
+    try {
+      client.write(line);
+    } catch {
+      /* drop dead subscribers on next close event */
+    }
+  }
+}
+
+try {
+  const tsControllerPkg =
+    require('roku-dev-studio-api/lib/ts-debugger/ts-debug-session-controller') as typeof import('roku-dev-studio-api/lib/ts-debugger/ts-debug-session-controller');
+  tsFetchHermesTargets = (
+    require('roku-dev-studio-api/lib/ts-debugger/hermes-cdp-client') as typeof import('roku-dev-studio-api/lib/ts-debugger/hermes-cdp-client')
+  ).fetchHermesTargets;
+  tsAttachWhenUp = (
+    require('roku-dev-studio-api/lib/ts-debugger/auto-attach') as typeof import('roku-dev-studio-api/lib/ts-debugger/auto-attach')
+  ).attachTsDebuggerWhenUp;
+  tsDebugSessionController = new tsControllerPkg.TsDebugSessionController({
+    emit: (kind, payload) => tsDebuggerBroadcast(kind, payload),
+    // The server is on the device's LAN — dial 9999 directly (no tunnel like the Electron app's RCE path).
+    createConnection: async () => undefined,
+    // A relay has no developer project, so no source map: frames stay as compiled positions; the desktop
+    // app decodes them against its own copy of the project when it has one.
+    resolveSourceMap: () => null,
+    heapPollMs: (ip: string) => tsHeapPollOverrides.get(ip) ?? 2000,
+    downloadsDir: () => os.tmpdir(),
+    log: (m: string) => log(`[TS Debugger] ${m}`)
+  });
+  TS_DEBUGGER_ENDPOINTS_AVAILABLE = true;
+} catch (e) {
+  log(`[TS Debugger] Init failed — TypeScript Debugger routes disabled: ${errMsg(e)}`);
 }
 
 // Persist enable/port config on the server so it survives restarts (the systemd/launchd service
@@ -1263,6 +1335,8 @@ async function handleRequest(req, res) {
           // startup (see DEBUGGER_ENDPOINTS_AVAILABLE above), so an older/reduced-build server
           // correctly tells the app it can't offer the debugger for devices managed here.
           debugger: DEBUGGER_ENDPOINTS_AVAILABLE,
+          // TypeScript (RSG 2.0 / Hermes) debugger on port 9999 — same real check as `debugger`.
+          tsDebugger: TS_DEBUGGER_ENDPOINTS_AVAILABLE,
 
           // Advanced features
           appConnector: true,     // RALE App Connector / Inspector
@@ -1528,6 +1602,39 @@ async function handleRequest(req, res) {
     // BrightScript Debugger — live SSE event stream (per-device REST routes
     // live under /device/:ip/debugger/* further below)
     // ============================================
+    if (pathname === '/ts-debugger/stream' && method === 'GET') {
+      if (!TS_DEBUGGER_ENDPOINTS_AVAILABLE) {
+        return sendError(res, 'TypeScript Debugger is not available on this server', 503);
+      }
+      const sseHeaders: Record<string, string> = {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no'
+      };
+      if (res._corsOrigin) sseHeaders['Access-Control-Allow-Origin'] = res._corsOrigin;
+      res.writeHead(200, sseHeaders);
+      tsDebuggerSseClients.add(res);
+      const heartbeat = setInterval(() => {
+        try {
+          res.write(': ping\n\n');
+        } catch {
+          /* ignore */
+        }
+      }, 25000);
+      let sseCleaned = false;
+      const cleanupSse = () => {
+        if (sseCleaned) return;
+        sseCleaned = true;
+        clearInterval(heartbeat);
+        tsDebuggerSseClients.delete(res);
+      };
+      req.on('close', cleanupSse);
+      res.on('close', cleanupSse);
+      res.on('error', cleanupSse);
+      return;
+    }
+
     if (pathname === '/debugger/stream' && method === 'GET') {
       if (!DEBUGGER_ENDPOINTS_AVAILABLE) {
         return sendError(res, 'BrightScript Debugger is not available on this server', 503);
@@ -1769,6 +1876,10 @@ async function handleRequest(req, res) {
         return sendError(res, 'BrightScript Debugger is not available on this server', 503);
       }
 
+      if (subPath.startsWith('/ts-debugger/') && !TS_DEBUGGER_ENDPOINTS_AVAILABLE) {
+        return sendError(res, 'TypeScript Debugger is not available on this server', 503);
+      }
+
       // Get device info
       if (subPath === '/info' && method === 'GET') {
         try {
@@ -1808,7 +1919,19 @@ async function handleRequest(req, res) {
               .join('&');
           }
         }
+        // Auto Connect → TS: `{ inspect: true }` on a dev launch adds `inspect=true` (the OS 16 launch then holds
+        // the program for the Hermes inspector) and this server attaches its own TS session once 9999 answers.
+        const inspect = appId === 'dev' && params?.inspect === true && TS_DEBUGGER_ENDPOINTS_AVAILABLE;
+        if (inspect) {
+          const q = new URLSearchParams(launchParams);
+          q.set('inspect', 'true');
+          launchParams = q.toString();
+        }
         const result = await launch(ip, appId, launchParams);
+        if (inspect && result.success) {
+          log(`[TS Debugger] launch/dev?inspect=true on ${ip} — waiting for the inspector`);
+          tsAutoAttach(ip);
+        }
         return sendJson(res, result);
       }
 
@@ -1899,6 +2022,7 @@ async function handleRequest(req, res) {
         let uploadName = '';
         let password = null;
         let remoteDebugFlag = false;
+        let inspectFlag = false;
 
         if (contentType.includes('multipart/form-data')) {
           const boundaryMatch = contentType.match(/boundary=([^;]+)/);
@@ -1918,6 +2042,10 @@ async function handleRequest(req, res) {
 
           password = parts.password;
           remoteDebugFlag = parts.remotedebug === '1' || parts.remotedebug === 'true';
+          // RSG 2.0 + TypeScript flag on the desktop. Without a TS controller here nobody could attach, and an
+          // `inspect` launch would hold the app for a debugger that never comes — so the flag is dropped.
+          inspectFlag = (parts.inspect === '1' || parts.inspect === 'true') && TS_DEBUGGER_ENDPOINTS_AVAILABLE;
+          if (!inspectFlag && (parts.inspect === '1' || parts.inspect === 'true')) log(`Sideload: inspect=1 ignored — TypeScript Debugger unavailable on this server`);
 
           if (parts.file && parts.file.data) {
             // Forward the uploaded bytes straight to the device. They used to be written under
@@ -1938,16 +2066,26 @@ async function handleRequest(req, res) {
         }
 
         try {
-          // remotedebug=1 rides on the Replace; the chain closes the running channel first so the
-          // flag is honored without a Delete (which wipes the dev channel's registry).
+          // remotedebug=1 / inspect=1 ride on the Replace; the chain closes the running channel first so the
+          // flags are honored without a Delete (which wipes the dev channel's registry). An identical build
+          // is relaunched with `?inspect=true` so the TS debugger still gets its hold.
+          const extraFields = [
+            ...(remoteDebugFlag ? [{ name: 'remotedebug', value: '1' }] : []),
+            ...(inspectFlag ? [{ name: 'inspect', value: '1' }] : [])
+          ];
           const result = await sideloadChannel({
             ip,
             zipData,
             filename: uploadName,
             password,
             log: (msg) => log(msg),
-            ...(remoteDebugFlag ? { extraFields: [{ name: 'remotedebug', value: '1' }] } : {})
+            ...(extraFields.length ? { extraFields } : {}),
+            ...(inspectFlag ? { launchPath: '/launch/dev?inspect=true' } : {})
           });
+          if (inspectFlag && result.success) {
+            log(`[TS Debugger] inspect install on ${ip} — waiting for the inspector`);
+            tsAutoAttach(ip);
+          }
           return sendJson(res, result);
         } catch (error) {
           return sendJson(res, { success: false, error: `Upload failed: ${errMsg(error)}` });
@@ -2186,6 +2324,18 @@ async function handleRequest(req, res) {
         }
       }
 
+      // Exception breakpoints (Roku OS 14.1+, protocol 3.3): `filters` = [{ filter: 'caught'|'uncaught', conditionExpression? }].
+      if (subPath === '/debugger/set-exception-breakpoints' && method === 'POST') {
+        try {
+          const body = await readBody(req);
+          const params = parseJson(body) || {};
+          const data = await debugSessionController.setExceptionBreakpoints(ip, normalizeExceptionFilters(params.filters));
+          return sendJson(res, { success: true, data });
+        } catch (error) {
+          return sendJson(res, { success: false, error: errMsg(error) });
+        }
+      }
+
       if (subPath === '/debugger/remove-breakpoints-by-location' && method === 'POST') {
         try {
           const body = await readBody(req);
@@ -2197,6 +2347,159 @@ async function handleRequest(req, res) {
           return sendJson(res, { success: true, data });
         } catch (error) {
           return sendJson(res, { success: false, error: errMsg(error) });
+        }
+      }
+
+      // TypeScript (RSG 2.0 / Hermes) debugger on CDP port 9999 — the server owns one shared session per
+      // device and fans events over /ts-debugger/stream. Every route wraps the shared controller call so a
+      // rejection ("Attach first." etc.) becomes a normal { success: false } instead of a 500.
+      if (subPath === '/ts-debugger/attach' && method === 'POST') {
+        try {
+          tsNoteHeapPollMs(ip, (parseJson(await readBody(req)) || {}).heapPollMs);
+          const st = await tsDebugSessionController.attach(ip);
+          if (st.state === 'error') return sendJson(res, { success: false, error: st.error || 'Attach failed.', data: st });
+          return sendJson(res, { success: true, data: st });
+        } catch (error) {
+          return sendJson(res, { success: false, error: errMsg(error) });
+        }
+      }
+
+      if (subPath === '/ts-debugger/detach' && method === 'POST') {
+        try {
+          await tsDebugSessionController.detach(ip);
+          return sendJson(res, { success: true });
+        } catch (error) {
+          return sendJson(res, { success: false, error: errMsg(error) });
+        }
+      }
+
+      if (subPath === '/ts-debugger/status' && method === 'GET') {
+        return sendJson(res, { success: true, data: tsDebugSessionController.status(ip) });
+      }
+
+      if (subPath === '/ts-debugger/probe' && method === 'GET') {
+        try {
+          const targets = tsFetchHermesTargets ? await tsFetchHermesTargets(ip, 1500) : null;
+          const first = targets && targets[0];
+          return sendJson(res, { success: true, data: first ? { running: true, ...first } : { running: false } });
+        } catch (error) {
+          return sendJson(res, { success: true, data: { running: false, error: errMsg(error) } });
+        }
+      }
+
+      if (subPath === '/ts-debugger/pause' && method === 'POST') {
+        try { await tsDebugSessionController.pause(ip); return sendJson(res, { success: true }); }
+        catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/continue' && method === 'POST') {
+        try { await tsDebugSessionController.resume(ip); return sendJson(res, { success: true }); }
+        catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/step' && method === 'POST') {
+        try {
+          const kind = (parseJson(await readBody(req)) || {}).kind;
+          if (kind === 'in') await tsDebugSessionController.stepIn(ip);
+          else if (kind === 'out') await tsDebugSessionController.stepOut(ip);
+          else await tsDebugSessionController.stepOver(ip);
+          return sendJson(res, { success: true });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/evaluate' && method === 'POST') {
+        try {
+          const params = parseJson(await readBody(req)) || {};
+          const data = await tsDebugSessionController.evaluate(ip, String(params.expression || ''), typeof params.frameIndex === 'number' ? params.frameIndex : undefined);
+          return sendJson(res, { success: true, data });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/variables' && method === 'POST') {
+        try {
+          const params = parseJson(await readBody(req)) || {};
+          const data = await tsDebugSessionController.variables(ip, String(params.objectId || ''));
+          return sendJson(res, { success: true, data });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/console' && method === 'POST') {
+        try {
+          const params = parseJson(await readBody(req)) || {};
+          const data = tsDebugSessionController.console(ip, typeof params.afterCursor === 'number' ? params.afterCursor : 0);
+          return sendJson(res, { success: true, data });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/errors' && method === 'GET') {
+        return sendJson(res, { success: true, data: tsDebugSessionController.errors(ip) });
+      }
+
+      if (subPath === '/ts-debugger/set-breakpoint' && method === 'POST') {
+        try {
+          const params = parseJson(await readBody(req)) || {};
+          // The desktop pre-resolves the compiled position from its own source map (the relay has none).
+          const g = params.generated;
+          const generated = g && typeof g === 'object' && typeof g.line === 'number' && typeof g.column === 'number' ? { line: g.line, column: g.column } : undefined;
+          const data = await tsDebugSessionController.setBreakpoint(ip, String(params.file || ''), Number(params.line), typeof params.condition === 'string' ? params.condition : undefined, generated);
+          return sendJson(res, { success: true, data });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/remove-breakpoint' && method === 'POST') {
+        try {
+          const params = parseJson(await readBody(req)) || {};
+          await tsDebugSessionController.removeBreakpoint(ip, String(params.id || ''));
+          return sendJson(res, { success: true });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/set-exception-breakpoints' && method === 'POST') {
+        try {
+          const params = parseJson(await readBody(req)) || {};
+          const data = await tsDebugSessionController.setExceptionBreakpoints(ip, { caught: !!params.caught, uncaught: !!params.uncaught });
+          return sendJson(res, { success: true, data });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/set-watches' && method === 'POST') {
+        try {
+          const params = parseJson(await readBody(req)) || {};
+          const data = tsDebugSessionController.setWatches(ip, Array.isArray(params.watches) ? params.watches.filter((w: unknown): w is string => typeof w === 'string') : []);
+          return sendJson(res, { success: true, data });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/perf-start' && method === 'POST') {
+        try {
+          const params = parseJson(await readBody(req)) || {};
+          tsNoteHeapPollMs(ip, params.heapPollMs);
+          const data = await tsDebugSessionController.perfStart(ip, typeof params.serial === 'string' ? params.serial : undefined);
+          return sendJson(res, { success: true, data });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/perf-stop' && method === 'POST') {
+        try { await tsDebugSessionController.perfStop(ip); return sendJson(res, { success: true }); }
+        catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      if (subPath === '/ts-debugger/collect-garbage' && method === 'POST') {
+        try {
+          const data = await tsDebugSessionController.collectGarbage(ip);
+          return sendJson(res, { success: true, data });
+        } catch (error) { return sendJson(res, { success: false, error: errMsg(error) }); }
+      }
+
+      // Heap snapshot: streamed as the raw .heapsnapshot JSON body (it can be 100+ MB — never wrap it in
+      // the { success, data } envelope). The desktop app pipes this straight to a file the user picked.
+      if (subPath === '/ts-debugger/heap-snapshot' && method === 'GET') {
+        try {
+          const snap = await tsDebugSessionController.heapSnapshotJson(ip);
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(snap.json) });
+          return res.end(snap.json);
+        } catch (error) {
+          return sendJson(res, { success: false, error: errMsg(error) }, 500);
         }
       }
     }

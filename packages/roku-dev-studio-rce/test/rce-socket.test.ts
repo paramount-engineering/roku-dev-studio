@@ -10,6 +10,8 @@
 
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
+import * as http from 'node:http';
+import * as net from 'node:net';
 import { WebSocketServer } from 'ws';
 
 import { RceSocket, buildPortBridgeUrl, connectRceSocket } from '../rce-socket';
@@ -116,6 +118,52 @@ describe('RceSocket', () => {
       assert.equal(socket.destroyed, true);
     } finally {
       await close();
+    }
+  });
+});
+
+describe('RceSocket as http createConnection', () => {
+  // The Hermes inspector (port 9999) is plain HTTP + WebSocket: Node's http client must run over this
+  // Duplex unmodified (roku-dev-studio-api/lib/ts-debugger/hermes-cdp-client.ts passes it as `createConnection`).
+  it('carries an HTTP GET through the tunnel', async () => {
+    const target = http.createServer((_req, res) => {
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify([{ id: '1', title: 'Roku Hermes Bridgeless' }]));
+    });
+    await new Promise<void>((r) => target.listen(0, '127.0.0.1', () => r()));
+    const targetPort = (target.address() as net.AddressInfo).port;
+    const { url, wss, close } = await startEchoServer();
+    // Fake bridge: each WebSocket is piped byte-for-byte to the HTTP server, like the real ports bridge.
+    wss.on('connection', (ws) => {
+      const tcp = net.connect(targetPort, '127.0.0.1');
+      ws.on('message', (data) => tcp.write(data as Buffer));
+      tcp.on('data', (data) => ws.send(data));
+      tcp.on('close', () => ws.close());
+      ws.on('close', () => tcp.destroy());
+    });
+    try {
+      const body = await new Promise<string>((resolve, reject) => {
+        http
+          .get(
+            {
+              host: 'XY0200WN2DN4',
+              port: 9999,
+              path: '/json/list',
+              createConnection: () => new RceSocket({ instanceApiUrl: 'unused', token: 'tok', port: 9999, urlOverride: url })
+            },
+            (res) => {
+              let text = '';
+              res.setEncoding('utf8');
+              res.on('data', (c: string) => { text += c; });
+              res.on('end', () => resolve(text));
+            }
+          )
+          .on('error', reject);
+      });
+      assert.deepEqual(JSON.parse(body), [{ id: '1', title: 'Roku Hermes Bridgeless' }]);
+    } finally {
+      await close();
+      target.close();
     }
   });
 });

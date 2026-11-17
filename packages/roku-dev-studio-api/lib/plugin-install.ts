@@ -52,6 +52,8 @@ export interface SideloadChannelOpts {
    * channel first, so Replace launches fresh with `remotedebug=1` honored.
    */
   cleanInstall?: boolean;
+  /** ECP path for the identical-build relaunch (default `/launch/dev`). */
+  launchPath?: string;
 }
 
 interface DeleteSideloadOpts {
@@ -134,7 +136,7 @@ async function postPluginInstall(
 /**
  * Sideload a channel package to a Roku device.
  */
-async function sideloadChannel({ ip, filePath, zipData, filename, password, log = (_m: string) => undefined, extraFields = [], cleanInstall = false }: SideloadChannelOpts) {
+async function sideloadChannel({ ip, filePath, zipData, filename, password, log = (_m: string) => undefined, extraFields = [], cleanInstall = false, launchPath }: SideloadChannelOpts) {
   const guard = validateDevRequest(ip, password);
   if (guard) return guard;
   let normalizedPath = '';
@@ -171,7 +173,7 @@ async function sideloadChannel({ ip, filePath, zipData, filename, password, log 
       ecpQuery: async (p) => toHttpReply(await ecpQuery(ip, p)),
       pressHome: () => ecpKeypress(ip, 'Home')
     };
-    return await runSideloadChain(transport, { files, extraFields, cleanInstall, log });
+    return await runSideloadChain(transport, { files, extraFields, cleanInstall, log, ...(launchPath ? { launchPath } : {}) });
   } catch (error: unknown) {
     // Branch on the original error code/message — `mapDeviceHttpError` collapses
     // these into a single generic string, so matching its output for

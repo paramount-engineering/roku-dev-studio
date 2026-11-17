@@ -352,6 +352,94 @@ describe('DebugProtocolClient connectSocket injection', () => {
   });
 });
 
+describe('DebugProtocolClient frame-index translation', () => {
+  const { EventEmitter } = require('node:events');
+  const { DebugProtocolClient } = require('../lib/debugger/protocol/debug-protocol-client');
+  class FakeSocket extends EventEmitter {
+    written: Buffer[] = [];
+    destroyed = false;
+    reply: Buffer | null = null;
+    write(data: Buffer): boolean {
+      this.written.push(data);
+      if (this.reply) {
+        const r = this.reply;
+        this.reply = null;
+        process.nextTick(() => this.emit('data', r));
+      }
+      return true;
+    }
+    destroy(): void { this.destroyed = true; }
+  }
+  const tick = () => new Promise((resolve) => process.nextTick(resolve));
+
+  it('sends the protocol (outermost-first) stack_frame_index for VARIABLES and EXECUTE once a STACKTRACE is known', async () => {
+    let socket!: FakeSocket;
+    const connectSocket = async (): Promise<FakeSocket> => {
+      socket = new FakeSocket();
+      socket.reply = fx('handshakeV3');
+      return socket;
+    };
+    const client = new DebugProtocolClient({ host: 'XY02EX9Q4M7N', connectSocket });
+    await client.connect(true);
+    socket.emit('data', fx('allThreadsStopped'));
+    const written: Buffer[] = [];
+    socket.write = (data: Buffer) => { written.push(data); return true; };
+
+    // Callers index frames innermost-first; the device numbers them from the outermost frame. With no
+    // STACKTRACE seen yet the index passes through untouched (legacy behaviour, also what the casing test relies on).
+    const pending0 = client.getVariables([], 0);
+    await tick();
+    assert.equal(written.length, 1);
+    assert.equal(written[0].readUInt32LE(17), 0, 'VARIABLES stack_frame_index without a known stack');
+    const reply0 = Buffer.from(fx('variables'));
+    reply0.writeUInt32LE(written[0].readUInt32LE(4), 4); // answer the id the client used
+    socket.emit('data', reply0);
+    await pending0;
+
+    // A two-frame STACKTRACE (main → doWork) teaches the count …
+    const stackPending = client.getStackTrace();
+    await tick();
+    const stackReply = Buffer.from(fx('stackTrace'));
+    stackReply.writeUInt32LE(written[1].readUInt32LE(4), 4);
+    socket.emit('data', stackReply);
+    await stackPending;
+    assert.equal(client.hasFrameCount(), true);
+
+    // … so innermost-first index 0 becomes protocol index 1 for VARIABLES …
+    const pending1 = client.getVariables([], 0);
+    await tick();
+    assert.equal(written[2].readUInt32LE(17), 1, 'VARIABLES stack_frame_index translated');
+    const reply1 = Buffer.from(fx('variables'));
+    reply1.writeUInt32LE(written[2].readUInt32LE(4), 4);
+    socket.emit('data', reply1);
+    await pending1;
+
+    // … and for EXECUTE (packet_length, request_id, command, thread_index, stack_frame_index).
+    void client.executeCommand('print 1', 0);
+    await tick();
+    assert.equal(written[3].readUInt32LE(16), 1, 'EXECUTE stack_frame_index translated');
+
+    // A stale index past the known stack must not be clamped to frame 0 silently.
+    await assert.rejects(client.getVariables([], 2), /Stack frame 2 does not exist \(the thread has 2 frames\)/);
+    await assert.rejects(client.executeCommand('print 1', 5), /Stack frame 5 does not exist/);
+    assert.equal(written.length, 4, 'nothing was sent for the stale indices');
+
+    await client.destroy();
+  });
+});
+
+describe('normalizeExceptionFilters', () => {
+  const { normalizeExceptionFilters } = require('../lib/debugger/debug-session-controller');
+  it('keeps only caught/uncaught entries and trims an optional condition', () => {
+    assert.deepEqual(normalizeExceptionFilters(undefined), []);
+    assert.deepEqual(normalizeExceptionFilters('caught'), []);
+    assert.deepEqual(
+      normalizeExceptionFilters([{ filter: 'caught' }, { filter: 'bogus' }, null, { filter: 'uncaught', conditionExpression: '  x > 1 ' }, { filter: 'caught', conditionExpression: '   ' }]),
+      [{ filter: 'caught' }, { filter: 'uncaught', conditionExpression: 'x > 1' }, { filter: 'caught' }]
+    );
+  });
+});
+
 describe('versionGte', () => {
   it('gates protocol-version-specific request fields', () => {
     assert.equal(versionGte('3.2.0', 3, 1, 0), true);

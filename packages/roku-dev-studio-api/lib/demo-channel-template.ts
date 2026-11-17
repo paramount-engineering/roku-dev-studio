@@ -3,9 +3,13 @@
  * .zip on disk.
  *
  * Unlike BrightScript Fiddle (`bs-fiddle-template.ts`), this channel is
- * entirely static — no per-run templating, no user code injected. Every
- * file is a 1:1 copy of `roku-components/demo/` (copied into
- * `dist/roku-components/demo/` by `build.mjs`) into the output zip.
+ * static — no per-run templating, no user code injected. The BrightScript
+ * Showcase is a 1:1 copy of `roku-components/demo/` (copied into
+ * `dist/roku-components/demo/` by `build.mjs`). The TypeScript (RSG 2.0)
+ * Showcase TS is the SAME tree with the `<ShowcaseShelf>` anchor mounted in
+ * the scene and `roku-components/demo/dist-ts/bundle/` laid over it — only
+ * what the rk build adds (manifest, compiled bundle, rsg-tween-shim). The
+ * BrightScript lives once; both apps are composed here at install time.
  */
 
 const fs = require('fs');
@@ -13,9 +17,14 @@ const os = require('os');
 const path = require('path');
 const archiver = require('archiver');
 
+export type DemoApp = 'brs' | 'ts';
+
 export interface BuildDemoZipOpts {
   /** Optional override for the temp directory (defaults to OS temp). */
   tmpDir?: string;
+  /** Which bundled demo: the BrightScript Showcase (default) or the TypeScript (RSG 2.0) Showcase TS,
+   *  composed from the same tree plus the committed `roku-components/demo/dist-ts/` overlay. */
+  app?: DemoApp;
 }
 
 export interface BuildDemoZipResult {
@@ -31,15 +40,16 @@ export interface BuildDemoZipResult {
  * doc comment for why. At runtime this file lives at
  * `dist/lib/demo-channel-template.js`, so `__dirname` is `<pkg>/dist/lib`.
  */
-function resolveDemoAssetsDir(): string {
-  // <pkg>/dist/lib → up 4 → repo root → roku-components/demo
-  const repoCandidate = path.resolve(__dirname, '..', '..', '..', '..', 'roku-components', 'demo');
+function resolveDemoAssetsDir(...segments: string[]): string {
+  const rel = segments.length ? segments : ['demo'];
+  // <pkg>/dist/lib → up 4 → repo root → roku-components/<…>
+  const repoCandidate = path.resolve(__dirname, '..', '..', '..', '..', 'roku-components', ...rel);
   if (fs.existsSync(repoCandidate)) return repoCandidate;
-  // <pkg>/dist/lib → up 1 → <pkg>/dist → roku-components/demo
-  const distCandidate = path.resolve(__dirname, '..', 'roku-components', 'demo');
+  // <pkg>/dist/lib → up 1 → <pkg>/dist → roku-components/<…>
+  const distCandidate = path.resolve(__dirname, '..', 'roku-components', ...rel);
   if (fs.existsSync(distCandidate)) return distCandidate;
   throw new Error(
-    'roku-components/demo assets not found. Expected at ' +
+    `roku-components/${rel.join('/')} assets not found. Expected at ` +
       repoCandidate +
       ' (repo) or ' +
       distCandidate +
@@ -54,6 +64,11 @@ function readDemoAssetText(relPath: string): string {
 function readDemoAssetBuffer(relPath: string): Buffer {
   return fs.readFileSync(path.join(resolveDemoAssetsDir(), relPath));
 }
+
+/** The BrightScript package = these five top-level entries of `roku-components/demo/`; everything else there is the
+ * TypeScript project or repo-only. The ONE list: `build.mjs` ships them and `scripts/build-demo-ts.mjs` composes
+ * rk's input from them. */
+const DEMO_PACKAGE_ENTRIES: ReadonlyArray<string> = ['manifest', 'source', 'components', 'images', 'data'];
 
 /** The full inventory of files packaged into the demo channel zip. Paths are
  * relative to `roku-components/demo/` and mirror the in-zip layout. Deliberately
@@ -77,9 +92,41 @@ const DEMO_ZIP_BINARY_ENTRIES: ReadonlyArray<string> = [
   'images/splash.png'
 ];
 
-async function buildDemoZip({ tmpDir }: BuildDemoZipOpts = {}): Promise<BuildDemoZipResult> {
+/** `demo/components/MainScene.xml` carries an `rds:ts-anchor` comment where the TypeScript (RSG 2.0) build
+ * mounts its `<ShowcaseShelf>` anchor node (`demo/src/components/showcase-shelf.tsx`). The BrightScript
+ * Showcase ships the comment as-is; Showcase TS swaps it for the node. This is the ONE place the swap lives —
+ * `scripts/build-demo-ts.mjs` applies it to rk's input and `buildDemoZip` to the installed package. */
+const TS_ANCHOR_MARKER = /<!--\s*rds:ts-anchor[\s\S]*?-->/;
+const TS_ANCHOR_NODE =
+  '<!-- TypeScript (RSG 2.0) anchor node — demo/src/components/showcase-shelf.tsx. RenderGrid /\n' +
+  '             UpdateFocusHighlight feed it; TriggerTsCrash / AllocateHeap / GetTsState drive its fields. -->\n' +
+  '        <ShowcaseShelf id="tsShelf" translation="[1200, 164]" crashNonce="0" allocateMb="0" focusedIndex="0" />';
+
+function applyTsAnchor(mainSceneXml: string): string {
+  if (!TS_ANCHOR_MARKER.test(mainSceneXml)) {
+    throw new Error('roku-components/demo/components/MainScene.xml has no rds:ts-anchor marker');
+  }
+  return mainSceneXml.replace(TS_ANCHOR_MARKER, TS_ANCHOR_NODE);
+}
+
+async function buildDemoZip({ tmpDir, app = 'brs' }: BuildDemoZipOpts = {}): Promise<BuildDemoZipResult> {
   const baseTmp = tmpDir || os.tmpdir();
-  const zipPath = path.join(baseTmp, `rds-demo-${Date.now()}.zip`);
+  const zipPath = path.join(baseTmp, `rds-demo-${app}-${Date.now()}.zip`);
+  // Both apps start from the same BrightScript tree. Showcase TS then mounts the <ShowcaseShelf> anchor in the
+  // scene and lays the committed `demo/dist-ts/bundle/` overlay on top: rk's generated manifest,
+  // source/compiled/index.js and the rsg-tween-shim component. Its source map stays out of the package.
+  const entries = new Map<string, string | Buffer>();
+  for (const rel of DEMO_ZIP_TEXT_ENTRIES) entries.set(rel, readDemoAssetText(rel));
+  for (const rel of DEMO_ZIP_BINARY_ENTRIES) entries.set(rel, readDemoAssetBuffer(rel));
+  if (app === 'ts') {
+    entries.set('components/MainScene.xml', applyTsAnchor(readDemoAssetText('components/MainScene.xml')));
+    const overlay = resolveDemoAssetsDir('demo', 'dist-ts', 'bundle');
+    for (const rel of fs.readdirSync(overlay, { recursive: true }) as string[]) {
+      const abs = path.join(overlay, rel);
+      if (rel.endsWith('.map') || !fs.statSync(abs).isFile()) continue;
+      entries.set(rel.split(path.sep).join('/'), fs.readFileSync(abs));
+    }
+  }
 
   await new Promise<void>((resolve, reject) => {
     const output = fs.createWriteStream(zipPath);
@@ -93,13 +140,7 @@ async function buildDemoZip({ tmpDir }: BuildDemoZipOpts = {}): Promise<BuildDem
     archive.on('error', (err: Error) => reject(err));
 
     archive.pipe(output);
-
-    for (const rel of DEMO_ZIP_TEXT_ENTRIES) {
-      archive.append(readDemoAssetText(rel), { name: rel });
-    }
-    for (const rel of DEMO_ZIP_BINARY_ENTRIES) {
-      archive.append(readDemoAssetBuffer(rel), { name: rel });
-    }
+    for (const [name, data] of entries) archive.append(data, { name });
 
     void archive.finalize();
   });
@@ -108,7 +149,9 @@ async function buildDemoZip({ tmpDir }: BuildDemoZipOpts = {}): Promise<BuildDem
 }
 
 module.exports = {
-  buildDemoZip
+  DEMO_PACKAGE_ENTRIES,
+  applyTsAnchor,
+  buildDemoZip,
+  resolveDemoAssetsDir
 };
-
-export { buildDemoZip };
+export { DEMO_PACKAGE_ENTRIES, applyTsAnchor, buildDemoZip, resolveDemoAssetsDir };

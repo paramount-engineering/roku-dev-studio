@@ -123,6 +123,16 @@ describe('rceSideload — identical build', () => {
     assert.ok(ecpCalls.some((u) => u.endsWith('/api/v0/ports/8060/http/launch/dev')), ecpCalls.join('\n'));
     assert.doesNotMatch(calls[1].init.body!.toString(), /Delete/);
   });
+
+  it('inspect: posts inspect=1 and relaunches with /launch/dev?inspect=true (TypeScript debugger)', async () => {
+    responses.push({ status: 401, body: '', headers: { 'www-authenticate': CHALLENGE } });
+    responses.push({ status: 200, body: 'Identical to previous version -- not replacing.' });
+
+    const result = await rceSideload(OPTS, Buffer.from('zip'), 'c.zip', true, { inspect: true });
+    assert.equal(result.success, true);
+    assert.match(calls[1].init.body!.toString(), /name="inspect"[\s\S]{0,8}1/);
+    assert.ok(ecpCalls.some((u) => u.endsWith('/api/v0/ports/8060/http/launch/dev?inspect=true')), ecpCalls.join('\n'));
+  });
 });
 
 describe('rceDeleteSideload', () => {

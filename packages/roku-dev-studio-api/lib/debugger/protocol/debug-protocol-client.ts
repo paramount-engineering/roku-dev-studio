@@ -147,7 +147,18 @@ export class DebugProtocolClient extends EventEmitter {
 
   private isStopped = false;
   private primaryThread = 0;
+  /** Index of the thread the last ALL_THREADS_STOPPED / THREAD_ATTACHED update named (the one that halted). */
+  get stoppedThreadIndex(): number {
+    return this.primaryThread;
+  }
   private stackFrameIndex = 0;
+  /**
+   * Frames per thread from the last STACKTRACE, keyed by thread index. The protocol's `stack_frame_index`
+   * counts from the OUTERMOST frame (0 = where the thread started) while STACKTRACE lists frames innermost
+   * first — the order every caller (sidebar, MCP) uses. Verified on Roku OS 16 / protocol 3.5: with three
+   * frames, index 0 returned the outermost frame's locals. `protocolFrameIndex` translates on the way in.
+   */
+  private frameCounts = new Map<number, number>();
 
   /** True while a thread is halted (stopped at entry / breakpoint / STOP / step / error).
    *  The device only reliably REGISTERS breakpoints added from a halted state, so the
@@ -385,6 +396,7 @@ export class DebugProtocolClient extends EventEmitter {
       if (!isValidStop) return;
       const eventName = reason === 'RuntimeError' || reason === 'CaughtRuntimeError' ? 'runtime-error' : 'suspend';
       this.primaryThread = (data.threadIndex as number) ?? this.primaryThread;
+      this.frameCounts.clear(); // a new halt, new stacks
       if (type === 'AllThreadsStopped') this.stackFrameIndex = 0;
       this.emit(eventName, data);
     } else if (type === 'IOPortOpened') {
@@ -478,7 +490,27 @@ export class DebugProtocolClient extends EventEmitter {
   async getStackTrace(threadIndex = this.primaryThread): Promise<AnyResult | undefined> {
     if (!this.isStopped || !(threadIndex > -1)) return undefined;
     const id = this.nextId();
-    return this.send(CommandCode.StackTrace, id, encodeStackTrace(id, threadIndex));
+    const result = await this.send(CommandCode.StackTrace, id, encodeStackTrace(id, threadIndex));
+    const data = (result?.data ?? {}) as { entries?: unknown; stackFrames?: unknown };
+    const entries = Array.isArray(data.entries) ? data.entries : Array.isArray(data.stackFrames) ? data.stackFrames : null;
+    if (entries) this.frameCounts.set(threadIndex, entries.length);
+    return result;
+  }
+
+  /** True once a STACKTRACE for `threadIndex` (default: the halted thread) has been seen since the last halt —
+   *  the controller fetches one first when this is false, so frame indices can be translated. */
+  hasFrameCount(threadIndex?: number): boolean {
+    return this.frameCounts.has(threadIndex ?? this.primaryThread);
+  }
+
+  /** Innermost-first frame index (what callers pass) → the protocol's outermost-first `stack_frame_index`.
+   *  Without a known frame count the index passes through unchanged. A stale index (the stack shrank since the
+   *  caller read it) throws rather than silently answering for frame 0. */
+  private protocolFrameIndex(threadIndex: number, uiIndex: number): number {
+    const count = this.frameCounts.get(threadIndex) ?? 0;
+    if (count === 0) return uiIndex;
+    if (uiIndex >= count) throw new Error(`Stack frame ${uiIndex} does not exist (the thread has ${count} frames) — refresh the call stack.`);
+    return count - 1 - uiIndex;
   }
 
   private requestVariables(
@@ -506,7 +538,7 @@ export class DebugProtocolClient extends EventEmitter {
     threadIndex = this.primaryThread
   ): Promise<AnyResult | undefined> {
     if (!this.isStopped || !(threadIndex > -1)) return undefined;
-    const frameIndex = stackFrameIndex ?? 0;
+    const frameIndex = this.protocolFrameIndex(threadIndex, stackFrameIndex ?? 0);
 
     // Protocol <3.1.0 predates per-entry case-insensitivity and has known device-side
     // casing bugs — mirror roku-debug's workaround: lowercase the root path segment
@@ -552,8 +584,9 @@ export class DebugProtocolClient extends EventEmitter {
     threadIndex = this.primaryThread
   ): Promise<AnyResult | undefined> {
     if (!this.isStopped || !(threadIndex > -1)) return undefined;
+    const frameIndex = this.protocolFrameIndex(threadIndex, stackFrameIndex ?? 0);
     const id = this.nextId();
-    return this.send(CommandCode.Execute, id, encodeExecute(id, threadIndex, stackFrameIndex ?? 0, sourceCode));
+    return this.send(CommandCode.Execute, id, encodeExecute(id, threadIndex, frameIndex, sourceCode));
   }
 
   async addBreakpoints(breakpoints: unknown): Promise<AnyResult> {

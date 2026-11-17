@@ -27,9 +27,14 @@
  * **Confirmed port**: 8080 (SceneGraph debug server / the physical-device "system telnet" console —
  * live-verified above, real `plugins` output). 8085 (BrightScript console) and 8087 (Screensaver)
  * are documented alongside it in both the docs screenshot and this route's own 400 error shape but
- * not yet round-trip tested. Everything beyond those three (8081/8082 debugger split, 9999, the
- * 49152–65535 ephemeral range) was an earlier bad inference and is still unconfirmed — re-verify
- * before relying on it for the debugger or RALE work.
+ * not yet round-trip tested. 8081 (the BrightScript debug control port) rides this bridge via
+ * `createRceDebugSocketFactory` below, and 9999 (the Hermes inspector the TypeScript debugger uses)
+ * rides it as an http.get/ws `createConnection` from `roku-dev-studio-api/lib/ts-debugger`. Port 9999 is now
+ * live-verified: on RCE_TV (serial XY0200WN2DN4, OS 16.0.4, 2026-11-16) the gateway upgraded the
+ * `wss://.../api/v0/ports/9999` handshake and carried both the CDP `/json/list` discovery and the
+ * full inspector WebSocket — attach, evaluate, pause/step, heap snapshot and a paused uncaught
+ * exception all round-tripped. The 49152–65535 ephemeral range was an earlier bad inference and is
+ * still unconfirmed — re-verify before relying on it.
  *
  * Auth header on the WS handshake: plain `Authorization: Bearer <token>` — confirmed live
  * (2026-09-12, same test above). `X-Authorization` (what `roku-deploy`'s reference client uses for

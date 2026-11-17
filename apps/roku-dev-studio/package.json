@@ -26,6 +26,10 @@
     "verify:relay-debug-endpoints": "tsx scripts/verify-relay-debug-endpoints.ts",
     "verify:held-pool": "tsx scripts/verify-held-pool.ts",
     "verify:debugger-enabled": "tsx scripts/verify-debugger-enabled.ts",
+    "verify:rsg-app-info": "tsx scripts/verify-rsg-app-info.ts",
+    "verify:ts-debugger-client": "tsx scripts/verify-ts-debugger-client.ts",
+    "verify:ts-source-map-decode": "tsx scripts/verify-ts-source-map-decode.ts",
+    "verify:console-crash-scanner": "tsx scripts/verify-console-crash-scanner.ts",
     "verify:console-auto-connect": "tsx scripts/verify-console-auto-connect.ts",
     "verify:settings-migrations": "tsx scripts/verify-settings-migrations.ts",
     "verify:tool-requests": "tsx scripts/verify-tool-requests.ts",
@@ -65,6 +69,7 @@
   "company": "Paramount Streaming",
   "license": "MIT",
   "dependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@tanstack/virtual-core": "^3.17.8",
     "adm-zip": "^0.6.1",
     "brighterscript": "^0.73.0",
@@ -86,6 +91,7 @@
     "cap": "^0.2.1"
   },
   "devDependencies": {
+    "@jridgewell/gen-mapping": "0.3.13",
     "@types/adm-zip": "0.5.8",
     "@types/jsdom": "28.0.3",
     "@types/node": "22.20.3",

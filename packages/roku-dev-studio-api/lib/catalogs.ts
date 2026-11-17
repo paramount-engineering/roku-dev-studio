@@ -170,6 +170,7 @@ const QUERY_PRESETS = Object.freeze([
   { endpoint: 'telnet:free', label: 'Memory' },
   { endpoint: '/query/sgnodes/all', label: 'SG Nodes (All)' },
   { endpoint: '/query/sgnodes/roots', label: 'SG Nodes (Roots)' },
+  { endpoint: '/query/app-ui', label: 'App UI Tree' },
   { endpoint: '/query/graphics-frame-rate', label: 'Frame Rate' },
   { endpoint: '/query/chanperf', label: 'Channel Perf' },
   { endpoint: '/query/app-state/dev', label: 'App State' },
@@ -194,12 +195,33 @@ const SYSTEM_TELNET_PRESETS = Object.freeze([
 // Condition sources (wait + if)
 // =============================================================================
 
-const WAIT_SOURCES = Object.freeze(['media-player', 'rale-node-field'] as const);
+const WAIT_SOURCES = Object.freeze(['media-player', 'rale-node-field', 'app-ui-node'] as const);
 const IF_SOURCES = Object.freeze([
   'media-player',
   'active-app',
   'rale-node-field',
-  'variables'
+  'variables',
+  'app-ui-node'
+] as const);
+
+/**
+ * `app-ui-node` conditions (wait + if) read one attribute of a node in ECP `/query/app-ui` — the rendered
+ * SceneGraph tree, available for BrightScript and TypeScript (RSG 2.0) apps alike, no App Connector needed.
+ * `exists` / `visible` / `focused` resolve to "true" / "false"; the rest are the attribute text as printed.
+ */
+const APP_UI_NODE_ATTRIBUTES = Object.freeze([
+  { value: 'exists', label: 'Exists' },
+  { value: 'visible', label: 'Visible' },
+  { value: 'focused', label: 'Focused' },
+  { value: 'text', label: 'Text' },
+  { value: 'type', label: 'Node Type' },
+  { value: 'bounds', label: 'Bounds' },
+  { value: 'translation', label: 'Translation' },
+  { value: 'uri', label: 'URI' },
+  { value: 'color', label: 'Color' },
+  { value: 'opacity', label: 'Opacity' },
+  { value: 'loadStatus', label: 'Load Status' },
+  { value: 'children', label: 'Child Count' }
 ] as const);
 
 const MEDIA_PLAYER_STATES = Object.freeze([
@@ -267,6 +289,9 @@ const DEVICE_PERFORMANCE_CHART_IDS = Object.freeze([
   'registry',
   'rendezvous',
   'beacons',
+  'jsheap',
+  'jscpu',
+  'jsalloc',
   'aboveAll'
 ] as const);
 
@@ -427,6 +452,7 @@ module.exports = {
   SYSTEM_TELNET_PRESETS,
   WAIT_SOURCES,
   IF_SOURCES,
+  APP_UI_NODE_ATTRIBUTES,
   MEDIA_PLAYER_STATES,
   ACTIVE_APP_IF_ATTRIBUTES,
   NODE_FIELD_OPERATOR_DEFS,

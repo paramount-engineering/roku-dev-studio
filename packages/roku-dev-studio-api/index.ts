@@ -13,7 +13,7 @@ const {
 const { getDeviceImageUrl, fetchDeviceHardwareImage, getDeviceHardwareImage } = require('./lib/device-hardware-image');
 
 const { ssdpDiscover, subnetScan } = require('./lib/discovery');
-const { resolveDeviceIp } = require('./lib/device-registry');
+const { resolveDeviceIp, resolveDeviceSerial } = require('./lib/device-registry');
 const { isRelaySelfDevice, RELAY_FAKE_SERIAL, RELAY_FAKE_MODEL_NAME } = require('./lib/relay-identity');
 const { isValidIp, validateDevPassword } = require('roku-dev-studio-platform/validation');
 const { captureRokuScreenshot } = require('./lib/screenshot');
@@ -85,6 +85,7 @@ module.exports = {
   ssdpDiscover,
   subnetScan,
   resolveDeviceIp,
+  resolveDeviceSerial,
   isRelaySelfDevice,
   RELAY_FAKE_SERIAL,
   RELAY_FAKE_MODEL_NAME,
@@ -194,6 +195,7 @@ module.exports = {
   IF_SOURCES: catalogs.IF_SOURCES,
   MEDIA_PLAYER_STATES: catalogs.MEDIA_PLAYER_STATES,
   ACTIVE_APP_IF_ATTRIBUTES: catalogs.ACTIVE_APP_IF_ATTRIBUTES,
+  APP_UI_NODE_ATTRIBUTES: catalogs.APP_UI_NODE_ATTRIBUTES,
   NODE_FIELD_OPERATOR_DEFS: catalogs.NODE_FIELD_OPERATOR_DEFS,
   DEVICE_PERFORMANCE_CHART_IDS: catalogs.DEVICE_PERFORMANCE_CHART_IDS,
   RALE_BUILTINS: catalogs.RALE_BUILTINS,

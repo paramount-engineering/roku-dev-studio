@@ -1252,7 +1252,7 @@ const DEVICE_PERFORMANCE_METRICS: RokuOp<
   description: [
     'Time-series Device Performance metrics — the same chanperf/r2d2-bitmaps/app-object-counts data the Remote tab\'s CPU/Memory/BrightScript Objects chart cards poll and plot, returned as compact per-timestamp entries with a decoding `legend`.',
     'Requires "Show Device Performance" to have been turned on for this device tab at some point this session, with the sideloaded Dev channel as the foreground app — if it never was, `devicePerformanceEnabled` is false and `samples` is empty (never an error).',
-    '`charts` selects which charts to include (default: cpu, memory, objects) — each requested chart appears as its own key per sample (`c`=cpu, `m`=memory, `o`=objects, `f`=fps, `g`=sgnodes, `r`=registry, `v`=rendezvous; see `legend`). `sgnodes` also returns the latest Top-10 node types as top-level `sgTop`; `beacons` returns the latest firmware beacons as top-level `beacons` (no per-sample series); `rendezvous`/`beacons` add top-level `tracking`.',
+    '`charts` selects which charts to include (default: cpu, memory, objects) — each requested chart appears as its own key per sample (`c`=cpu, `m`=memory, `o`=objects, `f`=fps, `g`=sgnodes, `r`=registry, `v`=rendezvous, `h`=jsheap, `j`=jscpu, `a`=jsalloc; see `legend`). `sgnodes` also returns the latest Top-10 node types as top-level `sgTop`; `beacons` returns the latest firmware beacons as top-level `beacons` (no per-sample series); `rendezvous`/`beacons` add top-level `tracking`; `jscpu`/`jsalloc` add top-level `jsFunctions` / `jsAllocFunctions` (top functions over the window) and `jsSession` (inspector state).',
     '`windowSec` (default 60) sets how far back from now to report; if the device\'s retained history is shorter, `actualWindowSec`/`sampleCount` reflect what was actually available.',
     'A window whose natural sample count exceeds `maxSamples` (default 120, max 500) is evenly downsampled across the window (not truncated from one end) and `downsampled` is set true.',
     '`cpuProcessSnapshot` (only present when `cpu` is requested) is a single latest-value object (process state, channel uptime, CPU time, cumulative fault counts) — Roku\'s `<proc-stat>` block has no historical series of its own, only the fault-rate numbers inside each cpu sample do.',
@@ -1268,9 +1268,9 @@ const DEVICE_PERFORMANCE_METRICS: RokuOp<
       device: { type: 'string', description: 'Optional target device (IP or serial). Omit to use the focused tab.' },
       charts: {
         type: 'array',
-        items: { type: 'string', enum: ['cpu', 'memory', 'objects', 'fps', 'sgnodes', 'registry', 'rendezvous', 'beacons'] },
+        items: { type: 'string', enum: ['cpu', 'memory', 'objects', 'fps', 'sgnodes', 'registry', 'rendezvous', 'beacons', 'jsheap', 'jscpu', 'jsalloc'] },
         description:
-          'Which charts to include. Omit (or pass an empty array) for the default three (cpu, memory, objects). The Resource Monitor extras — fps (frame rate), sgnodes (SceneGraph node counts), registry (registry usage), rendezvous (SceneGraph rendezvous; tracked while the card is shown), beacons (firmware app/media beacons) — are opt-in by id.'
+          'Which charts to include. Omit (or pass an empty array) for the default three (cpu, memory, objects). The Resource Monitor extras — fps (frame rate), sgnodes (SceneGraph node counts), registry (registry usage), rendezvous (SceneGraph rendezvous; tracked while the card is shown), beacons (firmware app/media beacons) — and the RSG 2.0 Hermes charts — jsheap (JS heap used/total/retained + GC marks), jscpu (JS thread busy/native/host % + top functions by self time), jsalloc (live objects, bytes allocated per poll + top allocating functions) — are opt-in by id. The Hermes charts carry data only while an RSG 2.0 app is in front and the inspector on port 9999 answers.'
       },
       windowSec: {
         type: 'number',

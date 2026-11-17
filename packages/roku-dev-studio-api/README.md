@@ -143,6 +143,7 @@ Pure data — no I/O, safe to import anywhere. Every consumer in this repo (vali
 | `WAIT_SOURCES`, `IF_SOURCES` | Allowed `condition.source` values for `wait` and `if` steps. |
 | `MEDIA_PLAYER_STATES` | Accepted media-player states for `media-player` conditions. |
 | `ACTIVE_APP_IF_ATTRIBUTES` | Attributes you can compare in an `active-app` `if` condition. |
+| `APP_UI_NODE_ATTRIBUTES` | Attributes an `app-ui-node` wait / if condition can compare (`exists`, `visible`, `focused`, `text`, `bounds`, …) — read from ECP `/query/app-ui`, no App Connector needed. Parser + evaluator: `lib/app-ui-tree.ts`. |
 | `NODE_FIELD_OPERATOR_DEFS` | RALE node-field operators (`equals`, `contains`, `matches`, `hasAnyValue`, …) with `requiresValue` flag. |
 | `DEVICE_PERFORMANCE_CHART_IDS` | Chart ids accepted by the `devicePerformance` step. |
 | `RALE_BUILTINS` | Built-in RALE commands the Inspector / Builder expose (`getNodeById`, registry CRUD, …). |

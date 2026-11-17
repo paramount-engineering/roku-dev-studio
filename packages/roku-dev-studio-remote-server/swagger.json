@@ -3,7 +3,7 @@
   "info": {
     "title": "Roku Remote Server API",
     "description": "REST API for controlling Roku devices remotely via the Roku Dev Studio remote server. This server runs on a machine at a remote location and exposes Roku ECP (External Control Protocol) functionality over HTTP, along with telnet debug console and telnet system console streaming, a remote Network Inspector (MITM capture/replay/traffic rules), and a remote BrightScript socket debugger, both of which also stream live events over Server-Sent Events (SSE).",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "contact": {
       "name": "Roku Dev Studio"
     },
@@ -179,7 +179,7 @@
                   "success": true,
                   "status": "ok",
                   "apiVersion": "1.2.0",
-                  "serverVersion": "1.1.0",
+                  "serverVersion": "1.1.1",
                   "hostname": "mac-mini.local",
                   "platform": "darwin",
                   "uptime": 3600.5,
@@ -208,7 +208,7 @@
                 "example": {
                   "success": true,
                   "version": "1.2.0",
-                  "serverVersion": "1.1.0",
+                  "serverVersion": "1.1.1",
                   "capabilities": {
                     "remote": true,
                     "apps": true,
@@ -836,6 +836,11 @@
                     "type": "string",
                     "enum": ["0", "1", "true"],
                     "description": "When '1' or 'true', forces a clean Delete+Install with remotedebug=1 so the channel relaunches with debugging enabled (a plain Replace can drop the flag)"
+                  },
+                  "inspect": {
+                    "type": "string",
+                    "enum": ["0", "1", "true"],
+                    "description": "RSG 2.0 (TypeScript) packages: when '1' or 'true', installs with inspect=1 (the launch holds the program for the Hermes inspector on 9999) and the server attaches its TypeScript Debugger session once the inspector answers. Ignored when the server's TypeScript Debugger is unavailable."
                   }
                 }
               }
@@ -3344,6 +3349,70 @@
         }
       }
     },
+    "/device/{ip}/debugger/set-exception-breakpoints": {
+      "post": {
+        "tags": ["BrightScript Debugger"],
+        "summary": "Set exception breakpoints",
+        "description": "Break where a BrightScript exception is thrown, device-wide (not tied to a file:line). Send the full set each time: `filter` is `caught` (break even if a try/catch handles it) or `uncaught`; an empty `filters` array clears both. Requires Roku OS 14.1+ (debug protocol 3.3) - on older firmware the command is a no-op and `data` is null.",
+        "operationId": "debuggerSetExceptionBreakpoints",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["filter"],
+                      "properties": {
+                        "filter": {
+                          "type": "string",
+                          "enum": ["caught", "uncaught"]
+                        },
+                        "conditionExpression": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Exception breakpoints as the device acknowledged them (null below protocol 3.3)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "nullable": true,
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/device/{ip}/debugger/remove-breakpoints-by-location": {
       "post": {
         "tags": ["BrightScript Debugger"],
@@ -3532,7 +3601,7 @@
           "serverVersion": {
             "type": "string",
             "description": "This server's own release version (roku-dev-studio-remote-server), independent of apiVersion",
-            "example": "1.1.0"
+            "example": "1.1.1"
           },
           "hostname": {
             "type": "string",
@@ -3574,7 +3643,7 @@
           "serverVersion": {
             "type": "string",
             "description": "This server's own release version (roku-dev-studio-remote-server)",
-            "example": "1.1.0"
+            "example": "1.1.1"
           },
           "capabilities": {
             "type": "object",

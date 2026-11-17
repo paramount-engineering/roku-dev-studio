@@ -42,7 +42,7 @@
     "node": ">=24.17.0"
   },
   "dependencies": {
-    "roku-dev-studio-api": "^1.1.0"
+    "roku-dev-studio-api": "^1.2.0"
   },
   "devDependencies": {
     "@types/node": "22.20.3",

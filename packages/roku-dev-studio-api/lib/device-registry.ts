@@ -20,10 +20,20 @@ function recordDeviceSeen(device: { serialNumber?: unknown; ip?: unknown }): voi
   bySerial.set(serial, { ip, lastSeen: Date.now() });
 }
 
+/** The serial most recently seen at `ip` this run (main-side callers that only have an IP, e.g. an ECP launch). */
+function resolveDeviceSerial(ip: string | undefined | null): string | undefined {
+  if (!ip) return undefined;
+  let best: { serial: string; lastSeen: number } | undefined;
+  for (const [serial, rec] of bySerial) {
+    if (rec.ip === ip && (!best || rec.lastSeen > best.lastSeen)) best = { serial, lastSeen: rec.lastSeen };
+  }
+  return best?.serial;
+}
+
 /** The most recently discovered IP for `serial`, or `fallbackIp` if that serial has never been seen this run. */
 function resolveDeviceIp(serial: string | undefined | null, fallbackIp: string): string {
   if (!serial) return fallbackIp;
   return bySerial.get(serial)?.ip || fallbackIp;
 }
 
-module.exports = { recordDeviceSeen, resolveDeviceIp };
+module.exports = { recordDeviceSeen, resolveDeviceIp, resolveDeviceSerial };

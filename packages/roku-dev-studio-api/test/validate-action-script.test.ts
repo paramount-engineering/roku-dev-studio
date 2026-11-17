@@ -708,3 +708,34 @@ describe('validateScript: multi-error reporting', () => {
     assertHasCode(r, 'wait_needs_signal');
   });
 });
+
+// =============================================================================
+// app-ui-node (ECP /query/app-ui) — shared shape rules for wait + if
+// =============================================================================
+
+describe('validateScript: app-ui-node conditions', () => {
+  it('accepts a complete wait and if condition', () => {
+    const cond = { source: 'app-ui-node', node: 'titleLabel', attribute: 'text', operator: 'is', value: 'Howdy!' };
+    const r = validateScript({
+      version: '2',
+      steps: [
+        { type: 'wait', condition: cond, timeoutMs: 5000 },
+        { type: 'if', condition: { source: 'app-ui-node', type: 'Dialog', attribute: 'exists', operator: 'is', value: 'true' }, then: [], else: [] }
+      ]
+    });
+    assert.equal(r.ok, true, JSON.stringify(r.errors));
+  });
+
+  it('rejects a condition with no node/type, an unknown attribute, or a missing value', () => {
+    const r = validateScript({
+      steps: [
+        { type: 'wait', condition: { source: 'app-ui-node', attribute: 'text', operator: 'is', value: 'x' } },
+        { type: 'wait', condition: { source: 'app-ui-node', node: 'a', attribute: 'nope', operator: 'is', value: 'x' } },
+        { type: 'wait', condition: { source: 'app-ui-node', node: 'a', attribute: 'text', operator: 'contains' } }
+      ]
+    });
+    assert.equal(r.ok, false);
+    const errs = r.errors.filter((e: { code: string }) => e.code === 'invalid_app_ui_node_condition');
+    assert.equal(errs.length, 3);
+  });
+});

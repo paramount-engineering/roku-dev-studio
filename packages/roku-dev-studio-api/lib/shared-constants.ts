@@ -43,6 +43,8 @@ const DEVICE_METRICS_SAMPLE_INTERVAL_MIN_MS = 500;
 
 /** ms — CPU/memory chart history time (Settings → Device Performance; 5 min … 1 hr). */
 const DEVICE_METRICS_CHART_HISTORY_MS = 300_000;
+/** ms — TypeScript Debugger JS-heap poll (Runtime.getHeapUsage on the debugger socket) while attached (Settings → Timing & Network). */
+const TS_DEBUGGER_HEAP_POLL_MS = 2000;
 
 /** ms — success/error toast visibility (Settings → General; 2–10 s in UI) */
 const TOAST_DISPLAY_DURATION = 5000;
@@ -94,6 +96,7 @@ module.exports = {
   DEVICE_METRICS_SAMPLE_INTERVAL_MS,
   DEVICE_METRICS_SAMPLE_INTERVAL_MIN_MS,
   DEVICE_METRICS_CHART_HISTORY_MS,
+  TS_DEBUGGER_HEAP_POLL_MS,
   TOAST_DISPLAY_DURATION,
   STATUS_MESSAGE_DURATION,
   INPUT_TEXT_KEY_DELAY_MS,

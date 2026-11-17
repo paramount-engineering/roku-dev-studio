@@ -280,6 +280,7 @@ The debug session lives on the relay host; events fan out to every `/debugger/st
 | `/device/:ip/debugger/variables` | POST | `{ "threadIndex", "stackFrameIndex", "variablePath" }` → `{ success, data }` |
 | `/device/:ip/debugger/execute` | POST | Evaluate BrightScript in a frame: `{ "sourceCode", "threadIndex"?, "stackFrameIndex"? }` → `{ success, data }`; `400 Missing sourceCode` |
 | `/device/:ip/debugger/add-breakpoints` | POST | `{ "breakpoints": [{ filePath, lineNumber, conditionalExpression?, hitCount? }] }` → `{ success, data }` (queued as pending while the device is running) |
+| `/device/:ip/debugger/set-exception-breakpoints` | POST | `{ "filters": [{ filter: "caught" \| "uncaught", conditionExpression? }] }` → `{ success, data }` (Roku OS 14.1+ / protocol 3.3; a no-op on older firmware) |
 | `/device/:ip/debugger/remove-breakpoints-by-location` | POST | `{ "locations": [...] }` → `{ success, data }` |
 
 ## Example Usage

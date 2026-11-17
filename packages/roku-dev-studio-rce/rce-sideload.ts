@@ -210,13 +210,15 @@ function toHttpReply(r: RceEcpResult): HttpReply {
  *
  *  `remoteDebug` forwards `remotedebug=1`, the same multipart field the physical/LAN-relay
  *  sideload paths use for "Enable Debugger" — it opens the debug control port (8081) on
- *  launch, tunneled the same ports-bridge way as the telnet consoles (see `rce-socket.ts`). */
+ *  launch, tunneled the same ports-bridge way as the telnet consoles (see `rce-socket.ts`).
+ *  `chain.inspect` is the RSG 2.0 analog: `inspect=1` plus `/launch/dev?inspect=true` on an identical
+ *  build, so the TypeScript program waits for a debugger on 9999 (tunneled the same way). */
 export async function rceSideload(
   opts: RceSideloadOptions,
   zipData: Buffer,
   filename: string,
   remoteDebug?: boolean,
-  chain: { cleanInstall?: boolean } = {}
+  chain: { cleanInstall?: boolean; inspect?: boolean } = {}
 ): Promise<RceSideloadResult> {
   const ecp = new RceEcpClient(opts.instanceApiUrl, opts.rceToken);
   const transport: SideloadTransport = {
@@ -228,7 +230,11 @@ export async function rceSideload(
   try {
     return await runSideloadChain(transport, {
       files: [{ name: 'archive', filename, data: zipData }],
-      extraFields: remoteDebug ? [{ name: 'remotedebug', value: '1' }] : [],
+      extraFields: [
+        ...(remoteDebug ? [{ name: 'remotedebug', value: '1' }] : []),
+        ...(chain.inspect ? [{ name: 'inspect', value: '1' }] : [])
+      ],
+      ...(chain.inspect ? { launchPath: '/launch/dev?inspect=true' } : {}),
       cleanInstall: chain.cleanInstall,
       log: opts.log
     });

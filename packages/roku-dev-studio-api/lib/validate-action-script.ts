@@ -244,6 +244,19 @@ function validateCondition(
     }
     return;
   }
+  if (source === 'app-ui-node') {
+    // `/query/app-ui` node attribute (wait + if). One rule set, shared with the runtimes and the Builder.
+    const cvr = validateIfConditionShape(cond, MEDIA_PLAYER_STATE_VALUES);
+    if (!cvr.ok) {
+      pushError(errors, {
+        path,
+        code: 'invalid_app_ui_node_condition',
+        message: cvr.error || 'Invalid app-ui-node condition',
+        stepIndex
+      });
+    }
+    return;
+  }
   if (source === 'variables') {
     // `if` allows variables source; `wait` does not (filtered above by
     // sourceList). For `if`, accept either renderer-style `condition.variablePath`

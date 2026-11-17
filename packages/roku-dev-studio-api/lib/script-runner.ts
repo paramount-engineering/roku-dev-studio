@@ -27,6 +27,7 @@ const {
   parseVariableDotPath
 } = require('./action-script-variables');
 const { evaluateIfStepOnce, validateIfConditionShape } = require('./action-script-if-eval');
+const { checkAppUiNodeCondition, evaluateAppUiNodeCondition, describeAppUiNodeCondition } = require('./app-ui-tree');
 const { flattenStepsPreorder, preorderBlockSize } = require('./action-script-step-tree');
 const { MEDIA_STATES } = require('./action-script-wait-core');
 const { errorMessage } = require('roku-dev-studio-platform');
@@ -265,6 +266,7 @@ async function runActionScript(script: unknown, options: RunActionScriptOptions)
     }
 
     const source = condition.source || 'media-player';
+    if (source === 'app-ui-node') return runAppUiNodeWait(step, condition);
     const expectedState = resolveMediaPlayerWaitExpectedState(condition);
     const check =
       source === 'media-player' && expectedState !== ''
@@ -297,6 +299,29 @@ async function runActionScript(script: unknown, options: RunActionScriptOptions)
         if (evaluateWaitCheck(check, data)) {
           return { success: true };
         }
+      }
+      const completed = await sleepWithStop(pollIntervalMs, shouldStop);
+      if (!completed) return { success: false, error: 'Stopped', stopped: true };
+    }
+    return { success: false, error: 'Wait timeout' };
+  }
+
+  /** Poll `/query/app-ui` until one node attribute matches (see lib/app-ui-tree.ts). */
+  async function runAppUiNodeWait(step: ScriptStep, condition: Record<string, unknown>) {
+    const shapeError = checkAppUiNodeCondition(condition);
+    if (shapeError) return { success: false, error: shapeError };
+    const timeoutMs =
+      typeof step.timeoutMs === 'number' && step.timeoutMs > 0 ? step.timeoutMs : 300000;
+    const pollIntervalMs =
+      typeof step.pollIntervalMs === 'number' && step.pollIntervalMs > 0 ? step.pollIntervalMs : 2000;
+    onLog(`Waiting for App UI node: ${describeAppUiNodeCondition(condition)}`);
+    const start = Date.now();
+    while (Date.now() - start < Number(timeoutMs)) {
+      if (shouldStop && shouldStop()) return { success: false, error: 'Stopped', stopped: true };
+      const res = (await deviceApi.query('/query/app-ui')) as Record<string, unknown>;
+      if (res && res.success && res.data != null) {
+        const ev = evaluateAppUiNodeCondition(condition, res.data);
+        if (ev.ok && ev.pass) return { success: true };
       }
       const completed = await sleepWithStop(pollIntervalMs, shouldStop);
       if (!completed) return { success: false, error: 'Stopped', stopped: true };

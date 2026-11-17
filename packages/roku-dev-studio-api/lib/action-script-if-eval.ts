@@ -1,5 +1,5 @@
 /**
- * One-shot evaluation for Action Script `if` conditions (media-player, active-app, RALE Node Field, variables).
+ * One-shot evaluation for Action Script `if` conditions (media-player, active-app, RALE Node Field, variables, app-ui-node).
  */
 
 'use strict';
@@ -30,6 +30,7 @@ const {
   RALE_NODE_FIELD_OPERATORS,
   OPS_NEED_VALUE
 } = require('./action-script-node-field-constants');
+const { checkAppUiNodeCondition, evaluateAppUiNodeCondition, describeAppUiNodeCondition } = require('./app-ui-tree');
 
 /** Active-app XML fields exposed for `if` (matches ECP `/query/active-app` &lt;app&gt;). */
 const ACTIVE_APP_ATTRIBUTES = ['id', 'type', 'version', 'name'];
@@ -269,6 +270,20 @@ async function evaluateIfConditionOnce(
     return { ok: true, branchThen: !!pass, runtimeSummary };
   }
 
+  if (source === 'app-ui-node') {
+    const shapeError = checkAppUiNodeCondition(cond);
+    if (shapeError) return { ok: false, error: shapeError };
+    const res = await api.query('/query/app-ui');
+    if (!res || !res.success || res.data == null) {
+      return { ok: false, error: res && res.error ? String(res.error) : 'app-ui query failed' };
+    }
+    const ev = evaluateAppUiNodeCondition(cond, res.data);
+    if (!ev.ok) return { ok: false, error: ev.error };
+    const actualDisp = ev.found ? `actual "${trunc(ev.actual, 72)}"` : 'node not found';
+    const runtimeSummary = `If · app-ui-node · ${describeAppUiNodeCondition(cond)} · ${actualDisp} · took ${ev.pass ? 'then' : 'else'}`;
+    return { ok: true, branchThen: ev.pass, runtimeSummary };
+  }
+
   if (source === 'variables') {
     const pathStr = cond.variablePath != null ? String(cond.variablePath).trim() : '';
     const operator = String(cond.operator || '');
@@ -359,6 +374,10 @@ function validateIfConditionShape(cond: Record<string, unknown>, mediaPlayerStat
     }
     return validateRaleStyleOperatorAndValue(cond);
   }
+  if (source === 'app-ui-node') {
+    const err = checkAppUiNodeCondition(cond);
+    return err ? { ok: false, error: err } : { ok: true };
+  }
   if (source === 'variables') {
     const pathStr = cond.variablePath != null ? String(cond.variablePath).trim() : '';
     if (!pathStr) {
@@ -371,7 +390,7 @@ function validateIfConditionShape(cond: Record<string, unknown>, mediaPlayerStat
   }
   return {
     ok: false,
-    error: 'condition.source must be media-player, active-app, rale-node-field, or variables'
+    error: 'condition.source must be media-player, active-app, rale-node-field, variables, or app-ui-node'
   };
 }
 

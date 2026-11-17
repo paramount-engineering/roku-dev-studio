@@ -331,10 +331,21 @@ export class DebugSessionController {
   async variables(ip: string, opts: { threadIndex?: number; stackFrameIndex?: number; variablePath?: string[] } = {}): Promise<unknown> {
     // Return the (nested) variables array — for a path fetch this is `[container]`
     // whose `.children` holds the next level (roku-debug always requests child keys).
-    return plain(dataArray(await this.require(ip).getVariables(opts.variablePath ?? [], opts.stackFrameIndex, opts.threadIndex), 'variables'));
+    const client = this.require(ip);
+    await this.ensureFrameCount(client, opts.threadIndex);
+    return plain(dataArray(await client.getVariables(opts.variablePath ?? [], opts.stackFrameIndex, opts.threadIndex), 'variables'));
   }
   async execute(ip: string, sourceCode: string, opts: { threadIndex?: number; stackFrameIndex?: number } = {}): Promise<unknown> {
-    return this.require(ip).executeCommand(sourceCode, opts.stackFrameIndex, opts.threadIndex);
+    const client = this.require(ip);
+    await this.ensureFrameCount(client, opts.threadIndex);
+    return client.executeCommand(sourceCode, opts.stackFrameIndex, opts.threadIndex);
+  }
+
+  /** Frame indices callers pass are innermost-first; the client translates them to the protocol's numbering once
+   *  it has seen that thread's STACKTRACE this halt — fetch one first when it hasn't (an MCP caller may skip it). */
+  private async ensureFrameCount(client: DebugProtocolClient, threadIndex?: number): Promise<void> {
+    if (client.hasFrameCount(threadIndex)) return;
+    try { await client.getStackTrace(threadIndex); } catch { /* best-effort: the index then passes through */ }
   }
   async addBreakpoints(ip: string, breakpoints: unknown): Promise<unknown> {
     const client = this.require(ip);
@@ -553,6 +564,8 @@ export class DebugSessionController {
     // The in-house client exposes arrays at `response.data.{threads,entries,variables}`;
     // extract them explicitly so the host sees a populated stack/variables list.
     try { payload.threads = plain(dataArray(await session.client.threads(), 'threads')); } catch { /* best-effort */ }
+    // The thread that halted — stack + variables below are its; the UI evaluates (REPL, logpoints) there too.
+    payload.threadIndex = session.client.stoppedThreadIndex;
     try { payload.stackFrames = plain(dataArray(await session.client.getStackTrace(), 'entries', 'stackFrames')); } catch { /* best-effort */ }
     try { payload.variables = plain(dataArray(await session.client.getVariables([], 0), 'variables')); } catch { /* best-effort */ }
     session.lastStop = payload; // retain for pollers (MCP bridge wait-for-stop)
@@ -653,6 +666,21 @@ function dataArray(resp: unknown, ...keys: string[]): unknown[] {
     if (Array.isArray(v)) return v;
   }
   return [];
+}
+
+/** Host-boundary parser for the `filters` a client sends to {@link DebugSessionController.setExceptionBreakpoints}:
+ *  keeps only `caught` / `uncaught` entries and trims an optional condition. Shared by the Electron IPC handler and
+ *  the relay's HTTP route so both hosts accept the identical shape. */
+export function normalizeExceptionFilters(raw: unknown): ExceptionBreakpointSpec[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ExceptionBreakpointSpec[] = [];
+  for (const f of raw) {
+    const o = (f ?? {}) as { filter?: unknown; conditionExpression?: unknown };
+    if (o.filter !== 'caught' && o.filter !== 'uncaught') continue;
+    const cond = typeof o.conditionExpression === 'string' ? o.conditionExpression.trim() : '';
+    out.push({ filter: o.filter, ...(cond ? { conditionExpression: cond } : {}) });
+  }
+  return out;
 }
 
 /** Strip anything non-serializable so the payload survives structured-clone over IPC. */

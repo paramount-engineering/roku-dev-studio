@@ -310,6 +310,77 @@ function eventMatchesQuery(ev: ParsedNetworkEvent, q: NetworkEventQuery): boolea
   return true;
 }
 
+/**
+ * {@link NetworkInspectorService.queryEventSummaries} over an arbitrary summary array: AND-filter by
+ * `query`, then the most-recent `limit` window (default 200, max 2000). Exported so a caller holding
+ * summaries fetched from ANOTHER engine (the MCP bridge reading an RDS Relay's `/network/events`)
+ * applies exactly the same filters as the local service.
+ */
+export function filterEventSummaries(events: readonly ParsedNetworkEvent[], query: NetworkEventQuery = {}): ParsedNetworkEvent[] {
+  const limit = clampQueryLimit(query.limit);
+  return events.filter((e) => eventMatchesQuery(e, query)).slice(-limit);
+}
+
+/** {@link NetworkInspectorService.analyzeEvents} over an arbitrary summary array (no `limit` window —
+ *  every matching event is counted). Same export rationale as {@link filterEventSummaries}. */
+export function analyzeEventSummaries(events: readonly ParsedNetworkEvent[], query: NetworkEventQuery = {}): NetworkEventAnalysis {
+  const matched = events.filter((e) => eventMatchesQuery(e, query));
+  const byType: Record<string, number> = {};
+  const byStatusClass: Record<string, number> = {};
+  const hostMap = new Map<string, { count: number; errors: number }>();
+  const contentTypeMap = new Map<string, number>();
+  let httpTransactions = 0;
+  let mitmTransactions = 0;
+  let errors = 0;
+  const sized: Array<{ id: string; host?: string; url?: string; status?: number; bytes: number }> = [];
+
+  for (const ev of matched) {
+    byType[ev.type] = (byType[ev.type] || 0) + 1;
+    if (ev.mitm) mitmTransactions += 1;
+    const status = ev.httpResponse?.statusCode;
+    const isHttp = !!(ev.httpRequest || ev.httpResponse);
+    if (isHttp) httpTransactions += 1;
+    if (typeof status === 'number') {
+      const cls = statusClass(status);
+      byStatusClass[cls] = (byStatusClass[cls] || 0) + 1;
+      if (status >= 400) errors += 1;
+    }
+    const host = eventHostLabel(ev);
+    const hostEntry = hostMap.get(host) || { count: 0, errors: 0 };
+    hostEntry.count += 1;
+    if (typeof status === 'number' && status >= 400) hostEntry.errors += 1;
+    hostMap.set(host, hostEntry);
+    const ct = ev.httpResponse?.contentType || ev.httpRequest?.contentType;
+    if (ct) contentTypeMap.set(ct, (contentTypeMap.get(ct) || 0) + 1);
+    const bytes = ev.httpResponse?.bodyBytes ?? ev.httpRequest?.bodyBytes ?? 0;
+    if (bytes > 0) {
+      sized.push({ id: ev.id, host, url: ev.httpRequest?.url, status, bytes });
+    }
+  }
+
+  const topHosts = Array.from(hostMap.entries())
+    .map(([host, v]) => ({ host, count: v.count, errors: v.errors }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 15);
+  const topContentTypes = Array.from(contentTypeMap.entries())
+    .map(([contentType, count]) => ({ contentType, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 15);
+  const largestResponses = sized.sort((a, b) => b.bytes - a.bytes).slice(0, 10);
+
+  return {
+    totalMatched: matched.length,
+    byType,
+    byStatusClass,
+    topHosts,
+    topContentTypes,
+    httpTransactions,
+    mitmTransactions,
+    errors,
+    largestResponses
+  };
+}
+
 const CAPTURE_SUPPRESS_COOLDOWN_MS = 30_000;
 const MITM_PORT_CONFLICT_DISABLE_MS = 30_000;
 const STATUS_BROADCAST_DEBOUNCE_MS = 150;
@@ -878,8 +949,7 @@ export class NetworkInspectorService {
    * MITM-only, then drill down by id. Most-recent window, oldest→newest within the window.
    */
   queryEventSummaries(query: NetworkEventQuery = {}): ParsedNetworkEvent[] {
-    const limit = clampQueryLimit(query.limit);
-    return this.eventBuffer.filter((e) => eventMatchesQuery(e, query)).slice(-limit);
+    return filterEventSummaries(this.eventBuffer, query);
   }
 
   /**
@@ -888,61 +958,7 @@ export class NetworkInspectorService {
    * can orient on a session with one call before drilling into individual entries.
    */
   analyzeEvents(query: NetworkEventQuery = {}): NetworkEventAnalysis {
-    const matched = this.eventBuffer.filter((e) => eventMatchesQuery(e, query));
-    const byType: Record<string, number> = {};
-    const byStatusClass: Record<string, number> = {};
-    const hostMap = new Map<string, { count: number; errors: number }>();
-    const contentTypeMap = new Map<string, number>();
-    let httpTransactions = 0;
-    let mitmTransactions = 0;
-    let errors = 0;
-    const sized: Array<{ id: string; host?: string; url?: string; status?: number; bytes: number }> = [];
-
-    for (const ev of matched) {
-      byType[ev.type] = (byType[ev.type] || 0) + 1;
-      if (ev.mitm) mitmTransactions += 1;
-      const status = ev.httpResponse?.statusCode;
-      const isHttp = !!(ev.httpRequest || ev.httpResponse);
-      if (isHttp) httpTransactions += 1;
-      if (typeof status === 'number') {
-        const cls = statusClass(status);
-        byStatusClass[cls] = (byStatusClass[cls] || 0) + 1;
-        if (status >= 400) errors += 1;
-      }
-      const host = eventHostLabel(ev);
-      const hostEntry = hostMap.get(host) || { count: 0, errors: 0 };
-      hostEntry.count += 1;
-      if (typeof status === 'number' && status >= 400) hostEntry.errors += 1;
-      hostMap.set(host, hostEntry);
-      const ct = ev.httpResponse?.contentType || ev.httpRequest?.contentType;
-      if (ct) contentTypeMap.set(ct, (contentTypeMap.get(ct) || 0) + 1);
-      const bytes = ev.httpResponse?.bodyBytes ?? ev.httpRequest?.bodyBytes ?? 0;
-      if (bytes > 0) {
-        sized.push({ id: ev.id, host, url: ev.httpRequest?.url, status, bytes });
-      }
-    }
-
-    const topHosts = Array.from(hostMap.entries())
-      .map(([host, v]) => ({ host, count: v.count, errors: v.errors }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 15);
-    const topContentTypes = Array.from(contentTypeMap.entries())
-      .map(([contentType, count]) => ({ contentType, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 15);
-    const largestResponses = sized.sort((a, b) => b.bytes - a.bytes).slice(0, 10);
-
-    return {
-      totalMatched: matched.length,
-      byType,
-      byStatusClass,
-      topHosts,
-      topContentTypes,
-      httpTransactions,
-      mitmTransactions,
-      errors,
-      largestResponses
-    };
+    return analyzeEventSummaries(this.eventBuffer, query);
   }
 
   /**
