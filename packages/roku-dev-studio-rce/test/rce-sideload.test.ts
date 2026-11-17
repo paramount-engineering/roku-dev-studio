@@ -149,4 +149,14 @@ describe('rceDeleteSideload', () => {
     assert.match(bodyText, /name="archive"/);
     assert.doesNotMatch(bodyText, /filename=/);
   });
+
+  it('words a generic 200 Roku page as a delete, not an install', async () => {
+    responses.push({ status: 401, body: '', headers: { 'www-authenticate': CHALLENGE } });
+    responses.push({ status: 200, body: '<html><title>Roku Development Kit</title><body>Plugin Install</body></html>' });
+
+    const result = await rceDeleteSideload(OPTS);
+    assert.equal(result.success, true);
+    assert.match(result.message ?? '', /deleted/i);
+    assert.doesNotMatch(result.message ?? '', /installed/i);
+  });
 });

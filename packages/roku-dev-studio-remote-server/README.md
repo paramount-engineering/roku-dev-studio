@@ -273,6 +273,8 @@ The debug session lives on the relay host; events fan out to every `/debugger/st
 | `/device/:ip/debugger/attach` | POST | Open a debug-protocol session on port 8081 (tears down any existing one for that IP) → `{ success }` / `{ success: false, error }` |
 | `/device/:ip/debugger/detach` | POST | Close the session → `{ success: true }` |
 | `/device/:ip/debugger/status` | GET | `{ success, data: { ip, state, protocolVersion } }` |
+| `/device/:ip/debugger/stop` | GET | `{ success, data }` — the retained stop snapshot (`{ ip, reason, detail, threads, threadIndex, stackFrames, variables }`, the same payload the stream's `stopped` frame carried) or `null` while running / since the last resume |
+| `/device/:ip/debugger/breakpoints` | GET | `{ success, data: [{ filePath, lineNumber, conditionalExpression?, hitCount?, verified, queued, breakpointId? }] }` — the client-owned breakpoint cache (`[]` without a session) |
 | `/device/:ip/debugger/continue` | POST | Resume execution |
 | `/device/:ip/debugger/pause` | POST | Suspend execution |
 | `/device/:ip/debugger/step-over` · `step-in` · `step-out` | POST | Step; optional `{ "threadIndex" }` |

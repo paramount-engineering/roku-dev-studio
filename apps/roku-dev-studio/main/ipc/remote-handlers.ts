@@ -777,6 +777,69 @@ export async function sideloadFileToRemote(
   }
 }
 
+/**
+ * The one relay-device install — the Dev App tab's `IPC.RemoteSideloadUpload` (after its path sandbox) and
+ * the MCP bridge's `sideload` op (`main/mcp-bridge.ts`'s `runOpForRemote`) both call this. Same "should this
+ * be a debug launch?" computation as the local sideload (checkbox OR persisted "Enable Debugger" OR discovered
+ * STOP breakpoints) — the .zip is on THIS machine's disk either way, so the scan/settings logic never needs a
+ * remote copy — then the local path's post-install bookkeeping: the Fiddle symbol zip, the RSG 2.0 record and
+ * the debugger reattach. `filePath` is already trusted by the caller.
+ */
+export async function sideloadToRelayDevice({ serverUrl, ip, serial, filePath, password, remoteDebug }: {
+  serverUrl: string;
+  ip: string;
+  serial?: string;
+  filePath: string;
+  password?: string;
+  remoteDebug?: boolean;
+}): Promise<{ success: boolean; error?: string }> {
+  // Pass the manifest so `tsDebugEnabled` resolves for an RSG 2.0 package: it rides to the relay's /sideload
+  // route as `inspect=1`, and the relay attaches its own TS session once the inspector answers.
+  const devAppHandlers = require('./dev-app-handlers') as typeof import('./dev-app-handlers');
+  let manifest: import('../../shared/platform/rsg-app-info').RsgManifestInfo | undefined;
+  try {
+    manifest = (require('../rsg-project-detect') as typeof import('../rsg-project-detect')).readZipManifestInfo(filePath);
+  } catch {
+    /* best-effort — a zip we can't read the manifest of is treated as non-RSG */
+  }
+  const { debugEnabled, discovered, tsDebugEnabled } = devAppHandlers.computeSideloadDebugFlags(
+    ip,
+    serial,
+    filePath,
+    remoteDebug,
+    manifest
+  );
+  mainLog(`[remote sideload] server=${serverUrl} ip=${ip} debugEnabled=${debugEnabled} discovered=${discovered} tsDebug=${tsDebugEnabled}`);
+  const result = await sideloadFileToRemote(serverUrl, ip, filePath, password || '', debugEnabled, { inspect: tsDebugEnabled });
+  const sideloadSucceeded = !!result && result.success !== false;
+  if (sideloadSucceeded) {
+    try {
+      // Remember the .zip for Fiddle's symbol-completion scan, regardless of debug mode.
+      (require('roku-dev-studio-api/lib/debugger/scan-symbols') as {
+        rememberAnySideloadZip: (ip: string, p: string) => void;
+      }).rememberAnySideloadZip(ip, filePath);
+    } catch {
+      /* best-effort */
+    }
+    // RSG 2.0 detection: read the manifest off the .zip on THIS machine's disk and persist it for the
+    // remote device, exactly as the local sideload handler does — the Dev App card, the Auto Connect
+    // BRS/TS pick, the MCP `rsg2` flag and source-map decode all read that record. Never throws.
+    devAppHandlers.recordRsgAppInfo(ip, serial, filePath, manifest);
+  }
+  if (debugEnabled && sideloadSucceeded) {
+    try {
+      rememberDebugZip(ip, filePath);
+      notifyDebuggerReattach(ip, { discovered, isRemote: true, serverUrl });
+    } catch {
+      /* best-effort */
+    }
+  }
+  // Auto Connect → TS happens ON the relay (its /sideload route auto-attaches after an `inspect` install): a
+  // relay device's TS session is relay-hosted and 9999 is single-client — dialing it from here would displace
+  // that session. The renderer adopts the relay's status over the stream.
+  return result;
+}
+
 /** Launch a channel on a device via a remote RDS server. */
 export async function launchOnRemote(
   serverUrl: string,
@@ -1219,61 +1282,13 @@ function setupRemoteHandlers(mainWindow: BrowserWindow | undefined, safeSendToRe
   // Sideload via remote server with file upload from local machine. filePath must be under allowed dirs.
   ipcMain.handle(IPC.RemoteSideloadUpload, async (_event: IpcMainInvokeEvent, payload: RemoteSideloadPayload) => {
     const { serverUrl, ip, filePath, password, remoteDebug, serial } = payload;
-    // Renderer-supplied path: enforce the allowed-dirs sandbox here, then delegate
-    // the actual multipart upload to the shared `sideloadFileToRemote` (the same
-    // implementation the Sideload Relay fan-out uses — one code path, not two).
+    // Renderer-supplied path: enforce the allowed-dirs sandbox here, then run the one relay install
+    // (`sideloadToRelayDevice` — the MCP bridge's `sideload` op uses the same function).
     if (!filePath || typeof filePath !== 'string') return { success: false, error: 'File path required' };
     if (!isSafeRelayUrl(serverUrl)) return { success: false, error: 'Invalid relay server URL' };
     const resolved = resolveUserPathUnderOneOf(userProfileDirectories(), filePath);
     if (!resolved) return { success: false, error: 'Path is not under an allowed directory' };
-    // Same "should this be a debug launch?" computation the local sideload handler uses
-    // (checkbox OR persisted OR discovered STOP breakpoints) — the .zip is on THIS
-    // machine's disk either way, so the scan/settings logic never needs a remote copy.
-    // Pass the manifest so `tsDebugEnabled` resolves for an RSG 2.0 package: it rides to the relay's /sideload
-    // route as `inspect=1`, and the relay attaches its own TS session once the inspector answers.
-    const devAppHandlers = require('./dev-app-handlers') as typeof import('./dev-app-handlers');
-    let manifest: import('../../shared/platform/rsg-app-info').RsgManifestInfo | undefined;
-    try {
-      manifest = (require('../rsg-project-detect') as typeof import('../rsg-project-detect')).readZipManifestInfo(resolved);
-    } catch {
-      /* best-effort — a zip we can't read the manifest of is treated as non-RSG */
-    }
-    const { debugEnabled, discovered, tsDebugEnabled } = devAppHandlers.computeSideloadDebugFlags(
-      ip,
-      serial,
-      resolved,
-      remoteDebug,
-      manifest
-    );
-    mainLog(`[remote sideload] server=${serverUrl} ip=${ip} debugEnabled=${debugEnabled} discovered=${discovered} tsDebug=${tsDebugEnabled}`);
-    const result = await sideloadFileToRemote(serverUrl, ip, resolved, password || '', debugEnabled, { inspect: tsDebugEnabled });
-    const sideloadSucceeded = !!result && result.success !== false;
-    if (sideloadSucceeded) {
-      try {
-        // Remember the .zip for Fiddle's symbol-completion scan, regardless of debug mode.
-        (require('roku-dev-studio-api/lib/debugger/scan-symbols') as {
-          rememberAnySideloadZip: (ip: string, p: string) => void;
-        }).rememberAnySideloadZip(ip, resolved);
-      } catch {
-        /* best-effort */
-      }
-      // RSG 2.0 detection: read the manifest off the .zip on THIS machine's disk and persist it for the
-      // remote device, exactly as the local sideload handler does — the Dev App card, the Auto Connect
-      // BRS/TS pick, the MCP `rsg2` flag and source-map decode all read that record. Never throws.
-      (require('./dev-app-handlers') as typeof import('./dev-app-handlers')).recordRsgAppInfo(ip, serial, resolved, manifest);
-    }
-    if (debugEnabled && sideloadSucceeded) {
-      try {
-        rememberDebugZip(ip, resolved);
-        notifyDebuggerReattach(ip, { discovered, isRemote: true, serverUrl });
-      } catch {
-        /* best-effort */
-      }
-    }
-    // Auto Connect → TS happens ON the relay (its /sideload route auto-attaches after an `inspect` install): a
-    // relay device's TS session is relay-hosted and 9999 is single-client — dialing it from here would displace
-    // that session. The renderer adopts the relay's status over the stream.
-    return result;
+    return sideloadToRelayDevice({ serverUrl, ip, serial, filePath: resolved, password, remoteDebug });
   });
 
   // Restart the debug session on a remote-managed device: re-upload the last debug

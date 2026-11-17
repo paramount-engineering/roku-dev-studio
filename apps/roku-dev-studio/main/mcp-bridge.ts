@@ -67,18 +67,19 @@ import { REASON as TOOL_REQUESTS_REASON } from './tool-requests/constants';
 import { TOOL_NAME_RE, findSensitivePattern, isPlainObject, normalizeText } from './tool-requests/sanitize';
 import type { ToolRequestsService } from './tool-requests/service';
 import { attachDebuggerForDevice, getDebugSessionController } from './ipc/debugger-handlers';
-import { getTsDebugSessionController, resolveLocalDecoder } from './ipc/ts-debugger-handlers';
-import { sideloadFileToRemote, streamRemoteTsHeapSnapshot } from './ipc/remote-handlers';
+import { attachTsDebuggerWhenUp, devLaunchInspect, getTsDebugSessionController, resolveLocalDecoder } from './ipc/ts-debugger-handlers';
+import { sideloadToRelayDevice, streamRemoteTsHeapSnapshot } from './ipc/remote-handlers';
+import { resolveRemoteDeviceSerial } from './remote-device-registry';
 import { readRemoteLocations } from './remote-locations';
 import { remoteHttpRequest } from './remote-http';
-import type { TsDebugSessionController } from 'roku-dev-studio-api/lib/ts-debugger/ts-debug-session-controller';
+import type { TsDebugSessionController, TsDebuggerStatus, TsExceptionLine, DecodedCallFrame } from 'roku-dev-studio-api/lib/ts-debugger/ts-debug-session-controller';
 import { SourceMapDecoder, parseHermesStackTrace, formatDecodedFrame } from 'roku-dev-studio-api/lib/ts-debugger/source-map-decode';
 import { detectRsgProject } from './rsg-project-detect';
 import type { DebugSessionController } from 'roku-dev-studio-api/lib/debugger/debug-session-controller';
 import { RceEcpClient, rceCaptureScreenshot, rceDeleteSideload } from 'roku-dev-studio-rce';
 import { resolveRceInstanceBySerial } from './rce-device-registry';
 import { sideloadToRceInstance } from './ipc/rce-handlers';
-import { approveSideloadPath } from './ipc/dev-app-handlers';
+import { approveSideloadPath, sideloadPackageFile } from './ipc/dev-app-handlers';
 import type { SideloadChannelOpts } from 'roku-dev-studio-api/lib/plugin-install';
 
 const rokuApi = require('roku-dev-studio-api') as {
@@ -331,22 +332,86 @@ function recordRsgStamp(ip: string, zipPath: string | null): void {
   recordRsgAppInfo(ip, serialForConnectedIp(ip) ?? undefined, zipPath);
 }
 
-function recordRsgStampForOp(opId: string, params: { ip: string; filePath?: unknown; contentBase64?: unknown }): void {
-  // An RCE device's `runOpForRce` sideload/delete_sideload already stamped (sideloadToRceInstance /
-  // its own recordRsgStamp) — a second pass here would re-read the zip (or re-write a temp copy of
-  // inline bytes) for the same record.
-  if (connectedDevices().some((d) => d.ip === params.ip && d.source === 'rce')) return;
-  if (opId === 'delete_sideload') return recordRsgStamp(params.ip, null);
-  if (typeof params.filePath === 'string') return recordRsgStamp(params.ip, params.filePath);
-  if (typeof params.contentBase64 !== 'string') return;
-  // Inline bytes: the op already removed its temp copy, so read the manifest from our own.
-  const tmp = path.join(os.tmpdir(), `rds-rsg-stamp-${Date.now()}.zip`);
-  try {
-    fs.writeFileSync(tmp, Buffer.from(params.contentBase64, 'base64'));
-    recordRsgStamp(params.ip, tmp);
-  } finally {
-    try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+/**
+ * `sideload` stamps the record inside its own install on every surface (sideloadPackageFile / sideloadToRelayDevice /
+ * sideloadToRceInstance) and an RCE delete inside `runOpForRce`; a LAN / relay `delete_sideload` clears it here.
+ */
+function recordRsgStampForOp(opId: string, ip: string): void {
+  if (opId !== 'delete_sideload') return;
+  if (connectedDevices().some((d) => d.ip === ip && d.source === 'rce')) return;
+  recordRsgStamp(ip, null);
+}
+
+const MISSING_PASSWORD_ERROR =
+  'Missing `password`. Save the developer password for this device in Roku Dev Studio (device tab, verify with Remember checked), or pass `password` in the request.';
+
+/** A sideload-chain style `{ success: false, error, authFailed? }` → the op-error wire shape. */
+function opFailure(r: { error?: string; authFailed?: boolean }, fallback: string): { status: number; body: Record<string, unknown> } {
+  return {
+    status: r.authFailed ? 401 : 502,
+    body: { error: r.error || fallback, code: r.authFailed ? 'dev_auth_failed' : 'device_error' }
+  };
+}
+
+/**
+ * The `sideload` op's payload (`filePath` XOR `contentBase64` + `filename`) resolved to one on-disk path for
+ * `install` — the per-surface installs (Dev App tab / relay / RCE) all take a path. Inline bytes live in a temp
+ * dir only for the upload and are removed in `finally` — RDS keeps no copy of a loaded app (CLAUDE.md). The agent
+ * is the same trust boundary as the local op (any readable path on this machine), so the path goes through the
+ * Dev App tab's gate as an approved one rather than a home-dir-only one.
+ */
+async function withSideloadFile(
+  params: Record<string, unknown>,
+  install: (filePath: string) => Promise<unknown>
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const hasFilePath = typeof params.filePath === 'string' && params.filePath.trim() !== '';
+  const hasBase64 = typeof params.contentBase64 === 'string' && params.contentBase64.trim() !== '';
+  if (hasFilePath === hasBase64) {
+    return {
+      status: 400,
+      body: {
+        error: 'sideload requires exactly one of `filePath` (absolute path on the same machine as Roku Dev Studio) or `contentBase64` + `filename` (zip bytes encoded as base64).',
+        code: 'invalid_arg'
+      }
+    };
   }
+  let tempDir = '';
+  let filePath = hasFilePath ? (params.filePath as string).trim() : '';
+  if (hasBase64) {
+    const bytes = Buffer.from((params.contentBase64 as string).trim(), 'base64');
+    if (bytes.length === 0) {
+      return { status: 400, body: { error: 'sideload `contentBase64` decoded to zero bytes.', code: 'invalid_arg' } };
+    }
+    const base = (typeof params.filename === 'string' ? params.filename : '')
+      .replace(/\\/g, '/').split('/').pop()!.trim().replace(/[^A-Za-z0-9._\- ]+/g, '_').slice(0, 120);
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rds-sideload-'));
+    filePath = path.join(tempDir, /\.(zip|pkg)$/i.test(base) ? base : 'agent-upload.zip');
+    fs.writeFileSync(filePath, bytes);
+  } else if (!fs.existsSync(filePath)) {
+    return { status: 400, body: { error: `sideload \`filePath\` not found: ${filePath}`, code: 'invalid_arg' } };
+  }
+  try {
+    approveSideloadPath(filePath);
+    const result = ((await install(filePath)) ?? {}) as { success?: boolean; error?: string; authFailed?: boolean };
+    if (result.success === false) return opFailure(result, 'Sideload failed.');
+    return { status: 200, body: { ...result } };
+  } finally {
+    if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * `launch_app`: should this launch carry `inspect=true` (and main attach the TypeScript Debugger)? The agent's own
+ * choice wins — `inspect: true` on the op, or an `inspect` launch param either way; otherwise a `dev` launch follows
+ * the app's rule (`devLaunchInspect`: TS flag on + a known RSG 2.0 dev app), exactly like the Dev App tab's Launch.
+ * `serial` is the device's identity for those records (relay devices: `resolveRemoteDeviceSerial`).
+ */
+function launchInspectFor(params: Record<string, unknown>, ip: string, serial?: string): { inspect: boolean; serial?: string } {
+  if (params.inspect === true) return { inspect: true, serial };
+  const launchParams = params.params;
+  const agentChose = !!launchParams && typeof launchParams === 'object' && 'inspect' in launchParams;
+  if (params.appId !== 'dev' || agentChose) return { inspect: false, serial };
+  return devLaunchInspect(ip, serial);
 }
 
 /**
@@ -888,11 +953,16 @@ async function runOpForRce(
       case 'keypress':
         return { status: 200, body: { ...(await client.keypress(typeof params.key === 'string' ? params.key : '')) } };
       case 'launch_app': {
-        const query =
-          params.params && typeof params.params === 'object'
-            ? new URLSearchParams(params.params as Record<string, string>).toString()
-            : undefined;
-        return { status: 200, body: { ...(await client.launch(appId, query)) } };
+        // Auto Connect → TS, same as the Dev App tab's RCE launch (rce-handlers.ts); `ip` is the serial stand-in.
+        const ts = launchInspectFor(params, ip);
+        const launchParams: Record<string, string> = {
+          ...(params.params && typeof params.params === 'object' ? (params.params as Record<string, string>) : {}),
+          ...(ts.inspect ? { inspect: 'true' } : {})
+        };
+        const query = Object.keys(launchParams).length ? new URLSearchParams(launchParams).toString() : undefined;
+        const r = await client.launch(appId, query);
+        if (ts.inspect) void attachTsDebuggerWhenUp(ip);
+        return { status: 200, body: { ...r } };
       }
       case 'ecp_query':
         return { status: 200, body: { ...(await client.query(endpoint)) } };
@@ -946,63 +1016,15 @@ async function runOpForRce(
         // (fillPasswordFromDevStudioIfNeeded ran first), 2xx body is the chain's own result object,
         // failures carry the op-error `code`. The install itself is the Dev App tab's one implementation.
         const password = typeof params.password === 'string' ? params.password.trim() : '';
-        if (!password) {
-          return {
-            status: 400,
-            body: {
-              error: 'Missing `password`. Save the developer password for this device in Roku Dev Studio (device tab, verify with Remember checked), or pass `password` in the request.',
-              code: 'invalid_arg'
-            }
-          };
-        }
-        const fail = (r: { error?: string; authFailed?: boolean }, fallback: string) => ({
-          status: r.authFailed ? 401 : 502,
-          body: { error: r.error || fallback, code: r.authFailed ? 'dev_auth_failed' : 'device_error' }
-        });
+        if (!password) return { status: 400, body: { error: MISSING_PASSWORD_ERROR, code: 'invalid_arg' } };
         if (opId === 'delete_sideload') {
           const result = await rceDeleteSideload({ instanceApiUrl, rceToken: token, devPassword: password });
-          if (!result.success) return fail(result, 'Delete failed.');
+          if (!result.success) return opFailure(result, 'Delete failed.');
           recordRsgStamp(ip, null);
           return { status: 200, body: { ...result } };
         }
-        const hasFilePath = typeof params.filePath === 'string' && params.filePath.trim() !== '';
-        const hasBase64 = typeof params.contentBase64 === 'string' && params.contentBase64.trim() !== '';
-        if (hasFilePath === hasBase64) {
-          return {
-            status: 400,
-            body: {
-              error: 'sideload requires exactly one of `filePath` (absolute path on the same machine as Roku Dev Studio) or `contentBase64` + `filename` (zip bytes encoded as base64).',
-              code: 'invalid_arg'
-            }
-          };
-        }
-        // Inline bytes live in a temp dir only for the upload and are removed in `finally` — RDS keeps
-        // no copy of a loaded app (CLAUDE.md). Same `rds-sideload-` / `agent-upload.zip` naming as the local op.
-        let tempDir = '';
-        let filePath = hasFilePath ? (params.filePath as string).trim() : '';
-        if (hasBase64) {
-          const bytes = Buffer.from((params.contentBase64 as string).trim(), 'base64');
-          if (bytes.length === 0) {
-            return { status: 400, body: { error: 'sideload `contentBase64` decoded to zero bytes.', code: 'invalid_arg' } };
-          }
-          const base = (typeof params.filename === 'string' ? params.filename : '')
-            .replace(/\\/g, '/').split('/').pop()!.trim().replace(/[^A-Za-z0-9._\- ]+/g, '_').slice(0, 120);
-          tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rds-sideload-'));
-          filePath = path.join(tempDir, /\.(zip|pkg)$/i.test(base) ? base : 'agent-upload.zip');
-          fs.writeFileSync(filePath, bytes);
-        } else if (!fs.existsSync(filePath)) {
-          return { status: 400, body: { error: `sideload \`filePath\` not found: ${filePath}`, code: 'invalid_arg' } };
-        }
-        try {
-          // The agent is the same trust boundary as the local op (any readable path on this machine), so
-          // the path goes through the Dev App tab's gate as an approved one rather than a home-dir-only one.
-          approveSideloadPath(filePath);
-          const result = await sideloadToRceInstance({ instanceApiUrl, token, ip, filePath, password });
-          if (!result.success) return fail(result, 'Sideload failed.');
-          return { status: 200, body: { ...result } };
-        } finally {
-          if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
-        }
+        return withSideloadFile(params, (filePath) =>
+          sideloadToRceInstance({ instanceApiUrl, token, ip, filePath, password, remoteDebug: params.remoteDebug === true }));
       }
       default:
         return { status: 501, body: { error: `"${opId}" is not supported for RCE devices via MCP.`, code: 'unsupported' } };
@@ -1036,9 +1058,8 @@ async function runOpForRemote(
   const appId = encodeURIComponent(str('appId'));
   const password = str('password');
   if (!password && (opId === 'screenshot' || opId === 'sideload' || opId === 'delete_sideload')) {
-    return { status: 400, body: { error: 'Missing `password`. Save the developer password for this device in Roku Dev Studio (device tab, verify with Remember checked), or pass `password` in the request.' } };
+    return { status: 400, body: { error: MISSING_PASSWORD_ERROR, code: 'invalid_arg' } };
   }
-  const inspect = params.inspect === true ? { inspect: true } : {};
   /** Relay `{ success: false, error }` → 502; anything else is already the local op's body. */
   const wrap = (r: Record<string, unknown>): { status: number; body: Record<string, unknown> } =>
     r && r.success === false
@@ -1048,8 +1069,12 @@ async function runOpForRemote(
   switch (opId) {
     case 'keypress':
       return wrap(await remoteHttpRequest(serverUrl, route(`/keypress/${encodeURIComponent(str('key'))}`), 'POST'));
-    case 'launch_app':
-      return wrap(await remoteHttpRequest(serverUrl, route(`/launch/${appId}`), 'POST', { params: params.params, ...inspect }));
+    case 'launch_app': {
+      // Auto Connect → TS for a relay device (same as IPC.RemoteLaunch): the relay adds `inspect=true` and attaches
+      // its own session — 9999 is single-client and relay-hosted, so nothing is dialed from here.
+      const { inspect } = launchInspectFor(params, ip, resolveRemoteDeviceSerial(ip));
+      return wrap(await remoteHttpRequest(serverUrl, route(`/launch/${appId}`), 'POST', { params: params.params, ...(inspect ? { inspect: true } : {}) }));
+    }
     case 'ecp_query':
       return wrap(await remoteHttpRequest(serverUrl, route(str('endpoint'))));
     case 'ecp_post':
@@ -1083,27 +1108,39 @@ async function runOpForRemote(
     }
     case 'delete_sideload':
       return wrap(await remoteHttpRequest(serverUrl, route('/delete-sideload'), 'POST', { password }));
-    case 'sideload': {
-      const inline = str('contentBase64').trim();
-      let filePath = str('filePath').trim();
-      if (!!inline === !!filePath) {
-        return { status: 400, body: { error: 'sideload accepts EITHER `filePath` OR `contentBase64` (exactly one).' } };
-      }
-      // Inline bytes touch disk only for the upload itself — never kept anywhere RDS owns.
-      const tmpDir = inline ? fs.mkdtempSync(path.join(os.tmpdir(), 'rds-sideload-')) : '';
-      try {
-        if (tmpDir) {
-          filePath = path.join(tmpDir, 'agent-upload.zip');
-          fs.writeFileSync(filePath, Buffer.from(inline, 'base64'));
-        }
-        return wrap(await sideloadFileToRemote(serverUrl, ip, filePath, password, params.remoteDebug === true, inspect));
-      } finally {
-        if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
-      }
-    }
+    case 'sideload':
+      // The Dev App tab's relay install (debug flags, RSG record, reattach) — not a bare upload.
+      return withSideloadFile(params, (filePath) =>
+        sideloadToRelayDevice({ serverUrl, ip, serial: resolveRemoteDeviceSerial(ip), filePath, password, remoteDebug: params.remoteDebug === true }));
     default:
       return null;
   }
+}
+
+/**
+ * The LAN path (neither {@link runOpForRce} nor {@link runOpForRemote} claimed the device). `sideload` is the Dev
+ * App tab's own install (`sideloadPackageFile`: persisted "Enable Debugger" / STOP auto-detect → `remotedebug=1`,
+ * RSG 2.0 `inspect=1`, the RSG record, the debug-zip memory, the debugger reattach and the TypeScript auto-attach)
+ * rather than the raw api op, which installs with no debug flags. `launch_app` of `dev` gets the app's `inspect`
+ * rule (roku-commands.ts). Everything else is the api op unchanged.
+ */
+async function runOpForLocal(
+  opId: string,
+  op: RokuOp,
+  params: Record<string, unknown>
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const ip = typeof params.ip === 'string' ? params.ip : '';
+  if (opId === 'sideload') {
+    const password = typeof params.password === 'string' ? params.password.trim() : '';
+    if (!password) return { status: 400, body: { error: MISSING_PASSWORD_ERROR, code: 'invalid_arg' } };
+    return withSideloadFile(params, (filePath) =>
+      sideloadPackageFile({ ip, filePath, password, remoteDebug: params.remoteDebug === true, serial: serialForConnectedIp(ip) ?? undefined }));
+  }
+  const ts = opId === 'launch_app' ? launchInspectFor(params, ip) : { inspect: false, serial: undefined };
+  if (ts.inspect) params.params = { ...(params.params as Record<string, string> | undefined), inspect: 'true' };
+  const result = await rokuApi.runOpForHttp(op, params);
+  if (ts.inspect && result.status >= 200 && result.status < 300) void attachTsDebuggerWhenUp(ip, ts.serial);
+  return result;
 }
 
 async function runConnectDevice(target: TargetRef): Promise<ConnectResult> {
@@ -1562,13 +1599,26 @@ function relayTsDebugDriver(serverUrl: string): TsDebugDriver {
     if (!r?.success) throw new Error(r?.error || 'Request failed.');
     return r.data;
   };
+  // The relay has no developer project, so its controller reports `sourceMap: null` and leaves frames undecoded.
+  // Decode with the desktop's own per-device map — what the window does through `IPC.TsDecodeFrames`.
+  const decodeFrames = <T extends DecodedCallFrame>(d: SourceMapDecoder, frames: T[]): T[] =>
+    frames.map((f) => (f.original ? f : { ...f, original: d.decode(f) }));
+  const decodeStatus = (ip: string, st: TsDebuggerStatus): TsDebuggerStatus => {
+    const d = resolveLocalDecoder(ip, serialForConnectedIp(ip) ?? undefined);
+    if (!d) return st;
+    return { ...st, sourceMap: st.sourceMap ?? d.mapPath, ...(st.callFrames ? { callFrames: decodeFrames(d, st.callFrames) } : {}) };
+  };
+  const decodeErrors = (ip: string, errors: TsExceptionLine[]): TsExceptionLine[] => {
+    const d = resolveLocalDecoder(ip, serialForConnectedIp(ip) ?? undefined);
+    return d ? errors.map((e) => ({ ...e, frames: decodeFrames(d, e.frames) })) : errors;
+  };
   return {
-    attach: (ip) => call(ip, 'attach', 'POST', {}, 30_000),
+    attach: async (ip) => decodeStatus(ip, await call(ip, 'attach', 'POST', {}, 30_000)),
     detach: (ip) => call(ip, 'detach', 'POST', {}),
-    status: (ip) => call(ip, 'status', 'GET'),
+    status: async (ip) => decodeStatus(ip, await call(ip, 'status', 'GET')),
     evaluate: (ip, expression, frameIndex) => call(ip, 'evaluate', 'POST', { expression, frameIndex }),
     console: (ip, afterCursor) => call(ip, 'console', 'POST', { afterCursor }),
-    errors: (ip) => call(ip, 'errors', 'GET'),
+    errors: async (ip) => decodeErrors(ip, await call(ip, 'errors', 'GET')),
     pause: (ip) => call(ip, 'pause', 'POST', {}),
     resume: (ip) => call(ip, 'continue', 'POST', {}),
     stepOver: (ip) => call(ip, 'step', 'POST', { kind: 'over' }),
@@ -1674,9 +1724,11 @@ function localBrsDebugDriver(): BrsDebugDriver {
 }
 
 /** Forward each verb to the relay's `/device/<ip>/debugger/*` routes (`{ success, data?, error? }` envelope) — the
- *  same bodies `main/ipc/remote-handlers.ts`'s RemoteDebugger* handlers send for the Console. Two reads have no
- *  relay route: `getStop` is assembled from the halted thread's stack-trace + variables (reason/detail/threads only
- *  travel the relay's SSE stream), and `getBreakpoints` is unavailable (the relay keeps no listable cache). */
+ *  same bodies `main/ipc/remote-handlers.ts`'s RemoteDebugger* handlers send for the Console. `getStop` and
+ *  `getBreakpoints` read the relay controller's retained stop snapshot / breakpoint cache (GET `stop` /
+ *  `breakpoints`) — the same payloads the local driver returns. A relay predating those routes answers 404
+ *  "Not Found": `getStop` then assembles a `partial: true` stop from stack-trace + variables (reason/detail/threads
+ *  only travel that relay's SSE stream) and `getBreakpoints` explains the gap. */
 function relayBrsDebugDriver(serverUrl: string): BrsDebugDriver {
   const route = (ip: string, sub: string): string => `/device/${encodeURIComponent(ip)}/debugger/${sub}`;
   // `any`: wire data serialized by the relay's own controller — the same shapes the local driver returns.
@@ -1685,20 +1737,28 @@ function relayBrsDebugDriver(serverUrl: string): BrsDebugDriver {
     if (!r?.success) throw new Error(r?.error || 'Request failed.');
     return r.data;
   };
+  // An unknown route on the relay is `sendError(res, 'Not Found', 404)` → `call` throws exactly that message.
+  const isMissingRoute = (e: unknown): boolean => e instanceof Error && /not found/i.test(e.message);
   return {
     // Same `{ ok, error? }` contract as the controller's attach; 25 s matches the Console's own relay attach timeout.
     attach: (ip) => call(ip, 'attach', 'POST', {}, 25_000).then(() => ({ ok: true }), (e: unknown) => ({ ok: false, error: e instanceof Error ? e.message : String(e) })),
     detach: (ip) => call(ip, 'detach', 'POST', {}),
     status: (ip) => call(ip, 'status', 'GET'),
-    getStop: async (ip) => ({
-      ip,
-      stackFrames: await call(ip, 'stack-trace', 'POST', {}).catch(() => undefined),
-      variables: await call(ip, 'variables', 'POST', {}).catch(() => undefined),
-      partial: true
+    // `data: null` until the relay controller retains a snapshot (same as the local `getStop`), so
+    // wait-for-stop keeps polling. Older relay (no route) → the on-demand partial stop.
+    getStop: (ip) => call(ip, 'stop', 'GET').catch(async (e: unknown) => {
+      if (!isMissingRoute(e)) throw e;
+      return {
+        ip,
+        stackFrames: await call(ip, 'stack-trace', 'POST', {}).catch(() => undefined),
+        variables: await call(ip, 'variables', 'POST', {}).catch(() => undefined),
+        partial: true
+      };
     }),
-    getBreakpoints: async () => {
-      throw new Error('Breakpoint listing is not available for an RDS Relay device — the relay server owns the session and exposes no breakpoint list. debugger_set_breakpoints / debugger_remove_breakpoints return the affected entries.');
-    },
+    getBreakpoints: (ip) => call(ip, 'breakpoints', 'GET').catch((e: unknown) => {
+      if (!isMissingRoute(e)) throw e;
+      throw new Error('Breakpoint listing is not available on this RDS Relay server — it predates GET /device/:ip/debugger/breakpoints; update the relay. debugger_set_breakpoints / debugger_remove_breakpoints return the affected entries.');
+    }),
     continue: (ip) => call(ip, 'continue', 'POST', {}),
     pause: (ip) => call(ip, 'pause', 'POST', {}),
     stepOver: (ip, threadIndex) => call(ip, 'step-over', 'POST', { threadIndex }),
@@ -1753,7 +1813,8 @@ async function runDebuggerVerb(
           // then. Keep polling rather than handing back `stopped:true, stop:null` — the snapshot
           // is always the very next thing the controller assigns, so this never waits long
           // (bounded by the same overall `timeoutMs` deadline as everything else here).
-          // Over a relay `getStop` fetches the snapshot on demand, so it resolves first time.
+          // Over a relay `getStop` reads the relay controller's retained snapshot — same null-until-landed
+          // contract (an older relay without that route assembles a partial stop on demand instead).
           const stop = await controller.getStop(ip);
           if (stop) return { data: { stopped: true, state: st.state, stop } };
         } else if (st.state === 'disconnected' || st.state === 'error') {
@@ -2420,10 +2481,8 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     const agentWantsImage = isScreenshot ? params.returnImageBase64 !== false : true;
     if (isScreenshot) params.returnImageBase64 = true;
     const result =
-      (await runOpForRce(opId, params)) ?? (await runOpForRemote(opId, params)) ?? (await rokuApi.runOpForHttp(op, params));
-    if ((opId === 'sideload' || opId === 'delete_sideload') && result.status >= 200 && result.status < 300 && typeof params.ip === 'string') {
-      recordRsgStampForOp(opId, params as { ip: string; filePath?: unknown; contentBase64?: unknown });
-    }
+      (await runOpForRce(opId, params)) ?? (await runOpForRemote(opId, params)) ?? (await runOpForLocal(opId, op, params));
+    if (result.status >= 200 && result.status < 300 && typeof params.ip === 'string') recordRsgStampForOp(opId, params.ip);
     if (
       isScreenshot &&
       result.status >= 200 &&

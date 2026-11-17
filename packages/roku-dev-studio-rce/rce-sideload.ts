@@ -63,11 +63,13 @@ export interface RceSideloadResult {
   authFailed?: boolean;
 }
 
-function parseSideloadResponse(text: string): RceSideloadResult {
+/** `operation` only picks the wording of the generic "200 with a Roku page" fallback — a delete reply
+ *  that lacks the explicit "Delete Succe…" marker must not read as "Channel installed!". */
+function parseSideloadResponse(text: string, operation: 'install' | 'delete' = 'install'): RceSideloadResult {
   if (isInstallSuccessReply(text)) {
     return { success: true, message: 'Channel installed successfully!' };
   }
-  if (text.includes('Delete Success')) {
+  if (/Delete Succe/i.test(text)) {
     return { success: true, message: 'Sideloaded channel deleted successfully!' };
   }
   if (text.includes('Install Failure')) {
@@ -82,7 +84,10 @@ function parseSideloadResponse(text: string): RceSideloadResult {
     return AUTH_FAIL;
   }
   if (text.includes('Roku') && !text.includes('Failure')) {
-    return { success: true, message: 'Channel installed! Check the device.' };
+    return {
+      success: true,
+      message: operation === 'delete' ? 'Sideloaded channel deleted successfully!' : 'Channel installed! Check the device.'
+    };
   }
   return { success: false, error: 'Unknown response from device.' };
 }
@@ -255,7 +260,7 @@ export async function rceDeleteSideload(opts: RceSideloadOptions): Promise<RceSi
       []
     );
     if (statusCode === 401) return AUTH_FAIL;
-    return parseSideloadResponse(text);
+    return parseSideloadResponse(text, 'delete');
   } catch (error: unknown) {
     return { success: false, error: errorMessage(error) };
   }

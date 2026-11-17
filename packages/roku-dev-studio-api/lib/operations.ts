@@ -640,6 +640,7 @@ const SIDELOAD: RokuOp<
     contentBase64?: string;
     filename?: string;
     password?: string;
+    remoteDebug?: boolean;
   },
   unknown
 > = {
@@ -650,7 +651,8 @@ const SIDELOAD: RokuOp<
     'Destructive: replaces any currently sideloaded Dev App (readOnly false; not safe for autonomous use without user intent).',
     'Provide the zip via `filePath` — an absolute path to a .zip on the SAME machine that runs Roku Dev Studio. Do NOT use this when running in a remote agent sandbox (Claude.ai, ChatGPT web) where files only exist inside the agent\'s container — the path will not resolve on the user\'s machine.',
     'OR via `contentBase64` + `filename` — the .zip bytes inline; this server writes them to a temp file on the user\'s machine, sideloads, and cleans up. Use this whenever the agent has file content but no shared filesystem with Roku Dev Studio.',
-    'Password is optional when Dev Studio has remembered it for this device.'
+    'Password is optional when Dev Studio has remembered it for this device.',
+    'Installs exactly like the Dev App tab: the BrightScript debug port (8081) opens when the device\'s "Enable Debugger" setting is on or the zip contains STOP statements (or `remoteDebug: true` forces it), and an RSG 2.0 (TypeScript) package follows the device\'s TypeScript Debugger setting.'
   ],
   runIn: 'main',
   destructive: true,
@@ -677,6 +679,11 @@ const SIDELOAD: RokuOp<
         type: 'string',
         description:
           'Developer password. Omit if Roku Dev Studio has saved it for this device (Remember on the device tab).'
+      },
+      remoteDebug: {
+        type: 'boolean',
+        description:
+          'Install with the BrightScript debug port (8081) open. Omit to follow the device\'s "Enable Debugger" setting and automatic STOP detection, exactly like the Dev App tab.'
       }
     },
     required: ['ip'],

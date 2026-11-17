@@ -2862,6 +2862,107 @@
         }
       }
     },
+    "/device/{ip}/debugger/stop": {
+      "get": {
+        "tags": ["BrightScript Debugger"],
+        "summary": "Get the retained stop snapshot",
+        "description": "The last stop snapshot retained for this device — the same payload the /debugger/stream `stopped` frame carried (reason, detail, threads, threadIndex, stackFrames, variables). `null` while running, since the last resume, or without a session.",
+        "operationId": "debuggerStop",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stop snapshot or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": true,
+                      "description": "Stop snapshot: { ip, reason, detail, threads, threadIndex, stackFrames, variables }"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/device/{ip}/debugger/breakpoints": {
+      "get": {
+        "tags": ["BrightScript Debugger"],
+        "summary": "List breakpoints",
+        "description": "The client-owned breakpoint cache for this device: file:line, condition, hit count, device id, and whether each is registered (`verified`) or still `queued` for the next stop. Empty without a session.",
+        "operationId": "debuggerBreakpoints",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Breakpoint entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "filePath": {
+                            "type": "string"
+                          },
+                          "lineNumber": {
+                            "type": "integer"
+                          },
+                          "conditionalExpression": {
+                            "type": "string"
+                          },
+                          "hitCount": {
+                            "type": "integer"
+                          },
+                          "verified": {
+                            "type": "boolean"
+                          },
+                          "queued": {
+                            "type": "boolean"
+                          },
+                          "breakpointId": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/device/{ip}/debugger/continue": {
       "post": {
         "tags": ["BrightScript Debugger"],

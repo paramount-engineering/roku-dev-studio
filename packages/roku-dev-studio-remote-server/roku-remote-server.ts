@@ -2236,6 +2236,17 @@ async function handleRequest(req, res) {
         return sendJson(res, { success: true, data: debugSessionController.status(ip) });
       }
 
+      // Read-only views for pollers (the desktop's MCP bridge): the retained stop snapshot the SSE
+      // stream already carried (null while running / since resumed) and the client-owned breakpoint
+      // cache. Sync controller reads — no session required, nothing to reject.
+      if (subPath === '/debugger/stop' && method === 'GET') {
+        return sendJson(res, { success: true, data: debugSessionController.getStop(ip) });
+      }
+
+      if (subPath === '/debugger/breakpoints' && method === 'GET') {
+        return sendJson(res, { success: true, data: debugSessionController.getBreakpoints(ip) });
+      }
+
       if (subPath === '/debugger/continue' && method === 'POST') {
         try {
           await debugSessionController.continue(ip);
