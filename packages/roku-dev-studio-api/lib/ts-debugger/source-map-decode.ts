@@ -74,6 +74,10 @@ export function resolveSourceMapPath(info: SourceMapHint | undefined | null): st
     candidates.push(path.join(compiled, 'index.hbc.map'));
   }
   candidates.push(path.join(compiled, 'index.js.map'));
+  // electron-builder drops every *.map under node_modules when packaging the desktop app, so the api dist ships
+  // the demo overlay's map as index.js.map.json too (written by build.mjs). Dev builds and user projects hit the
+  // .map above; the packaged Showcase TS falls through to the .json twin.
+  candidates.push(path.join(compiled, 'index.js.map.json'));
   return candidates.find((p) => isFile(p)) ?? null;
 }
 

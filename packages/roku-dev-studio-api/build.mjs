@@ -169,6 +169,10 @@ function copyDemoRokuAssets() {
   const tsSrc = join(src, 'dist-ts');
   if (existsSync(tsSrc)) {
     cpSync(tsSrc, join(dest, 'dist-ts'), { recursive: true });
+    // electron-builder strips *.map inside node_modules when the desktop app is packaged, so also ship a .json twin
+    // of the bundle map; source-map-decode.ts tries index.js.map first, then index.js.map.json.
+    const bundleMap = join(dest, 'dist-ts', 'bundle', 'source', 'compiled', 'index.js.map');
+    if (existsSync(bundleMap)) cpSync(bundleMap, `${bundleMap}.json`);
     console.log('build.mjs: copied TypeScript demo overlay →', 'dist/roku-components/demo/dist-ts');
   } else {
     console.warn('build.mjs: roku-components/demo/dist-ts not found — run `npm run build:demo-ts`; Try Demo App → Showcase TS will fail at runtime.');

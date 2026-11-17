@@ -41,6 +41,14 @@ assert(resolveSourceMapPath({ ...info, tsPath: 'pkg:/source/compiled/index.hbc',
 fs.writeFileSync(path.join(compiledDir, 'abc.source.map'), JSON.stringify(toEncodedMap(gen)));
 assert(resolveSourceMapPath({ ...info, tsPath: 'pkg:/source/compiled/index.hbc', sourceMapSha: 'abc' }) === path.join(compiledDir, 'abc.source.map'), 'hbc build prefers <sha>.source.map');
 assert(resolveSourceMapPath(undefined) === null && resolveSourceMapPath({ bundleDir: '/nope' }) === null, 'no info / missing map → null');
+// Packaged app: electron-builder drops *.map under node_modules, so the api dist ships index.js.map.json instead.
+const packedCompiled = path.join(root, 'packed', 'bundle', 'source', 'compiled');
+fs.mkdirSync(packedCompiled, { recursive: true });
+fs.copyFileSync(mapPath, path.join(packedCompiled, 'index.js.map.json'));
+assert(
+  resolveSourceMapPath({ bundleDir: path.join(root, 'packed', 'bundle'), tsPath: 'pkg:/source/compiled/index.js' }) === path.join(packedCompiled, 'index.js.map.json'),
+  'packaged overlay resolves index.js.map.json when the .map was stripped',
+);
 
 const d = SourceMapDecoder.forInfo(info)!;
 assert(d && d.mapPath === mapPath, 'decoder for info');
