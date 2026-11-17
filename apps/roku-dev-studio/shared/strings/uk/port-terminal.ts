@@ -93,4 +93,9 @@ export const portTerminal = {
   tsBreakpointArmed: 'Встановлено на пристрої',
   tsBreakpointPending: 'Буде встановлено під час наступного підключення',
   tsNoSourceMap: 'Для цього пакета немає source map. Установіть його з папки проєкту (zip поруч із roku-config.ts), щоб RDS міг зіставляти рядки .tsx.',
+  tsSrcNoMap: 'Немає source map. Точки зупину й кадри показують рядки скомпільованого index.js.',
+  tsSrcLinkBtn: 'Прив’язати проєкт…',
+  tsSrcChangeBtn: 'Змінити',
+  tsSrcLinked: (project: string, dist: string): string => `${project} · ${dist} · source map`,
+  tsSrcLinkedNoBuild: (project: string): string => `${project} · результату збирання ще немає`,
 } as const;

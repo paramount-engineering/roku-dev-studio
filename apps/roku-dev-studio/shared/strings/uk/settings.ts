@@ -433,6 +433,9 @@ export const settings = {
   agentRunScriptsToggleDesc: 'Дозволяє ШІ-агентам, підключеним через MCP, запускати Action Scripts на ваших пристроях. Коли вимкнено, вони можуть лише надсилати скрипти в Builder для вашого перегляду. Потрібен увімкнений клієнт MCP.',
   agentRunScriptsToggleAria: 'Дозволити ШІ-агентам запускати Action Scripts',
   agentRunScriptsMcpLink: 'Відкрити налаштування Сервера MCP',
+  rsgProjectLinkingToggle: 'Прив’язувати папки проєктів RSG 2.0',
+  rsgProjectLinkingToggleDesc: 'Прив’яжіть застосунок TypeScript (RSG 2.0) до папки його проєкту SDK, щоб мати точки зупину .tsx, стеки збоїв і «Перезібрати й установити».',
+  rsgProjectLinkingToggleAria: 'Прив’язувати папки проєктів RSG 2.0',
 
   // Device Performance section
   devicePerfIntroHtml: `Застосовується, коли ввімкнено <strong>Показувати продуктивність пристрою</strong>, на Roku є Режим розробника, а Dev App на передньому плані. Коли <strong>Запам’ятати «Показувати продуктивність пристрою»</strong> ввімкнено нижче, розділ пульта відновлює її для кожного пристрою.`,

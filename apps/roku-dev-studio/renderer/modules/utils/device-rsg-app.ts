@@ -53,12 +53,13 @@ export function bindRsgAppPanel(panel: HTMLElement, device: RsgAppDevice, opts: 
   });
   if (!opts.probe) return;
   panel.addEventListener('dev-app-active-polled', (e: Event) => {
-    const detail = (e as CustomEvent<{ ok?: boolean }>).detail;
+    const detail = (e as CustomEvent<{ ok?: boolean; active?: boolean; name?: string | null }>).detail;
     if (!detail) return;
     if (detail.ok === false) {
       stampRunning(panel, b, false);
       return;
     }
+    void followRecord(panel, b, detail.active === true ? detail.name ?? null : null);
     void probe(panel, b);
   });
 }
@@ -117,6 +118,20 @@ export async function clearRsgAppInfo(panel: HTMLElement, installedTitle?: strin
   const known = b.device.rsgApp;
   if (!known) return;
   if (installedTitle !== undefined && (!known.title || known.title === installedTitle)) return;
+  await writeInfo(panel, b, null);
+}
+
+/**
+ * Keep the stamp honest on the poll cadence. Main rewrites the record on installs this tab never sees (Sideload Relay,
+ * MCP, Try Demo App, Fiddle, Relaunch), so re-read it; and when the dev slot is in front under a name the record does
+ * not carry, the TypeScript package was replaced outside RDS (an IDE deploy, the device's installer page) — retire the
+ * record right there instead of waiting for the Dev App card's next apps fetch. The JS charts and the TypeScript tab
+ * follow the announce.
+ */
+async function followRecord(panel: HTMLElement, b: Binding, activeDevAppName: string | null): Promise<void> {
+  await refreshRsgAppInfo(panel);
+  const known = b.device.rsgApp;
+  if (!known?.title || !activeDevAppName || known.title === activeDevAppName) return;
   await writeInfo(panel, b, null);
 }
 

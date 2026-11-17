@@ -96,4 +96,9 @@ export const portTerminal = {
   tsBreakpointArmed: 'Ustawiony na urządzeniu',
   tsBreakpointPending: 'Uzbrojony przy następnym podłączeniu',
   tsNoSourceMap: 'Brak mapy źródeł dla tego pakietu. Zainstaluj go z folderu projektu (zip obok roku-config.ts), aby RDS mogło mapować wiersze .tsx.',
+  tsSrcNoMap: 'Brak mapy źródeł. Punkty przerwania i ramki pokazują wiersze skompilowanego index.js.',
+  tsSrcLinkBtn: 'Powiąż projekt…',
+  tsSrcChangeBtn: 'Zmień',
+  tsSrcLinked: (project: string, dist: string): string => `${project} · ${dist} · mapa źródeł`,
+  tsSrcLinkedNoBuild: (project: string): string => `${project} · brak jeszcze wyniku kompilacji`,
 } as const;

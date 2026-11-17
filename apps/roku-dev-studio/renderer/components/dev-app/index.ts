@@ -5,6 +5,7 @@ import { setupSideloading } from './sideloading.js';
 import { setupScreenshots } from './screenshots.js';
 import { setupSideloadedApp } from './sideloaded-app.js';
 import { setupQuickRemote } from './quick-remote.js';
+import { setupRsgProjectLine } from './rsg-project-line.js';
 import { registerKeyboardRemoteAutoScreenshotDevApp } from '../../modules/utils/keyboard-remote-auto-screenshot-registry.js';
 import { rendererError } from '../../modules/utils/logger.js';
 import { attachRceVideo, type RceVideoStatus } from '../../modules/rce/rce-video.js';
@@ -267,6 +268,15 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
     // checkbox + auth status inside the scheduler.
     scheduleAutoScreenshot
   );
+
+  // RSG 2.0 project line under the install line (Settings → MCP Server → "Link RSG 2.0 Project Folders").
+  setupRsgProjectLine(panel, {
+    ip: device.ip ?? '',
+    local: !api.isRemote && !isRceDevice(device),
+    getSerialNumber,
+    getPassword: passwordAuth.getPassword,
+    checkSideloadedApp: sideloadedApp.checkSideloadedApp
+  });
 
   setupQuickRemote(panel, api, scheduleAutoScreenshot);
 

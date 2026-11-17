@@ -5,7 +5,7 @@
  * `npm run verify:rsg-app-info`.
  */
 import assert from 'node:assert/strict';
-import { asRsgAppInfoMap, getRsgAppInfo, isRsgManifest, withRsgAppInfo, type RsgAppInfo } from '../shared/platform/rsg-app-info';
+import { asRsgAppInfoMap, getRsgAppInfo, isRsgManifest, withRsgAppInfo, withRsgProjectLink, type RsgAppInfo } from '../shared/platform/rsg-app-info';
 
 const express = { serial: 'X00400EX7Q2M', ip: '192.168.1.137' };
 const ts: RsgAppInfo = { tsPath: 'pkg:/source/compiled/index.js', rsgVersion: '2.0', projectRoot: '/p', bundleDir: '/p/dist-dev/bundle', at: 1 };
@@ -40,3 +40,21 @@ assert.equal(isRsgManifest({ rsgVersion: '1.3' }), false);
 assert.equal(isRsgManifest(undefined), false);
 
 console.log('verify-rsg-app-info: OK');
+
+// project link (Dev App project line / TypeScript source-map row): the project half changes, the manifest half stays
+const installed: RsgAppInfo = { title: 'Trivia', tsPath: 'pkg:/source/compiled/index.js', rsgVersion: '2.0', sourceMapSha: 'abc', at: 5 };
+assert.deepEqual(withRsgProjectLink(installed, { projectRoot: '/p', bundleDir: '/p/dist-dev/bundle' }), { ...installed, projectRoot: '/p', bundleDir: '/p/dist-dev/bundle' });
+// relinking to a project with no build yet drops the stale bundleDir
+assert.deepEqual(withRsgProjectLink({ ...installed, projectRoot: '/old', bundleDir: '/old/dist-dev/bundle' }, { projectRoot: '/p' }), { ...installed, projectRoot: '/p' });
+// no record yet (an rk deploy RDS never saw) → a bare SDK record carrying the link
+assert.deepEqual(withRsgProjectLink(undefined, { projectRoot: '/p' }, 42), { rsgVersion: '2.0', at: 42, projectRoot: '/p' });
+// unlink keeps the manifest facts, removes a link-only record, and is a no-op on nothing
+assert.deepEqual(withRsgProjectLink({ ...installed, projectRoot: '/p', bundleDir: '/b' }, null), installed);
+assert.equal(withRsgProjectLink({ rsgVersion: '2.0', at: 42, projectRoot: '/p' }, null), null);
+assert.equal(withRsgProjectLink(undefined, null), null);
+// never mutates the input
+const before = { ...installed, projectRoot: '/p' };
+withRsgProjectLink(before, null);
+assert.deepEqual(before, { ...installed, projectRoot: '/p' });
+
+console.log('verify-rsg-app-info: OK (incl. project link)');

@@ -93,4 +93,9 @@ export const portTerminal = {
   tsBreakpointArmed: 'Setat pe dispozitiv',
   tsBreakpointPending: 'Armat la următoarea atașare',
   tsNoSourceMap: 'Niciun source map pentru acest pachet. Instalează-l din folderul proiectului (zip-ul de lângă roku-config.ts) pentru ca RDS să poată mapa liniile .tsx.',
+  tsSrcNoMap: 'Niciun source map. Punctele de întrerupere și cadrele arată liniile din index.js compilat.',
+  tsSrcLinkBtn: 'Leagă proiectul…',
+  tsSrcChangeBtn: 'Schimbă',
+  tsSrcLinked: (project: string, dist: string): string => `${project} · ${dist} · source map`,
+  tsSrcLinkedNoBuild: (project: string): string => `${project} · încă fără rezultat de build`,
 } as const;

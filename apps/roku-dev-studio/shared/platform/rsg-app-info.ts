@@ -86,6 +86,31 @@ export function withRsgAppInfo(value: unknown, ref: RsgAppInfoRef, info: RsgAppI
   return map;
 }
 
+/** The project half of a record — what a link writes (`projectRoot` + its newest build's `bundle/`). */
+export interface RsgProjectLink {
+  projectRoot: string;
+  bundleDir?: string;
+}
+
+/**
+ * The device's record with its project replaced (`link`) or removed (`null`), leaving the manifest facts an
+ * install recorded untouched. A link onto no record writes a bare SDK record (the chip follows); unlinking a
+ * record that held nothing but a link yields `null` (remove it). Pure — main persists the result.
+ */
+export function withRsgProjectLink(known: RsgAppInfo | undefined, link: RsgProjectLink | null, now = Date.now()): RsgAppInfo | null {
+  if (link) {
+    const next: RsgAppInfo = { ...(known ?? { rsgVersion: '2.0', at: now }), projectRoot: link.projectRoot };
+    if (link.bundleDir) next.bundleDir = link.bundleDir;
+    else delete next.bundleDir;
+    return next;
+  }
+  if (!known) return null;
+  const rest: RsgAppInfo = { ...known };
+  delete rest.projectRoot;
+  delete rest.bundleDir;
+  return rest.title || rest.tsPath || rest.sourceMapSha ? rest : null;
+}
+
 /** A manifest describes an RSG 2.0 app when it carries a `ts_path` or an `rsg_version` of 2.x. */
 export function isRsgManifest(info: RsgManifestInfo | undefined | null): boolean {
   if (!info) return false;

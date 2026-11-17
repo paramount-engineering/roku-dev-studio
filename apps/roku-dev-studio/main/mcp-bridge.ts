@@ -442,6 +442,12 @@ function connectedDevices(): DeviceSnapshot[] {
   return state.knownDevices.filter((d) => d.isTabOpen);
 }
 
+/** Serial of a device the renderer has reported (sidebar or tab), for main-side callers that only hold an ip —
+ *  e.g. the RSG 2.0 record of a Cloud Emulator device, whose ip the local discovery registry never sees. */
+export function knownDeviceSerial(ip: string): string | undefined {
+  return state.knownDevices.find((d) => d.ip === ip && d.serial)?.serial ?? undefined;
+}
+
 function logInfo(message: string, ...rest: unknown[]): void {
   mainLog(`[mcp-bridge] ${message}`, ...rest);
 }

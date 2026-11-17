@@ -95,4 +95,9 @@ export const portTerminal = {
   tsBreakpointArmed: 'Establecido en el dispositivo',
   tsBreakpointPending: 'Se establecerá en la próxima conexión',
   tsNoSourceMap: 'No hay source map para este paquete. Instálelo desde la carpeta de su proyecto (el zip junto a roku-config.ts) para que RDS pueda asignar las líneas .tsx.',
+  tsSrcNoMap: 'No hay source map. Los puntos de interrupción y los frames muestran líneas del index.js compilado.',
+  tsSrcLinkBtn: 'Vincular proyecto…',
+  tsSrcChangeBtn: 'Cambiar',
+  tsSrcLinked: (project: string, dist: string): string => `${project} · ${dist} · source map`,
+  tsSrcLinkedNoBuild: (project: string): string => `${project} · aún sin salida de compilación`,
 } as const;

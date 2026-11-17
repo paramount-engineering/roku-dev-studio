@@ -99,6 +99,12 @@ contextBridge.exposeInMainWorld('roku', {
     ipcRenderer.on(IPC.RsgRebuildOutput, handler);
     return () => ipcRenderer.removeListener(IPC.RsgRebuildOutput, handler);
   },
+  /** Link a device's TypeScript app to its SDK project folder — folder dialog, or `projectRoot` from Recent Projects. */
+  rsgProjectLink: (ip: string, serial: string | undefined, projectRoot?: string) =>
+    ipcRenderer.invoke(IPC.RsgProjectLink, { ip, serial, projectRoot }),
+  rsgProjectUnlink: (ip: string, serial: string | undefined) => ipcRenderer.invoke(IPC.RsgProjectUnlink, { ip, serial }),
+  rsgProjectRecent: () => ipcRenderer.invoke(IPC.RsgProjectRecent),
+  rsgProjectOpen: (projectRoot: string) => ipcRenderer.invoke(IPC.RsgProjectOpen, { projectRoot }),
   
   // POST request (for sgrendezvous track/untrack, etc.)
   post: (ip: string, endpoint: string) => ipcRenderer.invoke(IPC.RokuPost, { ip, endpoint }),

@@ -397,7 +397,8 @@ function overviewSection(title: string): string {
 
 /**
  * The Overview timing waterfall: a proportional segmented bar (one color per measured RDS→origin
- * phase) plus a wrapping legend of phase name + rounded ms. Rendered as a `.ni-waterfall` block that
+ * phase) under a head line (Request Start · Total) and over a wrapping legend of phase name + rounded ms.
+ * Rendered as a `.ni-waterfall` block that
  * lives in the pinned bottom footer (see {@link overviewPinned}), NOT as a table row. Returns ''
  * when `ev.timing` is absent (passive/encrypted capture, mock/block/reset emits) — the pinned footer
  * is then omitted entirely (the per-request Note now lives in a header-opened modal, not inline). The
@@ -442,13 +443,15 @@ function renderTimingWaterfall(ev: ParsedNetworkEvent): string {
   // proportional to the measured phases (`total`); only the displayed number uses durationMs. Falls
   // back to the phase sum when durationMs is absent.
   const totalMs = typeof ev.durationMs === 'number' ? ev.durationMs : total;
-  const totalItem = `<span class="ni-wf-legend-item ni-wf-total">${escapeHtml(S.networkInspector.ovTotal)} <span class="ni-wf-legend-ms">${escapeHtml(formatMs(totalMs))}</span></span>`;
-  // Combined timing model: the Request Start (UTC · local) sits above the bar so the pinned footer
-  // carries the whole story — start → phase breakdown → Total (= duration).
-  const started = ev.timestamp
-    ? `<div class="ni-wf-started"><span class="ni-wf-started-label">${escapeHtml(S.networkInspector.ovRequestStart)}</span>${escapeHtml(formatStartTimes(ev.timestamp))}</div>`
+  const totalItem = `<span class="ni-wf-total">${escapeHtml(S.networkInspector.ovTotal)} <span class="ni-wf-legend-ms">${escapeHtml(formatMs(totalMs))}</span></span>`;
+  // Combined timing model, two rows plus the bar: the head line carries the core numbers — Request Start (UTC · local)
+  // on the left, Total (= duration) on the right — the bar follows, and the legend below it is only the phase
+  // breakdown. Without a timestamp the head line holds just the Total.
+  const startedAt = ev.timestamp
+    ? `<span class="ni-wf-started-at"><span class="ni-wf-started-label">${escapeHtml(S.networkInspector.ovRequestStart)}</span>${escapeHtml(formatStartTimes(ev.timestamp))}</span>`
     : '';
-  return `<div class="ni-waterfall">${started}<div class="ni-waterfall-bar" role="img" aria-label="${escapeHtml(S.networkInspector.wfAria)}">${segs}</div><div class="ni-waterfall-legend">${legend}${totalItem}</div></div>`;
+  const head = `<div class="ni-wf-started">${startedAt}${totalItem}</div>`;
+  return `<div class="ni-waterfall">${head}<div class="ni-waterfall-bar" role="img" aria-label="${escapeHtml(S.networkInspector.wfAria)}">${segs}</div><div class="ni-waterfall-legend">${legend}</div></div>`;
 }
 
 // The request Overview's pinned bottom footer: just the timing waterfall. Rendered as a NON-scrolling

@@ -9,7 +9,10 @@
 import type { DevAppApi, DevicePanelRoot } from './dev-app-types.js';
 import { QUERY_ENDPOINTS } from '../../modules/utils/constants.js';
 
-export type ActiveAppReading = { ok: boolean; xml: string | null; active: boolean; appId: string | null; at: number };
+/** `name` is the foreground app's display name (the `<app>` text), what the dev slot currently holds when `active`. */
+export type ActiveAppReading = { ok: boolean; xml: string | null; active: boolean; appId: string | null; name: string | null; at: number };
+const XML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decodeXmlText = (s: string): string => s.replace(/&(amp|lt|gt|quot|apos);/g, (_, e: string) => XML_ENTITIES[e]).trim();
 
 const HEARTBEAT_MS = 30_000;
 
@@ -20,6 +23,7 @@ export class ActiveAppPoller {
   private lastDispatchAt = 0;
   private lastDispatchedActive: boolean | null = null;
   private lastDispatchedAppId: string | null = null;
+  private lastDispatchedName: string | null = null;
   last: ActiveAppReading | null = null;
 
   constructor(private readonly panel: DevicePanelRoot, private readonly api: DevAppApi) {}
@@ -49,9 +53,11 @@ export class ActiveAppPoller {
         const res = await this.api.query(QUERY_ENDPOINTS.ACTIVE_APP);
         const xml = res.success && typeof res.data === 'string' ? res.data : null;
         const appId = xml?.match(/<app[^>]*\bid="([^"]+)"/i)?.[1] ?? null;
-        reading = { ok: xml != null, xml, active: appId === 'dev', appId, at: Date.now() };
+        const nameRaw = xml?.match(/<app\b[^>]*>([^<]*)<\/app>/i)?.[1];
+        const name = nameRaw ? decodeXmlText(nameRaw) || null : null;
+        reading = { ok: xml != null, xml, active: appId === 'dev', appId, name, at: Date.now() };
       } catch {
-        reading = { ok: false, xml: null, active: false, appId: null, at: Date.now() };
+        reading = { ok: false, xml: null, active: false, appId: null, name: null, at: Date.now() };
       }
       this.last = reading;
       this.publish(reading);
@@ -66,13 +72,14 @@ export class ActiveAppPoller {
    *  or after the heartbeat interval, so per-tick polling does not re-run every listener each time. */
   private publish(r: ActiveAppReading): void {
     const now = Date.now();
-    if (r.ok && r.active === this.lastDispatchedActive && r.appId === this.lastDispatchedAppId && now - this.lastDispatchAt < HEARTBEAT_MS) return;
+    if (r.ok && r.active === this.lastDispatchedActive && r.appId === this.lastDispatchedAppId && r.name === this.lastDispatchedName && now - this.lastDispatchAt < HEARTBEAT_MS) return;
     if (r.ok) {
       this.lastDispatchedActive = r.active;
       this.lastDispatchedAppId = r.appId;
+      this.lastDispatchedName = r.name;
       this.lastDispatchAt = now;
     }
-    this.panel.dispatchEvent(new CustomEvent('dev-app-active-polled', { detail: { active: r.active, ok: r.ok, appId: r.appId } }));
+    this.panel.dispatchEvent(new CustomEvent('dev-app-active-polled', { detail: { active: r.active, ok: r.ok, appId: r.appId, name: r.name } }));
   }
 
   private interval(): number | null {

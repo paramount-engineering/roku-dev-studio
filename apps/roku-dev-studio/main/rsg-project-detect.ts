@@ -6,7 +6,7 @@
  * Nothing here talks to a device; the live "is a TypeScript app running" signal is the Hermes
  * inspector probe in ipc/ts-app-handlers.ts.
  */
-import { RSG_APP_INFO_KEY, getRsgAppInfo, isRsgManifest, withRsgAppInfo, type RsgAppInfo, type RsgManifestInfo } from '../shared/platform/rsg-app-info';
+import { RSG_APP_INFO_KEY, asRsgAppInfoMap, getRsgAppInfo, isRsgManifest, withRsgAppInfo, withRsgProjectLink, type RsgAppInfo, type RsgManifestInfo, type RsgProjectLink } from '../shared/platform/rsg-app-info';
 import { mainLog, mainWarn } from './log.js';
 
 const fs = require('fs');
@@ -16,11 +16,29 @@ const AdmZip = require('adm-zip');
 /** The project facts a caller may already know (Rebuild & Install, the demo) instead of walking up from the zip. */
 export type RsgProjectInfo = Pick<RsgAppInfo, 'projectRoot' | 'bundleDir'>;
 
+/**
+ * Records are keyed by serial when known. A caller that only has the ip (the debugger sidebar's Relaunch, a local
+ * delete, every Cloud Emulator path) must still address the same entry: fall back to the local discovery registry,
+ * then to the renderer's device snapshot — the only place main learns a Cloud Emulator or relay device's serial.
+ * Without the second fallback an RCE install wrote and cleared ip-keyed entries while Try Demo App had recorded the
+ * same device under its serial, so a BrightScript install could never retire the TypeScript record.
+ */
+function resolveRecordSerial(ip: string, serial: string | undefined): string | undefined {
+  if (serial) return serial;
+  try {
+    const api = require('roku-dev-studio-api') as { resolveDeviceSerial: (ip: string) => string | undefined };
+    const bridge = require('./mcp-bridge') as { knownDeviceSerial: (ip: string) => string | undefined };
+    return api.resolveDeviceSerial(ip) ?? bridge.knownDeviceSerial(ip);
+  } catch {
+    return undefined;
+  }
+}
+
 /** The persisted RSG 2.0 record for a device — what the Dev App card's chip and the MCP `sideload` result read. */
 export function readRsgAppInfo(ip: string, serial?: string): RsgAppInfo | undefined {
   try {
     const settingsMod = require('./settings') as { loadSettings: () => Record<string, unknown> };
-    return getRsgAppInfo(settingsMod.loadSettings()[RSG_APP_INFO_KEY], { serial, ip });
+    return getRsgAppInfo(settingsMod.loadSettings()[RSG_APP_INFO_KEY], { serial: resolveRecordSerial(ip, serial), ip });
   } catch {
     return undefined;
   }
@@ -93,6 +111,26 @@ function mtimeOf(p: string): number {
   }
 }
 
+/** The nearest folder at or above `startDir` holding `roku-config.*`, within MAX_WALK_UP levels. */
+export function findRsgProjectRoot(startDir: string): string | undefined {
+  let dir = path.resolve(startDir);
+  for (let i = 0; i <= MAX_WALK_UP; i++) {
+    if (ROKU_CONFIG_NAMES.some((n) => isFile(path.join(dir, n)))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return undefined;
+}
+
+/** The newest of `dist-dev/bundle` / `dist-build/bundle` under the project (source maps live under it). */
+function newestBundleDir(projectRoot: string): string | undefined {
+  return ['dist-dev', 'dist-build']
+    .map((d) => path.join(projectRoot, d, 'bundle'))
+    .filter(isDir)
+    .sort((a, b) => mtimeOf(b) - mtimeOf(a))[0];
+}
+
 /**
  * The SDK project a zip came from: the nearest ancestor folder holding `roku-config.*` and the
  * matching `bundle/` directory (source maps). A zip the user built from `dist-dev/pkg-dir` resolves
@@ -100,17 +138,7 @@ function mtimeOf(p: string): number {
  * project.
  */
 export function detectRsgProject(zipPath: string): RsgProjectInfo | undefined {
-  let dir = path.dirname(path.resolve(zipPath));
-  let projectRoot: string | undefined;
-  for (let i = 0; i <= MAX_WALK_UP; i++) {
-    if (ROKU_CONFIG_NAMES.some((n) => isFile(path.join(dir, n)))) {
-      projectRoot = dir;
-      break;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
+  const projectRoot = findRsgProjectRoot(path.dirname(path.resolve(zipPath)));
   if (!projectRoot) return undefined;
 
   const out: RsgProjectInfo = { projectRoot };
@@ -119,11 +147,8 @@ export function detectRsgProject(zipPath: string): RsgProjectInfo | undefined {
   if (sibling && isDir(sibling)) {
     out.bundleDir = sibling;
   } else {
-    const candidates = ['dist-dev', 'dist-build']
-      .map((d) => path.join(projectRoot as string, d, 'bundle'))
-      .filter(isDir)
-      .sort((a, b) => mtimeOf(b) - mtimeOf(a));
-    if (candidates[0]) out.bundleDir = candidates[0];
+    const newest = newestBundleDir(projectRoot);
+    if (newest) out.bundleDir = newest;
   }
   return out;
 }
@@ -144,9 +169,7 @@ export function recordRsgAppInfo(
   project?: RsgProjectInfo
 ): void {
   try {
-    // Records are keyed by serial when known; a caller that only has the ip (the debugger sidebar's Relaunch, a
-    // local delete) must still address the same entry, so fall back to the local discovery registry's serial.
-    serial ??= (require('roku-dev-studio-api') as { resolveDeviceSerial: (ip: string) => string | undefined }).resolveDeviceSerial(ip);
+    serial = resolveRecordSerial(ip, serial);
     let info: RsgAppInfo | null = null;
     if (zipPath) {
       manifest ??= readZipManifestInfo(zipPath);
@@ -164,4 +187,65 @@ export function recordRsgAppInfo(
   } catch (e) {
     mainWarn('[sideload] rsg app info', e instanceof Error ? e.message : String(e));
   }
+}
+
+/** What a freshly linked project's build output holds (the project line's toast). */
+export interface RsgProjectCheck {
+  /** `bundle/source/compiled/index.js.map` exists — `.tsx` decode and breakpoints work right away. */
+  hasSourceMap: boolean;
+  /** `title` from the build's `pkg-dir/manifest`, when a build exists. */
+  manifestTitle?: string;
+}
+
+/**
+ * A folder the user picked as a device's SDK project (Dev App project line, TypeScript source-map row): the nearest
+ * `roku-config.*` at or above it, its newest build's `bundle/` dir, and what that build holds. Undefined when no
+ * project is found — the caller reports it; nothing is persisted.
+ */
+export function inspectRsgProjectDir(dir: string): (RsgProjectLink & RsgProjectCheck) | undefined {
+  const projectRoot = findRsgProjectRoot(dir);
+  if (!projectRoot) return undefined;
+  const out: RsgProjectLink & RsgProjectCheck = { projectRoot, hasSourceMap: false };
+  const bundleDir = newestBundleDir(projectRoot);
+  if (!bundleDir) return out;
+  out.bundleDir = bundleDir;
+  out.hasSourceMap = isFile(path.join(bundleDir, 'source', 'compiled', 'index.js.map'));
+  const manifest = path.join(path.dirname(bundleDir), 'pkg-dir', 'manifest');
+  if (isFile(manifest)) {
+    try {
+      const title = parseManifestText(fs.readFileSync(manifest, 'utf8')).title;
+      if (title) out.manifestTitle = title;
+    } catch {
+      /* a build without a readable manifest just shows no title */
+    }
+  }
+  return out;
+}
+
+/**
+ * Attach a project to (or detach it from) the device's RSG record (rule: `withRsgProjectLink`), under the same
+ * per-device key as every other write to the record. Returns what is now persisted.
+ */
+export function setRsgProjectLink(ip: string, serial: string | undefined, project: RsgProjectLink | null): RsgAppInfo | undefined {
+  serial = resolveRecordSerial(ip, serial);
+  const settingsMod = require('./settings') as {
+    loadSettings: () => Record<string, unknown>;
+    saveSettings: (s: Record<string, unknown>) => boolean;
+  };
+  const settings = settingsMod.loadSettings();
+  const next = withRsgProjectLink(getRsgAppInfo(settings[RSG_APP_INFO_KEY], { serial, ip }), project);
+  settings[RSG_APP_INFO_KEY] = withRsgAppInfo(settings[RSG_APP_INFO_KEY], { serial, ip }, next);
+  settingsMod.saveSettings(settings);
+  mainLog(`[rsg-project] ${project ? 'link' : 'unlink'} ip=${ip} project=${project?.projectRoot ?? '-'}`);
+  return next ?? undefined;
+}
+
+/** Distinct project folders on record across devices that still exist on disk, most recently installed first. */
+export function listRsgProjectRoots(): string[] {
+  const settingsMod = require('./settings') as { loadSettings: () => Record<string, unknown> };
+  const newest = new Map<string, number>();
+  for (const info of Object.values(asRsgAppInfoMap(settingsMod.loadSettings()[RSG_APP_INFO_KEY]))) {
+    if (info.projectRoot) newest.set(info.projectRoot, Math.max(newest.get(info.projectRoot) ?? 0, info.at ?? 0));
+  }
+  return [...newest.entries()].sort((a, b) => b[1] - a[1]).map(([root]) => root).filter(isDir);
 }

@@ -1596,6 +1596,8 @@ ul.help-blurb li {
 .tool-requests-section { margin-top: 12px; }
 .tool-requests-section .tool-requests-row { padding: 0 0 6px; border-bottom: none; }
 .tool-requests-desc { margin: 0; }
+/* A further toggle row in the same block sits under the previous description, divided like the client rows. */
+.tool-requests-section .tool-requests-row--next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 /* The row's button carries a count badge; it must never wrap onto two lines. */
 .tool-requests-row .mcp-client-config-btn { white-space: nowrap; flex-wrap: nowrap; }
 

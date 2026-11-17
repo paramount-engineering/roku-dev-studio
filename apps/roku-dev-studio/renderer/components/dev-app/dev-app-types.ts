@@ -5,6 +5,8 @@ export type { DevicePanelRoot };
 /** Minimal device fields used by `setupDevApp`. */
 export interface DevAppDevice {
   serialNumber?: string;
+  /** The live device object app.ts hands in carries its address; the project line addresses main with it. */
+  ip?: string;
   /** RCE only — the numeric device id and owning account name `rce-video.ts` needs to start the
    *  Janus video session (`attachRceVideo(videoEl, accountName, id, ...)`). */
   id?: number;

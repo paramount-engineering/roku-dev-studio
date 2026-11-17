@@ -109,6 +109,13 @@ export const IPC = {
   RsgRebuildInstall: 'rsg:rebuild-install',
   /** Main → renderer: one build output line `{ ip, line, stream }`. */
   RsgRebuildOutput: 'rsg:rebuild-output',
+  /** Link / unlink the SDK project folder a device's TypeScript app comes from (folder dialog in main, persisted per device). */
+  RsgProjectLink: 'rsg:project-link',
+  RsgProjectUnlink: 'rsg:project-unlink',
+  /** Distinct project folders on record across devices — the project line's "Recent Projects" menu. */
+  RsgProjectRecent: 'rsg:project-recent',
+  /** Open a project folder on record in the OS file manager. */
+  RsgProjectOpen: 'rsg:project-open',
   // Push (main → main window + Ports windows):
   TsDebuggerState: 'ts-debugger:state',
   TsDebuggerConsoleEvent: 'ts-debugger:console-event',

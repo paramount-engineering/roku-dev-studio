@@ -6,7 +6,7 @@ import { AUTO_SCAN_TRIGGERS_KEY, sanitizeAutoScanTriggers } from '../shared/auto
 import type { Dialog, IpcMain, IpcMainInvokeEvent, Menu } from 'electron';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
-import { loadSettings, saveSettings, ACTION_SCRIPTS_AGENT_RUN_KEY } from './settings';
+import { loadSettings, saveSettings, ACTION_SCRIPTS_AGENT_RUN_KEY, RSG_PROJECT_LINKING_KEY } from './settings';
 import { readRemoteLocations } from './remote-locations';
 import { DEVICE_PERFORMANCE_REMEMBER_KEY } from '../shared/platform/device-performance-settings';
 import {
@@ -111,6 +111,8 @@ export type SettingsWindowSavePayload = {
   actionScriptDefaultSaveFolder: string;
   /** Settings → Action Scripts: let MCP-connected AI agents run scripts (`run_action_script`). Default off. */
   actionScriptsAgentRunEnabled: boolean;
+  /** Settings → MCP Server: the Dev App card's project line + the TypeScript pane's source-map row for RSG 2.0 apps. Default off. */
+  rsgProjectLinkingEnabled: boolean;
   /** When true, Remote Section remembers Show Device Performance per device. Default off until enabled in Settings. */
   devicePerformanceRememberPerDevice: boolean;
   /** When true, keyboard drives the Roku only on Remote / Dev App inner tabs for the active device tab. */
@@ -351,6 +353,7 @@ function registerSettingsWindowIpc(
     const actionScriptDefaultSaveFolder =
       typeof folderRaw === 'string' && folderRaw.trim() !== '' ? folderRaw.trim() : '';
     const actionScriptsAgentRunEnabled = settings[ACTION_SCRIPTS_AGENT_RUN_KEY] === true;
+    const rsgProjectLinkingEnabled = settings[RSG_PROJECT_LINKING_KEY] === true;
     const rememberRaw = settings[DEVICE_PERFORMANCE_REMEMBER_KEY];
     const devicePerformanceRememberPerDevice =
       typeof rememberRaw === 'boolean' ? rememberRaw : false;
@@ -417,6 +420,7 @@ function registerSettingsWindowIpc(
       ) as Record<TimingKey, { title: string; hint: string; min: number; max: number }>,
       actionScriptDefaultSaveFolder,
       actionScriptsAgentRunEnabled,
+      rsgProjectLinkingEnabled,
       devicePerformanceRememberPerDevice,
       keyboardRemoteShortcutsEnabled,
       tryDemoAppEnabled,
@@ -495,6 +499,7 @@ function registerSettingsWindowIpc(
         settings['keyboardRemoteShortcutsEnabled'] = !!payload.keyboardRemoteShortcutsEnabled;
         settings['tryDemoAppEnabled'] = payload.tryDemoAppEnabled !== false;
         settings[ACTION_SCRIPTS_AGENT_RUN_KEY] = payload.actionScriptsAgentRunEnabled === true;
+        settings[RSG_PROJECT_LINKING_KEY] = payload.rsgProjectLinkingEnabled === true;
         settings['crashReportingEnabled'] = payload.crashReportingEnabled !== false;
         settings['autoConnectLastDeviceEnabled'] = !!payload.autoConnectLastDeviceEnabled;
         settings['language'] =

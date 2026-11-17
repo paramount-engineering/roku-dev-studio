@@ -426,6 +426,9 @@ export const settings = {
   agentRunScriptsToggleDesc: 'Permite agenților AI conectați prin MCP să ruleze Action Scripts pe dispozitivele tale. Când este dezactivat, pot doar trimite scripturi în Builder pentru revizuirea ta. Necesită un client MCP activat.',
   agentRunScriptsToggleAria: 'Permite agenților AI să ruleze Action Scripts',
   agentRunScriptsMcpLink: 'Deschide setările Server MCP',
+  rsgProjectLinkingToggle: 'Leagă folderele proiectelor RSG 2.0',
+  rsgProjectLinkingToggleDesc: 'Leagă o aplicație TypeScript (RSG 2.0) de folderul proiectului său SDK pentru puncte de întrerupere .tsx, stive de erori și „Reconstruiește și instalează”.',
+  rsgProjectLinkingToggleAria: 'Leagă folderele proiectelor RSG 2.0',
 
   // Device Performance section
   devicePerfIntroHtml: `Se aplică cât timp <strong>Afișează performanța dispozitivului</strong> este activat, dispozitivul Roku are Modul dezvoltator, iar Dev App este în prim-plan. Când <strong>Reține „Afișează performanța dispozitivului”</strong> este activat mai jos, secțiunea telecomenzii o restaurează pentru fiecare dispozitiv.`,

@@ -186,6 +186,14 @@ export class TsDebugSessionController {
     s.decoder = this.cfg.resolveSourceMap({ ip: s.ip, serial: s.serial });
   }
 
+  /** The device's project record changed (a project link / unlink): re-resolve a live session's map and say so. */
+  refreshSourceMap(ip: string): void {
+    const s = this.sessions.get(ip);
+    if (!s) return;
+    this.refreshDecoder(s);
+    this.cfg.emit(TS_DEBUGGER_EVENTS.State, this.status(ip));
+  }
+
   private decodeFrames(s: Session, frames: CdpCallFrame[]): DecodedCallFrame[] {
     if (!s.decoder) return frames;
     const d = s.decoder;

@@ -424,6 +424,9 @@ export const settings = {
   agentRunScriptsToggleDesc: 'Permite que agentes de IA conectados via MCP executem Action Scripts nos seus dispositivos. Quando desativado, eles só podem enviar scripts ao Builder para sua revisão. Requer um cliente MCP ativado.',
   agentRunScriptsToggleAria: 'Permitir que agentes de IA executem Action Scripts',
   agentRunScriptsMcpLink: 'Abrir as configurações do Servidor MCP',
+  rsgProjectLinkingToggle: 'Vincular pastas de projetos RSG 2.0',
+  rsgProjectLinkingToggleDesc: 'Vincule um app TypeScript (RSG 2.0) à pasta do seu projeto SDK para breakpoints .tsx, pilhas de erro e Recompilar e instalar.',
+  rsgProjectLinkingToggleAria: 'Vincular pastas de projetos RSG 2.0',
 
   // Device Performance section
   devicePerfIntroHtml: `Aplica-se enquanto <strong>Mostrar desempenho do dispositivo</strong> está ativado, o Roku tem o modo de desenvolvedor e o Dev App está em primeiro plano. Quando <strong>Lembrar 'Mostrar desempenho do dispositivo'</strong> está ativado abaixo, a seção do controle remoto o restaura por dispositivo.`,

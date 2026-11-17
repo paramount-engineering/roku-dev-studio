@@ -155,6 +155,9 @@ const RENDERER_WRITABLE_KEYS = new Set<string>([
  * keyboard shortcut toggle, “remember Device Performance per device” toggle). `debugLoggingEnabled`
  * has its own dedicated IPC (`is-debug-enabled`) and is not exposed here.
  */
+/** Settings → MCP Server → "Link RSG 2.0 Project Folders": the project line in the Dev App tab + the TypeScript debugger's source-map row. Default off. */
+const RSG_PROJECT_LINKING_KEY = 'rsgProjectLinkingEnabled';
+
 const RENDERER_READABLE_KEYS = new Set<string>([
   ...RENDERER_WRITABLE_KEYS,
   DEVICE_PERFORMANCE_REMEMBER_KEY,
@@ -172,6 +175,9 @@ const RENDERER_READABLE_KEYS = new Set<string>([
   // Sidebar auto-scan triggers (Settings-owned; shared/auto-scan-policy.ts) — the sidebar reads them to decide
   // which events start an automatic scan. Read-only here; the Settings window writes it.
   AUTO_SCAN_TRIGGERS_KEY,
+  // "Link RSG 2.0 Project Folders" (Settings-owned, MCP Server section) — the Dev App project line and the TypeScript
+  // source-map row read it to show or hide themselves. Read-only here; the Settings window writes it.
+  RSG_PROJECT_LINKING_KEY
 ]);
 
 function isValidSettingsKey(key: unknown): key is string {
@@ -244,4 +250,4 @@ function getPersistedTimingValue(key: string): number {
 /** Settings → Action Scripts → "Let AI Agents Run Action Scripts" (MCP `run_action_script`). Default off. */
 const ACTION_SCRIPTS_AGENT_RUN_KEY = 'actionScriptsAgentRunEnabled';
 
-export { initSettings, loadSettings, saveSettings, registerSettingsIpc, getPersistedTimingValue, ACTION_SCRIPTS_AGENT_RUN_KEY };
+export { initSettings, loadSettings, saveSettings, registerSettingsIpc, getPersistedTimingValue, ACTION_SCRIPTS_AGENT_RUN_KEY, RSG_PROJECT_LINKING_KEY };

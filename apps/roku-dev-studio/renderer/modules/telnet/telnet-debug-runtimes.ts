@@ -21,6 +21,7 @@ import {
   setPanelTsDebuggerEnabled
 } from '../utils/device-debugger-flag.js';
 import { RSG_APP_CHANGED_EVENT, getPanelRsgApp, isPanelTsAppRunning } from '../utils/device-rsg-app.js';
+import { baseName, distName, isRsgProjectLinkingEnabled, linkRsgProject, onRsgProjectLinkingChanged } from '../utils/rsg-project-link.js';
 import {
   mountTsDebuggerSidebar,
   type TsCallFrame,
@@ -167,6 +168,34 @@ export function setupTelnetDebugRuntimes(
   };
   const tsd = mountTsDebuggerSidebar(sidebar, ip, tsApi);
   disposers.push(() => tsd.dispose());
+  // Source-map row under the TypeScript toolbar (Settings → MCP Server → "Link RSG 2.0 Project Folders"): what the
+  // device's project record holds, and the same link flow as the Dev App card's project line. The Breakpoints hint
+  // about a missing map hides while this row shows (CSS, index.html), so the pane says it once.
+  const srcRow = sidebar.querySelector<HTMLElement>('[data-tsd-src-row]');
+  const srcText = sidebar.querySelector<HTMLElement>('[data-tsd-src-text]');
+  const srcBtn = sidebar.querySelector<HTMLButtonElement>('[data-tsd-src-btn]');
+  const syncSrcRow = (): void => {
+    if (!srcRow || !srcText || !srcBtn) return;
+    const show = isRsgProjectLinkingEnabled();
+    srcRow.hidden = !show;
+    if (!show) return;
+    const info = getPanelRsgApp(panel);
+    const root = info?.projectRoot;
+    srcRow.classList.toggle('is-unlinked', !root);
+    srcText.textContent = !root
+      ? S.portTerminal.tsSrcNoMap
+      : info?.bundleDir
+        ? S.portTerminal.tsSrcLinked(baseName(root), distName(info.bundleDir))
+        : S.portTerminal.tsSrcLinkedNoBuild(baseName(root));
+    srcText.title = root ?? '';
+    srcBtn.textContent = root ? S.portTerminal.tsSrcChangeBtn : S.portTerminal.tsSrcLinkBtn;
+  };
+  on(srcBtn, 'click', () => {
+    void linkRsgProject(panel, ip, opts.serial?.());
+  });
+  on(panel, RSG_APP_CHANGED_EVENT, syncSrcRow);
+  disposers.push(onRsgProjectLinkingChanged(syncSrcRow));
+  syncSrcRow();
   const forMe = (p: { ip?: string; isRemote?: boolean; serverUrl?: string | null }): boolean =>
     debugEventTargetsDevice(p, { ip, isRemote: opts.isRemote, serverUrl: opts.serverUrl });
   const showException = (message: string): void => {

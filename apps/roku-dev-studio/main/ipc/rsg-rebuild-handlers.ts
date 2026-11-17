@@ -19,6 +19,8 @@ import { RSG_APP_INFO_KEY, getRsgAppInfo, type RsgAppInfo } from '../../shared/p
 import { S } from '../../shared/strings/index';
 import { mainError, mainLog } from '../log.js';
 import { approveSideloadPath, sideloadPackageFile } from './dev-app-handlers';
+import { inspectRsgProjectDir, listRsgProjectRoots, setRsgProjectLink } from '../rsg-project-detect';
+import { getTsDebugSessionController } from './ts-debugger-handlers';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const AdmZip = require('adm-zip') as new () => { addLocalFolder: (dir: string) => void; writeZip: (p: string) => void };
@@ -153,5 +155,66 @@ export function setupRsgRebuildHandlers(mainWindow: BrowserWindow | undefined): 
       if (payload?.ip) emitLine(payload.ip, error, 'stderr');
       return { ok: false, error };
     }
+  });
+
+  // ── Project link (Settings → MCP Server → "Link RSG 2.0 Project Folders") ─────────────────────────────────────
+  // The Dev App card's project line and the TypeScript pane's source-map row. A package installed from outside RDS
+  // (`rk deploy`, an MCP agent) leaves the record without a project; the link fills it so decode and this file's
+  // rebuild work. `projectRoot` given = a "Recent Projects" pick; otherwise the folder dialog.
+  const fail = (e: unknown): Result => ({ ok: false, error: e instanceof Error ? e.message : String(e) });
+  const refreshLiveSession = (ip: string): void => {
+    try {
+      getTsDebugSessionController().refreshSourceMap(ip);
+    } catch {
+      /* no controller yet — the next attach resolves the map itself */
+    }
+  };
+  ipcMain.handle(IPC.RsgProjectLink, async (event: IpcMainInvokeEvent, payload: { ip?: string; serial?: string; projectRoot?: string }): Promise<Result> => {
+    try {
+      const ip = (payload?.ip || '').trim();
+      if (!ip) throw new Error(S.devApp.rsgRebuildErrNoIp);
+      let dir = typeof payload.projectRoot === 'string' ? payload.projectRoot.trim() : '';
+      if (!dir) {
+        const { dialog, BrowserWindow } = require('electron') as typeof import('electron');
+        const win = BrowserWindow.fromWebContents(event.sender);
+        const opts: Electron.OpenDialogOptions = { title: S.devApp.rsgLinkProjectDialogTitle, properties: ['openDirectory'] };
+        const r = await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));
+        if (r.canceled || !r.filePaths[0]) return { ok: true, data: { canceled: true } };
+        dir = r.filePaths[0];
+      }
+      const project = inspectRsgProjectDir(dir);
+      if (!project) throw new Error(S.devApp.rsgLinkErrNoConfig(dir));
+      const info = setRsgProjectLink(ip, payload.serial, { projectRoot: project.projectRoot, bundleDir: project.bundleDir });
+      refreshLiveSession(ip);
+      return { ok: true, data: { info, hasSourceMap: project.hasSourceMap, manifestTitle: project.manifestTitle } };
+    } catch (e) {
+      return fail(e);
+    }
+  });
+  ipcMain.handle(IPC.RsgProjectUnlink, async (_e: IpcMainInvokeEvent, payload: { ip?: string; serial?: string }): Promise<Result> => {
+    try {
+      const ip = (payload?.ip || '').trim();
+      if (!ip) throw new Error(S.devApp.rsgRebuildErrNoIp);
+      const info = setRsgProjectLink(ip, payload.serial, null);
+      refreshLiveSession(ip);
+      return { ok: true, data: { info } };
+    } catch (e) {
+      return fail(e);
+    }
+  });
+  ipcMain.handle(IPC.RsgProjectRecent, async (): Promise<Result> => {
+    try {
+      return { ok: true, data: listRsgProjectRoots() };
+    } catch (e) {
+      return fail(e);
+    }
+  });
+  ipcMain.handle(IPC.RsgProjectOpen, async (_e: IpcMainInvokeEvent, payload: { projectRoot?: string }): Promise<Result> => {
+    const root = typeof payload?.projectRoot === 'string' ? payload.projectRoot : '';
+    // Only a folder on record opens — never an arbitrary path handed in by the renderer.
+    if (!root || !listRsgProjectRoots().includes(root)) return { ok: false, error: S.devApp.rsgLinkErrNoConfig(root) };
+    const { shell } = require('electron') as typeof import('electron');
+    const err = await shell.openPath(root);
+    return err ? { ok: false, error: err } : { ok: true };
   });
 }

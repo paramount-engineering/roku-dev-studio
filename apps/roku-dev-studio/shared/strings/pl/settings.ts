@@ -427,6 +427,9 @@ export const settings = {
   agentRunScriptsToggleDesc: 'Pozwala agentom AI połączonym przez MCP uruchamiać Action Scripts na Twoich urządzeniach. Gdy wyłączone, mogą jedynie przesyłać skrypty do Buildera do Twojego przeglądu. Wymaga włączonego klienta MCP.',
   agentRunScriptsToggleAria: 'Pozwól agentom AI uruchamiać Action Scripts',
   agentRunScriptsMcpLink: 'Otwórz ustawienia Serwera MCP',
+  rsgProjectLinkingToggle: 'Powiąż foldery projektów RSG 2.0',
+  rsgProjectLinkingToggleDesc: 'Powiąż aplikację TypeScript (RSG 2.0) z folderem jej projektu SDK, aby mieć punkty przerwania .tsx, stosy awarii i „Przebuduj i zainstaluj”.',
+  rsgProjectLinkingToggleAria: 'Powiąż foldery projektów RSG 2.0',
 
   // Device Performance section
   devicePerfIntroHtml: `Obowiązuje, gdy <strong>Pokaż wydajność urządzenia</strong> jest włączone, Roku ma Tryb dewelopera, a Dev App jest na pierwszym planie. Gdy poniżej włączone jest <strong>Zapamiętaj „Pokaż wydajność urządzenia”</strong>, sekcja pilota przywraca ją dla każdego urządzenia.`,

@@ -3810,8 +3810,9 @@
       cursor: pointer;
       font-family: inherit;
     }
-    .remote-objects-mode-btn:hover {
-      color: var(--text-secondary);
+    .remote-objects-mode-btn:hover:not(.is-active) {
+      color: var(--text-primary);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
     }
     .remote-objects-mode-btn[data-objects-mode="count"].is-active {
       color: var(--text-primary);
@@ -3955,8 +3956,8 @@
          break at the space and wrap the % onto its own line. */
       white-space: nowrap;
     }
-    .remote-cpu-mode-btn:hover,
-    .remote-mem-mode-btn:hover { color: var(--text-secondary); }
+    .remote-cpu-mode-btn:hover:not(.is-active),
+    .remote-mem-mode-btn:hover:not(.is-active) { color: var(--text-primary); background: color-mix(in srgb, var(--accent) 10%, transparent); }
     .remote-cpu-mode-btn[data-cpu-mode="percent"].is-active {
       color: var(--text-primary);
       background: color-mix(in srgb, var(--accent-red-soft) 16%, transparent);
@@ -4669,6 +4670,17 @@
       border-color: var(--accent-purple);
       color: var(--accent-purple);
     }
+    /* RCE quick actions (Wake Device / Dev Mode): the Dev App card's accent-outline look (.devapp-rce-actions-row). */
+    .remote-input-btn--action {
+      background: color-mix(in srgb, var(--accent-hover) 15%, transparent);
+      border-color: color-mix(in srgb, var(--accent-hover) 40%, transparent);
+      color: var(--accent-purple);
+    }
+    .remote-input-btn--action:hover {
+      background: color-mix(in srgb, var(--accent-hover) 28%, transparent);
+      border-color: var(--accent-purple);
+      color: var(--accent-purple);
+    }
     /* Solo: gap between Send Text and the inputs grid. */
     .remote-tab-metrics-root[data-remote-layout="solo"] .remote-inputs-panel {
       margin-top: 16px;
@@ -4962,8 +4974,8 @@
     }
     .remote-tab-metrics-root[data-remote-layout="performance"] .remote-card-remote .remote-input-btn {
       min-width: calc(50% - 4px);
-      min-height: 36px;
-      padding: 6px 8px;
+      min-height: 28px;
+      padding: 3px 8px;
       font-size: var(--fs-sm);
       border-radius: var(--radius-md);
     }
@@ -6562,6 +6574,15 @@
     .telnet-debug-statusdot.tsd-dot--error { background: var(--accent-red); }
     .tsd-hint { margin: 6px 10px 2px; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-muted); }
     .tsd-hint:empty { display: none; }
+    /* Source-map row under the TypeScript toolbar (telnet-debug-runtimes.ts, "Link RSG 2.0 Project Folders" on). */
+    .tsd-src-row { display: flex; align-items: center; gap: 6px; margin: 6px 10px 2px; padding: 5px 8px; border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.4; }
+    .tsd-src-row[hidden] { display: none; }
+    .tsd-src-row.is-unlinked { background: var(--accent-amber-dim); color: var(--accent-amber); }
+    .tsd-src-row .icon { flex: none; }
+    .tsd-src-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tsd-src-row .telnet-debug-btn { flex: none; }
+    /* The row already says there is no map — the Breakpoints hint stays quiet while it shows. */
+    .telnet-debug-rt-pane:has(.tsd-src-row:not([hidden])) [data-tsd-bp-hint] { display: none; }
     .tsd-frames { font-family: var(--font-mono); font-size: var(--fs-mono); }
     .tsd-frame { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 6px; padding: 3px 10px; border-left: 2px solid transparent; }
     .tsd-frame.is-top { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
@@ -6859,7 +6880,7 @@
        Execute bar → Integration Guide) on the left, Response full height on the right. */
     .inspector-layout {
       display: grid;
-      grid-template-columns: minmax(420px, 32%) minmax(0, 1fr);
+      grid-template-columns: minmax(400px, 26%) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
       gap: var(--device-layout-gap);
       overflow: hidden;
@@ -7232,18 +7253,22 @@
     /* Port + Log verbosity: column headers, inputs below */
     .rale-connect-fields {
       display: grid;
-      /* Port · Log Verbosity · Connect/Disconnect, inputs bottom-aligned with the button */
-      grid-template-columns: 104px minmax(0, 1fr) auto;
+      /* Port · Log Verbosity (capped: its longest option is one word) · Connect / Disconnect / Connecting…, inputs
+         bottom-aligned with the button. The button keeps one width across its three labels and sits at the right
+         edge, so switching state never resizes the dropdown. */
+      grid-template-columns: 104px minmax(0, 190px) minmax(124px, 1fr);
       gap: 10px;
       align-items: end;
     }
     .rale-connect-actions {
       display: flex;
+      justify-content: flex-end;
       min-width: 0;
     }
     .rale-connect-actions .btn {
       height: 34px;
       padding: 0 14px;
+      min-width: 124px;
       white-space: nowrap;
     }
 
@@ -11851,6 +11876,10 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .ni-view-tab:hover:not(.active) {
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      color: var(--text-primary);
+    }
     .ni-view-tab.active {
       background: color-mix(in srgb, var(--accent) 25%, transparent);
       color: var(--text-primary);
@@ -12240,6 +12269,10 @@
       border-radius: var(--radius-sm);
       cursor: pointer;
     }
+    .ni-format-tab:hover:not(.active) {
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      color: var(--text-primary);
+    }
     .ni-format-tab.active {
       background: color-mix(in srgb, var(--accent) 20%, transparent);
       color: var(--text-primary);
@@ -12549,6 +12582,10 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .ni-pane-tab:hover:not(.active) {
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      color: var(--text-primary);
+    }
     .ni-pane-tab.active {
       background: color-mix(in srgb, var(--accent) 22%, transparent);
       color: var(--text-primary);
@@ -12631,7 +12668,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 14px 10px 10px;
+      padding: 12px 10px;
       background: var(--bg-tertiary);
       border-top: 1px solid var(--border);
       /* Depth: cast an upward shadow over the scrolling Overview so scrolled rows recede behind it. */
@@ -12681,13 +12718,23 @@
     .ni-waterfall {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
     }
-    /* Request-start line above the waterfall bar (UTC · local) — the combined timing model. */
+    /* Head line above the waterfall bar: Request Start (UTC · local, mono) on the left, Total on the right — the
+       core numbers stay on one row at the top; the legend under the bar is only the phase breakdown. */
     .ni-wf-started {
-      font-size: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 16px;
+      font-size: var(--fs-sm);
       color: var(--text-secondary);
+    }
+    .ni-wf-started-at {
+      font-size: 11px;
       font-family: var(--font-mono);
+      white-space: nowrap;
     }
     .ni-wf-started-label {
       color: var(--text-muted);
@@ -12721,8 +12768,8 @@
       gap: 5px;
       white-space: nowrap;
     }
-    /* Total (sum of phases) — swatch-less, emphasized to read as the summary of the breakdown. */
-    .ni-wf-total { font-weight: 600; color: var(--text-primary); }
+    /* Total (= the Overview Duration) — right end of the head line, emphasized as the summary of the breakdown. */
+    .ni-wf-total { margin-left: auto; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
     .ni-wf-swatch {
       display: inline-block;
       width: 9px;
@@ -14774,6 +14821,23 @@
     .install-warning { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; padding: 7px 9px; border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.4; color: var(--accent-amber); background: var(--accent-amber-dim); border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, transparent); white-space: normal; }
     .install-warning[hidden] { display: none; }
     .install-warning .icon { flex: none; margin-top: 1px; }
+    /* RSG 2.0 project line (rsg-project-line.ts): a second .install-line slot — same 30px rule — under the install
+       line, only while Settings → MCP Server → "Link RSG 2.0 Project Folders" is on and the dev slot holds a
+       TypeScript app. The linked state reuses the Install split's geometry with a neutral button. */
+    .rsg-project-line[hidden], .rsg-project-idle[hidden], .rsg-project-split[hidden] { display: none; }
+    .rsg-project-idle { color: var(--text-muted); }
+    .rsg-project-split { display: flex; align-items: stretch; }
+    /* Its caret menu: appended to <body>, fixed under the caret (the card column scrolls). */
+    .rsg-project-menu { position: fixed; z-index: 5000; width: 240px; padding: 6px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-floating); font-size: var(--fs-sm); }
+    .rsg-project-menu-head { padding: 6px 8px 2px; font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rsg-project-menu-sub { padding: 0 8px 6px; color: var(--text-muted); }
+    .rsg-project-menu-sub.is-warn { color: var(--accent-amber); }
+    .rsg-project-menu-label { padding: 6px 8px 2px; color: var(--text-muted); }
+    .rsg-project-menu-item { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--radius-xs); background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+    .rsg-project-menu-item:hover, .rsg-project-menu-item:focus-visible { background: var(--bg-tertiary); }
+    .rsg-project-menu-item.is-mono { font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rsg-project-menu-item.is-danger { color: var(--accent-red); }
+    .rsg-project-menu-sep { height: 1px; margin: 4px 0; background: var(--border); }
     .sideload-auto-connect-opt:has(input:checked) .sideload-auto-connect-on { visibility: visible; }
     
     .remember-password-row { margin-top: -8px; }
@@ -19584,6 +19648,19 @@
                     </div>
                     <div class="sideload-status install-line-status" hidden></div>
                   </div>
+                  <!-- RSG 2.0 project line (rsg-project-line.ts): shown only with Settings → MCP Server → "Link RSG 2.0
+                       Project Folders" on and a TypeScript app in the dev slot. Unlinked = "Link Project Folder…";
+                       linked = Rebuild & Install split carrying the project name; the caret = Change / Open / Recent / Unlink. -->
+                  <div class="install-line rsg-project-line" data-rsg-project-line hidden>
+                    <div class="install-line-idle rsg-project-idle" data-rsg-project-idle role="button" tabindex="0"><span class="icon icon-sm"><svg><use href="#icon-folder"/></svg></span> <span data-i18n="devApp.rsgLinkProject">Link Project Folder…</span></div>
+                    <div class="install-split rsg-project-split" data-rsg-project-split hidden>
+                      <button type="button" class="btn btn-secondary install-split-main rsg-project-rebuild" data-rsg-project-rebuild>
+                        <span class="install-split-label" data-rsg-project-rebuild-label><span class="icon icon-xs"><svg><use href="#icon-refresh"/></svg></span> <span data-i18n="devApp.rsgRebuildInstall">Rebuild &amp; Install</span></span>
+                        <span class="selected-file-name has-file install-split-file" data-rsg-project-name></span>
+                      </button>
+                      <button type="button" class="btn btn-icon btn-secondary install-split-clear rsg-project-caret" data-rsg-project-caret title="Project Folder" data-i18n-title="devApp.rsgProjectMenuTitle" aria-label="Project Folder" data-i18n-aria-label="devApp.rsgProjectMenuTitle" aria-haspopup="menu" aria-expanded="false"><span class="icon icon-xs"><svg><use href="#icon-chevron-down"/></svg></span></button>
+                    </div>
+                  </div>
                   <!-- Shown when the picked zip's manifest points ts_path at Hermes bytecode (sideloading.ts). -->
                   <div class="install-warning" hidden role="status"><span class="icon icon-sm"><svg><use href="#icon-warning"/></svg></span><span data-i18n="devApp.hbcPackageWarning">Hermes bytecode package: retail Rokus refuse to launch .hbc without the rsg_typescript device token. Rebuild without --compile-ts for a JavaScript package.</span></div>
                   <input type="hidden" class="sideload-file-path">
@@ -20050,6 +20127,13 @@
                         <button type="button" class="telnet-debug-btn telnet-debug-btn--primary" data-tsd-cmd="attach" data-i18n="debugger.attach">Attach</button>
                         <button type="button" class="telnet-debug-btn telnet-debug-btn--primary" data-tsd-cmd="detach" data-i18n="debugger.detach" hidden>Detach</button>
                       </div>
+                    </div>
+                    <!-- Source-map row (telnet-debug-runtimes.ts), with "Link RSG 2.0 Project Folders" on: amber + Link while
+                         the device has no project on record, else project · dist · source map + Change. -->
+                    <div class="tsd-src-row" data-tsd-src-row hidden>
+                      <span class="icon icon-xs" aria-hidden="true"><svg><use href="#icon-folder"/></svg></span>
+                      <span class="tsd-src-text" data-tsd-src-text></span>
+                      <button type="button" class="telnet-debug-btn" data-tsd-src-btn></button>
                     </div>
                     <p class="tsd-hint" data-tsd-hint></p>
                     <p class="tsd-hint telnet-debug-ts-exception" data-debug-ts-exception hidden></p>

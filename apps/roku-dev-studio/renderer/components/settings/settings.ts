@@ -1297,6 +1297,7 @@ function buildPayload() {
     timingOverrides: readTimingOverrides(),
     actionScriptDefaultSaveFolder: folderPath,
     actionScriptsAgentRunEnabled: boolFromToggle('optAgentRunScripts'),
+    rsgProjectLinkingEnabled: boolFromToggle('optRsgProjectLinking'),
     devicePerformanceRememberPerDevice: boolFromToggle('optDevicePerfRemember'),
     keyboardRemoteShortcutsEnabled: boolFromToggle('optKeyboardRemote'),
     tryDemoAppEnabled: boolFromToggle('optTryDemoApp'),
@@ -1631,6 +1632,7 @@ api.getState().then(function (state: any) {
   setToggle('optKeyboardRemote', state.keyboardRemoteShortcutsEnabled === true);
   setToggle('optTryDemoApp', state.tryDemoAppEnabled !== false);
   setToggle('optAgentRunScripts', state.actionScriptsAgentRunEnabled === true);
+  setToggle('optRsgProjectLinking', state.rsgProjectLinkingEnabled === true);
   syncTryDemoAppOpenBtnVisibility();
   setToggle('optCrashReporting', state.crashReportingEnabled !== false);
   setToggle('optAutoConnectLast', state.autoConnectLastDeviceEnabled === true);

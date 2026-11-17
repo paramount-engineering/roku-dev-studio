@@ -6737,10 +6737,22 @@ function setupRemoteTabInputs(
   // this function) this row holds ONLY these two buttons.
   function addRceActionButtons(): void {
     if (!isRce) return;
-    const wakeBtn = document.createElement('button');
-    wakeBtn.type = 'button';
-    wakeBtn.className = 'remote-input-btn';
-    wakeBtn.textContent = S.app.rceWakeDevice;
+    // Same look as the Dev App card's pair (.devapp-rce-actions-row): accent outline with the zap / wrench glyph.
+    const actionButton = (iconId: string, label: string): HTMLButtonElement => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'remote-input-btn remote-input-btn--action';
+      const icon = document.createElement('span');
+      icon.className = 'icon icon-xs';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', `#icon-${iconId}`);
+      svg.appendChild(use);
+      icon.appendChild(svg);
+      btn.append(icon, label);
+      return btn;
+    };
+    const wakeBtn = actionButton('zap', S.app.rceWakeDevice);
     wakeBtn.addEventListener('click', async () => {
       wakeBtn.classList.add('pressed');
       try {
@@ -6758,10 +6770,7 @@ function setupRemoteTabInputs(
     });
     grid.appendChild(wakeBtn);
 
-    const devModeBtn = document.createElement('button');
-    devModeBtn.type = 'button';
-    devModeBtn.className = 'remote-input-btn';
-    devModeBtn.textContent = S.app.rceDevMode;
+    const devModeBtn = actionButton('wrench', S.app.rceDevMode);
     devModeBtn.addEventListener('click', async () => {
       devModeBtn.classList.add('pressed');
       try {

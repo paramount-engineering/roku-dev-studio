@@ -178,7 +178,10 @@ export function createPerfTsCharts(host: TsChartsHost) {
    *  manifest scan) or the live inspector probe. Either one is enough to try port 9999. */
   const rsgLive = (): boolean => !!getPanelRsgApp(panel) || isPanelTsAppRunning(panel);
   const available = (): boolean => host.tsSupported && !!ip && rsgLive();
-  const want = (): boolean => available() && layoutShown && enabled.size > 0;
+  /** Lease only while a TypeScript app is actually in front. The record alone (an RSG 2.0 package in the dev slot that
+   *  is not running) would re-dial 9999 on every host tick and flicker the debugger sidebar between "Connecting…" and
+   *  "No TypeScript app is running". */
+  const want = (): boolean => available() && layoutShown && enabled.size > 0 && isPanelTsAppRunning(panel);
   const stopLease = (): Promise<unknown> | undefined => (sv ? roku.remoteTsDebuggerPerfStop?.(sv, ip) : roku.tsDebuggerPerfStop?.(ip));
   /** Pushed samples / state carry the relay route too; a local and a relay tab for the same IP must not cross. */
   const device = { ip, isRemote: !!sv, serverUrl: sv };

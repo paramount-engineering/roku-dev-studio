@@ -319,7 +319,7 @@
             <div class="settings-section">
               <div id="mcpClientsList" class="mcp-clients-list" aria-live="polite"></div>
             </div>
-            <!-- Agent Tool Requests: its own card BELOW the per-client enable rows, kept apart from them. Same
+            <!-- Agent Tool Requests (+ Link RSG 2.0 Project Folders beneath it): one card BELOW the per-client enable rows, kept apart from them. Same
                  3-column row (title / action / toggle) as the client rows, with the description on a
                  full-width line underneath. The section carries the highlight id the first-launch notice
                  hotlink targets (openSettings('mcp-server', 'toolRequestsRow')). -->
@@ -343,6 +343,20 @@
                 </label>
               </div>
               <p class="settings-row-desc tool-requests-desc" data-i18n="settings.toolRequestsRowDesc">Allow AI agents to suggest new tools that would make their work faster or more efficient. You review each suggestion and decide whether to file it as a GitHub issue.</p>
+              <!-- Second agent-facing toggle in the same block (owner, 2026-11-17): the same 3-column row with an empty
+                   action cell, description on its own full-width line, a divider above. Plain app-settings boolean
+                   (RSG_PROJECT_LINKING_KEY); only RSG 2.0 (TypeScript SDK) projects need it. -->
+              <div class="mcp-client-row tool-requests-row tool-requests-row--next" id="rsgProjectLinkingRow">
+                <div class="mcp-client-info">
+                  <strong data-i18n="settings.rsgProjectLinkingToggle">Link RSG 2.0 Project Folders</strong>
+                </div>
+                <div class="mcp-client-action"></div>
+                <label class="settings-toggle-wrap" for="optRsgProjectLinking">
+                  <input type="checkbox" id="optRsgProjectLinking" class="settings-toggle-input" role="switch" aria-label="Link RSG 2.0 project folders" aria-checked="false" data-i18n-aria-label="settings.rsgProjectLinkingToggleAria">
+                  <span class="settings-toggle-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+              <p class="settings-row-desc tool-requests-desc" data-i18n="settings.rsgProjectLinkingToggleDesc">Link a TypeScript (RSG 2.0) app to its SDK project folder for .tsx breakpoints, crash stacks and Rebuild &amp; Install.</p>
             </div>
           </div>
           <div class="section-save-dock">
