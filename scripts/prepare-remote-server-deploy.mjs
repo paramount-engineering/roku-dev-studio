@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apiDir = path.join(repoRoot, 'packages/roku-dev-studio-api');
 const remoteServerDir = path.join(repoRoot, 'packages/roku-dev-studio-remote-server');
-const targetDir = path.join(os.homedir(), 'Desktop', 'RDS-Remote-Server-Copy');
+const targetDir = path.join(os.homedir(), 'Desktop', 'RDS-Remote-Server-Copy', 'Files');
 const DEFAULT_PORT = 4951;
 
 function log(msg) {
