@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Roku Remote Server API",
-    "description": "REST API for controlling Roku devices remotely via the Roku Dev Studio remote server. This server runs on a machine at a remote location and exposes Roku ECP (External Control Protocol) functionality over HTTP, along with telnet debug console and telnet system console streaming, a remote Network Inspector (MITM capture/replay/traffic rules), and a remote BrightScript socket debugger, both of which also stream live events over Server-Sent Events (SSE).",
+    "description": "REST API for controlling Roku devices remotely via the Roku Dev Studio remote server. This server runs on a machine at a remote location and exposes Roku ECP (External Control Protocol) functionality over HTTP, along with telnet debug console and telnet system console streaming, a remote Network Inspector (MITM capture/replay/traffic rules), a remote BrightScript socket debugger (control port 8081) and a remote TypeScript (RSG 2.0 / Hermes CDP, port 9999) debugger, all of which also stream live events over Server-Sent Events (SSE).",
     "version": "1.1.1",
     "contact": {
       "name": "Roku Dev Studio"
@@ -67,7 +67,7 @@
     },
     {
       "name": "Query",
-      "description": "Query Roku ECP endpoints"
+      "description": "Query Roku ECP endpoints. The query string is forwarded to the device unchanged (e.g. /device/{ip}/query/app-object-counts?format=app-and-group-totals), and the 500 ms response cache is keyed per device IP + path + query string"
     },
     {
       "name": "Developer",
@@ -92,12 +92,18 @@
     {
       "name": "BrightScript Debugger",
       "description": "Socket debug protocol (control port 8081): attach/detach, execution control, breakpoints, variables, and the SSE event stream"
+    },
+    {
+      "name": "TypeScript Debugger",
+      "description": "RSG 2.0 (TypeScript / Hermes) apps expose a Chrome DevTools Protocol inspector on port 9999. The server owns one shared session per device (several desktop clients share it instead of displacing each other), fans its events over /ts-debugger/stream, and has no source map - frames stay as compiled positions and breakpoints need a pre-resolved compiled position. Every route returns 503 when the controller failed to load (capabilities.tsDebugger is false); controller rejections such as 'Attach first.' come back as 200 { success: false, error }"
     }
   ],
   "paths": {
     "/api-docs": {
       "get": {
-        "tags": ["Documentation"],
+        "tags": [
+          "Documentation"
+        ],
         "summary": "Swagger UI",
         "description": "Interactive HTML documentation for this API (also served at /api-docs/).",
         "operationId": "getApiDocs",
@@ -130,7 +136,9 @@
     },
     "/api-docs/swagger.json": {
       "get": {
-        "tags": ["Documentation"],
+        "tags": [
+          "Documentation"
+        ],
         "summary": "OpenAPI spec",
         "description": "This OpenAPI 3.0 document as JSON. servers[0].url is rewritten per request from the Host (and X-Forwarded-Proto) headers so Try-it-out targets the server you loaded it from.",
         "operationId": "getSwaggerJson",
@@ -163,7 +171,9 @@
     },
     "/health": {
       "get": {
-        "tags": ["Health"],
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
         "description": "Check server health and get basic status information",
         "operationId": "getHealth",
@@ -178,7 +188,7 @@
                 "example": {
                   "success": true,
                   "status": "ok",
-                  "apiVersion": "1.2.0",
+                  "apiVersion": "1.3.0-B1",
                   "serverVersion": "1.1.1",
                   "hostname": "mac-mini.local",
                   "platform": "darwin",
@@ -193,7 +203,9 @@
     },
     "/capabilities": {
       "get": {
-        "tags": ["Capabilities"],
+        "tags": [
+          "Capabilities"
+        ],
         "summary": "Get server capabilities",
         "description": "Get the list of features/capabilities supported by this remote server. Use this to determine which tabs/features to show in the client application.",
         "operationId": "getCapabilities",
@@ -207,7 +219,7 @@
                 },
                 "example": {
                   "success": true,
-                  "version": "1.2.0",
+                  "version": "1.3.0-B1",
                   "serverVersion": "1.1.1",
                   "capabilities": {
                     "remote": true,
@@ -217,8 +229,12 @@
                     "screenshot": true,
                     "verifyDevAuth": true,
                     "console": true,
-                    "telnetSystemPorts": [8080, 8087],
+                    "telnetSystemPorts": [
+                      8080,
+                      8087
+                    ],
                     "debugger": true,
+                    "tsDebugger": true,
                     "appConnector": true,
                     "deepLink": true,
                     "networkInspector": {
@@ -248,7 +264,9 @@
     },
     "/devices": {
       "get": {
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "summary": "Discover Roku devices",
         "description": "Scan the local network for Roku devices using SSDP and subnet scanning. This performs a full discovery which may take several seconds.",
         "operationId": "discoverDevices",
@@ -271,7 +289,9 @@
     },
     "/devices/cached": {
       "get": {
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "summary": "Get cached devices",
         "description": "Get the list of previously discovered Roku devices from cache. This is faster than a full discovery.",
         "operationId": "getCachedDevices",
@@ -294,7 +314,9 @@
     },
     "/device/{ip}/info": {
       "get": {
-        "tags": ["Device Info"],
+        "tags": [
+          "Device Info"
+        ],
         "summary": "Get device info",
         "description": "Get detailed information about a specific Roku device",
         "operationId": "getDeviceInfo",
@@ -314,6 +336,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "500": {
             "description": "Failed to get device info",
             "content": {
@@ -323,16 +348,15 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
     },
     "/device/{ip}/keypress/{key}": {
       "post": {
-        "tags": ["Remote Control"],
+        "tags": [
+          "Remote Control"
+        ],
         "summary": "Send key press",
         "description": "Send a remote control key press to the Roku device",
         "operationId": "sendKeypress",
@@ -348,18 +372,53 @@
             "schema": {
               "type": "string",
               "enum": [
-                "Home", "Rev", "Fwd", "Play", "Select", "Left", "Right", "Down", "Up",
-                "Back", "InstantReplay", "Info", "Backspace", "Search", "Enter",
-                "VolumeDown", "VolumeMute", "VolumeUp", "PowerOff", "Power",
-                "ChannelUp", "ChannelDown", "InputTuner", "InputHDMI1", "InputHDMI2",
-                "InputHDMI3", "InputHDMI4", "InputAV1"
+                "Home",
+                "Rev",
+                "Fwd",
+                "Play",
+                "Select",
+                "Left",
+                "Right",
+                "Down",
+                "Up",
+                "Back",
+                "InstantReplay",
+                "Info",
+                "Backspace",
+                "Search",
+                "Enter",
+                "VolumeDown",
+                "VolumeMute",
+                "VolumeUp",
+                "PowerOff",
+                "Power",
+                "ChannelUp",
+                "ChannelDown",
+                "InputTuner",
+                "InputHDMI1",
+                "InputHDMI2",
+                "InputHDMI3",
+                "InputHDMI4",
+                "InputAV1"
               ]
             },
             "examples": {
-              "home": { "value": "Home", "summary": "Go to home screen" },
-              "select": { "value": "Select", "summary": "Select/OK button" },
-              "play": { "value": "Play", "summary": "Play/Pause" },
-              "up": { "value": "Up", "summary": "Navigate up" }
+              "home": {
+                "value": "Home",
+                "summary": "Go to home screen"
+              },
+              "select": {
+                "value": "Select",
+                "summary": "Select/OK button"
+              },
+              "play": {
+                "value": "Play",
+                "summary": "Play/Pause"
+              },
+              "up": {
+                "value": "Up",
+                "summary": "Navigate up"
+              }
             }
           }
         ],
@@ -382,9 +441,11 @@
     },
     "/device/{ip}/launch/{appId}": {
       "post": {
-        "tags": ["Apps"],
+        "tags": [
+          "Apps"
+        ],
         "summary": "Launch an app",
-        "description": "Launch an app on the Roku device by its ID",
+        "description": "Launch an app on the Roku device by its ID. Optional JSON body: `params` (launch query parameters, a pre-encoded string or a key/value object) and `inspect` (dev channel only - launches with `inspect=true` so an RSG 2.0 / TypeScript app holds for the Hermes inspector, then the server attaches its own TypeScript Debugger session once port 9999 answers; ignored when `appId` is not `dev` or the server's TypeScript Debugger is unavailable).",
         "operationId": "launchApp",
         "parameters": [
           {
@@ -399,12 +460,56 @@
               "type": "string"
             },
             "examples": {
-              "netflix": { "value": "12", "summary": "Netflix" },
-              "youtube": { "value": "837", "summary": "YouTube" },
-              "dev": { "value": "dev", "summary": "Sideloaded dev channel" }
+              "netflix": {
+                "value": "12",
+                "summary": "Netflix"
+              },
+              "youtube": {
+                "value": "837",
+                "summary": "YouTube"
+              },
+              "dev": {
+                "value": "dev",
+                "summary": "Sideloaded dev channel"
+              }
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "params": {
+                    "description": "Launch parameters - either a pre-encoded query string or an object whose entries are URL-encoded as key=value pairs",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    ]
+                  },
+                  "inspect": {
+                    "type": "boolean",
+                    "description": "Dev channel only: add inspect=true to the launch and auto-attach the TypeScript Debugger when the inspector comes up"
+                  }
+                }
+              },
+              "example": {
+                "params": {
+                  "contentId": "abc123",
+                  "mediaType": "movie"
+                },
+                "inspect": true
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "App launched",
@@ -424,7 +529,9 @@
     },
     "/device/{ip}/query/device-info": {
       "get": {
-        "tags": ["Query"],
+        "tags": [
+          "Query"
+        ],
         "summary": "Query device info (XML)",
         "description": "Get raw device info XML from the Roku ECP endpoint",
         "operationId": "queryDeviceInfo",
@@ -452,7 +559,9 @@
     },
     "/device/{ip}/query/apps": {
       "get": {
-        "tags": ["Query"],
+        "tags": [
+          "Query"
+        ],
         "summary": "Query installed apps",
         "description": "Get list of installed apps on the Roku device",
         "operationId": "queryApps",
@@ -480,7 +589,9 @@
     },
     "/device/{ip}/query/active-app": {
       "get": {
-        "tags": ["Query"],
+        "tags": [
+          "Query"
+        ],
         "summary": "Query active app",
         "description": "Get the currently active app on the Roku device",
         "operationId": "queryActiveApp",
@@ -508,7 +619,9 @@
     },
     "/device/{ip}/query/media-player": {
       "get": {
-        "tags": ["Query"],
+        "tags": [
+          "Query"
+        ],
         "summary": "Query media player",
         "description": "Get media player state and playback information",
         "operationId": "queryMediaPlayer",
@@ -536,7 +649,9 @@
     },
     "/device/{ip}/query/sgnodes/all": {
       "get": {
-        "tags": ["Query"],
+        "tags": [
+          "Query"
+        ],
         "summary": "Query all SceneGraph nodes",
         "description": "Get all SceneGraph nodes (developer feature)",
         "operationId": "querySgNodesAll",
@@ -564,7 +679,9 @@
     },
     "/device/{ip}/query/chanperf": {
       "get": {
-        "tags": ["Query"],
+        "tags": [
+          "Query"
+        ],
         "summary": "Query channel performance",
         "description": "Get channel performance metrics (developer feature)",
         "operationId": "queryChanperf",
@@ -592,7 +709,9 @@
     },
     "/device/{ip}/post/sgrendezvous/track": {
       "post": {
-        "tags": ["Query"],
+        "tags": [
+          "Query"
+        ],
         "summary": "Enable SG Rendezvous tracking",
         "description": "Enable SceneGraph Rendezvous tracking for debugging",
         "operationId": "sgRendezvousTrack",
@@ -620,7 +739,9 @@
     },
     "/device/{ip}/post/sgrendezvous/untrack": {
       "post": {
-        "tags": ["Query"],
+        "tags": [
+          "Query"
+        ],
         "summary": "Disable SG Rendezvous tracking",
         "description": "Disable SceneGraph Rendezvous tracking",
         "operationId": "sgRendezvousUntrack",
@@ -648,7 +769,9 @@
     },
     "/device/{ip}/input-text": {
       "post": {
-        "tags": ["Remote Control"],
+        "tags": [
+          "Remote Control"
+        ],
         "summary": "Send text input",
         "description": "Send a string of text to the Roku device (one character at a time)",
         "operationId": "inputText",
@@ -663,7 +786,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["text"],
+                "required": [
+                  "text"
+                ],
                 "properties": {
                   "text": {
                     "type": "string",
@@ -696,7 +821,9 @@
     },
     "/device/{ip}/deeplink": {
       "post": {
-        "tags": ["Apps"],
+        "tags": [
+          "Apps"
+        ],
         "summary": "Deep-Link to content",
         "description": "Launch an app with Deep-Link parameters to specific content",
         "operationId": "deeplink",
@@ -711,7 +838,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["appId"],
+                "required": [
+                  "appId"
+                ],
                 "properties": {
                   "appId": {
                     "type": "string",
@@ -723,7 +852,12 @@
                   },
                   "mediaType": {
                     "type": "string",
-                    "enum": ["movie", "series", "episode", "live"],
+                    "enum": [
+                      "movie",
+                      "series",
+                      "episode",
+                      "live"
+                    ],
                     "description": "Type of media content"
                   }
                 }
@@ -755,7 +889,9 @@
     },
     "/device/{ip}/icon/{appId}": {
       "get": {
-        "tags": ["Apps"],
+        "tags": [
+          "Apps"
+        ],
         "summary": "Get app icon",
         "description": "Get the icon for an installed app as a base64 data URL",
         "operationId": "getAppIcon",
@@ -805,7 +941,9 @@
     },
     "/device/{ip}/sideload": {
       "post": {
-        "tags": ["Developer"],
+        "tags": [
+          "Developer"
+        ],
         "summary": "Sideload a channel",
         "description": "Install a development channel package (.zip or .pkg) on the Roku device. multipart/form-data only - the uploaded bytes are forwarded straight to the device; a JSON body is rejected with 400 'Missing file or password'.",
         "operationId": "sideload",
@@ -820,7 +958,10 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["file", "password"],
+                "required": [
+                  "file",
+                  "password"
+                ],
                 "properties": {
                   "file": {
                     "type": "string",
@@ -834,12 +975,20 @@
                   },
                   "remotedebug": {
                     "type": "string",
-                    "enum": ["0", "1", "true"],
-                    "description": "When '1' or 'true', forces a clean Delete+Install with remotedebug=1 so the channel relaunches with debugging enabled (a plain Replace can drop the flag)"
+                    "enum": [
+                      "0",
+                      "1",
+                      "true"
+                    ],
+                    "description": "When '1' or 'true', installs with remotedebug=1 so the channel relaunches with the BrightScript debugger enabled. The flag rides on the Replace - the running channel is closed first so it is honored without a Delete (which would wipe the dev channel's registry)"
                   },
                   "inspect": {
                     "type": "string",
-                    "enum": ["0", "1", "true"],
+                    "enum": [
+                      "0",
+                      "1",
+                      "true"
+                    ],
                     "description": "RSG 2.0 (TypeScript) packages: when '1' or 'true', installs with inspect=1 (the launch holds the program for the Hermes inspector on 9999) and the server attaches its TypeScript Debugger session once the inspector answers. Ignored when the server's TypeScript Debugger is unavailable."
                   }
                 }
@@ -866,7 +1015,9 @@
     },
     "/device/{ip}/delete-sideload": {
       "post": {
-        "tags": ["Developer"],
+        "tags": [
+          "Developer"
+        ],
         "summary": "Delete sideloaded channel",
         "description": "Remove the sideloaded development channel from the Roku device",
         "operationId": "deleteSideload",
@@ -881,7 +1032,9 @@
             "application/x-www-form-urlencoded": {
               "schema": {
                 "type": "object",
-                "required": ["password"],
+                "required": [
+                  "password"
+                ],
                 "properties": {
                   "password": {
                     "type": "string",
@@ -912,7 +1065,9 @@
     },
     "/device/{ip}/screenshot": {
       "post": {
-        "tags": ["Developer"],
+        "tags": [
+          "Developer"
+        ],
         "summary": "Take screenshot",
         "description": "Capture a screenshot from the Roku device (requires sideloaded channel to be running)",
         "operationId": "screenshot",
@@ -927,7 +1082,9 @@
             "application/x-www-form-urlencoded": {
               "schema": {
                 "type": "object",
-                "required": ["password"],
+                "required": [
+                  "password"
+                ],
                 "properties": {
                   "password": {
                     "type": "string",
@@ -970,7 +1127,9 @@
     },
     "/device/{ip}/rale/wake": {
       "post": {
-        "tags": ["RALE"],
+        "tags": [
+          "RALE"
+        ],
         "summary": "Wake TrackerTask",
         "description": "Send ECP input to wake up the TrackerTask in the sideloaded channel",
         "operationId": "raleWake",
@@ -1014,7 +1173,9 @@
     },
     "/device/{ip}/rale/connect": {
       "post": {
-        "tags": ["RALE"],
+        "tags": [
+          "RALE"
+        ],
         "summary": "Connect to TrackerTask",
         "description": "Establish a TCP socket connection to the TrackerTask",
         "operationId": "raleConnect",
@@ -1071,7 +1232,9 @@
     },
     "/device/{ip}/rale/command": {
       "post": {
-        "tags": ["RALE"],
+        "tags": [
+          "RALE"
+        ],
         "summary": "Send RALE command",
         "description": "Send a command to the TrackerTask and get the response",
         "operationId": "raleCommand",
@@ -1086,7 +1249,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["connectionId", "command"],
+                "required": [
+                  "connectionId",
+                  "command"
+                ],
                 "properties": {
                   "connectionId": {
                     "type": "string",
@@ -1095,7 +1261,11 @@
                   "command": {
                     "type": "string",
                     "description": "Command name to execute",
-                    "enum": ["init", "getExternalControlFunctions", "executeExternalControlFunction"]
+                    "enum": [
+                      "init",
+                      "getExternalControlFunctions",
+                      "executeExternalControlFunction"
+                    ]
                   },
                   "args": {
                     "type": "object",
@@ -1124,7 +1294,10 @@
                     "command": "executeExternalControlFunction",
                     "args": {
                       "functionName": "PlayContent",
-                      "functionParams": ["content123", true]
+                      "functionParams": [
+                        "content123",
+                        true
+                      ]
                     }
                   }
                 }
@@ -1163,7 +1336,9 @@
     },
     "/device/{ip}/rale/disconnect": {
       "post": {
-        "tags": ["RALE"],
+        "tags": [
+          "RALE"
+        ],
         "summary": "Disconnect from TrackerTask",
         "description": "Close the TCP connection to the TrackerTask",
         "operationId": "raleDisconnect",
@@ -1178,7 +1353,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["connectionId"],
+                "required": [
+                  "connectionId"
+                ],
                 "properties": {
                   "connectionId": {
                     "type": "string",
@@ -1208,7 +1385,9 @@
     },
     "/device/{ip}/telnet/connect": {
       "post": {
-        "tags": ["Console"],
+        "tags": [
+          "Console"
+        ],
         "summary": "Connect to BrightScript console",
         "description": "Establish a telnet connection to port 8085 on the Roku device for BrightScript Debug Output. Returns a session ID to use with WebSocket streaming.",
         "operationId": "telnetConnect",
@@ -1232,6 +1411,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "500": {
             "description": "Connection failed",
             "content": {
@@ -1241,16 +1423,15 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
     },
     "/device/{ip}/telnet/disconnect": {
       "post": {
-        "tags": ["Console"],
+        "tags": [
+          "Console"
+        ],
         "summary": "Disconnect telnet session",
         "description": "Close the telnet connection for the specified device",
         "operationId": "telnetDisconnect",
@@ -1278,7 +1459,9 @@
     },
     "/telnet/sessions": {
       "get": {
-        "tags": ["Console"],
+        "tags": [
+          "Console"
+        ],
         "summary": "List active telnet sessions",
         "description": "Get all active telnet debug sessions with their status",
         "operationId": "telnetSessions",
@@ -1323,7 +1506,9 @@
     },
     "/telnet/status/{sessionId}": {
       "get": {
-        "tags": ["Console"],
+        "tags": [
+          "Console"
+        ],
         "summary": "Get telnet session status",
         "description": "Get the status of a specific telnet session by session ID",
         "operationId": "telnetStatus",
@@ -1387,7 +1572,9 @@
     },
     "/telnet/connect": {
       "post": {
-        "tags": ["Console"],
+        "tags": [
+          "Console"
+        ],
         "summary": "Connect to BrightScript console (legacy path)",
         "description": "Alternate connect route that takes the device IP in the JSON body instead of the URL path. Equivalent to POST /device/{ip}/telnet/connect.",
         "operationId": "telnetConnectLegacy",
@@ -1397,7 +1584,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["deviceIP"],
+                "required": [
+                  "deviceIP"
+                ],
                 "properties": {
                   "deviceIP": {
                     "type": "string",
@@ -1437,7 +1626,9 @@
     },
     "/telnet/disconnect": {
       "post": {
-        "tags": ["Console"],
+        "tags": [
+          "Console"
+        ],
         "summary": "Disconnect telnet session by session ID",
         "description": "Close a telnet session by its session ID, looked up directly (as opposed to POST /device/{ip}/telnet/disconnect, which looks the session up by device IP).",
         "operationId": "telnetDisconnectBySession",
@@ -1447,7 +1638,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["sessionId"],
+                "required": [
+                  "sessionId"
+                ],
                 "properties": {
                   "sessionId": {
                     "type": "string"
@@ -1476,7 +1669,9 @@
     },
     "/device/{ip}/telnet/clear-buffer": {
       "post": {
-        "tags": ["Console"],
+        "tags": [
+          "Console"
+        ],
         "summary": "Clear telnet buffer",
         "description": "Clear the in-memory relay buffer for a device's BrightScript console session without closing the underlying telnet socket.",
         "operationId": "telnetClearBuffer",
@@ -1514,7 +1709,9 @@
     },
     "/telnet/stream/{sessionId}": {
       "get": {
-        "tags": ["Console"],
+        "tags": [
+          "Console"
+        ],
         "summary": "Telnet log WebSocket stream",
         "description": "WebSocket upgrade (not a plain HTTP response) that streams buffered + live BrightScript console output for a session created via /telnet/connect or /device/{ip}/telnet/connect. Connect with a ws:// (or wss://) client, not a REST call. When RDS_RELAY_TOKEN is set the upgrade is gated too; browsers can't set an Authorization header on a WebSocket, so pass ?token=<token> instead.",
         "operationId": "telnetStreamWebSocket",
@@ -1535,7 +1732,9 @@
             "description": "Skip replaying the buffered backlog on connect",
             "schema": {
               "type": "string",
-              "enum": ["1"]
+              "enum": [
+                "1"
+              ]
             }
           }
         ],
@@ -1543,18 +1742,20 @@
           "101": {
             "description": "Switching Protocols - WebSocket connection established"
           },
-          "404": {
-            "description": "No session with this ID (plain HTTP 404, not an upgrade)"
-          },
           "401": {
             "description": "Unauthorized (plain HTTP 401, not an upgrade) - RDS_RELAY_TOKEN is set and no valid Bearer/?token= was supplied"
+          },
+          "404": {
+            "description": "No session with this ID (plain HTTP 404, not an upgrade)"
           }
         }
       }
     },
     "/device/{ip}/hardware-image": {
       "get": {
-        "tags": ["Developer"],
+        "tags": [
+          "Developer"
+        ],
         "summary": "Get device hardware image",
         "description": "Fetch the Roku's UPnP device-image (icon list) directly from the device - the physical remote/box artwork, not an installed app's icon.",
         "operationId": "getHardwareImage",
@@ -1575,6 +1776,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "502": {
             "description": "Image fetch failed",
             "content": {
@@ -1584,16 +1788,15 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
     },
     "/device/{ip}/verify-dev-auth": {
       "post": {
-        "tags": ["Developer"],
+        "tags": [
+          "Developer"
+        ],
         "summary": "Verify developer password",
         "description": "Check Developer Mode digest auth (port 80) without capturing a screenshot - used to validate a password before an action that needs one.",
         "operationId": "verifyDevAuth",
@@ -1608,7 +1811,9 @@
             "application/x-www-form-urlencoded": {
               "schema": {
                 "type": "object",
-                "required": ["password"],
+                "required": [
+                  "password"
+                ],
                 "properties": {
                   "password": {
                     "type": "string",
@@ -1639,7 +1844,9 @@
     },
     "/device/{ip}/telnet-system/connect": {
       "post": {
-        "tags": ["Telnet System"],
+        "tags": [
+          "Telnet System"
+        ],
         "summary": "Connect to system console",
         "description": "Open a telnet connection to the Roku system console on port 8080, or 8087 (screensaver console) via ?port= - distinct from the BrightScript debug console on 8085. Replaces any existing connection for the same ip:port.",
         "operationId": "telnetSystemConnect",
@@ -1670,7 +1877,9 @@
     },
     "/device/{ip}/telnet-system/disconnect": {
       "post": {
-        "tags": ["Telnet System"],
+        "tags": [
+          "Telnet System"
+        ],
         "summary": "Disconnect from system console",
         "description": "Close this device's system console connection on port 8080, or 8087 (screensaver console) via ?port=.",
         "operationId": "telnetSystemDisconnect",
@@ -1701,7 +1910,9 @@
     },
     "/device/{ip}/telnet-system/send": {
       "post": {
-        "tags": ["Telnet System"],
+        "tags": [
+          "Telnet System"
+        ],
         "summary": "Send a system console command",
         "description": "Send a command string to the system console on port 8080, or 8087 (screensaver console) via ?port=. Returns { success: false, error: 'Not connected' } when no socket is open for that ip:port.",
         "operationId": "telnetSystemSend",
@@ -1719,7 +1930,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["command"],
+                "required": [
+                  "command"
+                ],
                 "properties": {
                   "command": {
                     "type": "string"
@@ -1761,7 +1974,9 @@
     },
     "/device/{ip}/telnet-system/status": {
       "get": {
-        "tags": ["Telnet System"],
+        "tags": [
+          "Telnet System"
+        ],
         "summary": "Get system console connection status",
         "description": "Check whether this device currently has an open system console connection on port 8080, or 8087 (screensaver console) via ?port=. Returns { connected, lastActivity }.",
         "operationId": "telnetSystemStatus",
@@ -1792,7 +2007,9 @@
     },
     "/device/{ip}/telnet-system/data": {
       "get": {
-        "tags": ["Telnet System"],
+        "tags": [
+          "Telnet System"
+        ],
         "summary": "Get buffered system console data",
         "description": "Poll for buffered output from the system console on port 8080, or 8087 (screensaver console) via ?port=, since the last call; the buffer is drained (cleared) on read. There is no WebSocket/SSE for these consoles - poll this route.",
         "operationId": "telnetSystemData",
@@ -1836,7 +2053,9 @@
     },
     "/network/status": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Get Network Inspector engine status",
         "description": "Live capture/MITM engine status - readiness, connected devices, MITM state, and buffered event count. Same object also broadcast over GET /network/stream.",
         "operationId": "getNetworkStatus",
@@ -1867,7 +2086,9 @@
     },
     "/network/config": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Get Network Inspector config",
         "description": "Get the persisted remote Network Inspector configuration for this server (survives restarts) plus the current live status.",
         "operationId": "getNetworkConfig",
@@ -1899,7 +2120,9 @@
         }
       },
       "put": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Update Network Inspector config",
         "description": "Merge and persist Network Inspector config (enabled, MITM on/off, MITM port, max raw packets per device), then apply it immediately. POST is equivalent.",
         "operationId": "setNetworkConfig",
@@ -1940,7 +2163,9 @@
         }
       },
       "post": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Update Network Inspector config (alias of PUT)",
         "description": "Identical to PUT /network/config.",
         "operationId": "setNetworkConfigPost",
@@ -1983,7 +2208,9 @@
     },
     "/network/events": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Get buffered events for a device",
         "description": "Get the most recent captured network events (summaries - fetch a single event's full headers/body via GET /network/event/{eventId}) for one device.",
         "operationId": "getNetworkEvents",
@@ -2048,7 +2275,9 @@
     },
     "/network/event/{eventId}": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Get full event detail",
         "description": "Get the full detail (complete headers/body, not just the list summary) for one captured event.",
         "operationId": "getNetworkEventDetail",
@@ -2089,7 +2318,9 @@
     },
     "/network/event/{eventId}/note": {
       "post": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Set an event annotation",
         "description": "Attach a session-scoped free-text note to a captured event (not persisted across a server restart).",
         "operationId": "setNetworkEventNote",
@@ -2137,7 +2368,9 @@
     },
     "/network/clear": {
       "post": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Clear captured events",
         "description": "Clear buffered events, optionally scoped to specific device IPs (all devices when omitted).",
         "operationId": "clearNetworkEvents",
@@ -2184,7 +2417,9 @@
     },
     "/network/setup-capture": {
       "post": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Request packet-capture access",
         "description": "Best-effort attempt to grant this server raw packet-capture access (e.g. a setcap grant on Linux). A no-op on a server already running as root; returns structured remediation when it can't be granted automatically.",
         "operationId": "setupNetworkCapture",
@@ -2208,7 +2443,9 @@
     },
     "/network/traffic-rules": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Get all devices' traffic rules",
         "description": "Get the block/throttle/rewrite/mock rules currently configured for every device, keyed by device IP.",
         "operationId": "getNetworkTrafficRules",
@@ -2242,7 +2479,9 @@
     },
     "/network/device/{ip}/traffic-rules": {
       "put": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Set a device's traffic rules",
         "description": "Replace the block/throttle/rewrite/mock rules for one device. POST is equivalent.",
         "operationId": "setDeviceTrafficRules",
@@ -2290,7 +2529,9 @@
         }
       },
       "post": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Set a device's traffic rules (alias of PUT)",
         "description": "Identical to PUT /network/device/{ip}/traffic-rules.",
         "operationId": "setDeviceTrafficRulesPost",
@@ -2340,7 +2581,9 @@
     },
     "/network/replay": {
       "post": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Replay (edit & resend) a request",
         "description": "Re-issue an HTTP(S) request from this server host, optionally attributed to a device's event list and/or run through that device's traffic rules.",
         "operationId": "replayNetworkRequest",
@@ -2350,7 +2593,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["input"],
+                "required": [
+                  "input"
+                ],
                 "properties": {
                   "deviceIp": {
                     "type": "string",
@@ -2359,7 +2604,9 @@
                   },
                   "input": {
                     "type": "object",
-                    "required": ["url"],
+                    "required": [
+                      "url"
+                    ],
                     "properties": {
                       "method": {
                         "type": "string",
@@ -2380,7 +2627,10 @@
                       },
                       "bodyEncoding": {
                         "type": "string",
-                        "enum": ["text", "base64"]
+                        "enum": [
+                          "text",
+                          "base64"
+                        ]
                       }
                     }
                   },
@@ -2432,7 +2682,9 @@
     },
     "/network/find": {
       "post": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Search captured content",
         "description": "Cross-request content search (URL / headers / bodies) across one device's captured events, up to 5 search terms.",
         "operationId": "findNetworkContent",
@@ -2442,7 +2694,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["deviceIp", "options"],
+                "required": [
+                  "deviceIp",
+                  "options"
+                ],
                 "properties": {
                   "deviceIp": {
                     "type": "string",
@@ -2456,7 +2711,9 @@
                         "maxItems": 5,
                         "items": {
                           "type": "object",
-                          "required": ["query"],
+                          "required": [
+                            "query"
+                          ],
                           "properties": {
                             "id": {
                               "type": "string"
@@ -2517,7 +2774,9 @@
     },
     "/network/recording": {
       "post": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Pause/resume capture for devices",
         "description": "Pause or resume capture for specific devices without disconnecting them.",
         "operationId": "setNetworkRecording",
@@ -2561,7 +2820,9 @@
     },
     "/network/export-pcap": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Export raw packets as a PCAP file",
         "description": "Export raw captured frames as a .pcap file, optionally scoped to a comma-separated list of device IPs (all devices when omitted). Only frames actually captured on the local capture interface are included - MITM-only sessions may have nothing to export (see NetworkInspectorStatus.rawPacketsAvailable).",
         "operationId": "exportNetworkPcap",
@@ -2606,7 +2867,9 @@
     },
     "/network/ca/info": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Get MITM CA certificate info",
         "description": "Get metadata about this server's MITM root CA certificate (used to decrypt HTTPS) and the proxy's listen address.",
         "operationId": "getNetworkCaInfo",
@@ -2640,7 +2903,9 @@
     },
     "/network/ca/pem": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Download MITM CA certificate (PEM)",
         "description": "Download this server's MITM root CA certificate in PEM format, so a Roku device (or a browser) can be made to trust it.",
         "operationId": "downloadNetworkCaPem",
@@ -2674,7 +2939,9 @@
     },
     "/network/ca/cert": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Download MITM CA certificate (CRT)",
         "description": "Download this server's MITM root CA certificate in .crt (X.509 DER-ish) format.",
         "operationId": "downloadNetworkCaCert",
@@ -2708,7 +2975,9 @@
     },
     "/network/stream": {
       "get": {
-        "tags": ["Network Inspector"],
+        "tags": [
+          "Network Inspector"
+        ],
         "summary": "Live Network Inspector event stream (SSE)",
         "description": "Server-Sent Events stream of status updates and new event batches. Bodies are NOT included on the wire - fetch a specific event's full detail on demand via GET /network/event/{eventId}. The server sends no `retry:` hint and drops SSE clients silently on close, so clients must re-dial with capped backoff after a server restart (the desktop app does).",
         "operationId": "streamNetworkEvents",
@@ -2731,7 +3000,9 @@
     },
     "/debugger/stream": {
       "get": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Live debugger event stream (SSE)",
         "description": "Server-Sent Events stream of debugger session events (state changes, stopped/suspended snapshots, console output, runtime errors, compile errors, breakpoint updates) across all attached devices. Returns 503 when the debug-session controller failed to load on this server. The server sends no `retry:` hint and drops SSE clients silently on close, so clients must re-dial with capped backoff after a server restart (the desktop app does).",
         "operationId": "streamDebuggerEvents",
@@ -2746,6 +3017,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "503": {
             "description": "BrightScript Debugger is not available on this server",
             "content": {
@@ -2755,16 +3029,15 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
     },
     "/device/{ip}/debugger/attach": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Attach the debugger",
         "description": "Open a debug-protocol session to the device's control port 8081 (retries for up to ~20s to cover the post-sideload timing window). The control port is single-client; attaching tears down any existing session for this IP first.",
         "operationId": "debuggerAttach",
@@ -2800,7 +3073,9 @@
     },
     "/device/{ip}/debugger/detach": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Detach the debugger",
         "description": "Close and forget the debug session for this device (idempotent).",
         "operationId": "debuggerDetach",
@@ -2828,7 +3103,9 @@
     },
     "/device/{ip}/debugger/status": {
       "get": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Get debugger session status",
         "description": "Get the current session state for this device (not attached if no session exists).",
         "operationId": "debuggerStatus",
@@ -2864,7 +3141,9 @@
     },
     "/device/{ip}/debugger/stop": {
       "get": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Get the retained stop snapshot",
         "description": "The last stop snapshot retained for this device — the same payload the /debugger/stream `stopped` frame carried (reason, detail, threads, threadIndex, stackFrames, variables). `null` while running, since the last resume, or without a session.",
         "operationId": "debuggerStop",
@@ -2903,7 +3182,9 @@
     },
     "/device/{ip}/debugger/breakpoints": {
       "get": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "List breakpoints",
         "description": "The client-owned breakpoint cache for this device: file:line, condition, hit count, device id, and whether each is registered (`verified`) or still `queued` for the next stop. Empty without a session.",
         "operationId": "debuggerBreakpoints",
@@ -2965,7 +3246,9 @@
     },
     "/device/{ip}/debugger/continue": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Continue execution",
         "description": "Resume a halted (stopped) session.",
         "operationId": "debuggerContinue",
@@ -3001,7 +3284,9 @@
     },
     "/device/{ip}/debugger/pause": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Pause execution",
         "description": "Halt a running session.",
         "operationId": "debuggerPause",
@@ -3037,7 +3322,9 @@
     },
     "/device/{ip}/debugger/step-over": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Step (step-over)",
         "description": "Resume execution until the next suspend, stepping over/into/out of the current line. Optionally scoped to a specific thread.",
         "operationId": "debuggerStepOver",
@@ -3087,7 +3374,9 @@
     },
     "/device/{ip}/debugger/step-in": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Step (step-in)",
         "description": "Resume execution until the next suspend, stepping over/into/out of the current line. Optionally scoped to a specific thread.",
         "operationId": "debuggerStepIn",
@@ -3137,7 +3426,9 @@
     },
     "/device/{ip}/debugger/step-out": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Step (step-out)",
         "description": "Resume execution until the next suspend, stepping over/into/out of the current line. Optionally scoped to a specific thread.",
         "operationId": "debuggerStepOut",
@@ -3187,7 +3478,9 @@
     },
     "/device/{ip}/debugger/stack-trace": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Get the call stack",
         "description": "Get the stack frames for a halted session's thread (defaults to the active thread).",
         "operationId": "debuggerStackTrace",
@@ -3242,7 +3535,9 @@
     },
     "/device/{ip}/debugger/variables": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Get variables",
         "description": "Get variables for a halted session's thread/stack frame, or drill into a container's children via variablePath.",
         "operationId": "debuggerVariables",
@@ -3307,7 +3602,9 @@
     },
     "/device/{ip}/debugger/execute": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Execute BrightScript (REPL)",
         "description": "Run a line of BrightScript in the context of a halted session's thread/stack frame.",
         "operationId": "debuggerExecute",
@@ -3322,7 +3619,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["sourceCode"],
+                "required": [
+                  "sourceCode"
+                ],
                 "properties": {
                   "sourceCode": {
                     "type": "string"
@@ -3380,7 +3679,9 @@
     },
     "/device/{ip}/debugger/add-breakpoints": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Add breakpoints",
         "description": "Queue breakpoints for this session. Breakpoints only register on the device while it's halted - if the session is currently running, the request is echoed back as `pending` and the controller flushes it to the device at the next stop.",
         "operationId": "debuggerAddBreakpoints",
@@ -3399,7 +3700,10 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["filePath", "lineNumber"],
+                      "required": [
+                        "filePath",
+                        "lineNumber"
+                      ],
                       "properties": {
                         "filePath": {
                           "type": "string"
@@ -3452,7 +3756,9 @@
     },
     "/device/{ip}/debugger/set-exception-breakpoints": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Set exception breakpoints",
         "description": "Break where a BrightScript exception is thrown, device-wide (not tied to a file:line). Send the full set each time: `filter` is `caught` (break even if a try/catch handles it) or `uncaught`; an empty `filters` array clears both. Requires Roku OS 14.1+ (debug protocol 3.3) - on older firmware the command is a no-op and `data` is null.",
         "operationId": "debuggerSetExceptionBreakpoints",
@@ -3471,11 +3777,16 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["filter"],
+                      "required": [
+                        "filter"
+                      ],
                       "properties": {
                         "filter": {
                           "type": "string",
-                          "enum": ["caught", "uncaught"]
+                          "enum": [
+                            "caught",
+                            "uncaught"
+                          ]
                         },
                         "conditionExpression": {
                           "type": "string"
@@ -3516,7 +3827,9 @@
     },
     "/device/{ip}/debugger/remove-breakpoints-by-location": {
       "post": {
-        "tags": ["BrightScript Debugger"],
+        "tags": [
+          "BrightScript Debugger"
+        ],
         "summary": "Remove breakpoints by location",
         "description": "Remove breakpoints identified by file path + line number (not by device breakpoint id - a queued breakpoint has no id yet).",
         "operationId": "debuggerRemoveBreakpointsByLocation",
@@ -3535,7 +3848,10 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["filePath", "lineNumber"],
+                      "required": [
+                        "filePath",
+                        "lineNumber"
+                      ],
                       "properties": {
                         "filePath": {
                           "type": "string"
@@ -3580,6 +3896,1499 @@
           }
         }
       }
+    },
+    "/ts-debugger/stream": {
+      "get": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Live TypeScript debugger event stream (SSE)",
+        "description": "Server-Sent Events stream of TypeScript debugger events across all devices with a session on this server. Each `data:` frame is `{\"type\", \"payload\"}` where `type` is `state` (payload: TsDebuggerStatus - sent on every attach/pause/resume/breakpoint/watch change), `console` (`{ ip, seq, type, text, timestamp }`), `exception` (`{ ip, seq, text, description, timestamp, frames }`), `heap` (`{ ip, usedSize, totalSize, at }` on every heap poll), `perf` (`{ ip, at, heap, gc, cpu, alloc }` while a perf lease is active) or `wire` (raw CDP wire trace). A `: ping` comment goes out every 25 s. Returns 503 when the ts-debug-session controller failed to load. No `retry:` hint is sent - clients re-dial with capped backoff after a server restart (the desktop app does).",
+        "operationId": "streamTsDebuggerEvents",
+        "responses": {
+          "200": {
+            "description": "text/event-stream - a sequence of `data: {...}` frames, each `{\"type\": \"state\" | \"console\" | \"exception\" | \"heap\" | \"perf\" | \"wire\", \"payload\": ...}`",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/probe": {
+      "get": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Probe the Hermes inspector",
+        "description": "GET /json/list on the device's port 9999 (1.5 s timeout) without opening a session. `running: true` means an RSG 2.0 / TypeScript app is up and inspectable; `running: false` means nothing answered (not a TypeScript app, app not running, or the port is held by another debugger). Always 200 `success: true` - a transport failure is reported inside `data.error`.",
+        "operationId": "tsDebuggerProbe",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Probe result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "running": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "Inspector target id (when running)"
+                        },
+                        "title": {
+                          "type": "string",
+                          "description": "Target title, e.g. \"Roku Hermes Bridgeless\" (when running)"
+                        },
+                        "webSocketDebuggerUrl": {
+                          "type": "string",
+                          "description": "The target's CDP WebSocket URL as the device reported it (when running)"
+                        },
+                        "error": {
+                          "type": "string",
+                          "description": "Transport error (when the probe itself failed)"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "running": true,
+                    "id": "page-1",
+                    "title": "Roku Hermes Bridgeless",
+                    "webSocketDebuggerUrl": "ws://192.168.1.100:9999/inspector/device/page-1"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/attach": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Attach the TypeScript debugger",
+        "description": "Open (or join) the device's single shared Hermes inspector session on port 9999 and take the `debugger` lease on it; single-flight per device, so concurrent callers share one connect. Resolves to the session status. When no app answers (`state: \"error\"`, typically `reason: \"no-target\"`) the response is `{ success: false, error, data }` with the status still attached. The optional `heapPollMs` (integer, 500-60000) sets this device's heap-poll cadence on the server; out-of-range values are ignored and the default is 2000 ms.",
+        "operationId": "tsDebuggerAttach",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "heapPollMs": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 60000,
+                    "description": "Heap-poll cadence in ms for this device (the desktop sends its Settings → Timing value); default 2000"
+                  }
+                }
+              },
+              "example": {
+                "heapPollMs": 2000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Attach result - `success: false` with the error and the status when no inspector answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TsDebuggerStatus"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "ip": "192.168.1.100",
+                    "state": "attached",
+                    "owners": [
+                      "debugger"
+                    ],
+                    "title": "Roku Hermes Bridgeless",
+                    "heap": {
+                      "usedSize": 412336,
+                      "totalSize": 1048576,
+                      "at": 1763400000000
+                    },
+                    "heapPollMs": 2000,
+                    "consoleCount": 12,
+                    "errorCount": 0,
+                    "sourceMap": null,
+                    "breakpoints": [],
+                    "exceptions": {
+                      "caught": false,
+                      "uncaught": false
+                    },
+                    "watches": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/detach": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Detach the TypeScript debugger",
+        "description": "Release the `debugger` lease on the device's session (idempotent). The socket closes only when no owner is left - a live Device Performance (`perf`) lease keeps it open.",
+        "operationId": "tsDebuggerDetach",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/status": {
+      "get": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Get TypeScript debugger session status",
+        "description": "Current session status for this device. Without a session: `state: \"disconnected\"`, empty owners/breakpoints/watches and zero counts. While paused, `callFrames` carries the call stack (compiled positions - the relay has no source map) and `pausedReason` why.",
+        "operationId": "tsDebuggerStatus",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TsDebuggerStatus"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "ip": "192.168.1.100",
+                    "state": "attached",
+                    "owners": [
+                      "debugger"
+                    ],
+                    "title": "Roku Hermes Bridgeless",
+                    "heap": {
+                      "usedSize": 412336,
+                      "totalSize": 1048576,
+                      "at": 1763400000000
+                    },
+                    "heapPollMs": 2000,
+                    "consoleCount": 12,
+                    "errorCount": 0,
+                    "sourceMap": null,
+                    "breakpoints": [],
+                    "exceptions": {
+                      "caught": false,
+                      "uncaught": false
+                    },
+                    "watches": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/pause": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Pause execution",
+        "description": "Debugger.pause on the attached app; the resulting `paused` state (with `callFrames`) arrives as a `state` frame on /ts-debugger/stream and in GET status. `{ success: false, error: \"Attach first.\" }` without a live session.",
+        "operationId": "tsDebuggerPause",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pause requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/continue": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Resume execution",
+        "description": "Debugger.resume on the attached app. Hermes invalidates every `callFrameId` / scope `objectId` of the paused stack on resume.",
+        "operationId": "tsDebuggerContinue",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resume requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/step": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Step",
+        "description": "Single-step the paused app: `kind` is `over` (default when omitted or unrecognized), `in` or `out`. The new stop arrives as a `state` frame on the stream.",
+        "operationId": "tsDebuggerStep",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "over",
+                      "in",
+                      "out"
+                    ],
+                    "default": "over"
+                  }
+                }
+              },
+              "example": {
+                "kind": "over"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Step requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/evaluate": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Evaluate a JavaScript expression",
+        "description": "Runtime.evaluate in the app's global scope - or, while paused and `frameIndex` names an entry of the status `callFrames`, Debugger.evaluateOnCallFrame inside that frame. A non-primitive result carries an `objectId` that /ts-debugger/variables can expand; an exception comes back as `error` inside `data` (still `success: true`).",
+        "operationId": "tsDebuggerEvaluate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expression": {
+                    "type": "string"
+                  },
+                  "frameIndex": {
+                    "type": "integer",
+                    "description": "Index into the paused status `callFrames`; ignored while running"
+                  }
+                },
+                "required": [
+                  "expression"
+                ]
+              },
+              "example": {
+                "expression": "JSON.stringify(Object.keys(globalThis))",
+                "frameIndex": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Evaluation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TsEvalResult"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "text": "42",
+                    "value": 42,
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/variables": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Get object or scope members",
+        "description": "Runtime.getProperties for an object handle: a paused frame's `scopeChain[].objectId` or `thisObjectId`, an `objectId` returned by /ts-debugger/evaluate, or a nested property's own `objectId` (drill down by calling again).",
+        "operationId": "tsDebuggerVariables",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "objectId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "objectId"
+                ]
+              },
+              "example": {
+                "objectId": "1234.1.5"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Property entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TsProperty"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": [
+                    {
+                      "name": "title",
+                      "text": "\"Sunrise\"",
+                      "type": "string"
+                    },
+                    {
+                      "name": "items",
+                      "text": "Array(3)",
+                      "type": "object",
+                      "subtype": "array",
+                      "objectId": "1234.1.9"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/console": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Read buffered console output",
+        "description": "Console lines (`console.log` & co. via Runtime.consoleAPICalled) captured since the session opened, oldest first, with `seq` greater than `afterCursor` (0 = everything). Pass the returned `cursor` back on the next poll to read only new lines. The server keeps the last 2000 lines per device; no session required (empty result).",
+        "operationId": "tsDebuggerConsole",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "afterCursor": {
+                    "type": "integer",
+                    "default": 0,
+                    "description": "`seq` of the last line already seen"
+                  }
+                }
+              },
+              "example": {
+                "afterCursor": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Console lines after the cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/TsConsoleLine"
+                          }
+                        },
+                        "cursor": {
+                          "type": "integer",
+                          "description": "Latest `seq` on the server - send as afterCursor next time"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "lines": [
+                      {
+                        "seq": 7,
+                        "type": "log",
+                        "text": "scene ready",
+                        "timestamp": 1763400000123
+                      }
+                    ],
+                    "cursor": 7
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/errors": {
+      "get": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "List captured exceptions",
+        "description": "Uncaught exceptions (Runtime.exceptionThrown) captured since the session opened, oldest first - the last 200 per device. Stack frames are compiled positions (`/source/compiled/index.js` line:column); the desktop app decodes them against its own source map. No session required (empty result).",
+        "operationId": "tsDebuggerErrors",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exception entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TsExceptionLine"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": [
+                    {
+                      "seq": 9,
+                      "text": "Uncaught TypeError",
+                      "description": "TypeError: Cannot read property 'id' of undefined\n    at onSelect (/source/compiled/index.js:1842:17)",
+                      "timestamp": 1763400000456,
+                      "frames": [
+                        {
+                          "functionName": "onSelect",
+                          "url": "/source/compiled/index.js",
+                          "line": 1842,
+                          "column": 17
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/set-breakpoint": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Set or update a breakpoint",
+        "description": "Register a breakpoint by developer file + line (its `id` is `file:line`; sending the same file:line again updates the condition). This server has no source map, so the caller must supply `generated` - the compiled position (1-based line/column in the compiled script) it resolved from its own map; without it the breakpoint is stored with `generated: null` and an `error` explaining why, and is never armed on the device. Armed immediately while attached (Debugger.setBreakpointByUrl, which also turns the Debugger domain on), otherwise at the next attach. Works without a session.",
+        "operationId": "tsDebuggerSetBreakpoint",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "Developer source path as typed, e.g. src/components/sun.tsx"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "description": "1-based line in `file`"
+                  },
+                  "condition": {
+                    "type": "string",
+                    "description": "JavaScript expression evaluated at the location; pauses only when truthy"
+                  },
+                  "generated": {
+                    "type": "object",
+                    "description": "Pre-resolved compiled position (1-based) - required on this server",
+                    "properties": {
+                      "line": {
+                        "type": "integer"
+                      },
+                      "column": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "file",
+                  "line"
+                ]
+              },
+              "example": {
+                "file": "src/components/sun.tsx",
+                "line": 42,
+                "condition": "index > 3",
+                "generated": {
+                  "line": 1842,
+                  "column": 5
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored breakpoint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TsBreakpoint"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "id": "src/components/sun.tsx:42",
+                    "file": "src/components/sun.tsx",
+                    "line": 42,
+                    "generated": {
+                      "line": 1842,
+                      "column": 5
+                    },
+                    "deviceId": "1:1841:4:/source/compiled/index.js",
+                    "condition": "index > 3"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/remove-breakpoint": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Remove a breakpoint",
+        "description": "Drop the breakpoint with this `id` (the `file:line` key returned by set-breakpoint / listed in status `breakpoints`) and remove it from the device while attached. Unknown ids are ignored.",
+        "operationId": "tsDebuggerRemoveBreakpoint",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              },
+              "example": {
+                "id": "src/components/sun.tsx:42"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/set-exception-breakpoints": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Set exception breakpoints",
+        "description": "Debugger.setPauseOnExceptions: `caught: true` pauses on every throw, `uncaught: true` only on unhandled ones, both false (the default) never pauses. Send the full pair each time. Applied now while attached, otherwise at the next attach; works without a session.",
+        "operationId": "tsDebuggerSetExceptionBreakpoints",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "caught": {
+                    "type": "boolean"
+                  },
+                  "uncaught": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "caught": false,
+                "uncaught": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored pair",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TsExceptionBreakpoints"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "caught": false,
+                    "uncaught": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/set-watches": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Replace the watch list",
+        "description": "Store the session-wide list of watch expressions (trimmed, de-duplicated, non-strings dropped). The server only keeps the list - every client evaluates the expressions itself on each stop via /ts-debugger/evaluate. The new list is announced as a `state` frame.",
+        "operationId": "tsDebuggerSetWatches",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "watches": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "watches": [
+                  "m.top.id",
+                  "items.length"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": [
+                    "m.top.id",
+                    "items.length"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/perf-start": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Start the Device Performance feed",
+        "description": "Take the `perf` lease on the device's shared inspector session (attaching if nobody holds it yet) and arm the Hermes CPU and allocation sampling profilers. From then on every heap-poll tick emits a `perf` frame (`{ ip, at, heap, gc, cpu, alloc }`) on /ts-debugger/stream. `heapPollMs` (500-60000) sets the tick cadence; `serial` is only informational. Returns the session status like attach.",
+        "operationId": "tsDebuggerPerfStart",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "serial": {
+                    "type": "string",
+                    "description": "Device serial (informational)"
+                  },
+                  "heapPollMs": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 60000
+                  }
+                }
+              },
+              "example": {
+                "heapPollMs": 2000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session status after the perf lease was taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TsDebuggerStatus"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "ip": "192.168.1.100",
+                    "state": "attached",
+                    "owners": [
+                      "perf"
+                    ],
+                    "title": "Roku Hermes Bridgeless",
+                    "heap": {
+                      "usedSize": 412336,
+                      "totalSize": 1048576,
+                      "at": 1763400000000
+                    },
+                    "heapPollMs": 2000,
+                    "consoleCount": 12,
+                    "errorCount": 0,
+                    "sourceMap": null,
+                    "breakpoints": [],
+                    "exceptions": {
+                      "caught": false,
+                      "uncaught": false
+                    },
+                    "watches": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/perf-stop": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Stop the Device Performance feed",
+        "description": "Release the `perf` lease (stops the profilers). The socket closes only when no other owner - a `debugger` attach - still holds it.",
+        "operationId": "tsDebuggerPerfStop",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stopped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/collect-garbage": {
+      "post": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Force a garbage collection",
+        "description": "HeapProfiler.collectGarbage on the attached app, then report the heap usage after it (bytes).",
+        "operationId": "tsDebuggerCollectGarbage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Heap usage after collection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Set when success is false"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "used": {
+                          "type": "integer",
+                          "description": "Used heap bytes after GC"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total heap bytes"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "used": 281904,
+                    "total": 1048576
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{ip}/ts-debugger/heap-snapshot": {
+      "get": {
+        "tags": [
+          "TypeScript Debugger"
+        ],
+        "summary": "Download a heap snapshot",
+        "description": "HeapProfiler.takeHeapSnapshot of the attached app, returned as the raw Chrome `.heapsnapshot` JSON body (Content-Length set, NOT wrapped in the `{ success, data }` envelope - it can run to 100+ MB; open it in Chrome DevTools → Memory). Without an attached session, or when the inspector returned no data, the response is 500 `{ success: false, error }`.",
+        "operationId": "tsDebuggerHeapSnapshot",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw .heapsnapshot JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Chrome heap snapshot format: { snapshot, nodes, edges, strings, ... }"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "Not attached / no snapshot data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "error": "The TypeScript debugger is not attached."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TypeScript Debugger is not available on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3602,7 +5411,10 @@
         "description": "Which Roku text console to dial: 8080 (SceneGraph system console, default) or 8087 (screensaver console). Any other value is rejected with 400 'Unsupported port'. Advertised as capabilities.telnetSystemPorts.",
         "schema": {
           "type": "integer",
-          "enum": [8080, 8087],
+          "enum": [
+            8080,
+            8087
+          ],
           "default": 8080
         }
       }
@@ -3697,7 +5509,7 @@
           "apiVersion": {
             "type": "string",
             "description": "Version of the roku-dev-studio-api package this server bundles ('unknown' if unavailable)",
-            "example": "1.2.0"
+            "example": "1.3.0-B1"
           },
           "serverVersion": {
             "type": "string",
@@ -3780,7 +5592,10 @@
                 "items": {
                   "type": "integer"
                 },
-                "example": [8080, 8087]
+                "example": [
+                  8080,
+                  8087
+                ]
               },
               "appConnector": {
                 "type": "boolean",
@@ -3797,6 +5612,10 @@
               "debugger": {
                 "type": "boolean",
                 "description": "BrightScript socket debugger (control port 8081) - false when the debug-session controller failed to load on this server"
+              },
+              "tsDebugger": {
+                "type": "boolean",
+                "description": "TypeScript (RSG 2.0 / Hermes CDP, port 9999) debugger - false when the ts-debug-session controller failed to load on this server; then every /ts-debugger/* route returns 503 and the sideload/launch inspect flags are ignored. Older servers omit this key - treat that as false"
               },
               "networkInspector": {
                 "type": "object",
@@ -3924,7 +5743,10 @@
           },
           "networkType": {
             "type": "string",
-            "enum": ["wifi", "ethernet"],
+            "enum": [
+              "wifi",
+              "ethernet"
+            ],
             "example": "wifi"
           },
           "vendorName": {
@@ -3948,7 +5770,11 @@
           },
           "powerMode": {
             "type": "string",
-            "enum": ["PowerOn", "Suspend", "DisplayOff"],
+            "enum": [
+              "PowerOn",
+              "Suspend",
+              "DisplayOff"
+            ],
             "example": "PowerOn"
           },
           "developerEnabled": {
@@ -3999,7 +5825,11 @@
           },
           "platform": {
             "type": "string",
-            "enum": ["darwin", "win32", "linux"]
+            "enum": [
+              "darwin",
+              "win32",
+              "linux"
+            ]
           },
           "captureActive": {
             "type": "boolean"
@@ -4106,7 +5936,10 @@
           },
           "bodyEncoding": {
             "type": "string",
-            "enum": ["text", "base64"]
+            "enum": [
+              "text",
+              "base64"
+            ]
           },
           "contentType": {
             "type": "string"
@@ -4124,7 +5957,14 @@
           },
           "type": {
             "type": "string",
-            "enum": ["dns-query", "dns-response", "tls-handshake", "tcp-connection", "udp-datagram", "http-transaction"]
+            "enum": [
+              "dns-query",
+              "dns-response",
+              "tls-handshake",
+              "tcp-connection",
+              "udp-datagram",
+              "http-transaction"
+            ]
           },
           "deviceIp": {
             "type": "string",
@@ -4262,14 +6102,338 @@
           },
           "state": {
             "type": "string",
-            "enum": ["connecting", "attached", "stopped", "running", "disconnected", "error"]
+            "enum": [
+              "connecting",
+              "attached",
+              "stopped",
+              "running",
+              "disconnected",
+              "error"
+            ]
           },
           "protocolVersion": {
             "type": "string"
+          }
+        }
+      },
+      "TsDebuggerStatus": {
+        "type": "object",
+        "description": "Shared TypeScript debugger session status (also the payload of every `state` frame on /ts-debugger/stream)",
+        "properties": {
+          "ip": {
+            "type": "string",
+            "format": "ipv4"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "attached",
+              "paused",
+              "error"
+            ]
+          },
+          "owners": {
+            "type": "array",
+            "description": "Who holds the session: the debugger (attach) and/or Device Performance (perf-start)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debugger",
+                "perf"
+              ]
+            }
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "detached",
+              "displaced",
+              "app-exited",
+              "no-target",
+              "error"
+            ],
+            "description": "Why the session is disconnected / in error"
+          },
+          "error": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Inspector target title from /json/list, e.g. \"Roku Hermes Bridgeless\""
+          },
+          "pausedReason": {
+            "type": "string",
+            "description": "CDP Debugger.paused reason (while paused)"
+          },
+          "callFrames": {
+            "type": "array",
+            "description": "Call stack while paused - compiled positions; `original` is never set by this server (no source map)",
+            "items": {
+              "$ref": "#/components/schemas/TsCallFrame"
+            }
+          },
+          "heap": {
+            "type": "object",
+            "properties": {
+              "usedSize": {
+                "type": "integer"
+              },
+              "totalSize": {
+                "type": "integer"
+              },
+              "at": {
+                "type": "integer",
+                "description": "Epoch ms of the sample"
+              }
+            }
+          },
+          "heapPollMs": {
+            "type": "integer",
+            "description": "Heap-poll cadence for this device (default 2000; set via attach / perf-start)"
+          },
+          "consoleCount": {
+            "type": "integer"
+          },
+          "errorCount": {
+            "type": "integer"
+          },
+          "sourceMap": {
+            "type": "string",
+            "nullable": true,
+            "description": "Always null on this server - it has no developer project"
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TsBreakpoint"
+            }
+          },
+          "exceptions": {
+            "$ref": "#/components/schemas/TsExceptionBreakpoints"
+          },
+          "watches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TsCallFrame": {
+        "type": "object",
+        "properties": {
+          "functionName": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Compiled script URL, e.g. /source/compiled/index.js"
+          },
+          "line": {
+            "type": "integer",
+            "description": "1-based"
+          },
+          "column": {
+            "type": "integer",
+            "description": "1-based"
+          },
+          "scriptId": {
+            "type": "string"
+          },
+          "callFrameId": {
+            "type": "string",
+            "description": "Frames from Debugger.paused only; invalidated on resume"
+          },
+          "scopeChain": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "local | closure | global | block | catch | with | script | module ..."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "objectId": {
+                  "type": "string",
+                  "description": "Handle for /ts-debugger/variables"
+                }
+              }
+            }
+          },
+          "thisObjectId": {
+            "type": "string"
+          },
+          "original": {
+            "type": "object",
+            "nullable": true,
+            "description": "Source-mapped position - absent/null on this server",
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "column": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "TsBreakpoint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "`file:line`"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "generated": {
+            "type": "object",
+            "nullable": true,
+            "description": "Compiled position the breakpoint is armed at; null = unresolved (not armed)",
+            "properties": {
+              "line": {
+                "type": "integer"
+              },
+              "column": {
+                "type": "integer"
+              }
+            }
+          },
+          "deviceId": {
+            "type": "string",
+            "description": "Hermes breakpoint id while a session holds it"
+          },
+          "error": {
+            "type": "string",
+            "description": "Why it could not be armed"
+          },
+          "condition": {
+            "type": "string"
+          }
+        }
+      },
+      "TsExceptionBreakpoints": {
+        "type": "object",
+        "properties": {
+          "caught": {
+            "type": "boolean"
+          },
+          "uncaught": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TsConsoleLine": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "description": "Monotonic per device - the console cursor"
+          },
+          "type": {
+            "type": "string",
+            "description": "log | info | warning | error | debug | ... (Runtime.consoleAPICalled type)"
+          },
+          "text": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "number",
+            "description": "Epoch ms"
+          }
+        }
+      },
+      "TsExceptionLine": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "exception.description, usually \"TypeError: ... \\n    at fn (/source/compiled/index.js:L:C)\""
+          },
+          "timestamp": {
+            "type": "number",
+            "description": "Epoch ms"
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TsCallFrame"
+            }
+          }
+        }
+      },
+      "TsEvalResult": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "description": "Primitive result value (when returned by value)"
+          },
+          "text": {
+            "type": "string",
+            "description": "Display text of the result"
+          },
+          "error": {
+            "type": "string",
+            "description": "Exception text when the expression threw"
+          },
+          "type": {
+            "type": "string",
+            "description": "CDP RemoteObject type"
+          },
+          "objectId": {
+            "type": "string",
+            "description": "Expandable handle for /ts-debugger/variables (non-primitive results)"
+          }
+        }
+      },
+      "TsProperty": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "Display text of the value"
+          },
+          "type": {
+            "type": "string",
+            "description": "RemoteObject type (`accessor` when the property only has a getter/setter)"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "objectId": {
+            "type": "string",
+            "description": "Expandable handle for /ts-debugger/variables"
           }
         }
       }
     }
   }
 }
-

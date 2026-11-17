@@ -169,7 +169,7 @@ The Swagger UI provides:
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/health` | GET | Server health check — `apiVersion`, `serverVersion`, `hostname`, `uptime`, `deviceCount`, `telnetSessions` (the one route that stays open when [auth](#security-considerations) is on) |
-| `/capabilities` | GET | Feature flags the desktop app gates on: `remote`, `apps`, `query`, `devApp`, `screenshot`, `verifyDevAuth`, `console`, `telnetSystemPorts` (`[8080, 8087]`), `debugger`, `appConnector`, `deepLink`, `networkInspector` (static support + live MITM state), plus `version` (bundled api), `serverVersion`, `serverInfo` |
+| `/capabilities` | GET | Feature flags the desktop app gates on: `remote`, `apps`, `query`, `devApp`, `screenshot`, `verifyDevAuth`, `console`, `telnetSystemPorts` (`[8080, 8087]`), `debugger`, `tsDebugger` (TypeScript / Hermes debugger on port 9999 — `false` when its controller failed to load, then every `/ts-debugger/*` route is 503 and the sideload/launch `inspect` flags are ignored), `appConnector`, `deepLink`, `networkInspector` (static support + live MITM state), plus `version` (bundled api), `serverVersion`, `serverInfo` |
 | `/api-docs` | GET | Swagger UI documentation |
 | `/devices` | GET | Discover all Roku devices (full scan) |
 | `/devices/cached` | GET | Get cached devices (fast) |
@@ -182,20 +182,20 @@ All device endpoints use the pattern: `/device/:ip/...`
 |----------|--------|-------------|
 | `/device/:ip/info` | GET | Get device info |
 | `/device/:ip/keypress/:key` | POST | Send key press (e.g., `Up`, `Down`, `Select`) |
-| `/device/:ip/launch/:appId` | POST | Launch an app |
-| `/device/:ip/query/*` | GET | Query endpoint (device-info, apps, etc.) |
+| `/device/:ip/launch/:appId` | POST | Launch an app; optional JSON `{ "params": "a=1&b=2" \| { a: 1 }, "inspect": true }` — `inspect` (dev channel only) launches with `inspect=true` so an RSG 2.0 / TypeScript app holds for the Hermes inspector, then the server auto-attaches its TypeScript Debugger session once port 9999 answers |
+| `/device/:ip/query/*` | GET | Query endpoint (device-info, apps, etc.); the query string is forwarded to the device unchanged, e.g. `/query/app-object-counts?format=app-and-group-totals` |
 | `/device/:ip/post/*` | POST | POST endpoint (sgrendezvous, fwbeacons, etc.) |
 | `/device/:ip/input-text` | POST | Send text input |
 | `/device/:ip/deeplink` | POST | Deep link to content |
 | `/device/:ip/icon/:appId` | GET | Get app icon as base64 |
 
-**GET `/device/:ip/query/*` — short response cache:** Successful JSON responses are cached per `(device IP, query path)` for **500 ms** (same value as Roku Dev Studio's minimum *Device performance* sampling interval). Multiple Dev Studio clients polling the same Roku through this relay therefore share one ECP hit per path within that window. Failed responses are not cached.
+**GET `/device/:ip/query/*` — short response cache:** Successful JSON responses are cached per `(device IP, query path + query string)` for **500 ms** (same value as Roku Dev Studio's minimum *Device performance* sampling interval). Multiple Dev Studio clients polling the same Roku through this relay therefore share one ECP hit per path within that window. Failed responses are not cached.
 
 ### Developer Features
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/device/:ip/sideload` | POST | Sideload a channel package — `multipart/form-data` **only** (a JSON body gets `400 Missing file or password`): `file` (binary, required), `password` (required), `remotedebug` (`"1"`/`"true"` → clean Delete+Install with `remotedebug=1` so the channel relaunches debuggable) |
+| `/device/:ip/sideload` | POST | Sideload a channel package — `multipart/form-data` **only** (a JSON body gets `400 Missing file or password`): `file` (binary, required), `password` (required), `remotedebug` (`"1"`/`"true"` → installs with `remotedebug=1` so the channel relaunches debuggable; the flag rides on the Replace — the running channel is closed first, no Delete), `inspect` (`"1"`/`"true"`, RSG 2.0 / TypeScript packages → installs with `inspect=1`, relaunches via `/launch/dev?inspect=true` and auto-attaches the server's TypeScript Debugger once port 9999 answers; ignored when `tsDebugger` is false) |
 | `/device/:ip/delete-sideload` | POST | Delete sideloaded channel (`{ "password" }`) |
 | `/device/:ip/screenshot` | POST | Take screenshot (`{ "password" }`) |
 | `/device/:ip/verify-dev-auth` | POST | Check a developer password via Digest auth against port 80 without taking a screenshot (`{ "password" }`) |
@@ -284,6 +284,33 @@ The debug session lives on the relay host; events fan out to every `/debugger/st
 | `/device/:ip/debugger/add-breakpoints` | POST | `{ "breakpoints": [{ filePath, lineNumber, conditionalExpression?, hitCount? }] }` → `{ success, data }` (queued as pending while the device is running) |
 | `/device/:ip/debugger/set-exception-breakpoints` | POST | `{ "filters": [{ filter: "caught" \| "uncaught", conditionExpression? }] }` → `{ success, data }` (Roku OS 14.1+ / protocol 3.3; a no-op on older firmware) |
 | `/device/:ip/debugger/remove-breakpoints-by-location` | POST | `{ "locations": [...] }` → `{ success, data }` |
+
+### TypeScript Debugger (RSG 2.0 / Hermes CDP, port 9999)
+
+TypeScript (RSG 2.0) apps expose a Chrome DevTools Protocol inspector on port 9999. The server owns **one shared session per device** — several desktop clients join it instead of displacing each other — and fans its events out to every `/ts-debugger/stream` subscriber. The relay has no developer project, so it has **no source map**: call stacks and exception frames stay as compiled positions (`/source/compiled/index.js` line:column) and `set-breakpoint` needs a pre-resolved `generated` position (the desktop app resolves both against its own copy of the project). Every route here returns `503 TypeScript Debugger is not available on this server` when the controller failed to load at startup — `GET /capabilities` reports the same as `tsDebugger: false`. Controller rejections (`"Attach first."`) come back as `200 { success: false, error }`. Request bodies are JSON.
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/ts-debugger/stream` | GET | Server-Sent-Events stream of `{ "type", "payload" }` frames across all devices: `state` (the full status below, on every attach/pause/resume/breakpoint/watch change), `console` (`{ ip, seq, type, text, timestamp }`), `exception` (`{ ip, seq, text, description, timestamp, frames }`), `heap` (`{ ip, usedSize, totalSize, at }` per poll), `perf` (`{ ip, at, heap, gc, cpu, alloc }` while a perf lease is active), `wire` (CDP trace); `: ping` every 25 s |
+| `/device/:ip/ts-debugger/probe` | GET | `GET /json/list` on the device's 9999 (1.5 s timeout), no session → `{ success: true, data: { running: true, id, title, webSocketDebuggerUrl } }` or `{ running: false, error? }` |
+| `/device/:ip/ts-debugger/attach` | POST | Open or join the shared session (`debugger` lease; single-flight per device); optional `{ "heapPollMs" }` (500–60000, default 2000) → `{ success, data: status }`, or `{ success: false, error, data }` when no inspector answered (`state: "error"`, `reason: "no-target"`) |
+| `/device/:ip/ts-debugger/detach` | POST | Release the `debugger` lease → `{ success: true }`; the socket closes only when no owner (a `perf` lease) is left |
+| `/device/:ip/ts-debugger/status` | GET | `{ success, data: { ip, state, owners, reason?, error?, title?, pausedReason?, callFrames?, heap?, heapPollMs, consoleCount, errorCount, sourceMap: null, breakpoints, exceptions, watches } }` — `state` is `disconnected` · `connecting` · `attached` · `paused` · `error` |
+| `/device/:ip/ts-debugger/pause` | POST | Pause execution; the stop (with `callFrames`) arrives as a `state` frame |
+| `/device/:ip/ts-debugger/continue` | POST | Resume execution (invalidates every `callFrameId` / scope `objectId`) |
+| `/device/:ip/ts-debugger/step` | POST | `{ "kind": "over" \| "in" \| "out" }` (default `over`) |
+| `/device/:ip/ts-debugger/evaluate` | POST | `{ "expression", "frameIndex"? }` → `{ success, data: { text, value?, type?, error?, objectId? } }`; global scope, or inside `callFrames[frameIndex]` while paused |
+| `/device/:ip/ts-debugger/variables` | POST | `{ "objectId" }` (a scope's / `this` / eval result's handle) → `{ success, data: [{ name, text, type, subtype?, objectId? }] }` |
+| `/device/:ip/ts-debugger/console` | POST | `{ "afterCursor"? }` → `{ success, data: { lines: [{ seq, type, text, timestamp }], cursor } }` — last 2000 lines per device; send `cursor` back to read only new ones |
+| `/device/:ip/ts-debugger/errors` | GET | `{ success, data: [{ seq, text, description, timestamp, frames }] }` — last 200 uncaught exceptions |
+| `/device/:ip/ts-debugger/set-breakpoint` | POST | `{ "file", "line", "condition"?, "generated": { line, column } }` → `{ success, data: { id: "file:line", file, line, generated, deviceId?, error?, condition? } }`; without `generated` it is stored unarmed with an `error` (no source map here); armed now if attached, else at the next attach |
+| `/device/:ip/ts-debugger/remove-breakpoint` | POST | `{ "id" }` → `{ success: true }` |
+| `/device/:ip/ts-debugger/set-exception-breakpoints` | POST | `{ "caught", "uncaught" }` → `{ success, data: { caught, uncaught } }` (`caught` = every throw, `uncaught` = unhandled only; both false by default) |
+| `/device/:ip/ts-debugger/set-watches` | POST | `{ "watches": ["expr", …] }` → `{ success, data: [...] }` — the server only stores the list (trimmed, de-duplicated); clients evaluate it |
+| `/device/:ip/ts-debugger/perf-start` | POST | Take the `perf` lease (attaching if needed) and arm the CPU + allocation sampling profilers; optional `{ "serial"?, "heapPollMs"? }` → `{ success, data: status }`; `perf` frames then flow on the stream every heap-poll tick |
+| `/device/:ip/ts-debugger/perf-stop` | POST | Release the `perf` lease → `{ success: true }` |
+| `/device/:ip/ts-debugger/collect-garbage` | POST | Force a GC → `{ success, data: { used, total } }` (bytes) |
+| `/device/:ip/ts-debugger/heap-snapshot` | GET | Raw Chrome `.heapsnapshot` JSON body — **not** wrapped in `{ success, data }` (can be 100+ MB; `Content-Length` set); `500 { success: false, error }` when not attached |
 
 ## Example Usage
 
