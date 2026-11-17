@@ -103,6 +103,45 @@ If the manifest changes (e.g. a new icon, a different splash colour), the next s
 
 ---
 
+## `demo/`
+
+**Roku Dev Studio Showcase** — the demo channel behind Try Demo App. The BrightScript side (what it showcases, the
+App Connector functions, the Console Monitor triggers) is documented in `demo/README.md`. The same folder is also an
+RSG 2.0 project, **Showcase TS**: the BrightScript files are the package, and `package.json`, `roku-config.ts`, `tsconfig.json`, the pnpm lockfile and
+`src/` sit beside them. `src/components/showcase-shelf.tsx` adds a `<ShowcaseShelf>` anchor node — a
+TypeScript-rendered detail pane for the focused list item — that the scene mounts where
+`demo/components/MainScene.xml` carries its `rds:ts-anchor` comment (the scene narrows its list when the node is
+present; `roku-config.ts` owns the manifest). It is what Try Demo App installs when **Showcase TS** is picked
+(Roku OS 16+), and it adds three App Connector functions on top of the Showcase set: `TriggerTsCrash` (an uncaught
+TypeError on the Hermes thread), `AllocateHeap(mb)` and `GetTsState` (the same object `showcase.state()` returns
+in the TypeScript Debugger's eval prompt). Edit the BrightScript files and `src/` in place; there is no `pkg/` in the
+repo (the build composes rk's `pkg/` from the BrightScript files in its temp dir).
+
+RDS never bundles the Roku SDK, and the BrightScript is never duplicated. The project builds with the SDK's own
+`rk`, and only what that build ADDS is committed, as `dist-ts/bundle/`: rk's generated `manifest`,
+`source/compiled/index.js` (+ `index.js.map`) and the `rsg-tween-shim` component.
+
+```bash
+npm run build:demo-ts      # repo root; needs Node >= 24 and pnpm on PATH (macOS, Windows, Linux) → dist-ts/ (commit it)
+```
+
+The build runs entirely in an OS temp directory and leaves nothing behind in the workspace: the script copies the
+project files there, composes `pkg/` (rk's static-package input) from the BrightScript files with the anchor mounted,
+`pnpm install --frozen-lockfile`s the SDK from the pnpm store (~3 s warm; the first run downloads @roku-sdk/*
+2.19.x), runs `rk dev`, copies the overlay back and deletes the temp dir (kept, with its path printed, on failure).
+It fails if rk changed a BrightScript file beyond its `sourceMappingURL` trailer — that would be a build change the
+overlay has to learn about. The TypeScript side adds only `src/`, the config files, the lockfile and `dist-ts/` to the
+folder; a local `pnpm install` there is fine for editor IntelliSense on `src/` (git-ignored, never used by the build).
+
+At install time `buildDemoZip({ app: 'ts' })`
+(`packages/roku-dev-studio-api`) composes the package: the BrightScript files, `MainScene.xml` with the anchor swapped
+in (`applyTsAnchor`, the one place the swap lives) and the overlay on top; the `.map` stays out of the zip.
+`build.mjs` copies `dist-ts/` into the API's dist, and `dist-ts/bundle` is the `bundleDir` RDS's decoder uses to
+map the demo's TypeScript crashes to `.tsx` lines (same depth as rk's `dist-dev/bundle/`, so the map's relative
+`sources` resolve).
+
+---
+
 ## See also
 
 - **`apps/roku-dev-studio/renderer/components/modals/fragments/integration-guide-modal.html`** — the in-app TrackerTask integration tutorial, what most channel developers actually read.

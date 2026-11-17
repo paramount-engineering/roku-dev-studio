@@ -23,6 +23,7 @@
 - **When it applies:** Charts reflect the running app when the device has **Developer Mode** on and your **sideloaded dev channel** is in the foreground.
 - **Settings → Device Performance:** Tune chart **sample interval** and **history** window; optional **Remember Device Performance** restores whether it was on **per device** between sessions.
 - **Action Scripts:** Add **Device Performance** steps to capture chart cards into run results (for example PNGs included when you export results to PDF).
+- **RSG 2.0 (TypeScript) charts:** **JS Heap** (used, retained after GC, garbage band, GC marks, a Collect Garbage button and heap snapshot), **JS CPU** (busy / native / host shares over time, Top 10 functions by self time) and **JS Allocations** (live objects, bytes allocated per poll, Top 10 allocating functions). They sample on the **TypeScript Heap Poll** cadence through the same Hermes inspector session the TypeScript debugger uses, appear only while an RSG 2.0 app is in front, and carry an **RSG 2.0** tag in Configure Device Performance. Exposed to agents via `device_performance_metrics` (`jsheap`, `jscpu`, `jsalloc`) and to Action Scripts.
 
 ![Device Performance tour — hover tooltip, Chart Info modal, Count/Memory switch and thread filter on BrightScript Objects, then Frame Rate, Registry, Rendezvous and App Beacons](docs/images/DEVICE_PERFORMANCE.gif)
 
@@ -53,6 +54,7 @@
 <a id="device-queries"></a>
 
 ### 🔬 Device Queries
+- **App UI Tree:** **SceneGraph → App UI Tree** runs ECP `/query/app-ui` and shows the rendered SceneGraph tree of the foreground app (node type, name, text, bounds, focus, visibility) as a foldable tree with a Tree / XML switch — BrightScript and TypeScript apps alike, no App Connector needed
 - **Device Info:** Get device name, model, serial, software version, network info
 - **All Apps:** List all installed apps with details
 - **Active App:** Get currently running app information
@@ -76,7 +78,8 @@
 - **Dev App Status:** View currently sideloaded app information
 - **Progress Tracking:** Real-time upload progress for sideloading
 - **Developer Password:** Verify once per device; the **Auth** badge shows the state, a failure's full text sits in its tooltip and a toast, and **Remember** keeps the password for that device
-- **Auto Connect:** **Console/8085** connects the Console on Install and Launch; **Debugger** installs with the debug protocol (8081) enabled and attaches the Debugger
+- **Auto Connect:** **8085** connects the Console (8085) on Install and Launch; **BRS** installs with the debug protocol (8081) enabled and attaches the BrightScript Debugger; **TS** (shown for RSG 2.0 packages) installs with the TypeScript debugger wait (`inspect`) so the TypeScript Debugger attaches on every launch
+- **RSG 2.0 (TypeScript) apps:** An `RSG 2.0` chip beside the installed app marks a TypeScript package — read from the zip's manifest at install, or learned the first time the running app answers on the Hermes inspector port. Picking a Hermes bytecode (`.hbc`) package warns before the device refuses it. Installing a zip from inside its SDK project (next to `roku-config.ts`) binds that project's source maps to the device for decoded crashes and `.tsx` breakpoints
 ![Verifying the developer password: error badge and toast, then Authenticated, with the Remember tooltip](docs/images/DEV_APP_AUTH.gif)
 
 <a id="try-demo-app"></a>
@@ -85,6 +88,7 @@
 - **No channel of your own required:** Sideload the bundled **Roku Dev Studio Showcase** channel to any Roku in Developer Mode. It exercises Remote Control, App Connector (real two-way function calls), Network Inspector traffic, Console Monitor findings, and MCP/AI-agent control, so you can explore RDS without building a channel of your own
 - **One-click sideload:** Enable **Show Try Demo App Button** in **Settings → General** to add a title-bar button; pick a developer-mode device in the picker and RDS packages, sideloads, and launches it
 - **Guided callouts:** A post-launch tips list points you at the exact App Connector functions (`PlayContentById`, `SetProxy`, `TriggerConsoleFinding`, and more) that light up each feature
+- **Two demos:** **Showcase** (BrightScript) and **Showcase TS** — the same channel with a TypeScript (RSG 2.0) detail pane, `TriggerTsCrash` (a decodable TypeScript crash), `AllocateHeap` (moves the JS heap meter) and `GetTsState` / `showcase.state()` for the TypeScript Debugger's eval prompt. Roku OS 16 selects Showcase TS by default; older devices get the TypeScript card disabled with the reason
 
 ![Try Demo App — pick a device and the Showcase channel is packaged, sideloaded and launched](docs/images/TRY_DEMO_APP.gif)
 
@@ -106,13 +110,14 @@
 - **Real-time Output:** See console log output in real-time
 - **System Commands:** Execute system commands via telnet (port 8080)
 - **Log Export:** Save console logs to file
+- **Find, Filter, Exclude:** The find bar's **Find** highlights matches, **Filter** keeps only matching lines, **Exclude** hides them; **Mark Log** drops a numbered, timed divider into the stream
 ![Console](docs/images/TELNET_CONSOLE.png)
 
 <a id="port-terminal"></a>
 
 ### 🪟 Ports Window
 - **Standalone per-device window:** Open it from the Console card header (**Open Ports Window**); one tab per port
-- **Built-in tabs:** **8080** SceneGraph console (`plugins`, `free`, `sgnodes`, `fps_display`, …), **8087** screensaver console, and **8081** debug protocol — debugger controls with a live trace of the protocol traffic
+- **Built-in tabs:** **8080** SceneGraph console (`plugins`, `free`, `sgnodes`, `fps_display`, …), **8087** screensaver console, **8081** debug protocol — debugger controls with a live trace of the protocol traffic — and, while a TypeScript (RSG 2.0) app is running, **9999 TypeScript Debugger** (below)
 - **Custom Port:** Open any other port as a text console (Cloud Emulator devices tunnel `9999` and `49152–65535`)
 - **The window holds the socket:** One-shot consumers in the main window (Query tab, Action Scripts, Toggle FPS) reuse the port it has open instead of dialing their own; everything is released when the window closes
 
@@ -126,6 +131,7 @@
 - **Automatic BrightScript issue detection:** Scans console output for recognized crash / error patterns and expands each issue into **What / Cause / Fix** guidance plus occurrence lines
 - **Crashes & Issues:** Crashes show severity and full backtrace with a **Copy Crash + Backtrace** action; clicking an issue or an occurrence row jumps straight to the matching line in the log
 - **Works live and on saved logs:** Available from both the Console tab and the Log File Viewer via the **Monitor** button
+- **TypeScript / Hermes:** Recognizes what an RSG 2.0 app prints — the Hermes bytecode refusal, the TypeScript debugger wait / timeout / connected lines, `Error in TS component`, and uncaught TypeScript exceptions (a crash card with the build's source-map SHA; frames decode to `.tsx` lines when the device's project is known)
 - **Launch & performance beacons:** A **Performance** section pairs Roku's `[beacon.signal]` Initiate / Complete lines into durations for App Compile, App Launch, Dialog Launch, EPG Launch, Video Start, Live Start, Channel Change, and Channel Exit — flagging an EPG launch beyond the 5 s certification window
 
 ![Console Monitor — the modal groups a crash with its backtrace, launch and video-start beacon timings, category counts and recognized BrightScript issues; expanding one shows What / Cause / Fix and clicking an occurrence jumps to that console line](docs/images/CONSOLE_MONITOR.gif)
@@ -138,12 +144,24 @@
 ### 🐞 BrightScript Debugger
 - **Socket debug protocol (port `8081`):** Tick the per-device **Enable Debugger** checkbox (Dev App tab / Fiddle) and RDS sideloads with the protocol turned on; while the flag is on it also attaches automatically whenever the running channel reports it is waiting for a debugger — on local, lab-server and Cloud Emulator devices alike
 - **Execution control:** Attach / Detach, Continue, Pause, Step Over / In / Out, and Restart (re-sideload with debugging + reattach)
-- **Breakpoints:** Add / edit / remove, including conditional breakpoints (Roku OS 11.5+); `STOP`s already in the channel are discovered automatically
+- **Breakpoints:** Add / edit / remove, including conditional breakpoints (Roku OS 11.5+), a skip count (break only after N hits — the device's ignore count) and **logpoints** (a message with `{expr}` values prints in the halted frame and the app continues); `STOP`s already in the channel are discovered automatically
+- **Exception breakpoints:** **Caught** / **Uncaught** toggles in the Breakpoints header break where an exception is thrown — even inside a `try/catch` — remembered per device and re-armed on every attach (Roku OS 14.1+, debug protocol 3.3); agents get `debugger_set_exception_breakpoints`
 - **Threads & Call Stack, Variables, Watch:** Inspect the call stack and live variables at a stop, and track watch expressions across stops
-- **Lives in the Telnet Console sidebar:** Toggle the debug sidebar from the Console tab; works on local and remote devices (server-capability-gated)
+- **Lives in the Telnet Console sidebar:** Toggle the debug sidebar from the Console tab (the **BRS** tab; a **TS** tab joins it for RSG 2.0 apps); works on local and remote devices (server-capability-gated)
 
 ![BrightScript debugger in the Console sidebar — Pause shows Threads & Call Stack and Variables, a watch expression and a breakpoint are added, the REPL evaluates an expression, Step Over and Continue run, a remote key hits the breakpoint in onKeyEvent, then Detach](docs/images/DEBUGGER.gif)
 
+
+<a id="typescript-debugger"></a>
+
+### 🟦 TypeScript Debugger (RSG 2.0)
+- **Hermes inspector over CDP (port `9999`):** Ports Window → **TypeScript Debugger** attaches to the TypeScript app in the foreground; the single-client port means attaching displaces an IDE's session (and the UI says so when another client takes it back)
+- **Runtime tabs in the Console sidebar:** The Console's debug sidebar opens on **BRS** (8081) and, for an RSG 2.0 dev app, **TS** (9999) tabs — each with its enable switch (the same knob as Dev App → Auto Connect), its state, and its own controls. When the runtime you are not viewing halts, its tab pulses and a toast jumps to it; the eval bar under the console follows the tab that is showing
+- **Console, exceptions, eval:** `console.*` output and uncaught exceptions since attach, plus an eval prompt in the app's global scope (`showcase.state()`, `HermesInternal.getRuntimeProperties()`)
+- **Pause / Resume / Step, Call Stack, JS Heap:** Paused frames show the developer's `.tsx:line` when RDS knows the package's project (compiled position in the tooltip); the heap meter polls every 2 s by default (Settings → Timing & Network → TypeScript Heap Poll); **Save Heap Snapshot** writes a `.heapsnapshot` to Downloads for Chrome DevTools → Memory (also `ts_debugger_heap_snapshot`)
+- **Breakpoints by `.tsx` line:** `src/components/sun.tsx:31` maps through the project's source map to the compiled position; breakpoints re-arm on every attach
+- **Auto-attach:** With Auto Connect → TS on, RDS installs and launches the app with `inspect` and attaches the TypeScript Debugger itself as soon as the inspector answers — after a Dev App or Try Demo App install and on every Launch from RDS, no console connection required. An app launched elsewhere (ECP, the Roku remote, an IDE) is picked up when the dev-app poll sees its inspector, and the console's wait line still triggers an attach — the TypeScript analog of the 8081 flow
+- **Agents:** `ts_debugger_*` MCP tools (attach, status, evaluate, console, errors, pause, continue, step, detach) and `decode_stack_trace` for pasted Hermes stacks
 
 <a id="app-connector"></a>
 
@@ -188,6 +206,7 @@
 <a id="action-scripts"></a>
 
 ### 📜 Action Scripts
+- **App UI Node condition:** Wait and If steps can watch one attribute of a node in ECP `/query/app-ui` (`exists`, `visible`, `focused`, `text`, `bounds`, …) by node name and/or type — works for BrightScript and TypeScript apps without an App Connector
 - **Script Builder:** Create scripted sequences with keypresses, send-text, ECP query / POST, launch, sideload, delete-sideload, screenshots, App Connector Function calls, RALE commands, Device Performance chart capture, and waits
 - **Variables (script v2):** *Set Variable* step or `assignToVar` on Device Query / App Function / RALE Command stores values; reference them as `${name}` in later step fields
 - **Conditionals (script v2):** *If / Else if / Else* branches sourced from `media-player` state, the active app, a RALE node field, or a stored variable; branches can nest
