@@ -93,12 +93,15 @@ export function attachHeaderSearchResize(o: HeaderSearchResizeOptions): { dispos
   // Layout metrics ignore transforms and stay correct. Callers whose side groups
   // must resolve their offset against this header keep it a positioning context
   // (the card headers and the help modal header are all `position: relative`).
+  // A side group that is not rendered (`hidden`, display:none — e.g. the Query Results Tree View button while the
+  // result is plain text) reports offsetLeft 0, which read as a right group starting at the header's left edge:
+  // availW went negative, the box "wrapped" to the full-width row and lost its drag handle. Only rendered groups bound the box.
+  const rendered = (el: Element | null | undefined): el is HTMLElement => el instanceof HTMLElement && el.offsetParent !== null;
   const availW = (): number => {
     const headerW = header.clientWidth;
     const center = headerW / 2;
-    const leftEnd =
-      o.leftGroup instanceof HTMLElement ? o.leftGroup.offsetLeft + o.leftGroup.offsetWidth : 0;
-    const rightStart = o.rightGroup instanceof HTMLElement ? o.rightGroup.offsetLeft : headerW;
+    const leftEnd = rendered(o.leftGroup) ? o.leftGroup.offsetLeft + o.leftGroup.offsetWidth : 0;
+    const rightStart = rendered(o.rightGroup) ? o.rightGroup.offsetLeft : headerW;
     return 2 * Math.min(center - leftEnd, rightStart - center) - GAP;
   };
 

@@ -157,8 +157,12 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
   const fitZoom = (): void => {
     if (!graph) return;
     userZoomed = false;
-    // Fit the whole diagram in the pane when it can (both axes); root centered when it still overflows.
-    const z = Math.min(1, Math.max(MIN_ZOOM, Math.min((graphPane.clientWidth - 24) / graph.width, (graphPane.clientHeight - 24) / graph.height)));
+    // Fill the pane: scale so the diagram covers it in its tighter dimension (height for a wide tree, width for a
+    // tall one) and let the other overflow into pan, root centered. Fitting BOTH axes shrank a wide SceneGraph to an
+    // unreadable 13% strip over an empty pane; the overview is one zoom-out away, the detail is not. Never upscaled.
+    const fitW = (graphPane.clientWidth - 24) / graph.width;
+    const fitH = (graphPane.clientHeight - 24) / graph.height;
+    const z = Math.min(1, Math.max(MIN_ZOOM, Math.max(fitW, fitH)));
     zoom = z;
     zoomTo(z, { px: 0, py: 0 });
     graphPane.scrollLeft = Math.max(0, graph.rootCx * z + 12 - graphPane.clientWidth / 2);

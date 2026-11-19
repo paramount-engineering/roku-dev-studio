@@ -27,13 +27,9 @@ export function setupTelnetCommands(
         iconElement.classList.add('icon-loading');
       }
 
-      if (removePluginSection) {
-        if (command === 'plugins') {
-          removePluginSection.style.display = 'flex';
-        } else {
-          removePluginSection.style.display = 'none';
-        }
-      }
+      // The Remove Plugin form belongs under a plugin LIST: hidden while this command connects and runs, shown only
+      // once `plugins` has answered (below) — an empty results area with a form under it read as the form being the result.
+      if (removePluginSection) removePluginSection.style.display = 'none';
 
       outputArea.display(`<span style="color: var(--accent-yellow);">${S.queries.connectingToTelnet}</span>`, true);
 
@@ -65,6 +61,7 @@ export function setupTelnetCommands(
         const processedOutput = processTelnetSystemCommandOutput(output, command);
 
         outputArea.show();
+        if (removePluginSection && command === 'plugins') removePluginSection.style.display = 'flex';
 
         if (processedOutput && detectStructuredKind(processedOutput) !== 'text') {
           // `sgnodes …`, `r2d2_bitmaps` and friends answer in XML — same folding/highlighting as ECP.
