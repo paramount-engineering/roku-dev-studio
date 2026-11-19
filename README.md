@@ -63,7 +63,7 @@ This repository is an **npm workspace** monorepo. Run **`npm install`** and **`n
 | **Sideload** | Uploading and installing a `.zip` / `.pkg` dev channel onto a Developer-Mode Roku via its Dev Password. |
 | **Sideload Relay** | RDS advertising itself as a Roku so one sideload from your IDE / browser fans out (install → launch → console) to many targeted devices. |
 | **Action Script** | JSON-described automation that chains keypresses, queries, sideload, App Connector calls, screenshots, conditionals, waits, and variables. Built and run from the *Action Scripts* tab; also runnable headless via `rds`. |
-| **MCP server** | Roku Dev Studio's **Model Context Protocol** server — lets Cursor / Claude Desktop / VS Code drive a real device through this app while it's open. Toggle clients, and review agents' **Tool Requests** (tools they suggest to work faster or more efficiently) in **Settings → MCP Server**. |
+| **MCP server** | Roku Dev Studio's **Model Context Protocol** server — lets Cursor / Claude Desktop / VS Code drive a real device through this app while it's open. Toggle clients, and review agents' **Tool Requests** (tools they suggest to work faster or more efficiently) in **Settings → MCP Server**. Link a TypeScript (RSG 2.0) app to its project folder and the same server also forwards that project's Roku SDK (`rk_*`) tools. |
 | **Fiddle** | The BrightScript scratch editor (Monaco + brighterscript lint) that wraps your snippet into a temporary channel and runs it on a selected device. |
 | **`rds`** | The terminal CLI shipped by `roku-dev-studio-api` (`rds discover`, `rds keypress`, `rds script run`, `rds rale repl`, …). |
 
