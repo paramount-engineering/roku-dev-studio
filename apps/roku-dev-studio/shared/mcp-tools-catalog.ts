@@ -22,6 +22,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "description": [
         "Returns `{ live, port, pid, startedAt, actionScriptAgentRun }` or `{ live: false, reason }`. `restartRequired: true` means the server binary on disk is newer than this process (app updated/rebuilt): tell the user to reload the MCP server in their host before relying on new tool parameters.",
         "Call **once per session** before the first bridge-dependent tool; once `live=true`, call direct ops (keypress, launch_app, ecp_query, rale_command, …) and `send_script_to_builder` freely without re-probing.",
+        "`rkTools`: `{ enabled, project? }` — whether Settings → RSG 2.0 → \"Let AI Agents Use rk MCP Tools\" is on and which SDK project is linked to the selected device; while both hold, this server also lists that project's Roku SDK tools as `rk_*` (build_app, deploy_app, package, …), run by Roku Dev Studio against the selected device.",
         "`actionScriptAgentRun` mirrors the user's Settings → Action Scripts → \"Let AI Agents Run Action Scripts\" toggle: `true` means you may call `run_action_script`; `false` (the default) means scripts must go through `send_script_to_builder` for the human to run."
       ],
       "category": "Device Connection & Discovery",
@@ -48,6 +49,21 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "actionScriptAgentRun": {
             "type": "boolean"
+          },
+          "rkTools": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "enabled"
+            ],
+            "additionalProperties": false
           },
           "restartRequired": {
             "type": "boolean"

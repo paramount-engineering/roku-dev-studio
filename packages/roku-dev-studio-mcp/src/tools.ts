@@ -417,15 +417,17 @@ async function probeBridge(): Promise<ToolResult> {
   if (status.live) {
     // Settings → Action Scripts → "Let AI Agents Run Action Scripts" — tells the agent up front
     // whether run_action_script is available or scripts must go through send_script_to_builder.
-    const health = await bridgeRequest<{ actionScriptAgentRun?: boolean }>({ method: 'GET', pathname: '/health' });
-    const actionScriptAgentRun =
-      health.ok && health.body && typeof health.body === 'object' ? health.body.actionScriptAgentRun === true : false;
+    const health = await bridgeRequest<{ actionScriptAgentRun?: boolean; rkTools?: { enabled?: boolean; project?: string } }>({ method: 'GET', pathname: '/health' });
+    const body = health.ok && health.body && typeof health.body === 'object' ? health.body : null;
+    const actionScriptAgentRun = body ? body.actionScriptAgentRun === true : false;
+    const rkTools = { enabled: body?.rkTools?.enabled === true, ...(typeof body?.rkTools?.project === 'string' ? { project: body.rkTools.project } : {}) };
     return jsonResult({
       live: true,
       pid: status.descriptor.pid,
       port: status.descriptor.port,
       startedAt: status.descriptor.startedAt,
       actionScriptAgentRun,
+      rkTools,
       ...(serverBuildReplaced()
         ? {
             restartRequired: true,
@@ -2272,6 +2274,7 @@ const BRIDGE_TOOLS: Tool[] = [
     description: [
       'Returns `{ live, port, pid, startedAt, actionScriptAgentRun }` or `{ live: false, reason }`. `restartRequired: true` means the server binary on disk is newer than this process (app updated/rebuilt): tell the user to reload the MCP server in their host before relying on new tool parameters.',
       'Call **once per session** before the first bridge-dependent tool; once `live=true`, call direct ops (keypress, launch_app, ecp_query, rale_command, …) and `send_script_to_builder` freely without re-probing.',
+      '`rkTools`: `{ enabled, project? }` — whether Settings → RSG 2.0 → "Let AI Agents Use rk MCP Tools" is on and which SDK project is linked to the selected device; while both hold, this server also lists that project\'s Roku SDK tools as `rk_*` (build_app, deploy_app, package, …), run by Roku Dev Studio against the selected device.',
       '`actionScriptAgentRun` mirrors the user\'s Settings → Action Scripts → "Let AI Agents Run Action Scripts" toggle: `true` means you may call `run_action_script`; `false` (the default) means scripts must go through `send_script_to_builder` for the human to run.'
     ],
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -2283,6 +2286,7 @@ const BRIDGE_TOOLS: Tool[] = [
         port: { type: 'number' },
         startedAt: { type: 'string' },
         actionScriptAgentRun: { type: 'boolean' },
+        rkTools: { type: 'object', properties: { enabled: { type: 'boolean' }, project: { type: 'string' } }, required: ['enabled'], additionalProperties: false },
         restartRequired: { type: 'boolean' },
         restartReason: { type: 'string' },
         reason: { type: 'string' }

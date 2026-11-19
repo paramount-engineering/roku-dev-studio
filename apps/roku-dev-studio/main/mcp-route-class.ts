@@ -64,6 +64,10 @@ export function classifyMcpRoute(
   if (pathname === '/decode-stack-trace') {
     return { op: 'decode_stack_trace', destructive: false, audited: true, rateKey: `path:${pathname}`, rateCap: 'read' };
   }
+  if (pathname === '/rk/call') {
+    // A forwarded Roku SDK tool (build, deploy, package, …): runs the project's own tooling — audited under `rk:<tool>`.
+    return { op: 'rk', destructive: true, audited: true, rateKey: 'rk-call', rateCap: 'destructive' };
+  }
   // Network Inspector reads and Tool Requests: never touch a device, so no audit record; per-path read cap.
   return { op: pathname, destructive: false, audited: false, rateKey: `path:${pathname}`, rateCap: 'read' };
 }

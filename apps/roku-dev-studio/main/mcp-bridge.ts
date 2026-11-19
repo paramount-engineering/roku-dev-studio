@@ -48,7 +48,8 @@ import type {
   McpBridgeSelectedDeviceSnapshot
 } from '../shared/mcp-bridge-state';
 import { mainLog, mainWarn } from './log.js';
-import { loadSettings, ACTION_SCRIPTS_AGENT_RUN_KEY } from './settings';
+import { loadSettings, ACTION_SCRIPTS_AGENT_RUN_KEY, RSG_AGENT_RK_TOOLS_KEY } from './settings';
+import { RSG_PROJECT_LINKING_KEY, rsgProjectLinkingEnabledFrom } from '../shared/platform/rsg-settings';
 import { hashParamsForAudit, recordMcpAudit, setMcpAuditLogDir } from './mcp-audit-log';
 import { rateBudgetForRequest, take as takeRateToken } from './mcp-rate-limit';
 import {
@@ -76,7 +77,8 @@ import { readRemoteLocations } from './remote-locations';
 import { remoteHttpRequest } from './remote-http';
 import type { TsDebugSessionController, TsDebuggerStatus, TsExceptionLine, DecodedCallFrame } from 'roku-dev-studio-api/lib/ts-debugger/ts-debug-session-controller';
 import { SourceMapDecoder, parseHermesStackTrace, formatDecodedFrame } from 'roku-dev-studio-api/lib/ts-debugger/source-map-decode';
-import { detectRsgProject, readRsgAppInfo } from './rsg-project-detect';
+import { detectRsgProject, readPkgDirManifestInfo, readRsgAppInfo, recordRsgAppInfo } from './rsg-project-detect';
+import { callRkTool, listRkTools, stopRkProxy, type RkBinding } from './rk-mcp-proxy';
 import { isHermesBytecodeTsPath, toRsgAppSnapshot } from '../shared/platform/rsg-app-info';
 import type { DebugSessionController } from 'roku-dev-studio-api/lib/debugger/debug-session-controller';
 import { RceEcpClient, rceCaptureScreenshot } from 'roku-dev-studio-rce';
@@ -447,6 +449,7 @@ function connectedDevices(): DeviceSnapshot[] {
 export function knownDeviceSerial(ip: string): string | undefined {
   return state.knownDevices.find((d) => d.ip === ip && d.serial)?.serial ?? undefined;
 }
+
 
 function logInfo(message: string, ...rest: unknown[]): void {
   mainLog(`[mcp-bridge] ${message}`, ...rest);
@@ -2398,8 +2401,59 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     }
   }
 
+  // Roku SDK (rk) tools, forwarded. GET lists what the child offers (spawning it on first use); POST runs one.
+  if (method === 'GET' && pathname === '/rk/tools') {
+    const b = await rkBinding();
+    if ('error' in b) {
+      sendJson(res, 200, { enabled: b.enabled, project: null, ip: null, reason: b.error, tools: [] });
+      return;
+    }
+    try {
+      const tools = await listRkTools(b.binding);
+      sendJson(res, 200, { enabled: true, project: b.binding.projectRoot, ip: b.binding.ip, tools });
+    } catch (e) {
+      sendJson(res, 200, { enabled: true, project: b.binding.projectRoot, ip: b.binding.ip, reason: e instanceof Error ? e.message : String(e), tools: [] });
+    }
+    return;
+  }
+  if (method === 'POST' && pathname === '/rk/call') {
+    const body = await readJsonLoose(req);
+    if (!send400IfJsonErr(res, body)) return;
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const args = body.arguments && typeof body.arguments === 'object' && !Array.isArray(body.arguments) ? (body.arguments as Record<string, unknown>) : {};
+    audit.op = `rk:${name || '?'}`;
+    audit.params = args;
+    if (!name) {
+      sendJson(res, 400, { error: '`name` (the rk tool) is required.' });
+      return;
+    }
+    const b = await rkBinding();
+    if ('error' in b) {
+      sendJson(res, 409, { error: b.error });
+      return;
+    }
+    audit.device = b.binding.ip;
+    try {
+      const result = await callRkTool(b.binding, name, args);
+      if (RK_INSTALL_TOOLS.has(name) && !result.isError) recordRkInstall(b.binding);
+      sendJson(res, 200, { result });
+    } catch (e) {
+      sendJson(res, 502, { error: e instanceof Error ? e.message : String(e) });
+    }
+    return;
+  }
+
   if (method === 'GET' && pathname === '/health') {
-    sendJson(res, 200, { ok: true, pid: process.pid, actionScriptAgentRun: isAgentRunEnabled() });
+    const sel = state.selectedDevice;
+    const linked = sel?.ip ? readRsgAppInfo(sel.ip, sel.serial ?? undefined)?.projectRoot ?? null : null;
+    sendJson(res, 200, {
+      ok: true,
+      pid: process.pid,
+      actionScriptAgentRun: isAgentRunEnabled(),
+      // Settings → RSG 2.0 → "Link Project Folders" + "Let AI Agents Use rk MCP Tools": rk tools ride this server while
+      // both are on and a project is linked.
+      rkTools: { enabled: rkToolsEnabled(), ...(linked ? { project: linked } : {}) }
+    });
     return;
   }
 
@@ -2439,6 +2493,57 @@ function sanitizeOneDevice(d: Record<string, unknown>): DeviceSnapshot {
  * (debugger-sidebar Relaunch, a fan-out, an agent sideload) until the Dev App card refreshes. Serve the record
  * itself for every open tab so `list_devices` / `get_selected_device` never show a package that is no longer there.
  */
+// ── Roku SDK (rk) tools forwarded through RDS (main/rk-mcp-proxy.ts) ─────────────────────────────────────────
+/** rk tools whose success means the project's build is now on the device. */
+const RK_INSTALL_TOOLS: ReadonlySet<string> = new Set(['deploy_app', 'sideload_app']);
+
+/** Settings → RSG 2.0: "Link Project Folders" AND "Let AI Agents Use rk MCP Tools" — the rk tools need both on. */
+function rkToolsEnabled(): boolean {
+  const s = loadSettings();
+  return rsgProjectLinkingEnabledFrom(s[RSG_PROJECT_LINKING_KEY]) && s[RSG_AGENT_RK_TOOLS_KEY] === true;
+}
+
+/** The project + device the rk child binds to: the device selected in RDS and the project linked to it. */
+async function rkBinding(): Promise<{ binding: RkBinding } | { enabled: boolean; error: string }> {
+  if (!rkToolsEnabled()) {
+    stopRkProxy();
+    const linking = rsgProjectLinkingEnabledFrom(loadSettings()[RSG_PROJECT_LINKING_KEY]);
+    return {
+      enabled: false,
+      error: linking
+        ? 'rk MCP tools are off: turn on Settings → RSG 2.0 → "Let AI Agents Use rk MCP Tools" in Roku Dev Studio.'
+        : 'Project folders are off: turn on Settings → RSG 2.0 → "Link Project Folders", then "Let AI Agents Use rk MCP Tools", in Roku Dev Studio.'
+    };
+  }
+  const sel = state.selectedDevice;
+  if (!sel?.ip) return { enabled: true, error: 'No device is selected in Roku Dev Studio — connect the device the agent should work on.' };
+  const rec = readRsgAppInfo(sel.ip, sel.serial ?? undefined);
+  if (!rec?.projectRoot) {
+    return { enabled: true, error: `No project folder is linked for ${sel.ip}: on its Dev App tab in Roku Dev Studio use "Link Project Folder…" to pick the SDK project (the folder holding roku-config.ts).` };
+  }
+  const serial = sel.serial ?? serialForConnectedIp(sel.ip);
+  const password = serial ? await requestStoredDevPassword(serial) : null;
+  return { binding: { projectRoot: rec.projectRoot, ip: sel.ip, ...(password ? { password } : {}) } };
+}
+
+/** An rk deploy through RDS put the project's build on the device: record it like RDS's own install would, so
+ *  the RSG chip, the project link and the source map stay in step instead of being retired as a foreign install. */
+function recordRkInstall(b: RkBinding): void {
+  try {
+    const { findPkgDir } = require('./ipc/rsg-rebuild-handlers') as typeof import('./ipc/rsg-rebuild-handlers');
+    const rec = readRsgAppInfo(b.ip, serialForConnectedIp(b.ip) ?? undefined);
+    const pkgDir = findPkgDir(b.projectRoot, rec?.bundleDir);
+    if (!pkgDir) return;
+    const bundleDir = path.join(path.dirname(pkgDir), 'bundle');
+    recordRsgAppInfo(b.ip, serialForConnectedIp(b.ip) ?? undefined, pkgDir, readPkgDirManifestInfo(pkgDir), {
+      projectRoot: b.projectRoot,
+      bundleDir: fs.existsSync(bundleDir) ? bundleDir : rec?.bundleDir
+    });
+  } catch (e) {
+    mainWarn('[rk-mcp] record install', e instanceof Error ? e.message : String(e));
+  }
+}
+
 function withAuthoritativeRsgApp<T extends DeviceSnapshot>(d: T): T {
   if (!d.isTabOpen || !d.ip) return d;
   const rec = readRsgAppInfo(d.ip, d.serial ?? undefined);
@@ -2698,6 +2803,7 @@ export function startMcpBridge(deps: BridgeDeps): void {
   // there. See `.discussion-docs/mcp-flows-test-report.md` Issue #3 for
   // the original observation.
   app.on('will-quit', () => {
+    stopRkProxy();
     stopMcpBridge();
   });
 }

@@ -12,3 +12,5 @@ Roku Dev Studio MCP — controls a real Roku device through the Roku Dev Studio 
 - Never embed `devPassword` in script JSON.
 - Prefer tools whose `annotations.readOnlyHint` is true; confirm with the user before any `destructiveHint` tool.
 - On `isError`, drive self-correction from `structuredContent` (`path`, `code`, `errors[]`).
+
+- **Roku SDK (`rk_*`) tools.** When the user has turned on Settings → RSG 2.0 → "Let AI Agents Use rk MCP Tools" and linked the selected device to its SDK project folder, this server also lists that project's Roku SDK tools as `rk_build_app`, `rk_deploy_app`, `rk_package`, `rk_perfetto_*`, …. Roku Dev Studio runs them in the linked project against the selected device (`root` and the target default to those); `probe_bridge` reports the state as `rkTools`. Device inspection, both debuggers, console and traffic stay the RDS tools above.

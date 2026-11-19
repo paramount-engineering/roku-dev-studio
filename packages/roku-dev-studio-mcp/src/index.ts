@@ -17,6 +17,7 @@ import { listPrompts, getPrompt } from './prompts.js';
 import SERVER_INSTRUCTIONS from './prose/server-instructions.md';
 import TOOL_REQUESTS_INSTRUCTIONS from './prose/tool-requests-instructions.md';
 import { probeToolRequestsEnabled, setClientInfo } from './tool-requests.js';
+import { callRkTool, isRkTool, listRkToolsWire } from './rk-tools.js';
 
 /** Bump when the server's tool surface changes in a way agents care about. */
 const SERVER_VERSION = '0.4.0';
@@ -113,7 +114,8 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse | nul
     case 'ping':
       return makeResult(id, {});
     case 'tools/list':
-      return makeResult(id, { tools: TOOLS.map(toolToWire) });
+      // Own tools, then the Roku SDK tools Roku Dev Studio forwards for the linked project (rk_*; see rk-tools.ts).
+      return makeResult(id, { tools: [...TOOLS.map(toolToWire), ...(await listRkToolsWire())] });
     case 'tools/call': {
       const params = req.params || {};
       const name = typeof params.name === 'string' ? params.name : '';
@@ -121,6 +123,15 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse | nul
         string,
         unknown
       >;
+      if (isRkTool(name)) {
+        try {
+          return makeResult(id, await callRkTool(name, args));
+        } catch (e) {
+          const message = e instanceof Error ? e.message : String(e);
+          logErr(`tool ${name} threw:`, message);
+          return makeResult(id, { content: [{ type: 'text', text: `Tool ${name} error: ${message}` }], isError: true });
+        }
+      }
       const tool = findTool(name);
       if (!tool) {
         return makeError(id, ERROR_CODES.METHOD_NOT_FOUND, `Unknown tool: ${name}`);

@@ -205,6 +205,18 @@ Every tool ships with `annotations` so hosts can make safe-by-default UI decisio
 
 For op-backed tools `readOnlyHint` comes from the op's `readOnly` axis, `destructiveHint` from its `destructive` flag, and `idempotentHint` from its explicit `idempotent` axis (falling back to `readOnly`, since reads are inherently idempotent — a mutating op such as `telnet_connect` or `delete_sideload` opts in) (`openWorldHint` is always true). For bespoke tools they're set inline in `tools.ts` / `tool-requests.ts`.
 
+## Roku SDK (`rk_*`) tools, forwarded
+
+With Settings → RSG 2.0 → **Let AI Agents Use rk MCP Tools** on, and the selected device linked to its SDK project
+folder, `tools/list` also returns that project's Roku SDK tools under an `rk_` prefix (`rk_build_app`, `rk_deploy_app`,
+`rk_sideload_app`, `rk_get_roku_config`, `rk_package`, `rk_dcl`, `rk_perfetto_*`, `rk_device_start` / `rk_device_stop`,
+`rk_stop_dev_session`). They are not in the catalog above: the list is whatever the project's `@roku-sdk/tooling`
+version offers, minus tools Roku Dev Studio already provides or that would fight it for a single-client device port
+(`list_devices`, `ecp`, `capture_screen`, `logs`, `decode_stack_trace`, every `cdp_*` / `debug_*` / `dap_*`). The app's
+main process spawns the project's own `rk mcp` (never a bundled SDK), bound to the device selected in Roku Dev Studio,
+and forwards each call over the bridge (`GET /rk/tools`, `POST /rk/call`; `main/rk-mcp-proxy.ts`). `probe_bridge`
+reports the state as `rkTools`.
+
 ## Resources
 
 Lazy-loaded via `resources/list` + `resources/read`. Bodies are sourced from `src/prose/`.
