@@ -416,7 +416,7 @@ export const modals = {
     beaconsDurationDesc: 'Secundele dintre beacon-ul de inițiere și cel de finalizare al acelei apariții; punctele de suspensie înseamnă că a început, dar nu s-a încheiat încă.',
     beaconsCompletedDesc: 'Ora de ceas la care a sosit beacon-ul de finalizare. Fiecare apariție are propriul rând și rămâne pe durata ferestrei de istoric a graficului.',
     jsheapTitle: 'Informații despre Grafic: JS Heap',
-    jsheapIntro: 'Heap-ul JavaScript Hermes al aplicației RSG 2.0, citit din inspectorul de pe portul 9999 la cadența „Interogare heap TypeScript” (Setări → Temporizare și rețea). O singură sesiune de inspector este partajată cu depanatorul TypeScript.',
+    jsheapIntro: 'Heap-ul JavaScript Hermes al aplicației RSG 2.0, citit din inspectorul de pe portul 9999 la cadența „Interogare heap TypeScript” (Setări → RSG 2.0). O singură sesiune de inspector este partajată cu depanatorul TypeScript.',
     jsheapUsedDesc: 'Octeții pe care heap-ul JavaScript îi ocupă acum, inclusiv gunoiul; oscilează în dinți de fierăstrău între colectări.',
     jsheapRetainedDesc: 'Până unde a scăzut „Utilizat” la ultima colectare — ceea ce aplicația păstrează cu adevărat. Un prag care urcă în timp este semnul unei scurgeri de memorie.',
     jsheapGarbageDesc: 'Banda dintre „Reținută” și „Utilizat”: memorie pe care următoarea colectare o va recupera.',

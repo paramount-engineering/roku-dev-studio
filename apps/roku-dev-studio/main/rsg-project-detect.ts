@@ -6,7 +6,9 @@
  * Nothing here talks to a device; the live "is a TypeScript app running" signal is the Hermes
  * inspector probe in ipc/ts-app-handlers.ts.
  */
-import { RSG_APP_INFO_KEY, asRsgAppInfoMap, getRsgAppInfo, isRsgManifest, withRsgAppInfo, withRsgProjectLink, type RsgAppInfo, type RsgManifestInfo, type RsgProjectLink } from '../shared/platform/rsg-app-info';
+import { RSG_APP_INFO_KEY, asRsgAppInfoMap, getRsgAppInfo, isRsgManifest, withCarriedProject, withRsgAppInfo, withRsgProjectLink, withoutProjectLinks, type RsgAppInfo, type RsgManifestInfo, type RsgProjectLink } from '../shared/platform/rsg-app-info';
+import { RSG_AUTO_DETECT_KEY, RSG_PROJECT_LINKING_KEY, rsgAutoDetectEnabledFrom, rsgProjectLinkingEnabledFrom } from '../shared/platform/rsg-settings';
+import { IPC } from '../shared/ipc/channels';
 import { mainLog, mainWarn } from './log.js';
 
 const fs = require('fs');
@@ -48,6 +50,20 @@ export function readRsgAppInfo(ip: string, serial?: string): RsgAppInfo | undefi
 const ROKU_CONFIG_NAMES = ['roku-config.ts', 'roku-config.mts', 'roku-config.cts', 'roku-config.js', 'roku-config.mjs', 'roku-config.cjs'];
 const MAX_WALK_UP = 8;
 
+function hasRokuConfig(dir: string): boolean {
+  return ROKU_CONFIG_NAMES.some((n) => isFile(path.join(dir, n)));
+}
+
+/** `title` from a build's `pkg-dir/manifest`, or undefined when there is none / it is unreadable. */
+function readManifestTitle(manifestFile: string): string | undefined {
+  if (!isFile(manifestFile)) return undefined;
+  try {
+    return parseManifestText(fs.readFileSync(manifestFile, 'utf8')).title || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Parse Roku's `key=value` manifest text (comments and blank lines ignored). */
 export function parseManifestText(text: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -87,6 +103,24 @@ export function readZipManifestInfo(zipPath: string): RsgManifestInfo | undefine
   return info;
 }
 
+/** The SDK-relevant manifest entries of a built `pkg-dir` (what an rk deploy installs), or undefined without one. */
+export function readPkgDirManifestInfo(pkgDir: string): RsgManifestInfo | undefined {
+  const file = path.join(pkgDir, 'manifest');
+  if (!isFile(file)) return undefined;
+  let m: Record<string, string>;
+  try {
+    m = parseManifestText(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return undefined;
+  }
+  const info: RsgManifestInfo = {};
+  if (m.title) info.title = m.title;
+  if (m.ts_path) info.tsPath = m.ts_path;
+  if (m.rsg_version) info.rsgVersion = m.rsg_version;
+  if (m.hbc_source_map_sha) info.sourceMapSha = m.hbc_source_map_sha;
+  return info;
+}
+
 function isFile(p: string): boolean {
   try {
     return fs.statSync(p).isFile();
@@ -115,7 +149,7 @@ function mtimeOf(p: string): number {
 export function findRsgProjectRoot(startDir: string): string | undefined {
   let dir = path.resolve(startDir);
   for (let i = 0; i <= MAX_WALK_UP; i++) {
-    if (ROKU_CONFIG_NAMES.some((n) => isFile(path.join(dir, n)))) return dir;
+    if (hasRokuConfig(dir)) return dir;
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
@@ -132,17 +166,43 @@ function newestBundleDir(projectRoot: string): string | undefined {
 }
 
 /**
- * The SDK project a zip came from: the nearest ancestor folder holding `roku-config.*` and the
- * matching `bundle/` directory (source maps). A zip the user built from `dist-dev/pkg-dir` resolves
- * to `dist-dev/bundle`; otherwise the newest of `dist-dev/bundle` / `dist-build/bundle` under the
- * project.
+ * A zip that sits NEXT TO its project rather than inside it (`~/Desktop/app.zip` beside `~/Desktop/app/`): the folder
+ * with the zip's base name holding `roku-config.*`, else a direct child folder with `roku-config.*` whose newest build
+ * manifest carries the zip's `title`. One readdir of the zip's folder, never recursive, so a folder of unrelated
+ * projects cannot produce a wrong link.
  */
-export function detectRsgProject(zipPath: string): RsgProjectInfo | undefined {
-  const projectRoot = findRsgProjectRoot(path.dirname(path.resolve(zipPath)));
+function findSiblingRsgProject(zipPath: string, manifestTitle: string | undefined): string | undefined {
+  const zipDir = path.dirname(path.resolve(zipPath));
+  const named = path.join(zipDir, path.basename(zipPath).replace(/\.zip$/i, ''));
+  if (isDir(named) && hasRokuConfig(named)) return named;
+  if (!manifestTitle) return undefined;
+  let names: string[];
+  try {
+    names = fs.readdirSync(zipDir) as string[];
+  } catch {
+    return undefined;
+  }
+  for (const name of names) {
+    const dir = path.join(zipDir, name);
+    if (!isDir(dir) || !hasRokuConfig(dir)) continue;
+    const bundle = newestBundleDir(dir);
+    if (bundle && readManifestTitle(path.join(path.dirname(bundle), 'pkg-dir', 'manifest')) === manifestTitle) return dir;
+  }
+  return undefined;
+}
+
+/**
+ * The SDK project a zip came from: the nearest ancestor folder holding `roku-config.*` (else a sibling project, see
+ * {@link findSiblingRsgProject}) and the matching `bundle/` directory (source maps). A zip the user built from
+ * `dist-dev/pkg-dir` resolves to `dist-dev/bundle`; otherwise the newest of `dist-dev/bundle` / `dist-build/bundle`
+ * under the project. `manifestTitle` (the zip's manifest `title`) is what the sibling match compares.
+ */
+export function detectRsgProject(zipPath: string, manifestTitle?: string): RsgProjectInfo | undefined {
+  const zipDir = path.dirname(path.resolve(zipPath));
+  const projectRoot = findRsgProjectRoot(zipDir) ?? findSiblingRsgProject(zipPath, manifestTitle);
   if (!projectRoot) return undefined;
 
   const out: RsgProjectInfo = { projectRoot };
-  const zipDir = path.dirname(path.resolve(zipPath));
   const sibling = path.basename(zipDir) === 'pkg-dir' ? path.join(path.dirname(zipDir), 'bundle') : null;
   if (sibling && isDir(sibling)) {
     out.bundleDir = sibling;
@@ -170,19 +230,31 @@ export function recordRsgAppInfo(
 ): void {
   try {
     serial = resolveRecordSerial(ip, serial);
-    let info: RsgAppInfo | null = null;
-    if (zipPath) {
-      manifest ??= readZipManifestInfo(zipPath);
-      if (!manifest) return;
-      if (isRsgManifest(manifest)) info = { ...manifest, ...(project ?? detectRsgProject(zipPath) ?? {}), at: Date.now() };
-    }
     const settingsMod = require('./settings') as {
       loadSettings: () => Record<string, unknown>;
       saveSettings: (s: Record<string, unknown>) => boolean;
     };
     const settings = settingsMod.loadSettings();
+    const known = getRsgAppInfo(settings[RSG_APP_INFO_KEY], { serial, ip });
+    let info: RsgAppInfo | null = null;
+    if (zipPath) {
+      manifest ??= readZipManifestInfo(zipPath);
+      if (!manifest) return;
+      if (isRsgManifest(manifest)) {
+        // Settings → RSG 2.0: with "Link Project Folders" off the record holds manifest facts only — nothing detected,
+        // given or carried. On, "Detect Project Folders automatically" gates the walk; a project the caller already
+        // knows (Rebuild & Install, the demo, an rk deploy) is recorded either way, and a reinstall that finds nothing
+        // keeps the link the record held for the same app (withCarriedProject), so a hand-made link survives reinstalls.
+        const linking = rsgProjectLinkingEnabledFrom(settings[RSG_PROJECT_LINKING_KEY]);
+        const autoDetect = linking && rsgAutoDetectEnabledFrom(settings[RSG_AUTO_DETECT_KEY]);
+        const detected = linking ? (project ?? (autoDetect ? detectRsgProject(zipPath, manifest.title) : undefined)) : undefined;
+        const next: RsgAppInfo = { ...manifest, ...(detected ?? {}), at: Date.now() };
+        info = linking ? withCarriedProject(next, known) : next;
+      }
+    }
     settings[RSG_APP_INFO_KEY] = withRsgAppInfo(settings[RSG_APP_INFO_KEY], { serial, ip }, info);
     settingsMod.saveSettings(settings);
+    notifyRsgProjectsChanged();
     if (info) mainLog(`[sideload] rsg 2.0 package ip=${ip} ts_path=${info.tsPath ?? '-'} project=${info.projectRoot ?? '-'}`);
   } catch (e) {
     mainWarn('[sideload] rsg app info', e instanceof Error ? e.message : String(e));
@@ -210,15 +282,8 @@ export function inspectRsgProjectDir(dir: string): (RsgProjectLink & RsgProjectC
   if (!bundleDir) return out;
   out.bundleDir = bundleDir;
   out.hasSourceMap = isFile(path.join(bundleDir, 'source', 'compiled', 'index.js.map'));
-  const manifest = path.join(path.dirname(bundleDir), 'pkg-dir', 'manifest');
-  if (isFile(manifest)) {
-    try {
-      const title = parseManifestText(fs.readFileSync(manifest, 'utf8')).title;
-      if (title) out.manifestTitle = title;
-    } catch {
-      /* a build without a readable manifest just shows no title */
-    }
-  }
+  const title = readManifestTitle(path.join(path.dirname(bundleDir), 'pkg-dir', 'manifest'));
+  if (title) out.manifestTitle = title;
   return out;
 }
 
@@ -236,8 +301,28 @@ export function setRsgProjectLink(ip: string, serial: string | undefined, projec
   const next = withRsgProjectLink(getRsgAppInfo(settings[RSG_APP_INFO_KEY], { serial, ip }), project);
   settings[RSG_APP_INFO_KEY] = withRsgAppInfo(settings[RSG_APP_INFO_KEY], { serial, ip }, next);
   settingsMod.saveSettings(settings);
+  notifyRsgProjectsChanged();
   mainLog(`[rsg-project] ${project ? 'link' : 'unlink'} ip=${ip} project=${project?.projectRoot ?? '-'}`);
   return next ?? undefined;
+}
+
+/**
+ * Settings → RSG 2.0 → "Link Project Folders" turned off: strip every device's project link (manifest facts stay) and
+ * tell every window. The caller stops the rk child and re-resolves live source maps. Returns how many links went.
+ */
+export function forgetRsgProjectLinks(): number {
+  const settingsMod = require('./settings') as {
+    loadSettings: () => Record<string, unknown>;
+    saveSettings: (s: Record<string, unknown>) => boolean;
+  };
+  const settings = settingsMod.loadSettings();
+  const linked = Object.values(asRsgAppInfoMap(settings[RSG_APP_INFO_KEY])).filter((i) => i.projectRoot).length;
+  if (linked === 0) return 0;
+  settings[RSG_APP_INFO_KEY] = withoutProjectLinks(settings[RSG_APP_INFO_KEY]);
+  settingsMod.saveSettings(settings);
+  notifyRsgProjectsChanged();
+  mainLog(`[rsg-project] forgot ${linked} project link(s): Link Project Folders is off`);
+  return linked;
 }
 
 /** Distinct project folders on record across devices that still exist on disk, most recently installed first. */
@@ -248,4 +333,14 @@ export function listRsgProjectRoots(): string[] {
     if (info.projectRoot) newest.set(info.projectRoot, Math.max(newest.get(info.projectRoot) ?? 0, info.at ?? 0));
   }
   return [...newest.entries()].sort((a, b) => b[1] - a[1]).map(([root]) => root).filter(isDir);
+}
+/** Main → every window: a device's project record changed (install, link, unlink). The Dev App line and the Console TS
+ *  row re-stamp (device-rsg-app.ts refreshes every bound panel). */
+function notifyRsgProjectsChanged(): void {
+  try {
+    const { BrowserWindow } = require('electron') as typeof import('electron');
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(IPC.RsgProjectsChanged);
+  } catch {
+    /* no windows yet (startup) or not in Electron (scripts) */
+  }
 }

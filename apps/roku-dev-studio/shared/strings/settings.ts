@@ -328,7 +328,7 @@ export const settings = {
     CONNECTION_CHECK_INTERVAL: { title: 'Device Active Check', hint: 'How often connected devices are polled: device info, ECP state, and whether the Dev App is in the foreground.' },
     DEVICE_METRICS_SAMPLE_INTERVAL_MS: { title: 'Sampling Rate', hint: 'Chanperf + object-count poll cadence. Lower = fresher data, more ECP traffic; needs Developer Mode and Control by Mobile Apps.' },
     DEVICE_METRICS_CHART_HISTORY_MS: { title: 'Chart History', hint: 'How far back the CPU and System Memory charts plot' },
-    TS_DEBUGGER_HEAP_POLL_MS: { title: 'TypeScript Heap Poll', hint: 'How often the TypeScript Debugger asks Hermes for JS heap usage while attached — one Runtime.getHeapUsage request on the debugger socket per tick.' },
+    TS_DEBUGGER_HEAP_POLL_MS: { title: 'TypeScript Heap Poll', hint: 'How often RDS reads JS heap usage from an attached TypeScript app.' },
     TOAST_DISPLAY_DURATION: { title: 'Toast Duration', hint: 'Success/Error toast visibility.' },
     STATUS_MESSAGE_DURATION: { title: 'Status Message Duration', hint: 'Header Status Line Visibility.' },
   },
@@ -350,6 +350,7 @@ export const settings = {
   devicePerfSaved: 'Device Performance Settings saved.',
   timingSaved: 'Timing & Network Settings saved.',
   mcpSaved: 'MCP Server Settings saved.',
+  rsgSaved: 'RSG 2.0 Settings saved.',
   saveFailed: 'Save Failed',
   saveWriteFailedError: 'Could not write settings file.',
   // Footer save status: text longer than ~100 chars collapses to a short line + "Details" (a modal with
@@ -378,7 +379,10 @@ export const settings = {
   tabTiming: 'Timing & Network',
   tabNetworkInspector: 'Network Inspector',
   tabSideloadRelay: 'Sideload Relay',
+  tabRsg: 'RSG 2.0',
   tabMcpServer: 'MCP Server',
+  /** Status badge on the RSG 2.0 tab (settings.html data-nav-badge). */
+  navBadgeBeta: 'Beta',
   // Shared across every section's save dock
   resetToDefaults: 'Reset to Defaults',
 
@@ -455,9 +459,23 @@ export const settings = {
   agentRunScriptsToggleAria: 'Let AI agents run Action Scripts',
   agentRunScriptsMcpLink: 'Open MCP Server settings',
   // MCP Server section: RSG 2.0 project linking (Dev App project line + TypeScript source-map row)
-  rsgProjectLinkingToggle: 'Link RSG 2.0 Project Folders',
-  rsgProjectLinkingToggleDesc: 'Link a TypeScript (RSG 2.0) app to its SDK project folder for .tsx breakpoints, crash stacks and Rebuild & Install.',
-  rsgProjectLinkingToggleAria: 'Link RSG 2.0 project folders',
+  // Settings → RSG 2.0 (TypeScript apps) — Beta tab.
+  rsgIntroHtml: '<strong>RSG 2.0</strong> apps are written in TypeScript and debugged over the Hermes inspector (port 9999). The TypeScript Debugger and the JavaScript charts share that connection; the heap poll sets its pace. A device\'s project folder, linked on its Dev App tab, supplies the source maps, Rebuild & Install and the <code>rk</code> tools for AI agents.',
+  rsgTsDebuggerToggle: 'Enable TypeScript Debugger',
+  rsgTsDebuggerToggleDesc: 'Attach to TypeScript apps on port 9999 for breakpoints, console and eval. Each device still picks Auto Connect → TS.',
+  rsgTsDebuggerToggleAria: 'Enable TypeScript Debugger',
+  rsgJsChartsToggle: 'Show JavaScript Charts in Device Performance',
+  rsgJsChartsToggleDesc: 'JS Heap, JS CPU and JS Allocations cards for a launched TypeScript app. Off also stops the profiling behind them.',
+  rsgJsChartsToggleAria: 'Show JavaScript charts in Device Performance',
+  rsgAgentRkToolsToggleHtml: 'Let AI Agents Use <code>rk</code> MCP Tools',
+  rsgAgentRkToolsToggleDescHtml: 'AI agents can run Roku\'s <code>rk</code> tools from the linked project (build, deploy, package, perfetto) via the MCP server. Needs an enabled MCP client.',
+  rsgAgentRkToolsToggleAria: 'Let AI agents use rk MCP tools',
+  rsgProjectLinkingToggle: 'Link Project Folders',
+  rsgProjectLinkingToggleDesc: 'Remember which project folder built each device\'s app, for source maps and Rebuild & Install. Off forgets every link.',
+  rsgProjectLinkingToggleAria: 'Link project folders',
+  rsgAutoDetectToggle: 'Detect Project Folders automatically',
+  rsgAutoDetectToggleDesc: 'On install, link the project the package came from: the folder above the zip, or one beside it with the same name or title.',
+  rsgAutoDetectToggleAria: 'Detect project folders automatically',
 
   // Device Performance section
   devicePerfIntroHtml: `Applies while <strong>Device Performance</strong> is showing, the Roku has Developer Mode, and the Dev App is in the foreground. When <strong>Remember Device Performance</strong> is on below, the Remote Section restores it per device.`,

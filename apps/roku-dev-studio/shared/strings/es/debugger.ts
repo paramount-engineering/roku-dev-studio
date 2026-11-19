@@ -143,6 +143,7 @@ export const debuggerStrings = {
   runtimeTsTipHtml: '<b>Depurador de TypeScript</b> · Puerto 9999<br>Inspector de Hermes de la app RSG 2.0<span class="rds-tip-hint">Activado: las instalaciones lo esperan y se conecta en cada inicio.</span>',
   runtimeBrsOffHint: 'La depuración de BrightScript está desactivada para este dispositivo. Actívela para instalar con el protocolo de depuración (8081) habilitado y conectar automáticamente en cada inicio — el mismo control que Dev App → Conexión automática → BRS.',
   runtimeTsOffHint: 'La depuración de TypeScript está desactivada. Actívela para instalar con la espera del inspector (9999) y conectar en cada inicio — el mismo control que Dev App → Conexión automática → TS.',
+  runtimeTsMasterOffHint: 'El depurador de TypeScript está desactivado en Configuración → RSG 2.0 → Habilitar el depurador de TypeScript.',
   tsExceptionPaused: (message: string): string => `En pausa por una excepción no capturada: ${message}`,
   replPlaceholderTs: 'Evalúe JavaScript en la app (ámbito global) — p. ej. showcase.state()',
   tsPausedAlert: (device: string, loc: string): string => `${device} — TypeScript en pausa${loc ? ` en ${loc}` : ''}`,

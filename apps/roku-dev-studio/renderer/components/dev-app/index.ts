@@ -269,7 +269,7 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
     scheduleAutoScreenshot
   );
 
-  // RSG 2.0 project line under the install line (Settings → MCP Server → "Link RSG 2.0 Project Folders").
+  // RSG 2.0 project line under the install line (shown while the dev slot holds a TypeScript app).
   setupRsgProjectLine(panel, {
     ip: device.ip ?? '',
     local: !api.isRemote && !isRceDevice(device),

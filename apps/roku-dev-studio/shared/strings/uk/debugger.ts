@@ -141,6 +141,7 @@ export const debuggerStrings = {
   runtimeTsTipHtml: '<b>Налагоджувач TypeScript</b> · Порт 9999<br>Інспектор Hermes застосунку RSG 2.0<span class="rds-tip-hint">Увімкнено: встановлення чекають на нього та підключаються під час кожного запуску.</span>',
   runtimeBrsOffHint: 'Налагодження BrightScript для цього пристрою вимкнено. Увімкніть його, щоб установлювати з увімкненим протоколом налагодження (8081) і автоматично підключатися під час кожного запуску — той самий перемикач, що й Dev App → Автопідключення → BRS.',
   runtimeTsOffHint: 'Налагодження TypeScript вимкнено. Увімкніть його, щоб установлювати з очікуванням інспектора (9999) і підключатися під час кожного запуску — той самий перемикач, що й Dev App → Автопідключення → TS.',
+  runtimeTsMasterOffHint: 'Налагоджувач TypeScript вимкнено в розділі Налаштування → RSG 2.0 → Увімкнути налагоджувач TypeScript.',
   tsExceptionPaused: (message: string): string => `Призупинено на неперехопленому винятку: ${message}`,
   replPlaceholderTs: 'Обчислити JavaScript у застосунку (глобальна область) — напр. showcase.state()',
   tsPausedAlert: (device: string, loc: string): string => `${device} — TypeScript призупинено${loc ? ` у ${loc}` : ''}`,

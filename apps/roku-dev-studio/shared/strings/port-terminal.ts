@@ -95,7 +95,7 @@ export const portTerminal = {
   tsBreakpointArmed: 'Set on the device',
   tsBreakpointPending: 'Armed at the next attach',
   tsNoSourceMap: 'No source map for this package. Install it from its project folder (the zip next to roku-config.ts) so RDS can map .tsx lines.',
-  // Source-map row under the TypeScript toolbar (telnet-debug-runtimes.ts), with "Link RSG 2.0 Project Folders" on.
+  // Source-map row under the TypeScript toolbar (telnet-debug-runtimes.ts).
   tsSrcNoMap: 'No source map. Breakpoints and frames show compiled index.js lines.',
   tsSrcLinkBtn: 'Link Project…',
   tsSrcChangeBtn: 'Change',

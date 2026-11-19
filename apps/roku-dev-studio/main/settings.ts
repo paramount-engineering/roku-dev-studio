@@ -13,6 +13,7 @@ const sharedConstants = require('roku-dev-studio-api/lib/shared-constants') as R
 import { DEBUGGER_ENABLED_DEVICES_KEY } from '../shared/platform/debugger-enabled';
 import { RSG_APP_INFO_KEY } from '../shared/platform/rsg-app-info';
 import { TS_DEBUGGER_ENABLED_DEVICES_KEY } from '../shared/platform/ts-debugger-enabled';
+import { RSG_AGENT_RK_TOOLS_KEY, RSG_JS_CHARTS_KEY, RSG_PROJECT_LINKING_KEY, RSG_TS_DEBUGGER_KEY } from '../shared/platform/rsg-settings';
 import { CONSOLE_AUTO_CONNECT_OFF_DEVICES_KEY } from '../shared/platform/console-auto-connect';
 import { AUTO_SCAN_TRIGGERS_KEY } from '../shared/auto-scan-policy';
 import { migrateLegacySettingsKeys } from '../shared/platform/settings-migrations';
@@ -155,9 +156,6 @@ const RENDERER_WRITABLE_KEYS = new Set<string>([
  * keyboard shortcut toggle, “remember Device Performance per device” toggle). `debugLoggingEnabled`
  * has its own dedicated IPC (`is-debug-enabled`) and is not exposed here.
  */
-/** Settings → MCP Server → "Link RSG 2.0 Project Folders": the project line in the Dev App tab + the TypeScript debugger's source-map row. Default off. */
-const RSG_PROJECT_LINKING_KEY = 'rsgProjectLinkingEnabled';
-
 const RENDERER_READABLE_KEYS = new Set<string>([
   ...RENDERER_WRITABLE_KEYS,
   DEVICE_PERFORMANCE_REMEMBER_KEY,
@@ -175,8 +173,14 @@ const RENDERER_READABLE_KEYS = new Set<string>([
   // Sidebar auto-scan triggers (Settings-owned; shared/auto-scan-policy.ts) — the sidebar reads them to decide
   // which events start an automatic scan. Read-only here; the Settings window writes it.
   AUTO_SCAN_TRIGGERS_KEY,
-  // "Link RSG 2.0 Project Folders" (Settings-owned, MCP Server section) — the Dev App project line and the TypeScript
-  // source-map row read it to show or hide themselves. Read-only here; the Settings window writes it.
+  // Settings → RSG 2.0 → "Show JavaScript Charts in Device Performance" — the Hermes cards read it (default on).
+  // Read-only here; the Settings window writes it.
+  RSG_JS_CHARTS_KEY,
+  // Settings → RSG 2.0 → "Enable TypeScript Debugger" — the Console TS pane, the Ports window and the Dev App card's TS
+  // knob read it (default on). Read-only here; the Settings window writes it.
+  RSG_TS_DEBUGGER_KEY,
+  // Settings → RSG 2.0 → "Link Project Folders" — the Dev App project line and the Console TS source-map row hide
+  // while off (default on). Read-only here; the Settings window writes it.
   RSG_PROJECT_LINKING_KEY
 ]);
 
@@ -250,4 +254,4 @@ function getPersistedTimingValue(key: string): number {
 /** Settings → Action Scripts → "Let AI Agents Run Action Scripts" (MCP `run_action_script`). Default off. */
 const ACTION_SCRIPTS_AGENT_RUN_KEY = 'actionScriptsAgentRunEnabled';
 
-export { initSettings, loadSettings, saveSettings, registerSettingsIpc, getPersistedTimingValue, ACTION_SCRIPTS_AGENT_RUN_KEY, RSG_PROJECT_LINKING_KEY };
+export { initSettings, loadSettings, saveSettings, registerSettingsIpc, getPersistedTimingValue, ACTION_SCRIPTS_AGENT_RUN_KEY, RSG_AGENT_RK_TOOLS_KEY, RSG_JS_CHARTS_KEY };

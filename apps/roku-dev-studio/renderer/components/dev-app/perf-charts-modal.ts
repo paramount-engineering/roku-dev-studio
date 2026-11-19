@@ -13,6 +13,7 @@ import {
 import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
 import { S } from '@shared/strings/index.js';
 import { PERF_CHART_IDS, isPerfChartId, isRsgPerfChartId, perfChartLabel, type PerfChartId } from './perf-chart-ids.js';
+import { isRsgJsChartsEnabled, onRsgJsChartsChanged } from '../../modules/utils/rsg-switches.js';
 
 type Layout = PerfChartId[];
 
@@ -238,7 +239,8 @@ export function openPerfChartsModal(
     name.className = 'perf-ticket-name';
     name.textContent = label;
     if (isRsgPerfChartId(id)) {
-      // Hermes cards: offered everywhere, drawn only while an RSG 2.0 app is in front on the device.
+      // Hermes cards: offered while Settings → RSG 2.0 → Show JavaScript Charts is on, drawn only while an RSG 2.0
+      // app is in front on the device.
       const badge = document.createElement('span');
       badge.className = 'perf-ticket-badge';
       badge.textContent = S.app.rsgBadge;
@@ -295,9 +297,12 @@ export function openPerfChartsModal(
     return t;
   }
 
+  // Settings → RSG 2.0 → Show JavaScript Charts off: the Hermes cards leave both lists but stay in the saved layout,
+  // so turning the switch back on restores them where they were.
+  const offered = (id: PerfChartId): boolean => !isRsgPerfChartId(id) || isRsgJsChartsEnabled();
   function render(): void {
     available.innerHTML = '';
-    for (const id of PERF_CHART_IDS) if (!layout.includes(id)) available.appendChild(ticket(id, false));
+    for (const id of PERF_CHART_IDS) if (!layout.includes(id) && offered(id)) available.appendChild(ticket(id, false));
     if (available.childElementCount === 0) {
       const none = document.createElement('p');
       none.className = 'perf-tickets-empty';
@@ -305,7 +310,7 @@ export function openPerfChartsModal(
       available.appendChild(none);
     }
     grid.innerHTML = '';
-    for (const id of layout) grid.appendChild(ticket(id, true));
+    for (const id of layout) if (offered(id)) grid.appendChild(ticket(id, true));
     const none = document.createElement('p');
     none.className = 'perf-tickets-empty perf-mock-grid-empty';
     setSafeHTML(none, S.modals.perfCharts.noneOnCard);
@@ -407,9 +412,13 @@ export function openPerfChartsModal(
 
   let closed = false;
   let detachEsc = (): void => {};
+  const unsubJsCharts = onRsgJsChartsChanged(() => {
+    if (!closed) render();
+  });
   const teardown = (): void => {
     if (closed) return;
     closed = true;
+    unsubJsCharts();
     overlay.remove();
     detachEsc();
     opener?.focus();

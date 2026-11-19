@@ -17,6 +17,7 @@ import { parseConsoleLine } from '../../modules/console-log/console-line-parser.
 import { detectStructuredConsoleLine } from '../../modules/console-log/structured-log-detect.js';
 import { inMemorySessionStore } from '../../modules/ui/in-memory-storage.js';
 import { S, applyI18n } from '@shared/strings/index.js';
+import { isRsgTsDebuggerEnabled } from '../../modules/utils/rsg-switches.js';
 import { initLocaleForWindow } from '../../modules/utils/locale-live.js';
 import { mountWindowTitleStrip } from '../../modules/utils/window-title-strip.js';
 import { installCrashCapture } from '../../modules/errors/install.js';
@@ -206,6 +207,7 @@ const tsSidebarApi: TsDebuggerSidebarApi = {
   tsDebuggerVariables: (ip, o) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerVariables?.(sv, ip, o) : rokuApi.tsDebuggerVariables?.(ip, o)) ?? Promise.resolve({ ok: true, data: [] }); },
   tsDebuggerSetExceptionBreakpoints: (ip, c, u) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerSetExceptionBreakpoints?.(sv, ip, c, u) : rokuApi.tsDebuggerSetExceptionBreakpoints?.(ip, c, u)) ?? Promise.resolve({}); },
   tsDebuggerSetWatches: (ip, w) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerSetWatches?.(sv, ip, w) : rokuApi.tsDebuggerSetWatches?.(ip, w)) ?? Promise.resolve({}); },
+  attachDisabledReason: () => (isRsgTsDebuggerEnabled() ? undefined : S.debugger.runtimeTsMasterOffHint),
   openSettings: rokuApi.openSettings,
   tsDebuggerHeapSnapshot: (ip, title) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerHeapSnapshot?.(sv, ip, title) : rokuApi.tsDebuggerHeapSnapshot?.(ip, title)) ?? Promise.resolve({ ok: true, data: { canceled: true } }); },
   tsDebuggerCollectGarbage: (ip) => { const sv = tsSv(); return (sv ? rokuApi.remoteTsDebuggerCollectGarbage?.(sv, ip) : rokuApi.tsDebuggerCollectGarbage?.(ip)) ?? Promise.resolve({ ok: false, error: S.portTerminal.tsEvalUnavailable }); }

@@ -1,8 +1,8 @@
 /**
  * Device Performance — the Hermes (RSG 2.0) cards: JS Heap, JS CPU, JS Allocations.
  *
- * Data arrives as `TsDebuggerPerf` pushes from main at the TypeScript Heap Poll cadence (Settings → Timing &
- * Network), NOT at the Device Performance poll: main's heap-poll tick also stops/restarts the Hermes profilers and
+ * Data arrives as `TsDebuggerPerf` pushes from main at the TypeScript Heap Poll cadence (Settings → RSG 2.0),
+ * NOT at the Device Performance poll: main's heap-poll tick also stops/restarts the Hermes profilers and
  * summarizes each window (ipc/ts-debugger-handlers.ts `samplePerf`). The cards therefore keep their own rings and
  * sample-time ring, sized from the chart history and that cadence, and redraw on every push.
  *
@@ -18,6 +18,7 @@ import { lastNonNull, makeRing, maxFiniteAcross, pushRing, resizeRingPreserve } 
 import { OBJ_BAR_COLORS, fmtMemCell, niceAxisMax, setLegendValue } from './objects-bars.js';
 import { RSG_PERF_CHART_IDS, isRsgPerfChartId } from './perf-chart-ids.js';
 import { RSG_APP_CHANGED_EVENT, getPanelRsgApp, isPanelTsAppRunning } from '../../modules/utils/device-rsg-app.js';
+import { isRsgJsChartsEnabled, onRsgJsChartsChanged } from '../../modules/utils/rsg-switches.js';
 import { showToast } from '../../modules/utils/ui.js';
 import { formatClockTime } from '../../modules/utils/clock-format.js';
 
@@ -177,7 +178,8 @@ export function createPerfTsCharts(host: TsChartsHost) {
   /** The device is known to run an RSG 2.0 app — the persisted per-device record (stamped from the last install /
    *  manifest scan) or the live inspector probe. Either one is enough to try port 9999. */
   const rsgLive = (): boolean => !!getPanelRsgApp(panel) || isPanelTsAppRunning(panel);
-  const available = (): boolean => host.tsSupported && !!ip && rsgLive();
+  // Settings → RSG 2.0 → "Show JavaScript Charts in Device Performance" off: no cards, and no lease (no profilers).
+  const available = (): boolean => host.tsSupported && !!ip && rsgLive() && isRsgJsChartsEnabled();
   /** Lease only while a TypeScript app is actually in front. The record alone (an RSG 2.0 package in the dev slot that
    *  is not running) would re-dial 9999 on every host tick and flicker the debugger sidebar between "Connecting…" and
    *  "No TypeScript app is running". */
@@ -282,6 +284,7 @@ export function createPerfTsCharts(host: TsChartsHost) {
     renderNow();
   };
   panel.addEventListener(RSG_APP_CHANGED_EVENT, onRsgChange);
+  const unsubJsCharts = onRsgJsChartsChanged(onRsgChange);
 
   // ── aggregation over the visible window ──
   function windowStart(frame: TsChartsFrame): number {
@@ -696,6 +699,7 @@ export function createPerfTsCharts(host: TsChartsHost) {
       unsubPerf();
       unsubState();
       panel.removeEventListener(RSG_APP_CHANGED_EVENT, onRsgChange);
+      unsubJsCharts();
       wrap.removeEventListener('click', onClick);
       // A start still in flight releases itself when it lands (see syncLease).
       if (leased) {

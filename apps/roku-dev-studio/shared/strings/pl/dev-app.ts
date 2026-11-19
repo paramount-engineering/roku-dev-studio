@@ -317,6 +317,7 @@ export const devApp = {
   rsgLinkProject: 'Powiąż folder projektu…',
   rsgLinkProjectDialogTitle: 'Wybierz folder projektu RSG 2.0 (ten z plikiem roku-config.ts)',
   rsgLinkErrNoConfig: (dir: string): string => `Brak roku-config.ts w ${dir} ani w folderach nadrzędnych.`,
+  rsgLinkErrOff: 'Foldery projektów są wyłączone: włącz Ustawienia → RSG 2.0 → Powiązuj foldery projektów.',
   rsgRebuildInstall: 'Przebuduj i zainstaluj',
   rsgRebuilding: 'Przebudowywanie…',
   rsgRebuildFailed: 'Przebudowa nie powiodła się',

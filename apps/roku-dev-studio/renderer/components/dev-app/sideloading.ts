@@ -12,6 +12,7 @@ import {
   pollDevAppForegroundOnce
 } from './dev-app-foreground-sync.js';
 import { S } from '@shared/strings/index.js';
+import { isRsgTsDebuggerEnabled, onRsgTsDebuggerChanged } from '../../modules/utils/rsg-switches.js';
 import {
   CONSOLE_AUTO_CONNECT_CHANGED_EVENT,
   DEBUGGER_ENABLED_CHANGED_EVENT,
@@ -157,6 +158,10 @@ export function setupSideloading(
     const available = pickedIsRsg || !!getPanelRsgApp(panel) || isPanelTsAppRunning(panel);
     const half = tsCheckbox.closest('label');
     if (half) half.hidden = !available;
+    // Settings → RSG 2.0 → "Enable TypeScript Debugger" off: the per-device knob stays visible but cannot arm anything.
+    const master = isRsgTsDebuggerEnabled();
+    tsCheckbox.disabled = !master;
+    if (half) half.title = master ? '' : S.debugger.runtimeTsMasterOffHint;
   }
   if (tsCheckbox) {
     tsCheckbox.checked = isPanelTsDebuggerEnabled(panel);
@@ -169,6 +174,7 @@ export function setupSideloading(
       });
     });
     panel.addEventListener(RSG_APP_CHANGED_EVENT, syncTsToggleAvailability);
+    onRsgTsDebuggerChanged(syncTsToggleAvailability);
     syncTsToggleAvailability();
   }
   // "Auto Connect → Console/8085": same shape — the flag lives on the device (device.consoleAutoConnect).

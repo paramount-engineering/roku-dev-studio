@@ -118,9 +118,10 @@ const TIMING_KEYS = [
   'SCREENSHOT_DEBOUNCE_DELAY',
   'SCREENSHOT_AFTER_LAUNCH_DELAY',
   'TELNET_TIMEOUT',
-  'CONNECTION_CHECK_INTERVAL',
-  'TS_DEBUGGER_HEAP_POLL_MS'
+  'CONNECTION_CHECK_INTERVAL'
 ];
+/** Settings → RSG 2.0 — the TypeScript Debugger's heap-poll cadence (also the Hermes charts' sample clock). */
+const RSG_TIMING_KEYS = ['TS_DEBUGGER_HEAP_POLL_MS'];
 const NI_MAX_RAW_PACKETS_DEFAULT = DEFAULT_MAX_RAW_PACKETS_PER_DEVICE;
 const NI_MAX_RAW_PACKETS_MIN = MIN_MAX_RAW_PACKETS_PER_DEVICE;
 const NI_MAX_RAW_PACKETS_MAX = MAX_MAX_RAW_PACKETS_PER_DEVICE;
@@ -370,18 +371,27 @@ function wireToggleAria(id: string) {
  * app, so it is enabled only while at least one MCP client is enabled (live window state — the
  * MCP Server section's toggles, before or after Save). With none enabled it is forced Off.
  */
+// Both agent gates need an enabled MCP client: Action Scripts' run toggle and RSG 2.0's Roku SDK tools toggle.
+var AGENT_GATE_ROWS: Array<[string, string]> = [
+  ['optAgentRunScripts', 'agentRunScriptsRow'],
+  ['optRsgAgentRkTools', 'rsgAgentRkToolsRow']
+];
 function syncAgentRunGate() {
-  var on = MCP_CLIENT_IDS.some(function (id) { return !!mcpClientsState[id]; });
-  var inp = el('optAgentRunScripts') as HTMLInputElement | null;
-  if (inp) {
-    inp.disabled = !on;
-    if (!on && inp.checked) {
-      inp.checked = false;
-      syncSwitchAria('optAgentRunScripts');
+  var mcpOn = MCP_CLIENT_IDS.some(function (id) { return !!mcpClientsState[id]; });
+  AGENT_GATE_ROWS.forEach(function (pair) {
+    // The rk tools also sit under RSG 2.0 → "Link Project Folders": no project link, nothing for rk to run in.
+    var on = mcpOn && (pair[0] !== 'optRsgAgentRkTools' || boolFromToggle('optRsgProjectLinking'));
+    var inp = el(pair[0]) as HTMLInputElement | null;
+    if (inp) {
+      inp.disabled = !on;
+      if (!on && inp.checked) {
+        inp.checked = false;
+        syncSwitchAria(pair[0]);
+      }
     }
-  }
-  var row = el('agentRunScriptsRow');
-  if (row) row.classList.toggle('is-disabled', !on);
+    var row = el(pair[1]);
+    if (row) row.classList.toggle('is-disabled', !on);
+  });
 }
 
 function renderMcpClients() {
@@ -620,6 +630,8 @@ function buildTimingRows(state: any) {
   buildTimingRowsForKeys('generalTimingRows', GENERAL_TIMING_KEYS, state);
   buildTimingRowsForKeys('timingRows', TIMING_KEYS, state);
   buildTimingRowsForKeys('devicePerfRows', DEVICE_PERF_KEYS, state);
+  buildTimingRowsForKeys('rsgTimingRows', RSG_TIMING_KEYS, state);
+  syncHeapPollGate();
 }
 
 function readTimingOverrides() {
@@ -645,6 +657,7 @@ function readTimingOverrides() {
   readKeys(TIMING_KEYS);
   readKeys(GENERAL_TIMING_KEYS);
   readKeys(DEVICE_PERF_KEYS);
+  readKeys(RSG_TIMING_KEYS);
   return out;
 }
 
@@ -678,7 +691,8 @@ var SECTION_TITLE_KEYS = {
   saveStatusTiming: 'tabTiming',
   saveStatusMcpServer: 'tabMcpServer',
   saveStatusNetworkInspector: 'tabNetworkInspector',
-  saveStatusSideloadRelay: 'tabSideloadRelay'
+  saveStatusSideloadRelay: 'tabSideloadRelay',
+  saveStatusRsg: 'tabRsg'
 } as const;
 var SECTION_STATUS_IDS = Object.keys(SECTION_TITLE_KEYS);
 type SectionStatusOpts = {
@@ -750,7 +764,8 @@ function setSectionStatus(targetId: string, msg: string, isErr: boolean, opts?: 
 var TIMING_PANEL_INFO: Record<string, { keys: string[]; btn: string; status: string }> = {
   General: { keys: GENERAL_TIMING_KEYS, btn: 'btnSaveGeneral', status: 'saveStatusGeneral' },
   DevicePerf: { keys: DEVICE_PERF_KEYS, btn: 'btnSaveDevicePerf', status: 'saveStatusDevicePerf' },
-  Timing: { keys: TIMING_KEYS, btn: 'btnSaveTiming', status: 'saveStatusTiming' }
+  Timing: { keys: TIMING_KEYS, btn: 'btnSaveTiming', status: 'saveStatusTiming' },
+  Rsg: { keys: RSG_TIMING_KEYS, btn: 'btnSaveRsg', status: 'saveStatusRsg' }
 };
 var TIMING_PANEL_BY_KEY: Record<string, string> = {};
 Object.keys(TIMING_PANEL_INFO).forEach(function (panelKey) {
@@ -1297,6 +1312,10 @@ function buildPayload() {
     timingOverrides: readTimingOverrides(),
     actionScriptDefaultSaveFolder: folderPath,
     actionScriptsAgentRunEnabled: boolFromToggle('optAgentRunScripts'),
+    rsgAgentRkToolsEnabled: boolFromToggle('optRsgAgentRkTools'),
+    rsgJsChartsEnabled: boolFromToggle('optRsgJsCharts'),
+    rsgTsDebuggerEnabled: boolFromToggle('optRsgTsDebugger'),
+    rsgAutoDetectProjectsEnabled: boolFromToggle('optRsgAutoDetect'),
     rsgProjectLinkingEnabled: boolFromToggle('optRsgProjectLinking'),
     devicePerformanceRememberPerDevice: boolFromToggle('optDevicePerfRemember'),
     keyboardRemoteShortcutsEnabled: boolFromToggle('optKeyboardRemote'),
@@ -1368,7 +1387,16 @@ function panelKeyForStatusId(statusId: string) {
   if (statusId === 'saveStatusGeneral') return 'General';
   if (statusId === 'saveStatusDevicePerf') return 'DevicePerf';
   if (statusId === 'saveStatusTiming') return 'Timing';
+  if (statusId === 'saveStatusRsg') return 'Rsg';
   return null;
+}
+
+// The RSG 2.0 tab's Beta badge rides a data attribute + ::after (settings.css), never a child node, so the tab's
+// textContent — the breadcrumb's source and applyI18n's target — stays the plain tab name. Stamped from the catalog
+// here and again on every locale switch; the HTML carries the English as the first-paint fallback.
+function syncNavBadges() {
+  var nav = el('nav-rsg');
+  if (nav) nav.dataset.navBadge = S.settings.navBadgeBeta;
 }
 
 // `okMessage` is a getter (not a plain string) so the confirmation reads from the
@@ -1618,6 +1646,7 @@ api.getState().then(function (state: any) {
   setLocaleFromPreference(langPref);
   applyI18n(document);
   syncHeaderSectionLabel();
+  syncNavBadges();
   populateLanguageOptions();
   requestAnimationFrame(syncSettingsHelpTooltips); // clamp/reveal long help once content is laid out
 
@@ -1632,7 +1661,13 @@ api.getState().then(function (state: any) {
   setToggle('optKeyboardRemote', state.keyboardRemoteShortcutsEnabled === true);
   setToggle('optTryDemoApp', state.tryDemoAppEnabled !== false);
   setToggle('optAgentRunScripts', state.actionScriptsAgentRunEnabled === true);
-  setToggle('optRsgProjectLinking', state.rsgProjectLinkingEnabled === true);
+  setToggle('optRsgAgentRkTools', state.rsgAgentRkToolsEnabled === true);
+  setToggle('optRsgJsCharts', state.rsgJsChartsEnabled !== false);
+  setToggle('optRsgTsDebugger', state.rsgTsDebuggerEnabled !== false);
+  setToggle('optRsgAutoDetect', state.rsgAutoDetectProjectsEnabled !== false);
+  setToggle('optRsgProjectLinking', state.rsgProjectLinkingEnabled !== false);
+  syncHeapPollGate();
+  syncRsgLinkGate();
   syncTryDemoAppOpenBtnVisibility();
   setToggle('optCrashReporting', state.crashReportingEnabled !== false);
   setToggle('optAutoConnectLast', state.autoConnectLastDeviceEnabled === true);
@@ -1799,6 +1834,45 @@ if (btnResetDevicePerf) {
     validateTimingPanel('DevicePerf');
   });
 }
+var btnResetRsg = el('btnResetRsg');
+if (btnResetRsg) {
+  btnResetRsg.addEventListener('click', function () {
+    setToggle('optRsgTsDebugger', true);
+    setToggle('optRsgJsCharts', true);
+    setToggle('optRsgProjectLinking', true);
+    setToggle('optRsgAutoDetect', true);
+    setToggle('optRsgAgentRkTools', false);
+    applyDefaultsForKeys(RSG_TIMING_KEYS);
+    syncHeapPollGate();
+    syncRsgLinkGate();
+    validateTimingPanel('Rsg');
+  });
+}
+// TypeScript Heap Poll paces the Hermes session; with both of its consumers (TypeScript Debugger, JavaScript charts)
+// off there is no session to pace, so the row is inert until one of them is on again.
+function syncHeapPollGate() {
+  var on = boolFromToggle('optRsgTsDebugger') || boolFromToggle('optRsgJsCharts');
+  var row = el('timingRow-TS_DEBUGGER_HEAP_POLL_MS');
+  if (row) row.classList.toggle('is-disabled', !on);
+  var inp = document.querySelector('input.input-num[data-timing-key="TS_DEBUGGER_HEAP_POLL_MS"]') as HTMLInputElement | null;
+  if (inp) inp.disabled = !on;
+}
+['optRsgTsDebugger', 'optRsgJsCharts'].forEach(function (id) {
+  var inp = el(id);
+  if (inp) inp.addEventListener('change', syncHeapPollGate);
+});
+// "Link Project Folders" is the master of the project link: off, auto-detect has nothing to link (row inert, value
+// kept) and the rk tools have no project to run in (row inert, falls to off like it does without an MCP client).
+function syncRsgLinkGate() {
+  var on = boolFromToggle('optRsgProjectLinking');
+  var row = el('rsgAutoDetectRow');
+  if (row) row.classList.toggle('is-disabled', !on);
+  var inp = el('optRsgAutoDetect') as HTMLInputElement | null;
+  if (inp) inp.disabled = !on;
+  syncAgentRunGate();
+}
+var optRsgProjectLinking = el('optRsgProjectLinking');
+if (optRsgProjectLinking) optRsgProjectLinking.addEventListener('change', syncRsgLinkGate);
 var GENERAL_TOGGLE_DEFAULTS: Record<string, boolean> = {
   optDevMode: false,
   optPrivacy: false,
@@ -1819,6 +1893,7 @@ if (api && typeof api.onLocaleChanged === 'function') {
     // the Settings window's own imperative surfaces (language picker, NI labels, setup modal).
     applyLocalePreference(pref, function () {
       syncHeaderSectionLabel();
+      syncNavBadges();
       populateLanguageOptions();
       setLanguageSelect(pref);
       populateNiBoundLabels();
@@ -1856,6 +1931,12 @@ wireToggleAria('optAgentRunScripts');
 var agentRunScriptsMcpLink = el('agentRunScriptsMcpLink');
 if (agentRunScriptsMcpLink) {
   agentRunScriptsMcpLink.addEventListener('click', function () {
+    selectSection('mcp-server');
+  });
+}
+var rsgAgentRkToolsMcpLink = el('rsgAgentRkToolsMcpLink');
+if (rsgAgentRkToolsMcpLink) {
+  rsgAgentRkToolsMcpLink.addEventListener('click', function () {
     selectSection('mcp-server');
   });
 }
@@ -2002,6 +2083,7 @@ wireSaveButton('btnSaveGeneral', () => S.settings.generalSaved, 'saveStatusGener
 wireSaveButton('btnSaveActionScripts', () => S.settings.actionScriptsSaved, 'saveStatusActionScripts');
 wireSaveButton('btnSaveDevicePerf', () => S.settings.devicePerfSaved, 'saveStatusDevicePerf');
 wireSaveButton('btnSaveTiming', () => S.settings.timingSaved, 'saveStatusTiming');
+wireSaveButton('btnSaveRsg', () => S.settings.rsgSaved, 'saveStatusRsg');
 wireSaveButton('btnSaveMcpServer', () => S.settings.mcpSaved, 'saveStatusMcpServer', function () {
   // The flip is now persisted: the saved state is the toggle position, and later saves need not
   // re-send it (they would write the same value, but the intent is "write only on an explicit flip").

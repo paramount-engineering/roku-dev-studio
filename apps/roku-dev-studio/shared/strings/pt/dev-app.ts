@@ -313,6 +313,7 @@ export const devApp = {
   rsgLinkProject: 'Vincular pasta do projeto…',
   rsgLinkProjectDialogTitle: 'Selecione a pasta do projeto RSG 2.0 (a que contém roku-config.ts)',
   rsgLinkErrNoConfig: (dir: string): string => `Nenhum roku-config.ts em ${dir} nem nas pastas acima.`,
+  rsgLinkErrOff: 'As pastas de projeto estão desativadas: ative Configurações → RSG 2.0 → Vincular pastas de projeto.',
   rsgRebuildInstall: 'Recompilar e instalar',
   rsgRebuilding: 'Recompilando…',
   rsgRebuildFailed: 'Falha na recompilação',

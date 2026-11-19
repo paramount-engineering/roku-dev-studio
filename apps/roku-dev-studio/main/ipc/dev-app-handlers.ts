@@ -18,6 +18,7 @@ import { attachTsDebuggerWhenUp } from './ts-debugger-handlers';
 import { recallDebugZip, rememberDebugZip } from '../debug-sideload-memory';
 import { hintReachabilityFromResult, withReachabilityHint } from '../device-connection-suspect';
 import { isRsgManifest, type RsgManifestInfo } from '../../shared/platform/rsg-app-info';
+import { RSG_TS_DEBUGGER_KEY, rsgTsDebuggerEnabledFrom } from '../../shared/platform/rsg-settings';
 import { readZipManifestInfo, recordRsgAppInfo, type RsgProjectInfo } from '../rsg-project-detect';
 
 // Lives in rsg-project-detect.ts (no import cycle there); re-exported so existing importers keep compiling.
@@ -97,7 +98,7 @@ function computeSideloadDebugFlags(
   // the TypeScript program for a debugger on port 9999 (`[tse.cdp.cdp.wait]`). BrightScript packages ignore
   // the field, so it is only sent when the manifest says TypeScript.
   const tsDebugEnabled =
-    isRsgManifest(manifest) && isTsDebuggerEnabled(settings[TS_DEBUGGER_ENABLED_DEVICES_KEY], ref);
+    isRsgManifest(manifest) && rsgTsDebuggerEnabledFrom(settings[RSG_TS_DEBUGGER_KEY]) && isTsDebuggerEnabled(settings[TS_DEBUGGER_ENABLED_DEVICES_KEY], ref);
   return { debugEnabled, discovered, tsDebugEnabled };
 }
 

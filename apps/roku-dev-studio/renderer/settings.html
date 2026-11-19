@@ -30,6 +30,9 @@
       <button type="button" class="settings-nav-item" role="tab" aria-selected="false" data-target="timing" id="nav-timing" data-i18n="settings.tabTiming">Timing &amp; Network</button>
       <button type="button" class="settings-nav-item" role="tab" aria-selected="false" data-target="network-inspector" id="nav-network-inspector" data-i18n="settings.tabNetworkInspector">Network Inspector</button>
       <button type="button" class="settings-nav-item" role="tab" aria-selected="false" data-target="sideload-relay" id="nav-sideload-relay" data-i18n="settings.tabSideloadRelay">Sideload Relay</button>
+      <!-- Beta badge: a data attribute + ::after (settings.css), never a child node — the tab's textContent feeds the
+           breadcrumb and applyI18n. settings.ts re-stamps it from the catalog (syncNavBadges). -->
+      <button type="button" class="settings-nav-item" role="tab" aria-selected="false" data-target="rsg" id="nav-rsg" data-i18n="settings.tabRsg" data-nav-badge="Beta">RSG 2.0</button>
       <button type="button" class="settings-nav-item" role="tab" aria-selected="false" data-target="mcp-server" id="nav-mcp-server" data-i18n="settings.tabMcpServer">MCP Server</button>
     </nav>
     <div class="settings-content">
@@ -306,6 +309,80 @@
           </div>
         </div>
       </div>
+      <!-- RSG 2.0 (TypeScript apps) — Beta. One card. The two consumers of a device's single Hermes session (port 9999),
+           the TypeScript Debugger and Device Performance's JavaScript charts, each get a switch; the session and its heap
+           poll run while at least one holds it (gate in main/ipc/ts-debugger-handlers.ts, lease in perf-ts-charts.ts).
+           Then the heap-poll cadence, project-folder auto-detection at install (main/rsg-project-detect.ts — linking
+           itself lives on each device's Dev App tab) and the agent gate for the linked project's rk tools (enforced in
+           main/mcp-bridge.ts; dimmed with the Action Scripts gate when no MCP client is enabled — syncAgentRunGate). -->
+      <div class="settings-panel" data-section="rsg" id="panel-rsg" role="tabpanel" aria-labelledby="nav-rsg" aria-hidden="true">
+        <div class="settings-panel-fill">
+          <div class="settings-panel-scroll">
+            <p class="help-blurb" data-i18n-html="settings.rsgIntroHtml"><strong>RSG 2.0</strong> apps are written in TypeScript and debugged over the Hermes inspector (port 9999). The TypeScript Debugger and the JavaScript charts share that connection; the heap poll sets its pace. A device's project folder, linked on its Dev App tab, supplies the source maps, Rebuild &amp; Install and the <code>rk</code> tools for AI agents.</p>
+            <div class="settings-section">
+              <div class="settings-row-toggle">
+                <div class="settings-row-text">
+                  <strong data-i18n="settings.rsgTsDebuggerToggle">Enable TypeScript Debugger</strong>
+                  <span class="settings-row-desc" data-i18n="settings.rsgTsDebuggerToggleDesc">Attach to TypeScript apps on port 9999 for breakpoints, console and eval. Each device still picks Auto Connect → TS.</span>
+                </div>
+                <label class="settings-toggle-wrap" for="optRsgTsDebugger">
+                  <input type="checkbox" id="optRsgTsDebugger" class="settings-toggle-input" role="switch" aria-label="Enable TypeScript Debugger" aria-checked="true" checked data-i18n-aria-label="settings.rsgTsDebuggerToggleAria" />
+                  <span class="settings-toggle-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="settings-row-toggle">
+                <div class="settings-row-text">
+                  <strong data-i18n="settings.rsgJsChartsToggle">Show JavaScript Charts in Device Performance</strong>
+                  <span class="settings-row-desc" data-i18n="settings.rsgJsChartsToggleDesc">JS Heap, JS CPU and JS Allocations cards for a launched TypeScript app. Off also stops the profiling behind them.</span>
+                </div>
+                <label class="settings-toggle-wrap" for="optRsgJsCharts">
+                  <input type="checkbox" id="optRsgJsCharts" class="settings-toggle-input" role="switch" aria-label="Show JavaScript charts in Device Performance" aria-checked="true" checked data-i18n-aria-label="settings.rsgJsChartsToggleAria" />
+                  <span class="settings-toggle-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div id="rsgTimingRows"></div>
+              <div class="settings-row-toggle">
+                <div class="settings-row-text">
+                  <strong data-i18n="settings.rsgProjectLinkingToggle">Link Project Folders</strong>
+                  <span class="settings-row-desc" data-i18n="settings.rsgProjectLinkingToggleDesc">Remember which project folder built each device's app, for source maps and Rebuild &amp; Install. Off forgets every link.</span>
+                </div>
+                <label class="settings-toggle-wrap" for="optRsgProjectLinking">
+                  <input type="checkbox" id="optRsgProjectLinking" class="settings-toggle-input" role="switch" aria-label="Link project folders" aria-checked="true" checked data-i18n-aria-label="settings.rsgProjectLinkingToggleAria" />
+                  <span class="settings-toggle-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="settings-row-toggle" id="rsgAutoDetectRow">
+                <div class="settings-row-text">
+                  <strong data-i18n="settings.rsgAutoDetectToggle">Detect Project Folders automatically</strong>
+                  <span class="settings-row-desc" data-i18n="settings.rsgAutoDetectToggleDesc">On install, link the project the package came from: the folder above the zip, or one beside it with the same name or title.</span>
+                </div>
+                <label class="settings-toggle-wrap" for="optRsgAutoDetect">
+                  <input type="checkbox" id="optRsgAutoDetect" class="settings-toggle-input" role="switch" aria-label="Detect project folders automatically" aria-checked="true" checked data-i18n-aria-label="settings.rsgAutoDetectToggleAria" />
+                  <span class="settings-toggle-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="settings-row-toggle" id="rsgAgentRkToolsRow">
+                <div class="settings-row-text">
+                  <strong data-i18n-html="settings.rsgAgentRkToolsToggleHtml">Let AI Agents Use <code>rk</code> MCP Tools</strong>
+                  <span class="settings-row-desc">
+                    <span data-i18n-html="settings.rsgAgentRkToolsToggleDescHtml">AI agents can run Roku's <code>rk</code> tools from the linked project (build, deploy, package, perfetto) via the MCP server. Needs an enabled MCP client.</span>
+                    <button type="button" class="settings-inline-link" id="rsgAgentRkToolsMcpLink" data-i18n="settings.agentRunScriptsMcpLink">Open MCP Server settings</button>
+                  </span>
+                </div>
+                <label class="settings-toggle-wrap" for="optRsgAgentRkTools">
+                  <input type="checkbox" id="optRsgAgentRkTools" class="settings-toggle-input" role="switch" aria-label="Let AI agents use rk MCP tools" aria-checked="false" data-i18n-aria-label="settings.rsgAgentRkToolsToggleAria" />
+                  <span class="settings-toggle-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="section-save-dock">
+            <button type="button" class="btn-timing-reset" id="btnResetRsg" data-i18n="settings.resetToDefaults">Reset to Defaults</button>
+            <span class="section-save-status" id="saveStatusRsg" aria-live="polite"></span>
+            <button type="button" class="btn btn-primary" id="btnSaveRsg" data-i18n="common.save">Save</button>
+          </div>
+        </div>
+      </div>
       <div class="settings-panel" data-section="mcp-server" id="panel-mcp-server" role="tabpanel" aria-labelledby="nav-mcp-server" aria-hidden="true">
         <div class="settings-panel-fill">
           <div class="settings-panel-scroll">
@@ -319,7 +396,7 @@
             <div class="settings-section">
               <div id="mcpClientsList" class="mcp-clients-list" aria-live="polite"></div>
             </div>
-            <!-- Agent Tool Requests (+ Link RSG 2.0 Project Folders beneath it): one card BELOW the per-client enable rows, kept apart from them. Same
+            <!-- Agent Tool Requests: one card BELOW the per-client enable rows, kept apart from them. Same
                  3-column row (title / action / toggle) as the client rows, with the description on a
                  full-width line underneath. The section carries the highlight id the first-launch notice
                  hotlink targets (openSettings('mcp-server', 'toolRequestsRow')). -->
@@ -343,20 +420,6 @@
                 </label>
               </div>
               <p class="settings-row-desc tool-requests-desc" data-i18n="settings.toolRequestsRowDesc">Allow AI agents to suggest new tools that would make their work faster or more efficient. You review each suggestion and decide whether to file it as a GitHub issue.</p>
-              <!-- Second agent-facing toggle in the same block (owner, 2026-11-17): the same 3-column row with an empty
-                   action cell, description on its own full-width line, a divider above. Plain app-settings boolean
-                   (RSG_PROJECT_LINKING_KEY); only RSG 2.0 (TypeScript SDK) projects need it. -->
-              <div class="mcp-client-row tool-requests-row tool-requests-row--next" id="rsgProjectLinkingRow">
-                <div class="mcp-client-info">
-                  <strong data-i18n="settings.rsgProjectLinkingToggle">Link RSG 2.0 Project Folders</strong>
-                </div>
-                <div class="mcp-client-action"></div>
-                <label class="settings-toggle-wrap" for="optRsgProjectLinking">
-                  <input type="checkbox" id="optRsgProjectLinking" class="settings-toggle-input" role="switch" aria-label="Link RSG 2.0 project folders" aria-checked="false" data-i18n-aria-label="settings.rsgProjectLinkingToggleAria">
-                  <span class="settings-toggle-ui" aria-hidden="true"></span>
-                </label>
-              </div>
-              <p class="settings-row-desc tool-requests-desc" data-i18n="settings.rsgProjectLinkingToggleDesc">Link a TypeScript (RSG 2.0) app to its SDK project folder for .tsx breakpoints, crash stacks and Rebuild &amp; Install.</p>
             </div>
           </div>
           <div class="section-save-dock">

@@ -111,6 +111,29 @@ export function withRsgProjectLink(known: RsgAppInfo | undefined, link: RsgProje
   return rest.title || rest.tsPath || rest.sourceMapSha ? rest : null;
 }
 
+/** Every record with its project link removed ("Link Project Folders" turned off); records that held only a link go. */
+export function withoutProjectLinks(value: unknown): RsgAppInfoMap {
+  const out: RsgAppInfoMap = {};
+  for (const [k, info] of Object.entries(asRsgAppInfoMap(value))) {
+    const rest = withRsgProjectLink(info, null);
+    if (rest) out[k] = rest;
+  }
+  return out;
+}
+
+/**
+ * A reinstall that detected no project keeps the project the record already held — the user linked it by hand, or an
+ * earlier install found it — as long as the package is the same app (same manifest title, or no title to compare).
+ * A different app installing over it drops the link. Pure; returns `next` itself when nothing carries.
+ */
+export function withCarriedProject(next: RsgAppInfo, known: RsgAppInfo | undefined): RsgAppInfo {
+  if (next.projectRoot || !known?.projectRoot) return next;
+  if (known.title && next.title && known.title !== next.title) return next;
+  const out: RsgAppInfo = { ...next, projectRoot: known.projectRoot };
+  if (known.bundleDir) out.bundleDir = known.bundleDir;
+  return out;
+}
+
 /** A manifest describes an RSG 2.0 app when it carries a `ts_path` or an `rsg_version` of 2.x. */
 export function isRsgManifest(info: RsgManifestInfo | undefined | null): boolean {
   if (!info) return false;

@@ -416,7 +416,7 @@ export const modals = {
     beaconsDurationDesc: 'Sekundy między beaconem początku a beaconem zakończenia tego wystąpienia; wielokropek oznacza, że się rozpoczęło, ale jeszcze nie zakończyło.',
     beaconsCompletedDesc: 'Czas zegarowy nadejścia beaconu zakończenia. Każde wystąpienie ma własny wiersz i pozostaje przez okno historii wykresu.',
     jsheapTitle: 'Informacje o Wykresie: Sterta JS',
-    jsheapIntro: 'Sterta JavaScript Hermes aplikacji RSG 2.0, odczytywana z inspektora na porcie 9999 w rytmie ustawienia „Odpytywanie sterty TypeScript” (Ustawienia → Czasy i sieć). Jedna sesja inspektora jest współdzielona z debuggerem TypeScript.',
+    jsheapIntro: 'Sterta JavaScript Hermes aplikacji RSG 2.0, odczytywana z inspektora na porcie 9999 w rytmie ustawienia „Odpytywanie sterty TypeScript” (Ustawienia → RSG 2.0). Jedna sesja inspektora jest współdzielona z debuggerem TypeScript.',
     jsheapUsedDesc: 'Bajty, które sterta JavaScript zajmuje w tej chwili, łącznie ze śmieciami; wykres piłuje między kolejnymi odśmiecaniami.',
     jsheapRetainedDesc: 'Poziom, do którego spadło Użyte przy ostatnim odśmiecaniu — to, co aplikacja naprawdę zatrzymuje. Dolna granica rosnąca w czasie to sygnał wycieku.',
     jsheapGarbageDesc: 'Pasmo między Zatrzymane a Użyte: pamięć, którą odzyska następne odśmiecanie.',

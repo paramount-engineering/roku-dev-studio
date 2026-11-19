@@ -1,7 +1,7 @@
 /**
- * The Dev App card's RSG 2.0 project line — a second fixed 30px slot under "Select Package", shown only while
- * Settings → MCP Server → "Link RSG 2.0 Project Folders" is on and the dev slot holds a TypeScript app (the gate the
- * TS Auto Connect half uses). Unlinked: "Link Project Folder…" opens the folder dialog. Linked: a Rebuild & Install
+ * The Dev App card's RSG 2.0 project line — a second fixed 30px slot under "Select Package", shown while the dev
+ * slot holds a TypeScript app (the gate the TS Auto Connect half uses) and Settings → RSG 2.0 → "Link Project
+ * Folders" is on. Unlinked: "Link Project Folder…" opens the folder dialog. Linked: a Rebuild & Install
  * split carrying the project name, whose caret opens Change / Open / Recent Projects / Unlink.
  *
  * Local devices only: the project and its `rk` live on this machine and the rebuild installs over the LAN
@@ -20,11 +20,10 @@ import {
 import {
   baseName,
   distName,
-  isRsgProjectLinkingEnabled,
   linkRsgProject,
-  onRsgProjectLinkingChanged,
   unlinkRsgProject
 } from '../../modules/utils/rsg-project-link.js';
+import { isRsgProjectLinkingEnabled } from '../../modules/utils/rsg-switches.js';
 import { autoConnectConsoleBeforeLaunch } from './console-auto-connect.js';
 import { errMessage } from './dev-app-types.js';
 
@@ -68,7 +67,6 @@ export function setupRsgProjectLine(panel: HTMLElement, opts: Opts): void {
     }
   }
   panel.addEventListener(RSG_APP_CHANGED_EVENT, sync);
-  onRsgProjectLinkingChanged(sync);
   sync();
 
   // The dashed zone opens the package picker for a click on any .install-line — not for this one.

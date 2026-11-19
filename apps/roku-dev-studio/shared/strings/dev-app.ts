@@ -318,6 +318,7 @@ export const devApp = {
   rsgLinkProject: 'Link Project Folder…',
   rsgLinkProjectDialogTitle: 'Select the RSG 2.0 Project Folder (the one holding roku-config.ts)',
   rsgLinkErrNoConfig: (dir: string): string => `No roku-config.ts in ${dir} or its parent folders.`,
+  rsgLinkErrOff: 'Project folders are off: turn on Settings → RSG 2.0 → Link Project Folders.',
   rsgRebuildInstall: 'Rebuild & Install',
   rsgRebuilding: 'Rebuilding…',
   rsgRebuildFailed: 'Rebuild Failed',

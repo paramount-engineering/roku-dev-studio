@@ -148,6 +148,8 @@ export const debuggerStrings = {
   runtimeTsTipHtml: '<b>TypeScript Debugger</b> · Port 9999<br>Hermes Inspector of the RSG 2.0 app<span class="rds-tip-hint">On: installs wait for it and attach on every launch.</span>',
   runtimeBrsOffHint: 'BrightScript debugging is off for this device. Turn it on to install with the debug protocol (8081) enabled and attach automatically on every launch — the same knob as Dev App → Auto Connect → BRS.',
   runtimeTsOffHint: 'TypeScript debugging is off. Turn it on to install with the inspector wait (9999) and attach on every launch — the same knob as Dev App → Auto Connect → TS.',
+  /** Settings → RSG 2.0 → "Enable TypeScript Debugger" is off: the pane's notice, the Dev App knob's tooltip, main's attach refusal. */
+  runtimeTsMasterOffHint: 'The TypeScript Debugger is turned off in Settings → RSG 2.0 → Enable TypeScript Debugger.',
   tsExceptionPaused: (message: string): string => `Paused on an uncaught exception: ${message}`,
   replPlaceholderTs: 'Evaluate JavaScript in the app (global scope) — e.g. showcase.state()',
   tsPausedAlert: (device: string, loc: string): string => `${device} — TypeScript paused${loc ? ` at ${loc}` : ''}`,

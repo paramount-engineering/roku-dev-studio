@@ -71,6 +71,7 @@ import { lastNonNull, makeRing, maxFiniteAcross, pushRing, resizeRingPreserve } 
 import { createPerfExtraCharts, isExtraChartId, EXTRA_SPARK_COLORS, type ExtraRingsSnapshot } from './perf-extra-charts.js';
 import { createPerfTsCharts, type TsRingsSnapshot } from './perf-ts-charts.js';
 import { RSG_APP_CHANGED_EVENT } from '../../modules/utils/device-rsg-app.js';
+import { onRsgJsChartsChanged } from '../../modules/utils/rsg-switches.js';
 import { openPerfChartsModal } from './perf-charts-modal.js';
 import { PERF_CHART_IDS, isPerfChartId, isRsgPerfChartId, perfChartLabel, type PerfChartId } from './perf-chart-ids.js';
 import { pollDevAppForegroundAfterLaunch } from './dev-app-foreground-sync.js';
@@ -2699,6 +2700,8 @@ export function setupRemoteTabMetrics(
   }
   // An RSG 2.0 app arriving in / leaving the foreground shows or hides the Hermes cards.
   panel.addEventListener(RSG_APP_CHANGED_EVENT, () => applyChartVisibility(), { signal: wrapUiAc.signal });
+  // So does the Settings → RSG 2.0 JavaScript-charts switch.
+  wrapUiAc.signal.addEventListener('abort', onRsgJsChartsChanged(() => applyChartVisibility()), { once: true });
   function persistChartLayout(): void {
     if (!deviceKey) return;
     void setDevicePerformanceLayoutPref(deviceKey, {

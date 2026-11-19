@@ -1,8 +1,8 @@
 /**
- * "Link RSG 2.0 Project Folders" (Settings → MCP Server): the feature switch and the link / unlink calls shared by
- * the Dev App card's project line (components/dev-app/rsg-project-line.ts) and the Console sidebar's TypeScript
- * source-map row (modules/telnet/telnet-debug-runtimes.ts). The setting is read once and re-read on every Settings
- * save; surfaces subscribe to it instead of each calling getSetting.
+ * Linking a device's TypeScript (RSG 2.0) app to its SDK project folder — the link / unlink calls shared by the Dev App
+ * card's project line (components/dev-app/rsg-project-line.ts) and the Console sidebar's TypeScript source-map row
+ * (modules/telnet/telnet-debug-runtimes.ts). No Settings switch: both surfaces show whenever a TypeScript app is on
+ * the device.
  *
  * Why: a package installed from outside RDS (`rk deploy`, an MCP agent) leaves the device's RSG record without a
  * project, so the TypeScript debugger has no source map and Rebuild & Install has nothing to run. The link writes
@@ -10,50 +10,8 @@
  */
 import { S } from '@shared/strings/index.js';
 import type { RsgAppInfo } from '@shared/platform/rsg-app-info.js';
-import { onAppSettingsChanged } from './app-settings-change-bus.js';
 import { refreshRsgAppInfo } from './device-rsg-app.js';
 import { showToast } from './ui.js';
-
-/** App-settings key (main/settings.ts RSG_PROJECT_LINKING_KEY). Default off. */
-export const RSG_PROJECT_LINKING_KEY = 'rsgProjectLinkingEnabled';
-
-let enabled = false;
-let started = false;
-const listeners = new Set<() => void>();
-
-async function load(): Promise<void> {
-  try {
-    const res = (await window.roku.getSetting(RSG_PROJECT_LINKING_KEY)) as { value?: unknown } | undefined;
-    enabled = res?.value === true;
-  } catch {
-    enabled = false;
-  }
-  for (const fn of listeners) fn();
-}
-
-function start(): void {
-  if (started) return;
-  started = true;
-  void load();
-  onAppSettingsChanged(() => {
-    void load();
-  });
-}
-
-/** The cached switch — false until the first read lands (subscribe to learn when it does). */
-export function isRsgProjectLinkingEnabled(): boolean {
-  start();
-  return enabled;
-}
-
-/** Fires after every (re)read of the setting. Returns the unsubscribe. */
-export function onRsgProjectLinkingChanged(fn: () => void): () => void {
-  listeners.add(fn);
-  start();
-  return () => {
-    listeners.delete(fn);
-  };
-}
 
 type IpcResult<T> = { ok: true; data?: T } | { ok: false; error: string };
 interface LinkData {

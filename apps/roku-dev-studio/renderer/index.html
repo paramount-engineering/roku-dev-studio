@@ -685,7 +685,9 @@
       align-items: center;
       gap: 12px;
       margin-top: 6px;
-      /* Left edge matches the title text above (status dot 10px + its 8px gap) — NOT also
+      /* Left edge matches the    /* Results header: icon | title | actions (Copy/Save/Clear, left) | find bar | Tree. The find bar is centered on
+       the header and drag-resizable (header-search-resize.ts); it only drops into the 1fr track, full width, when the
+       header is too narrow for it to fit on one row. */text above (status dot 10px + its 8px gap) — NOT also
        * adding --device-section-inset, since this row already sits inside .location-header's own
        * padding same as .location-header-top does; adding it again over-indented this row by a
        * full --device-section-inset versus the title. */
@@ -5689,7 +5691,9 @@
        `overflow: hidden` clip the footer's bottom corners. */
     .remote-tab-metrics-root[data-remote-layout="solo"] .remote-card-remote .remote-secret-screens-footer {
       margin: 0;
-      border-radius: 0;
+      /* The solo card is `overflow: visible` (nothing clips the footer), so the footer rounds its own bottom corners
+         to the card's inner radius (card radius minus its 1px border) instead of poking square past them. */
+      border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
       width: 100%;
       box-sizing: border-box;
     }
@@ -6503,7 +6507,18 @@
     .query-main .card-body {
       position: relative;
     }
+    /* Entrance: the form rises from the card's bottom edge a beat after the plugin list lands (display toggles
+       none → flex in telnet-command-handler.ts, which restarts the animation each time; `both` keeps it parked
+       below during the delay). Reduced motion: the tokens file collapses the duration; the delay goes too. */
+    @keyframes removePluginRise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .query-main .remove-plugin-section { animation-delay: 0ms; }
+    }
     .query-main .remove-plugin-section {
+      animation: removePluginRise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) 140ms both;
       position: absolute;
       left: 12px;
       right: 12px;
@@ -6574,7 +6589,7 @@
     .telnet-debug-statusdot.tsd-dot--error { background: var(--accent-red); }
     .tsd-hint { margin: 6px 10px 2px; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-muted); }
     .tsd-hint:empty { display: none; }
-    /* Source-map row under the TypeScript toolbar (telnet-debug-runtimes.ts, "Link RSG 2.0 Project Folders" on). */
+    /* Source-map row under the TypeScript toolbar (telnet-debug-runtimes.ts). */
     .tsd-src-row { display: flex; align-items: center; gap: 6px; margin: 6px 10px 2px; padding: 5px 8px; border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.4; }
     .tsd-src-row[hidden] { display: none; }
     .tsd-src-row.is-unlinked { background: var(--accent-amber-dim); color: var(--accent-amber); }
@@ -14822,8 +14837,8 @@
     .install-warning[hidden] { display: none; }
     .install-warning .icon { flex: none; margin-top: 1px; }
     /* RSG 2.0 project line (rsg-project-line.ts): a second .install-line slot — same 30px rule — under the install
-       line, only while Settings → MCP Server → "Link RSG 2.0 Project Folders" is on and the dev slot holds a
-       TypeScript app. The linked state reuses the Install split's geometry with a neutral button. */
+       line, only while the dev slot holds a TypeScript app. The linked state reuses the Install split's geometry
+       with a neutral button. */
     .rsg-project-line[hidden], .rsg-project-idle[hidden], .rsg-project-split[hidden] { display: none; }
     .rsg-project-idle { color: var(--text-muted); }
     .rsg-project-split { display: flex; align-items: stretch; }
@@ -19648,8 +19663,8 @@
                     </div>
                     <div class="sideload-status install-line-status" hidden></div>
                   </div>
-                  <!-- RSG 2.0 project line (rsg-project-line.ts): shown only with Settings → MCP Server → "Link RSG 2.0
-                       Project Folders" on and a TypeScript app in the dev slot. Unlinked = "Link Project Folder…";
+                  <!-- RSG 2.0 project line (rsg-project-line.ts): shown only with Settings → RSG 2.0 → "Link Project
+                       Folders" on and a TypeScript app in the dev slot. Unlinked = "Link Project Folder…";
                        linked = Rebuild & Install split carrying the project name; the caret = Change / Open / Recent / Unlink. -->
                   <div class="install-line rsg-project-line" data-rsg-project-line hidden>
                     <div class="install-line-idle rsg-project-idle" data-rsg-project-idle role="button" tabindex="0"><span class="icon icon-sm"><svg><use href="#icon-folder"/></svg></span> <span data-i18n="devApp.rsgLinkProject">Link Project Folder…</span></div>
@@ -20128,8 +20143,8 @@
                         <button type="button" class="telnet-debug-btn telnet-debug-btn--primary" data-tsd-cmd="detach" data-i18n="debugger.detach" hidden>Detach</button>
                       </div>
                     </div>
-                    <!-- Source-map row (telnet-debug-runtimes.ts), with "Link RSG 2.0 Project Folders" on: amber + Link while
-                         the device has no project on record, else project · dist · source map + Change. -->
+                    <!-- Source-map row (telnet-debug-runtimes.ts): amber + Link while the device has no project on record,
+                         else project · dist · source map + Change. -->
                     <div class="tsd-src-row" data-tsd-src-row hidden>
                       <span class="icon icon-xs" aria-hidden="true"><svg><use href="#icon-folder"/></svg></span>
                       <span class="tsd-src-text" data-tsd-src-text></span>

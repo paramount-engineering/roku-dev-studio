@@ -6,7 +6,8 @@ import { AUTO_SCAN_TRIGGERS_KEY, sanitizeAutoScanTriggers } from '../shared/auto
 import type { Dialog, IpcMain, IpcMainInvokeEvent, Menu } from 'electron';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
-import { loadSettings, saveSettings, ACTION_SCRIPTS_AGENT_RUN_KEY, RSG_PROJECT_LINKING_KEY } from './settings';
+import { loadSettings, saveSettings, ACTION_SCRIPTS_AGENT_RUN_KEY, RSG_AGENT_RK_TOOLS_KEY, RSG_JS_CHARTS_KEY } from './settings';
+import { RSG_AUTO_DETECT_KEY, RSG_PROJECT_LINKING_KEY, RSG_TS_DEBUGGER_KEY, rsgAutoDetectEnabledFrom, rsgJsChartsEnabledFrom, rsgProjectLinkingEnabledFrom, rsgTsDebuggerEnabledFrom } from '../shared/platform/rsg-settings';
 import { readRemoteLocations } from './remote-locations';
 import { DEVICE_PERFORMANCE_REMEMBER_KEY } from '../shared/platform/device-performance-settings';
 import {
@@ -111,7 +112,15 @@ export type SettingsWindowSavePayload = {
   actionScriptDefaultSaveFolder: string;
   /** Settings → Action Scripts: let MCP-connected AI agents run scripts (`run_action_script`). Default off. */
   actionScriptsAgentRunEnabled: boolean;
-  /** Settings → MCP Server: the Dev App card's project line + the TypeScript pane's source-map row for RSG 2.0 apps. Default off. */
+  /** Settings → RSG 2.0: let MCP-connected AI agents use the linked project's `rk` tools (`rk_*`). Default off. */
+  rsgAgentRkToolsEnabled: boolean;
+  /** Settings → RSG 2.0: show the JS Heap / JS CPU / JS Allocations cards in Device Performance. Default on. */
+  rsgJsChartsEnabled: boolean;
+  /** Settings → RSG 2.0: the TypeScript Debugger consumer of the Hermes session (attach, auto-attach, inspect installs). Default on. */
+  rsgTsDebuggerEnabled: boolean;
+  /** Settings → RSG 2.0: find the SDK project a TypeScript package was built in when it is installed. Default on. */
+  rsgAutoDetectProjectsEnabled: boolean;
+  /** Settings → RSG 2.0 → "Link Project Folders" (default on): the master of the project link; off forgets every link. */
   rsgProjectLinkingEnabled: boolean;
   /** When true, Remote Section remembers Show Device Performance per device. Default off until enabled in Settings. */
   devicePerformanceRememberPerDevice: boolean;
@@ -353,7 +362,11 @@ function registerSettingsWindowIpc(
     const actionScriptDefaultSaveFolder =
       typeof folderRaw === 'string' && folderRaw.trim() !== '' ? folderRaw.trim() : '';
     const actionScriptsAgentRunEnabled = settings[ACTION_SCRIPTS_AGENT_RUN_KEY] === true;
-    const rsgProjectLinkingEnabled = settings[RSG_PROJECT_LINKING_KEY] === true;
+    const rsgAgentRkToolsEnabled = settings[RSG_AGENT_RK_TOOLS_KEY] === true;
+    const rsgJsChartsEnabled = rsgJsChartsEnabledFrom(settings[RSG_JS_CHARTS_KEY]);
+    const rsgTsDebuggerEnabled = rsgTsDebuggerEnabledFrom(settings[RSG_TS_DEBUGGER_KEY]);
+    const rsgAutoDetectProjectsEnabled = rsgAutoDetectEnabledFrom(settings[RSG_AUTO_DETECT_KEY]);
+    const rsgProjectLinkingEnabled = rsgProjectLinkingEnabledFrom(settings[RSG_PROJECT_LINKING_KEY]);
     const rememberRaw = settings[DEVICE_PERFORMANCE_REMEMBER_KEY];
     const devicePerformanceRememberPerDevice =
       typeof rememberRaw === 'boolean' ? rememberRaw : false;
@@ -420,6 +433,10 @@ function registerSettingsWindowIpc(
       ) as Record<TimingKey, { title: string; hint: string; min: number; max: number }>,
       actionScriptDefaultSaveFolder,
       actionScriptsAgentRunEnabled,
+      rsgAgentRkToolsEnabled,
+      rsgJsChartsEnabled,
+      rsgTsDebuggerEnabled,
+      rsgAutoDetectProjectsEnabled,
       rsgProjectLinkingEnabled,
       devicePerformanceRememberPerDevice,
       keyboardRemoteShortcutsEnabled,
@@ -499,7 +516,13 @@ function registerSettingsWindowIpc(
         settings['keyboardRemoteShortcutsEnabled'] = !!payload.keyboardRemoteShortcutsEnabled;
         settings['tryDemoAppEnabled'] = payload.tryDemoAppEnabled !== false;
         settings[ACTION_SCRIPTS_AGENT_RUN_KEY] = payload.actionScriptsAgentRunEnabled === true;
-        settings[RSG_PROJECT_LINKING_KEY] = payload.rsgProjectLinkingEnabled === true;
+        settings[RSG_AGENT_RK_TOOLS_KEY] = payload.rsgAgentRkToolsEnabled === true;
+        settings[RSG_JS_CHARTS_KEY] = payload.rsgJsChartsEnabled !== false;
+        const tsDebuggerWasOn = rsgTsDebuggerEnabledFrom(settings[RSG_TS_DEBUGGER_KEY]);
+        settings[RSG_TS_DEBUGGER_KEY] = payload.rsgTsDebuggerEnabled !== false;
+        settings[RSG_AUTO_DETECT_KEY] = payload.rsgAutoDetectProjectsEnabled !== false;
+        const linkingWasOn = rsgProjectLinkingEnabledFrom(settings[RSG_PROJECT_LINKING_KEY]);
+        settings[RSG_PROJECT_LINKING_KEY] = payload.rsgProjectLinkingEnabled !== false;
         settings['crashReportingEnabled'] = payload.crashReportingEnabled !== false;
         settings['autoConnectLastDeviceEnabled'] = !!payload.autoConnectLastDeviceEnabled;
         settings['language'] =
@@ -552,8 +575,20 @@ function registerSettingsWindowIpc(
         // Timing & Network: a live TypeScript debugger session re-arms its heap poll at the new cadence and the
         // sidebars relabel. Lazy require: that module loads the settings module for its reads.
         try {
-          (require('./ipc/ts-debugger-handlers') as typeof import('./ipc/ts-debugger-handlers')).refreshTsHeapPolling();
+          const tsd = require('./ipc/ts-debugger-handlers') as typeof import('./ipc/ts-debugger-handlers');
+          tsd.refreshTsHeapPolling();
+          // RSG 2.0 → "Enable TypeScript Debugger" just went off: release the debugger's leases (perf keeps its own).
+          if (tsDebuggerWasOn && payload.rsgTsDebuggerEnabled === false) tsd.releaseTsDebuggerSessions();
         } catch { /* debugger module not loaded in this process */ }
+        // RSG 2.0 → "Link Project Folders" just went off: forget every stored link, stop a running rk child and drop the
+        // live debug sessions' source maps. Lazy requires: these modules load the settings module for their reads.
+        if (linkingWasOn && payload.rsgProjectLinkingEnabled === false) {
+          try {
+            (require('./rsg-project-detect') as typeof import('./rsg-project-detect')).forgetRsgProjectLinks();
+            (require('./rk-mcp-proxy') as typeof import('./rk-mcp-proxy')).stopRkProxy();
+            (require('./ipc/ts-debugger-handlers') as typeof import('./ipc/ts-debugger-handlers')).getTsDebugSessionController().refreshSourceMaps();
+          } catch { /* module not loaded in this process */ }
+        }
 
         const mcpErrors = mcpResults.filter((r) => r.error);
 

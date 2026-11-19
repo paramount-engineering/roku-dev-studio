@@ -801,6 +801,12 @@ contextBridge.exposeInMainWorld('roku', {
   getAppInfo: () => ipcRenderer.invoke(IPC.GetAppInfo),
 
   // Persisted app settings changed (Settings window save) — reload timing + connection poll
+  /** Main → renderer: a device's RSG project record changed (install, link, unlink from any window). */
+  onRsgProjectsChanged: (callback: () => void) => {
+    const handler = () => callback();
+    ipcRenderer.on(IPC.RsgProjectsChanged, handler);
+    return () => ipcRenderer.removeListener(IPC.RsgProjectsChanged, handler);
+  },
   onAppSettingsUpdated: (callback: (data: unknown) => void) => {
     const handler = (_event: IpcRendererEvent, data: unknown) => callback(data);
     ipcRenderer.on(IPC.AppSettingsUpdated, handler);

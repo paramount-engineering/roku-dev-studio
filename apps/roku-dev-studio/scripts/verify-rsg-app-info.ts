@@ -5,7 +5,7 @@
  * `npm run verify:rsg-app-info`.
  */
 import assert from 'node:assert/strict';
-import { asRsgAppInfoMap, getRsgAppInfo, isRsgManifest, withRsgAppInfo, withRsgProjectLink, type RsgAppInfo } from '../shared/platform/rsg-app-info';
+import { asRsgAppInfoMap, getRsgAppInfo, isRsgManifest, withCarriedProject, withRsgAppInfo, withRsgProjectLink, withoutProjectLinks, type RsgAppInfo } from '../shared/platform/rsg-app-info';
 
 const express = { serial: 'X00400EX7Q2M', ip: '192.168.1.137' };
 const ts: RsgAppInfo = { tsPath: 'pkg:/source/compiled/index.js', rsgVersion: '2.0', projectRoot: '/p', bundleDir: '/p/dist-dev/bundle', at: 1 };
@@ -57,4 +57,20 @@ const before = { ...installed, projectRoot: '/p' };
 withRsgProjectLink(before, null);
 assert.deepEqual(before, { ...installed, projectRoot: '/p' });
 
-console.log('verify-rsg-app-info: OK (incl. project link)');
+// a reinstall keeps a link the record already held (same title, or none to compare), drops it for a different app,
+// never overrides a project the new install detected itself, and carries nothing from a record without one
+const prior: RsgAppInfo = { title: 'App', rsgVersion: '2.0', at: 1, projectRoot: '/p', bundleDir: '/b' };
+assert.deepEqual(withCarriedProject({ title: 'App', rsgVersion: '2.0', at: 2 }, prior), { title: 'App', rsgVersion: '2.0', at: 2, projectRoot: '/p', bundleDir: '/b' });
+assert.deepEqual(withCarriedProject({ rsgVersion: '2.0', at: 2 }, prior), { rsgVersion: '2.0', at: 2, projectRoot: '/p', bundleDir: '/b' });
+assert.deepEqual(withCarriedProject({ title: 'Other', rsgVersion: '2.0', at: 2 }, prior), { title: 'Other', rsgVersion: '2.0', at: 2 });
+assert.deepEqual(withCarriedProject({ title: 'App', rsgVersion: '2.0', at: 2, projectRoot: '/q' }, prior), { title: 'App', rsgVersion: '2.0', at: 2, projectRoot: '/q' });
+assert.deepEqual(withCarriedProject({ title: 'App', rsgVersion: '2.0', at: 2 }, { title: 'App', rsgVersion: '2.0', at: 1 }), { title: 'App', rsgVersion: '2.0', at: 2 });
+
+// "Link Project Folders" off forgets every link: manifest facts stay, link-only records go, junk input → {}
+assert.deepEqual(
+  withoutProjectLinks({ A: { ...installed, projectRoot: '/p', bundleDir: '/b' }, B: { rsgVersion: '2.0', at: 1, projectRoot: '/q' }, C: installed }),
+  { A: installed, C: installed }
+);
+assert.deepEqual(withoutProjectLinks(null), {});
+
+console.log('verify-rsg-app-info: OK (incl. project link + carried project + forget-all)');

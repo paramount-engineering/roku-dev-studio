@@ -116,6 +116,8 @@ export const IPC = {
   RsgProjectRecent: 'rsg:project-recent',
   /** Open a project folder on record in the OS file manager. */
   RsgProjectOpen: 'rsg:project-open',
+  /** Push (main → every window): a device's project record changed (install, link, unlink) — re-stamp / re-render. */
+  RsgProjectsChanged: 'rsg:projects-changed',
   // Push (main → main window + Ports windows):
   TsDebuggerState: 'ts-debugger:state',
   TsDebuggerConsoleEvent: 'ts-debugger:console-event',

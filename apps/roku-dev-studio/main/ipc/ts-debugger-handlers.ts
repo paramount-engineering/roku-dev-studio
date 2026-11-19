@@ -22,6 +22,7 @@ import { hermesCreateConnection, probeTsApp } from './ts-app-handlers';
 import { resolveRemoteDeviceSerial } from '../remote-device-registry';
 import { RSG_APP_INFO_KEY, getRsgAppInfo, type RsgAppInfo } from '../../shared/platform/rsg-app-info';
 import { S } from '../../shared/strings/index';
+import { RSG_TS_DEBUGGER_KEY, rsgTsDebuggerEnabledFrom } from '../../shared/platform/rsg-settings';
 
 export { TsDebugSessionController };
 export type {
@@ -45,7 +46,7 @@ const EVENT_TO_IPC_CHANNEL: Record<TsDebuggerEventKind, string> = {
   [TS_DEBUGGER_EVENTS.Wire]: IPC.TsDebuggerWire
 };
 
-/** Settings → Timing & Network → TypeScript Heap Poll (compile default in shared-constants). Also sent to a
+/** Settings → RSG 2.0 → TypeScript Heap Poll (compile default in shared-constants). Also sent to a
  *  relay on attach / perf-start so a relay-hosted session polls at the desktop's cadence. */
 export function tsHeapPollMs(): number {
   const { getPersistedTimingValue } = require('../settings') as { getPersistedTimingValue: (key: string) => number };
@@ -105,6 +106,7 @@ export function getTsDebugSessionController(): TsDebugSessionController {
       createConnection: (ip) => hermesCreateConnection(ip),
       resolveSourceMap: (ref) => resolveLocalDecoder(ref.ip, ref.serial),
       heapPollMs: tsHeapPollMs,
+      attachGate: (owner) => (owner === 'debugger' ? tsDebuggerOffRefusal() : undefined),
       downloadsDir: () => (require('electron') as typeof import('electron')).app.getPath('downloads'),
       log: (msg) => mainLog(msg)
     });
@@ -121,6 +123,10 @@ export function getTsDebugSessionController(): TsDebugSessionController {
  * it is a Core API lookup, and its rejection ends the wait.
  */
 export function attachTsDebuggerWhenUp(ip: string, serial?: string, timeoutMs = 20_000): Promise<void> {
+  if (tsDebuggerOffRefusal()) {
+    mainLog(`[ts-debugger] auto-attach skipped for ${ip}: the TypeScript Debugger is off (Settings → RSG 2.0)`);
+    return Promise.resolve();
+  }
   let conn: Promise<HermesCreateConnection | undefined> | undefined;
   return sharedAttachTsDebuggerWhenUp(getTsDebugSessionController(), ip, {
     serial: serial ?? deviceSerialFor(ip),
@@ -151,7 +157,7 @@ export function devLaunchInspect(ip: string, serial = deviceSerialFor(ip)): { in
     const { isTsDebuggerEnabled, TS_DEBUGGER_ENABLED_DEVICES_KEY } = require('../../shared/platform/ts-debugger-enabled') as typeof import('../../shared/platform/ts-debugger-enabled');
     const settings = loadSettings();
     const ref = { ip, serial };
-    const on = isTsDebuggerEnabled(settings[TS_DEBUGGER_ENABLED_DEVICES_KEY], ref) && !!getRsgAppInfo(settings[RSG_APP_INFO_KEY], ref);
+    const on = rsgTsDebuggerEnabledFrom(settings[RSG_TS_DEBUGGER_KEY]) && isTsDebuggerEnabled(settings[TS_DEBUGGER_ENABLED_DEVICES_KEY], ref) && !!getRsgAppInfo(settings[RSG_APP_INFO_KEY], ref);
     return { inspect: on, serial };
   } catch {
     return { inspect: false };
@@ -174,6 +180,22 @@ export function launchInspectFor(appId: string, ip: string, serial?: string, exp
 /** Called by the Settings save path when timing overrides change (lazy-required there to avoid a cycle). */
 export function refreshTsHeapPolling(): void {
   controllerSingleton?.refreshHeapPolling();
+}
+
+/** Settings → RSG 2.0 → "Enable TypeScript Debugger" off → the refusal every debugger-owner attach gets (the local
+ *  controller's gate, the relay driver, auto-attach); undefined while on. Lazy settings read: that module loads this one. */
+export function tsDebuggerOffRefusal(): string | undefined {
+  try {
+    const { loadSettings } = require('../settings') as { loadSettings: () => Record<string, unknown> };
+    return rsgTsDebuggerEnabledFrom(loadSettings()[RSG_TS_DEBUGGER_KEY]) ? undefined : S.debugger.runtimeTsMasterOffHint;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The switch turned off: drop the debugger's leases everywhere; Device Performance's `perf` lease keeps its sessions. */
+export function releaseTsDebuggerSessions(): void {
+  if (controllerSingleton) void controllerSingleton.detachOwner('debugger');
 }
 
 export function teardownTsDebuggerSessions(): void {

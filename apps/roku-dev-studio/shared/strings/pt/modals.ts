@@ -420,7 +420,7 @@ export const modals = {
     beaconsDurationDesc: 'Segundos entre o beacon de início e o de conclusão dessa ocorrência; reticências indicam que começou mas ainda não terminou.',
     beaconsCompletedDesc: 'Hora do relógio em que o beacon de conclusão chegou. Cada ocorrência tem a própria linha e permanece durante a janela de histórico do gráfico.',
     jsheapTitle: 'Informações do Gráfico: JS Heap',
-    jsheapIntro: 'Heap JavaScript Hermes do app RSG 2.0, lido do inspector na porta 9999 na cadência de "Consulta do heap TypeScript" (Configurações → Tempos e rede). Uma única sessão do inspector é compartilhada com o depurador TypeScript.',
+    jsheapIntro: 'Heap JavaScript Hermes do app RSG 2.0, lido do inspector na porta 9999 na cadência de "Consulta do heap TypeScript" (Configurações → RSG 2.0). Uma única sessão do inspector é compartilhada com o depurador TypeScript.',
     jsheapUsedDesc: 'Bytes que o heap JavaScript ocupa agora, lixo incluído; oscila em serra entre as coletas.',
     jsheapRetainedDesc: 'Até onde "Usada" caiu na última coleta — o que o app realmente mantém. Um piso que sobe com o tempo é o sinal de vazamento.',
     jsheapGarbageDesc: 'A faixa entre "Retida" e "Usada": memória que a próxima coleta vai recuperar.',

@@ -141,6 +141,7 @@ export const debuggerStrings = {
   runtimeTsTipHtml: '<b>Depanator TypeScript</b> · Portul 9999<br>Inspectorul Hermes al aplicației RSG 2.0<span class="rds-tip-hint">Pornit: instalările îl așteaptă și se atașează la fiecare lansare.</span>',
   runtimeBrsOffHint: 'Depanarea BrightScript este oprită pentru acest dispozitiv. Pornește-o pentru a instala cu protocolul de depanare (8081) activat și a atașa automat la fiecare lansare — același comutator ca Dev App → Conectare automată → BRS.',
   runtimeTsOffHint: 'Depanarea TypeScript este oprită. Pornește-o pentru a instala cu așteptarea inspectorului (9999) și a atașa la fiecare lansare — același comutator ca Dev App → Conectare automată → TS.',
+  runtimeTsMasterOffHint: 'Depanatorul TypeScript este oprit în Setări → RSG 2.0 → Activează depanatorul TypeScript.',
   tsExceptionPaused: (message: string): string => `În pauză la o excepție neprinsă: ${message}`,
   replPlaceholderTs: 'Evaluează JavaScript în aplicație (domeniul global) — ex. showcase.state()',
   tsPausedAlert: (device: string, loc: string): string => `${device} — TypeScript în pauză${loc ? ` la ${loc}` : ''}`,

@@ -15,6 +15,7 @@
  * relay devices through the relay's `/ts-debugger/probe` route.
  */
 import { RSG_APP_INFO_KEY, getRsgAppInfo, withRsgAppInfo, type RsgAppInfo } from '@shared/platform/rsg-app-info.js';
+import { onRsgProjectLinkingChanged } from './rsg-switches.js';
 
 export const RSG_APP_CHANGED_EVENT = 'rsg-app-changed';
 
@@ -37,12 +38,39 @@ interface Binding {
 }
 
 const bindings = new WeakMap<Element, Binding>();
+/** Bound panels, for main's "a project record changed" push (a link made in Settings, an install main recorded). */
+const panels = new Set<HTMLElement>();
+let pushSubscribed = false;
+function subscribeProjectPush(): void {
+  if (pushSubscribed) return;
+  pushSubscribed = true;
+  const refreshAll = (): void => {
+    for (const p of panels) {
+      if (!p.isConnected) panels.delete(p); // a closed tab
+      else void refreshRsgAppInfo(p);
+    }
+  };
+  const on = (window as unknown as { roku?: { onRsgProjectsChanged?: (cb: () => void) => () => void } }).roku?.onRsgProjectsChanged;
+  on?.(refreshAll);
+  // Settings → RSG 2.0 → "Link Project Folders": every panel re-announces so the project line and the Console TS
+  // source-map row follow the switch. An announce, not a refresh — the record itself may be unchanged (main forgets
+  // the stored links when the switch goes off, and that push already refreshed), and refresh dedupes on it.
+  onRsgProjectLinkingChanged(() => {
+    for (const p of panels) {
+      const b = bindings.get(p);
+      if (!p.isConnected || !b) panels.delete(p);
+      else announce(p, b);
+    }
+  });
+}
 
 /** Attach the tab's device object, resolve the persisted info once, and start the live probe. Idempotent. */
 export function bindRsgAppPanel(panel: HTMLElement, device: RsgAppDevice, opts: { probe: boolean }): void {
   if (bindings.has(panel)) return;
   const b: Binding = { device, probe: opts.probe, resolvedForSerial: device.serialNumber || '', probing: false };
   bindings.set(panel, b);
+  panels.add(panel);
+  subscribeProjectPush();
   void refreshRsgAppInfo(panel);
   // A tab opened from a minimal fallback object learns its serial a moment later — the lookup key changes.
   panel.addEventListener('device-info-refreshed', () => {

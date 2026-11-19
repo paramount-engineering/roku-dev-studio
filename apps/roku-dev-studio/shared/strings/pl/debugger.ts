@@ -145,6 +145,7 @@ export const debuggerStrings = {
   runtimeTsTipHtml: '<b>TypeScript Debugger</b> · Port 9999<br>Inspektor Hermes aplikacji RSG 2.0<span class="rds-tip-hint">Wł.: instalacje czekają na niego i podłączają przy każdym uruchomieniu.</span>',
   runtimeBrsOffHint: 'Debugowanie BrightScript jest wyłączone dla tego urządzenia. Włącz je, aby instalować z włączonym protokołem debugowania (8081) i podłączać automatycznie przy każdym uruchomieniu — to samo ustawienie co Dev App → Automatyczne połączenie → BRS.',
   runtimeTsOffHint: 'Debugowanie TypeScript jest wyłączone. Włącz je, aby instalować z oczekiwaniem na inspektor (9999) i podłączać przy każdym uruchomieniu — to samo ustawienie co Dev App → Automatyczne połączenie → TS.',
+  runtimeTsMasterOffHint: 'TypeScript Debugger jest wyłączony w sekcji Ustawienia → RSG 2.0 → Włącz TypeScript Debugger.',
   tsExceptionPaused: (message: string): string => `Wstrzymano na nieprzechwyconym wyjątku: ${message}`,
   replPlaceholderTs: 'Oblicz wyrażenie JavaScript w aplikacji (zakres globalny) — np. showcase.state()',
   tsPausedAlert: (device: string, loc: string): string => `${device} — TypeScript wstrzymany${loc ? ` w ${loc}` : ''}`,

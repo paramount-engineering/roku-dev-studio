@@ -21,7 +21,8 @@ import {
   setPanelTsDebuggerEnabled
 } from '../utils/device-debugger-flag.js';
 import { RSG_APP_CHANGED_EVENT, getPanelRsgApp, isPanelTsAppRunning } from '../utils/device-rsg-app.js';
-import { baseName, distName, isRsgProjectLinkingEnabled, linkRsgProject, onRsgProjectLinkingChanged } from '../utils/rsg-project-link.js';
+import { baseName, distName, linkRsgProject } from '../utils/rsg-project-link.js';
+import { isRsgProjectLinkingEnabled, isRsgTsDebuggerEnabled, onRsgTsDebuggerChanged } from '../utils/rsg-switches.js';
 import {
   mountTsDebuggerSidebar,
   type TsCallFrame,
@@ -158,6 +159,7 @@ export function setupTelnetDebugRuntimes(
     tsDebuggerSetWatches: sv
       ? (roku.remoteTsDebuggerSetWatches ? (i, w) => roku.remoteTsDebuggerSetWatches!(sv, i, w) : undefined)
       : (roku.tsDebuggerSetWatches ? (i, w) => roku.tsDebuggerSetWatches!(i, w) : undefined),
+    attachDisabledReason: () => (isRsgTsDebuggerEnabled() ? undefined : S.debugger.runtimeTsMasterOffHint),
     openSettings: (section, highlightId) => roku.openSettings?.(section, highlightId),
     tsDebuggerHeapSnapshot: sv
       ? (roku.remoteTsDebuggerHeapSnapshot ? (i, title) => roku.remoteTsDebuggerHeapSnapshot!(sv, i, title) : undefined)
@@ -168,17 +170,17 @@ export function setupTelnetDebugRuntimes(
   };
   const tsd = mountTsDebuggerSidebar(sidebar, ip, tsApi);
   disposers.push(() => tsd.dispose());
-  // Source-map row under the TypeScript toolbar (Settings → MCP Server → "Link RSG 2.0 Project Folders"): what the
-  // device's project record holds, and the same link flow as the Dev App card's project line. The Breakpoints hint
-  // about a missing map hides while this row shows (CSS, index.html), so the pane says it once.
+  // Source-map row under the TypeScript toolbar: what the device's project record holds, and the same link flow as
+  // the Dev App card's project line, both under Settings → RSG 2.0 → "Link Project Folders" (the panel re-announces
+  // on a flip). The Breakpoints hint about a missing map hides while this row shows (CSS, index.html), so the pane
+  // says it once.
   const srcRow = sidebar.querySelector<HTMLElement>('[data-tsd-src-row]');
   const srcText = sidebar.querySelector<HTMLElement>('[data-tsd-src-text]');
   const srcBtn = sidebar.querySelector<HTMLButtonElement>('[data-tsd-src-btn]');
   const syncSrcRow = (): void => {
     if (!srcRow || !srcText || !srcBtn) return;
-    const show = isRsgProjectLinkingEnabled();
-    srcRow.hidden = !show;
-    if (!show) return;
+    srcRow.hidden = !isRsgProjectLinkingEnabled();
+    if (srcRow.hidden) return;
     const info = getPanelRsgApp(panel);
     const root = info?.projectRoot;
     srcRow.classList.toggle('is-unlinked', !root);
@@ -194,7 +196,6 @@ export function setupTelnetDebugRuntimes(
     void linkRsgProject(panel, ip, opts.serial?.());
   });
   on(panel, RSG_APP_CHANGED_EVENT, syncSrcRow);
-  disposers.push(onRsgProjectLinkingChanged(syncSrcRow));
   syncSrcRow();
   const forMe = (p: { ip?: string; isRemote?: boolean; serverUrl?: string | null }): boolean =>
     debugEventTargetsDevice(p, { ip, isRemote: opts.isRemote, serverUrl: opts.serverUrl });
@@ -241,13 +242,22 @@ export function setupTelnetDebugRuntimes(
 
   // --- enable switches (shared flags; the Dev App card's knobs follow the same events) -----------
   const syncSwitch = (r: DebugRuntime): void => {
-    const enabled = r === 'brs' ? isPanelDebuggerEnabled(panel) : isPanelTsDebuggerEnabled(panel);
+    // Settings → RSG 2.0 → "Enable TypeScript Debugger" sits above the per-device TS switch: off, the switch is
+    // disabled and the pane's off-notice names the setting instead of the knob.
+    const master = r === 'brs' || isRsgTsDebuggerEnabled();
+    const enabled = master && (r === 'brs' ? isPanelDebuggerEnabled(panel) : isPanelTsDebuggerEnabled(panel));
     const live = r === 'brs' ? brs.isAttached() : tsLive();
     const sw = switchEl(r);
-    if (sw) sw.checked = enabled;
+    if (sw) {
+      sw.checked = enabled;
+      sw.disabled = !master;
+    }
     tabEl(r)?.classList.toggle('is-off', !enabled && !live);
     const off = offEl(r);
-    if (off) off.hidden = enabled || live;
+    if (off) {
+      off.hidden = enabled || live;
+      if (r === 'ts') off.textContent = master ? S.debugger.runtimeTsOffHint : S.debugger.runtimeTsMasterOffHint;
+    }
   };
   for (const r of ['brs', 'ts'] as const) {
     on(switchEl(r), 'change', (() => {
@@ -269,6 +279,11 @@ export function setupTelnetDebugRuntimes(
     }
   });
 
+  disposers.push(onRsgTsDebuggerChanged(() => {
+    syncSwitch('ts');
+    tsd.refresh();
+  }));
+
   // --- TS tab only for an RSG 2.0 dev app (installed record or a Hermes inspector answering) ------
   const tsAvailable = (): boolean => opts.tsSupported !== false && (!!getPanelRsgApp(panel) || isPanelTsAppRunning(panel));
   const syncTsTab = (): void => {
@@ -286,7 +301,7 @@ export function setupTelnetDebugRuntimes(
   on(panel, RSG_APP_CHANGED_EVENT, () => {
     syncTsTab();
     const running = isPanelTsAppRunning(panel);
-    if (running && !tsWasRunning && opts.tsSupported !== false && isPanelTsDebuggerEnabled(panel) && !tsLive()) {
+    if (running && !tsWasRunning && opts.tsSupported !== false && isRsgTsDebuggerEnabled() && isPanelTsDebuggerEnabled(panel) && !tsLive()) {
       void tsApi.tsDebuggerAttach(ip).catch(() => { /* the status push reports the outcome */ });
     }
     tsWasRunning = running;

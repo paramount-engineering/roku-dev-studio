@@ -7898,7 +7898,7 @@ function setupChartInfoModal(): void {
         const link = document.createElement('button');
         link.type = 'button';
         link.className = 'help-settings-link';
-        link.dataset.settingsSection = 'timing';
+        link.dataset.settingsSection = 'rsg';
         link.dataset.settingsHighlight = 'timingRow-TS_DEBUGGER_HEAP_POLL_MS';
         link.title = S.portTerminal.tsHeapSettingsTitle;
         link.textContent = S.settings.timingLabels.TS_DEBUGGER_HEAP_POLL_MS.title;

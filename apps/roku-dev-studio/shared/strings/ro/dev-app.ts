@@ -317,6 +317,7 @@ export const devApp = {
   rsgLinkProject: 'Leagă folderul proiectului…',
   rsgLinkProjectDialogTitle: 'Selectează folderul proiectului RSG 2.0 (cel care conține roku-config.ts)',
   rsgLinkErrNoConfig: (dir: string): string => `Niciun roku-config.ts în ${dir} sau în folderele părinte.`,
+  rsgLinkErrOff: 'Folderele de proiect sunt oprite: pornește Setări → RSG 2.0 → Leagă folderele de proiect.',
   rsgRebuildInstall: 'Reconstruiește și instalează',
   rsgRebuilding: 'Se reconstruiește…',
   rsgRebuildFailed: 'Reconstruire eșuată',

@@ -20,6 +20,8 @@ import { S } from '../../shared/strings/index';
 import { mainError, mainLog } from '../log.js';
 import { approveSideloadPath, sideloadPackageFile } from './dev-app-handlers';
 import { inspectRsgProjectDir, listRsgProjectRoots, setRsgProjectLink } from '../rsg-project-detect';
+import { loadSettings } from '../settings';
+import { RSG_PROJECT_LINKING_KEY, rsgProjectLinkingEnabledFrom } from '../../shared/platform/rsg-settings';
 import { getTsDebugSessionController } from './ts-debugger-handlers';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -35,15 +37,28 @@ function emitLine(ip: string, line: string, stream: 'stdout' | 'stderr' | 'rds')
   if (mainWindowRef && !mainWindowRef.isDestroyed()) mainWindowRef.webContents.send(IPC.RsgRebuildOutput, { ip, line, stream });
 }
 
-/** `{ exec, args }` for the project's rk, or the general one (falls back to a bare `rk` on PATH — spawn reports a miss). */
+/**
+ * `{ exec, args }` for the project's rk, or the general one (falls back to a bare `rk` on PATH — spawn reports a miss).
+ * The project copy is looked up on disk, not with `require.resolve`: `@roku-sdk/tooling` has an `exports` map that does
+ * not expose its package.json, so resolve throws even when the package is right there. Parents are tried too for a
+ * workspace that hoists it. The symlink pnpm leaves in node_modules is fine — Node realpaths the script it runs.
+ */
 export function resolveRkCommand(projectRoot: string): { exec: string; args: string[]; via: 'project' | 'path' } {
-  try {
-    const pkgPath = require.resolve('@roku-sdk/tooling/package.json', { paths: [projectRoot] });
-    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { bin?: Record<string, string> | string };
-    const bin = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin?.rk;
-    if (bin) return { exec: process.execPath, args: [path.join(path.dirname(pkgPath), bin)], via: 'project' };
-  } catch {
-    /* no project-local tooling */
+  let dir = path.resolve(projectRoot);
+  for (let i = 0; i < 4; i++) {
+    const pkgPath = path.join(dir, 'node_modules', '@roku-sdk', 'tooling', 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { bin?: Record<string, string> | string };
+        const bin = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin?.rk;
+        if (bin) return { exec: process.execPath, args: [path.join(path.dirname(pkgPath), bin)], via: 'project' };
+      } catch {
+        /* unreadable manifest — try a parent, then PATH */
+      }
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
   }
   const home = os.homedir();
   const candidates = [path.join(home, '.local', 'bin', 'rk'), '/opt/homebrew/bin/rk', '/usr/local/bin/rk'];
@@ -87,8 +102,9 @@ function runRkDev(ip: string, projectRoot: string, cmd: { exec: string; args: st
   });
 }
 
-/** Newest `dist-<kind>/pkg-dir` under the project (rk dev writes `dist-dev` by default). */
-function findPkgDir(projectRoot: string, bundleDir?: string): string | null {
+/** Newest `dist-<kind>/pkg-dir` under the project (rk dev writes `dist-dev` by default). Also used by the bridge
+ *  to record what an rk deploy forwarded through RDS just installed. */
+export function findPkgDir(projectRoot: string, bundleDir?: string): string | null {
   if (bundleDir) {
     const sibling = path.join(path.dirname(bundleDir), 'pkg-dir');
     if (fs.existsSync(path.join(sibling, 'manifest'))) return sibling;
@@ -157,7 +173,7 @@ export function setupRsgRebuildHandlers(mainWindow: BrowserWindow | undefined): 
     }
   });
 
-  // ── Project link (Settings → MCP Server → "Link RSG 2.0 Project Folders") ─────────────────────────────────────
+  // ── Project link (Dev App tab "Link Project Folder…" / Console TS pane; under Settings → RSG 2.0 → "Link Project Folders") ─────────────────────────────────────
   // The Dev App card's project line and the TypeScript pane's source-map row. A package installed from outside RDS
   // (`rk deploy`, an MCP agent) leaves the record without a project; the link fills it so decode and this file's
   // rebuild work. `projectRoot` given = a "Recent Projects" pick; otherwise the folder dialog.
@@ -173,6 +189,8 @@ export function setupRsgRebuildHandlers(mainWindow: BrowserWindow | undefined): 
     try {
       const ip = (payload?.ip || '').trim();
       if (!ip) throw new Error(S.devApp.rsgRebuildErrNoIp);
+      // The link controls hide while the master is off; a stale window or a scripted call still gets a plain refusal.
+      if (!rsgProjectLinkingEnabledFrom(loadSettings()[RSG_PROJECT_LINKING_KEY])) throw new Error(S.devApp.rsgLinkErrOff);
       let dir = typeof payload.projectRoot === 'string' ? payload.projectRoot.trim() : '';
       if (!dir) {
         const { dialog, BrowserWindow } = require('electron') as typeof import('electron');

@@ -623,6 +623,8 @@ ul.help-blurb li {
 /* A single gated row: dim the title + switch, keep the description (and its link) readable. */
 .settings-row-toggle.is-disabled > .settings-row-text > strong { opacity: 0.55; }
 .settings-row-toggle.is-disabled > .settings-toggle-wrap { opacity: 0.5; pointer-events: none; }
+/* A timing row that nothing consumes right now (RSG 2.0's heap poll with both Hermes consumers off). */
+.timing-row.is-disabled { opacity: 0.5; pointer-events: none; }
 /* Button styled as an inline text link inside a row description (jumps to another section). */
 .settings-inline-link {
   display: inline; margin: 0; padding: 0; border: none; background: none;
@@ -1589,6 +1591,34 @@ ul.help-blurb li {
   gap: 8px;
 }
 .settings-nav-item[data-tool-requests-count]::after { content: attr(data-tool-requests-count); }
+/* Beta badge on a nav tab (RSG 2.0): the same data-attribute + ::after trick, styled as an amber status badge. */
+.settings-nav-item[data-nav-badge] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.settings-nav-item[data-nav-badge]::after {
+  content: attr(data-nav-badge);
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-mono); /* status badge: uppercase + tracked, so the mono step keeps it small (owner's pick) */
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--accent-amber-dim);
+  color: var(--accent-amber);
+}
+/* RSG 2.0 card: the heap-poll timing row sits mid-card inside its own container, so the generic
+   .timing-row:last-child rule would drop the divider that every other row in the card has. */
+#rsgTimingRows .timing-row:last-child { border-bottom: 1px solid var(--border); }
+/* Inline code in a row title or description (the `rk` tool in the RSG 2.0 agent gate), same look as the MCP Tools
+   reference; em-sized so it fits the 14px title and the 13px description alike. */
+.settings-row-text code { font-family: var(--font-mono); font-size: 0.88em; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--bg-primary); color: var(--accent-purple); }
 /* Agent Tool Requests card (settings.html #toolRequestsRow): a 3-column row like the client rows
    (title / action / toggle) in its own card below the per-client list, with the description on a
    full-width line underneath. The description reuses the standard Settings description styling
@@ -1596,8 +1626,6 @@ ul.help-blurb li {
 .tool-requests-section { margin-top: 12px; }
 .tool-requests-section .tool-requests-row { padding: 0 0 6px; border-bottom: none; }
 .tool-requests-desc { margin: 0; }
-/* A further toggle row in the same block sits under the previous description, divided like the client rows. */
-.tool-requests-section .tool-requests-row--next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 /* The row's button carries a count badge; it must never wrap onto two lines. */
 .tool-requests-row .mcp-client-config-btn { white-space: nowrap; flex-wrap: nowrap; }
 

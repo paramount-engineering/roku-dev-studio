@@ -44,6 +44,9 @@ export interface TsControllerConfig {
   resolveSourceMap: (ref: { ip: string; serial?: string }) => SourceMapDecoder | null;
   /** Live heap-poll cadence in ms for a device (the desktop reads one setting; a relay keeps a per-device value sent by the desktop). */
   heapPollMs: (ip: string) => number;
+  /** Refuse an owner's attach with a message — the desktop's "Enable TypeScript Debugger" switch gates the `debugger`
+   *  owner; `perf` (Device Performance's JavaScript charts) has its own switch. Undefined = allowed. */
+  attachGate?: (owner: TsSessionOwner) => string | undefined;
   /** Directory for auto-saved heap snapshots. */
   downloadsDir: () => string;
   /** Optional diagnostic logger. */
@@ -94,7 +97,7 @@ export interface TsDebuggerStatus {
   pausedReason?: string;
   callFrames?: DecodedCallFrame[];
   heap?: { usedSize: number; totalSize: number; at: number };
-  /** Poll cadence for `heap` (Settings → Timing & Network → TypeScript Heap Poll). */
+  /** Poll cadence for `heap` (Settings → RSG 2.0 → TypeScript Heap Poll). */
   heapPollMs?: number;
   consoleCount: number;
   errorCount: number;
@@ -194,6 +197,11 @@ export class TsDebugSessionController {
     this.cfg.emit(TS_DEBUGGER_EVENTS.State, this.status(ip));
   }
 
+  /** Every live session's map — Settings → RSG 2.0 → "Link Project Folders" went off and the records lost their links. */
+  refreshSourceMaps(): void {
+    for (const ip of this.sessions.keys()) this.refreshSourceMap(ip);
+  }
+
   private decodeFrames(s: Session, frames: CdpCallFrame[]): DecodedCallFrame[] {
     if (!s.decoder) return frames;
     const d = s.decoder;
@@ -234,6 +242,8 @@ export class TsDebugSessionController {
    *  socket stays up until every owner has detached, so Device Performance and the debugger share one connection.
    *  Resolves to the status; `error` state when no app answers. */
   attach(ip: string, serial?: string, owner: TsSessionOwner = 'debugger'): Promise<TsDebuggerStatus> {
+    const refusal = this.cfg.attachGate?.(owner);
+    if (refusal) return Promise.reject(new Error(refusal));
     const s = this.session(ip);
     if (serial) s.serial = serial;
     s.owners.add(owner);
@@ -367,6 +377,12 @@ export class TsDebugSessionController {
     for (const ip of [...this.sessions.keys()]) await this.detach(ip);
   }
 
+  /** Release one owner everywhere (the desktop's "Enable TypeScript Debugger" switch turning off): a session another
+   *  owner still holds stays up, so the JavaScript charts keep their feed. */
+  async detachOwner(owner: TsSessionOwner): Promise<void> {
+    for (const s of [...this.sessions.values()]) if (s.owners.has(owner)) await this.detach(s.ip, owner);
+  }
+
   // ── Device Performance feed (JS Heap / JS CPU / JS Allocations cards) ───────────────────────────────────────
 
   /** Take the `perf` lease: joins the existing session or opens one, then arms the profilers. */
@@ -385,7 +401,7 @@ export class TsDebugSessionController {
     return this.detach(ip, 'perf');
   }
 
-  /** Device Performance feed, taken on the heap-poll tick (Settings → Timing & Network → TypeScript Heap Poll) while
+  /** Device Performance feed, taken on the heap-poll tick (Settings → RSG 2.0 → TypeScript Heap Poll) while
    *  the `perf` lease is held: heap usage, GC detection, and the CPU / allocation profiles recorded
    *  since the previous tick (each is stopped, summarized and restarted). Pushed as `TsDebuggerPerf`. */
   private async samplePerf(s: Session, client: HermesCdpClient, heap: TsPerfSample['heap']): Promise<void> {
@@ -649,7 +665,7 @@ export class TsDebugSessionController {
     return path.join(this.cfg.downloadsDir(), `rds-heap-${ip.replace(/\./g, '-')}-${stamp}.heapsnapshot`);
   }
 
-  /** Settings → Timing & Network changed: re-arm live heap polls at the new cadence and re-announce every
+  /** Settings → RSG 2.0 changed: re-arm live heap polls at the new cadence and re-announce every
    *  known session so the sidebars' "Polled every N s" follows without a re-attach. */
   refreshHeapPolling(): void {
     for (const s of this.sessions.values()) {

@@ -317,6 +317,7 @@ export const devApp = {
   rsgLinkProject: 'Прив’язати папку проєкту…',
   rsgLinkProjectDialogTitle: 'Виберіть папку проєкту RSG 2.0 (ту, що містить roku-config.ts)',
   rsgLinkErrNoConfig: (dir: string): string => `Немає roku-config.ts у ${dir} чи в батьківських папках.`,
+  rsgLinkErrOff: 'Папки проєктів вимкнено: увімкніть Налаштування → RSG 2.0 → Прив’язувати папки проєктів.',
   rsgRebuildInstall: 'Перезібрати й установити',
   rsgRebuilding: 'Перезбирання…',
   rsgRebuildFailed: 'Помилка перезбирання',

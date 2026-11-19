@@ -73,6 +73,8 @@ export interface TsDebuggerSidebarApi {
   /** The host (desktop) resolves breakpoint positions from its own source map — e.g. a relay device whose
    *  relay-side session reports no map. Hides the "no source map" hint; a failed add still shows its error. */
   hostResolvesSourceMap?: boolean;
+  /** Why Attach is unavailable right now (Settings → RSG 2.0 → "Enable TypeScript Debugger" off); undefined = available. */
+  attachDisabledReason?: () => string | undefined;
   tsDebuggerAttach: (ip: string) => Promise<unknown>;
   tsDebuggerDetach: (ip: string) => Promise<unknown>;
   tsDebuggerPause: (ip: string) => Promise<unknown>;
@@ -98,6 +100,7 @@ export interface TsDebuggerSidebarApi {
 }
 
 export interface TsDebuggerSidebarHandle {
+  refresh(): void;
   applyStatus(st: TsDebuggerStatusPayload): void;
   applyHeap(h: { usedSize: number; totalSize: number }): void;
   /** True while evaluate can run (attached or paused). */
@@ -162,6 +165,7 @@ export function mountTsDebuggerSidebar(root: HTMLElement, ip: string, api: TsDeb
 
   let state: TsDebuggerState = 'disconnected';
 
+  let lastStatus: TsDebuggerStatusPayload = { state: 'disconnected' };
   const run = (fn: () => Promise<unknown>): void => {
     void fn().catch(() => {
       /* the status push reports the outcome */
@@ -551,8 +555,10 @@ export function mountTsDebuggerSidebar(root: HTMLElement, ip: string, api: TsDeb
   }
 
   function applyStatus(st: TsDebuggerStatusPayload): void {
+    lastStatus = st;
     state = st.state ?? 'disconnected';
     const live = state === 'attached' || state === 'paused';
+    const unavailable = live ? undefined : api.attachDisabledReason?.();
     lastFrames = st.callFrames ?? [];
     if (isPaused() !== wasPaused) {
       wasPaused = isPaused();
@@ -574,7 +580,7 @@ export function mountTsDebuggerSidebar(root: HTMLElement, ip: string, api: TsDeb
     if (execGroup) execGroup.hidden = !live;
     if (attachBtn) {
       attachBtn.hidden = live;
-      attachBtn.disabled = state === 'connecting';
+      attachBtn.disabled = state === 'connecting' || !!unavailable;
     }
     if (detachBtn) detachBtn.hidden = !live;
     const paused = state === 'paused';
@@ -586,7 +592,7 @@ export function mountTsDebuggerSidebar(root: HTMLElement, ip: string, api: TsDeb
       const b = cmd(n);
       if (b) b.disabled = !paused;
     }
-    if (hint) hint.textContent = hintFor(st);
+    if (hint) hint.textContent = unavailable || hintFor(st);
     if (snapBtn) { snapBtn.hidden = !api.tsDebuggerHeapSnapshot; snapBtn.disabled = !canSnapshot(); }
     if (gcBtn) { gcBtn.hidden = !api.tsDebuggerCollectGarbage; gcBtn.disabled = !canGc(); }
     renderFrames(st.callFrames, paused);
@@ -609,7 +615,7 @@ export function mountTsDebuggerSidebar(root: HTMLElement, ip: string, api: TsDeb
       link.className = 'tsd-heap-link';
       link.textContent = S.portTerminal.tsHeapSettingsLink;
       link.title = S.portTerminal.tsHeapSettingsTitle;
-      link.addEventListener('click', () => api.openSettings?.('timing', 'timingRow-TS_DEBUGGER_HEAP_POLL_MS'));
+      link.addEventListener('click', () => api.openSettings?.('rsg', 'timingRow-TS_DEBUGGER_HEAP_POLL_MS'));
       heapHint.appendChild(link);
     } else {
       heapHint.appendChild(document.createTextNode(S.portTerminal.tsHeapSettingsLink));
@@ -626,6 +632,8 @@ export function mountTsDebuggerSidebar(root: HTMLElement, ip: string, api: TsDeb
   applyStatus({ state: 'disconnected' });
   return {
     applyStatus,
+    /** Re-apply the last status (the host's attach-availability changed, not the session). */
+    refresh: () => applyStatus(lastStatus),
     applyHeap,
     canEvaluate: () => state === 'attached' || state === 'paused',
     selectedFrame: () => (isPaused() ? selectedFrame : undefined),

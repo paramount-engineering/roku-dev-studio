@@ -11,7 +11,7 @@ import type { DebugSessionController } from 'roku-dev-studio-api/lib/debugger/de
 import type { SourceMapDecoder } from 'roku-dev-studio-api/lib/ts-debugger/source-map-decode';
 import { remoteHttpRequest } from './remote-http';
 import { resolveRemoteDeviceSerial } from './remote-device-registry';
-import { getTsDebugSessionController, resolveLocalDecoder, tsHeapPollMs } from './ipc/ts-debugger-handlers';
+import { getTsDebugSessionController, resolveLocalDecoder, tsDebuggerOffRefusal, tsHeapPollMs } from './ipc/ts-debugger-handlers';
 
 /** The slice of `TsDebugSessionController` the TS verbs drive. Local + RCE devices pass main's own controller;
  *  a relay device passes `relayTsDebugDriver` (its session is relay-hosted — 9999 is single-client and the relay
@@ -48,7 +48,12 @@ export function relayTsDebugDriver(serverUrl: string): TsDebugDriver {
   };
   return {
     // Same body as the Console's relay attach (`remote-handlers.ts` tsPost): the user's TS Heap Poll cadence.
-    attach: async (ip) => decodeStatus(ip, await call(ip, 'attach', 'POST', { heapPollMs: tsHeapPollMs() }, 30_000)),
+    attach: async (ip) => {
+      // The same gate as the local controller's: Settings → RSG 2.0 → "Enable TypeScript Debugger".
+      const off = tsDebuggerOffRefusal();
+      if (off) throw new Error(off);
+      return decodeStatus(ip, await call(ip, 'attach', 'POST', { heapPollMs: tsHeapPollMs() }, 30_000));
+    },
     detach: (ip) => call(ip, 'detach', 'POST', {}),
     status: async (ip) => decodeStatus(ip, await call(ip, 'status', 'GET')),
     evaluate: (ip, expression, frameIndex) => call(ip, 'evaluate', 'POST', { expression, frameIndex }),
