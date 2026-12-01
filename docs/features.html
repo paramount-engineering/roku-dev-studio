@@ -148,7 +148,7 @@
     <li><strong>Real-time Updates:</strong> Devices appear as they're discovered</li>
     <li><strong>Device Info:</strong> Click a tab's device image for the hardware photo, model, OS version and build, the Developer Password (kept in sync with the Dev App tab), the Sideload Relay toggle and the full device-info table</li>
   </ul>
-  <figure><img src="images/DEVICE_DISCOVERY.gif" alt="Sidebar scan — Scanning…, the Roku devices appear as they are discovered, then Connect opens the device tab" loading="lazy"><figcaption>Scan the local network — devices appear as they are discovered; Connect opens the device tab</figcaption></figure>
+  <figure><img src="images/DEVICE_DISCOVERY.gif" alt="Sidebar — Scan the local network or refresh a Remote Location, the Roku devices appear as they are discovered, then Connect opens the device tab" loading="lazy"><figcaption>Scan locally or refresh a Remote Location — devices appear as they are discovered; Connect opens the device tab</figcaption></figure>
   <figure><img src="images/DEVICE_INFO.gif" alt="Device Info modal opening from the device image, with the Developer Password row" loading="lazy"><figcaption>Device Info modal — the Developer Password row mirrors the Dev App tab</figcaption></figure>
 </section>
 
@@ -207,7 +207,7 @@
     <li><strong>Guided callouts:</strong> A post-launch tips list points you at the exact App Connector functions (PlayContentById, SetProxy, TriggerConsoleFinding, and more) that light up each feature</li>
     <li><strong>Two demos:</strong> <strong>Showcase</strong> (BrightScript) and <strong>Showcase TS</strong> — the same channel with a TypeScript (RSG 2.0) detail pane, <code>TriggerTsCrash</code> (a decodable TypeScript crash), <code>AllocateHeap</code> (moves the JS heap meter) and <code>GetTsState</code> / <code>showcase.state()</code> for the TypeScript Debugger's eval prompt. Roku OS 16 selects Showcase TS by default; older devices get the TypeScript card disabled with the reason</li>
   </ul>
-  <figure><img src="images/TRY_DEMO_APP.gif" alt="Try Demo App — pick a device, Sideload &amp; Launch, and the Showcase channel installs and launches" loading="lazy"><figcaption>Try Demo App — pick a device and the Showcase channel is packaged, sideloaded and launched</figcaption></figure>
+  <figure><img src="images/TRY_DEMO_APP.gif" alt="Try Demo App — pick a device, choose the BrightScript or TypeScript Showcase, Sideload &amp; Launch, and the channel installs and launches" loading="lazy"><figcaption>Pick a device and a Showcase flavor (BrightScript, or TypeScript on OS 16+), then Sideload &amp; Launch</figcaption></figure>
 </section>
 
 <section class="doc-section" id="sideload-relay" data-feature-panel>
@@ -271,7 +271,7 @@
     <li><strong>Threads &amp; Call Stack, Variables, Watch:</strong> Inspect the call stack and live variables at a stop, and track watch expressions across stops</li>
     <li><strong>Lives in the Telnet Console sidebar:</strong> Toggle the debug sidebar from the Console tab; works on local and remote devices (server-capability-gated)</li>
   </ul>
-  <figure><img src="images/DEBUGGER.gif" alt="BrightScript debugger in the Console sidebar — Pause shows Threads & Call Stack and Variables, a watch expression and a breakpoint are added, the REPL evaluates an expression, Step Over and Continue run, a remote key hits the breakpoint in onKeyEvent, then Detach" loading="lazy"><figcaption>Pause, inspect the call stack and variables, add a watch and a breakpoint, evaluate in the REPL, step, continue — a remote key hits the breakpoint — then Detach</figcaption></figure>
+  <figure><img src="images/DEBUGGER.gif" alt="BrightScript debugger in the Console sidebar — Pause stops the app and fills Threads & Call Stack and Variables, the scene node is expanded, the processqueue task thread is selected and its m expanded, the REPL evaluates type(m), then Continue and Detach" loading="lazy"><figcaption>Pause the running app, walk the call stack and variables across threads, evaluate in the REPL, then Continue and Detach</figcaption></figure>
 </section>
 
 <section class="doc-section" id="typescript-debugger" data-feature-panel>
@@ -285,6 +285,7 @@
     <li><strong>Auto-attach:</strong> With Auto Connect → TS on, RDS installs and launches the app with <code>inspect</code> and attaches the TypeScript Debugger itself as soon as the inspector answers — after a Dev App or Try Demo App install and on every Launch from RDS, no console connection required. An app launched elsewhere is picked up when the dev-app poll sees its inspector, and the console's wait line still triggers an attach — the TypeScript analog of the 8081 flow</li>
     <li><strong>Agents:</strong> <code>ts_debugger_*</code> MCP tools (attach, status, evaluate, console, errors, pause, continue, step, detach) and <code>decode_stack_trace</code> for pasted Hermes stacks</li>
   </ul>
+  <figure><img src="images/TYPESCRIPT_DEBUGGER.gif" alt="TypeScript Debugger in the Console sidebar's TS tab — Pause stops the Hermes app and shows the call stack frame and the Global scope, the showcase object is expanded, a showcase.state() watch is added, the REPL evaluates JSON.stringify(showcase.state()), then Continue and Detach while the JS Heap meter keeps polling" loading="lazy"><figcaption>TS tab: Pause the Hermes app, inspect the frame and globals, watch and evaluate <code>showcase.state()</code>, then Continue and Detach</figcaption></figure>
 </section>
 
 <section class="doc-section" id="app-connector" data-feature-panel>
@@ -456,6 +457,7 @@
     <figure><img src="images/SETTINGS_ACTION_SCRIPTS.png" alt="Settings Action Scripts"><figcaption>Action Scripts</figcaption></figure>
     <figure><img src="images/SETTINGS_DEVICE_PERFORMANCE.png" alt="Settings Device Performance"><figcaption>Device Performance</figcaption></figure>
     <figure><img src="images/SETTINGS_TIMING_NETWORK.png" alt="Settings Timing & Network"><figcaption>Timing &amp; Network</figcaption></figure>
+    <figure><img src="images/SETTINGS_RSG.png" alt="Settings RSG 2.0 — Enable TypeScript Debugger, JavaScript charts, heap poll, project folder links and the rk MCP tools toggle"><figcaption>RSG 2.0</figcaption></figure>
   </div>
 </section>
 
