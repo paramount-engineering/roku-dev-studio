@@ -1,0 +1,26 @@
+{
+  "roku-dev-studio-action-scripts": {
+    "revision": 1,
+    "sha256": "56892be087f9802879358d0974b31050c5ca8b2d5e80e7fae8230ad8fe196182"
+  },
+  "roku-dev-studio-debugging": {
+    "revision": 1,
+    "sha256": "25bc69566270ba2ac19c52768b43320614502ade65ed25126a18881b7f5b152a"
+  },
+  "roku-dev-studio-device-loop": {
+    "revision": 1,
+    "sha256": "e8f47a70accdaa5b0e03b99bbbe3e5c3dfd920def1f653801f1ce4906327d900"
+  },
+  "roku-dev-studio-network-inspector": {
+    "revision": 1,
+    "sha256": "d164fa672d41b5d2cc0985975ed3b1058279dd9ae5f4fa17712c0581cb654899"
+  },
+  "roku-dev-studio-performance": {
+    "revision": 1,
+    "sha256": "ad249301bf7f67f610497178b5eef0b559935593cce4ca9465e33e8f84b49746"
+  },
+  "roku-dev-studio-ui-inspection": {
+    "revision": 1,
+    "sha256": "97139f51a62279df8a0cef3bd3906e6dade7441b8cf78ac8928ce1341121b747"
+  }
+}

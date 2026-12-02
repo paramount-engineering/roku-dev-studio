@@ -23,6 +23,7 @@ const SMOKE_TEST_SCRIPT = {
 export const TOOL_EXAMPLES: Record<string, Record<string, unknown>> = {
   // Device Connection & Discovery
   probe_bridge: {},
+  get_skill: { name: 'roku-dev-studio-device-loop' },
   scan_devices: { timeoutMs: 6000, includeSubnetScan: true },
   list_devices: {},
   connect_device: { device: DEVICE },

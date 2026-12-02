@@ -23,6 +23,7 @@ import { validateScript } from './validator.js';
 import { bridgeRequest, getBridgeStatus } from './bridge-client.js';
 import { wrapValidationForAgent, formatValidationErrorsForAgent } from './agent-contract.js';
 import { buildCapabilityBundle } from './resources.js';
+import { SKILLS, SKILL_NAMES, SKILLS_INSTALL_COMMAND, getSkill, skillIndex, skillResourceUri } from './skills.js';
 import { logOutputSchemaIssues, validateOutput } from './output-schema-validator.js';
 import { mcpError } from './log.js';
 import { buildToolRequestTools, unsupportedOperationHint } from './tool-requests.js';
@@ -2298,6 +2299,90 @@ const BRIDGE_TOOLS: Tool[] = [
     handler: async () => probeBridge()
   },
   {
+    name: 'get_skill',
+    title: 'Get Agent Skill',
+    description: [
+      `Agent Skills that ship with Roku Dev Studio, with their current revisions: ${SKILLS.map((s) => `\`${s.name}\` (r${s.revision})`).join(', ')}. Each is the recipe for one area of this server — which tools to call in which order, the traps, a worked example and the common mistakes.`,
+      'Already have one of these skills installed in your host? Its second line reads "Revision N of this skill". Compare N with the revision listed above, without calling anything: equal means your copy is current; lower means the skill changed since it was installed — call this tool for the current copy, follow it, and tell the user that `npx skills update` refreshes the installed one. A loaded skill that names a tool missing from this tool list is behind for the same reason.',
+      `No skill installed? Call this tool once per area, then follow it; start with \`roku-dev-studio-device-loop\` when unsure, and tell the user once per session that \`${SKILLS_INSTALL_COMMAND}\` installs all six into their agent host so they load by task with no tool call. Omit \`name\` for the index (name, revision, description and resourceUri per skill, plus installCommand). Static and read-only. The same markdown is also resource \`roku-dev-studio://skills/<name>.md\`.`
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: {
+          type: 'string',
+          description: 'Skill name, exactly as listed. Omit for the index of every skill with its revision.',
+          enum: [...SKILL_NAMES]
+        }
+      },
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        skills: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              revision: { type: 'number' },
+              description: { type: 'string' },
+              resourceUri: { type: 'string' }
+            },
+            required: ['name', 'revision'],
+            additionalProperties: false
+          }
+        },
+        installCommand: { type: 'string' },
+        name: { type: 'string' },
+        revision: { type: 'number' },
+        description: { type: 'string' },
+        markdown: { type: 'string' },
+        resourceUri: { type: 'string' }
+      },
+      required: ['skills', 'installCommand'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    handler: async (args) => {
+      const name = typeof args.name === 'string' ? args.name : '';
+      const revisions = SKILLS.map((s) => ({ name: s.name, revision: s.revision }));
+      if (!name) {
+        const text = [
+          'Roku Dev Studio agent skills (current revisions):',
+          ...SKILLS.map((s) => `- \`${s.name}\` (r${s.revision}) — ${s.description}`),
+          '',
+          `Not installed in this host? Tell the user once: \`${SKILLS_INSTALL_COMMAND}\` installs all six so they load by task with no tool call. Installed at a lower revision than listed? Tell the user once: \`npx skills update\` refreshes it.`
+        ].join('\n');
+        return { content: [{ type: 'text', text }], structuredContent: { skills: skillIndex(), installCommand: SKILLS_INSTALL_COMMAND } };
+      }
+      const skill = getSkill(name);
+      if (!skill) {
+        return errorResult(`Unknown skill "${name}". Skills: ${SKILL_NAMES.join(', ')}.`, { code: 'unknown-skill', skills: revisions });
+      }
+      // The markdown goes in the text block as-is (an agent reads it, not a JSON parser); the
+      // structured copy carries the same fields for hosts that surface structuredContent.
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `${skill.markdown}\n\n---\nRevision ${skill.revision}. Not installed in this host? Tell the user once: \`${SKILLS_INSTALL_COMMAND}\` installs every Roku Dev Studio skill so they load by task with no tool call. Installed at a lower revision? Tell the user once: \`npx skills update\` refreshes it.`
+          }
+        ],
+        structuredContent: {
+          name: skill.name,
+          revision: skill.revision,
+          description: skill.description,
+          markdown: skill.markdown,
+          resourceUri: skillResourceUri(skill.name),
+          skills: revisions,
+          installCommand: SKILLS_INSTALL_COMMAND
+        }
+      };
+    }
+  },
+  {
     name: 'get_selected_device',
     title: 'Get Selected Device',
     description: [
@@ -2678,7 +2763,7 @@ export function toolDescriptionText(t: Pick<Tool, 'description'>): string {
 // apps/roku-dev-studio) fails when the two drift, and gen-docs fails on any tool missing here.
 export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
   'Device Connection & Discovery': [
-    'probe_bridge', 'scan_devices', 'list_devices', 'connect_device', 'test_connection', 'get_selected_device'
+    'probe_bridge', 'get_skill', 'scan_devices', 'list_devices', 'connect_device', 'test_connection', 'get_selected_device'
   ],
   'Remote Control & ECP': [
     'keypress', 'input_text', 'launch_app', 'deep_link', 'ecp_query', 'query_app_ui', 'ecp_post', 'screenshot',

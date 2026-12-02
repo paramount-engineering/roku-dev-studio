@@ -10,6 +10,7 @@ import { ACTION_SCRIPT_AGENT_CONTRACT } from './agent-contract.js';
 import QUICK_START_MD from './prose/quick-start.md';
 import TOOL_REQUESTS_GUIDE_MD from './prose/tool-requests-guide.md';
 import { renderTemplate } from './prompts.js';
+import { SKILLS, skillForResourceUri, skillResourceUri } from './skills.js';
 import { ADD_CONTEXT_RESULT_CODES, REQUEST_TOOL_RESULT_CODES, TOOL_REQUEST_TOOL_NAMES } from './tool-requests.js';
 import {
   TOOL_REQUEST_CATEGORIES,
@@ -99,7 +100,15 @@ const RESOURCES: ResourceDescriptor[] = [
     description:
       'How to propose a missing tool with request_tool: full field schema and limits, good vs bad wording, token-efficiency guidance, every status and result code, privacy rules.',
     mimeType: 'text/markdown'
-  }
+  },
+  // The Agent Skills from <repo>/skills/, same text as the `get_skill` tool (see skills.ts).
+  ...SKILLS.map((s): ResourceDescriptor => ({
+    uri: skillResourceUri(s.name),
+    name: s.name,
+    title: `Agent Skill — ${s.name} (r${s.revision})`,
+    description: s.description,
+    mimeType: 'text/markdown'
+  }))
 ];
 
 /** The guide's numeric limits are rendered from the shared contract so the prose cannot drift. */
@@ -169,6 +178,8 @@ export function listResources(): ResourceDescriptor[] {
 }
 
 export function readResource(uri: string): ResourceContent | null {
+  const skill = skillForResourceUri(uri);
+  if (skill) return { uri, mimeType: 'text/markdown', text: skill.markdown };
   switch (uri) {
     case 'roku-dev-studio://quick-start.md':
       return { uri, mimeType: 'text/markdown', text: QUICK_START_MD };
