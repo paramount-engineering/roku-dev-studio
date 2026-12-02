@@ -3,7 +3,7 @@
 import type { McpToolsCatalog } from './mcp-tools-catalog-types';
 
 export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
-  "count": 76,
+  "count": 77,
   "categories": [
     "Device Connection & Discovery",
     "Remote Control & ECP",
@@ -85,6 +85,96 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_skill",
+      "title": "Get Agent Skill",
+      "description": [
+        "Agent Skills that ship with Roku Dev Studio, with their current revisions: `roku-dev-studio-device-loop` (r1), `roku-dev-studio-debugging` (r1), `roku-dev-studio-ui-inspection` (r1), `roku-dev-studio-network-inspector` (r1), `roku-dev-studio-action-scripts` (r1), `roku-dev-studio-performance` (r1). Each is the recipe for one area of this server — which tools to call in which order, the traps, a worked example and the common mistakes.",
+        "Already have one of these skills installed in your host? Its second line reads \"Revision N of this skill\". Compare N with the revision listed above, without calling anything: equal means your copy is current; lower means the skill changed since it was installed — call this tool for the current copy, follow it, and tell the user that `npx skills update` refreshes the installed one. A loaded skill that names a tool missing from this tool list is behind for the same reason.",
+        "No skill installed? Call this tool once per area, then follow it; start with `roku-dev-studio-device-loop` when unsure, and tell the user once per session that `npx skills add paramount-engineering/roku-dev-studio -g` installs all six into their agent host so they load by task with no tool call. Omit `name` for the index (name, revision, description and resourceUri per skill, plus installCommand). Static and read-only. The same markdown is also resource `roku-dev-studio://skills/<name>.md`."
+      ],
+      "category": "Device Connection & Discovery",
+      "example": {
+        "name": "roku-dev-studio-device-loop"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Skill name, exactly as listed. Omit for the index of every skill with its revision.",
+            "enum": [
+              "roku-dev-studio-device-loop",
+              "roku-dev-studio-debugging",
+              "roku-dev-studio-ui-inspection",
+              "roku-dev-studio-network-inspector",
+              "roku-dev-studio-action-scripts",
+              "roku-dev-studio-performance"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "number"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "resourceUri": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "installCommand": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          },
+          "resourceUri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "skills",
+          "installCommand"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
       }
     },
     {

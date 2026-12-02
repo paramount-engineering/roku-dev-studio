@@ -36,7 +36,7 @@
 - **Real-time Updates:** Devices appear as they're discovered
 - **Device Info:** Click a tab's device image for the hardware photo, model, OS version and build, the **Developer Password** (kept in sync with the Dev App tab), the Sideload Relay toggle and the full device-info table
 
-![Sidebar — Scan the local network or refresh a Remote Location, the Roku devices appear as they are discovered, then Connect opens the device tab](docs/images/DEVICE_DISCOVERY.gif)
+![Sidebar scan — Scanning…, the Roku devices appear as they are discovered, then Connect opens the device tab](docs/images/DEVICE_DISCOVERY.gif)
 
 ![Device Info modal — the Developer Password row mirrors the Dev App tab](docs/images/DEVICE_INFO.gif)
 
@@ -90,7 +90,7 @@
 - **Guided callouts:** A post-launch tips list points you at the exact App Connector functions (`PlayContentById`, `SetProxy`, `TriggerConsoleFinding`, and more) that light up each feature
 - **Two demos:** **Showcase** (BrightScript) and **Showcase TS** — the same channel with a TypeScript (RSG 2.0) detail pane, `TriggerTsCrash` (a decodable TypeScript crash), `AllocateHeap` (moves the JS heap meter) and `GetTsState` / `showcase.state()` for the TypeScript Debugger's eval prompt. Roku OS 16 selects Showcase TS by default; older devices get the TypeScript card disabled with the reason
 
-![Try Demo App — pick a device, choose the BrightScript or TypeScript Showcase, Sideload & Launch, and the channel installs and launches](docs/images/TRY_DEMO_APP.gif)
+![Try Demo App — pick a device and the Showcase channel is packaged, sideloaded and launched](docs/images/TRY_DEMO_APP.gif)
 
 <a id="sideload-relay"></a>
 
@@ -149,7 +149,7 @@
 - **Threads & Call Stack, Variables, Watch:** Inspect the call stack and live variables at a stop, and track watch expressions across stops
 - **Lives in the Telnet Console sidebar:** Toggle the debug sidebar from the Console tab (the **BRS** tab; a **TS** tab joins it for RSG 2.0 apps); works on local and remote devices (server-capability-gated)
 
-![BrightScript debugger in the Console sidebar — Pause stops the app and fills Threads & Call Stack and Variables, the scene node is expanded, the processqueue task thread is selected and its m expanded, the REPL evaluates type(m), then Continue and Detach](docs/images/DEBUGGER.gif)
+![BrightScript debugger in the Console sidebar — Pause shows Threads & Call Stack and Variables, a watch expression and a breakpoint are added, the REPL evaluates an expression, Step Over and Continue run, a remote key hits the breakpoint in onKeyEvent, then Detach](docs/images/DEBUGGER.gif)
 
 
 <a id="typescript-debugger"></a>
@@ -162,8 +162,6 @@
 - **Breakpoints by `.tsx` line:** `src/components/sun.tsx:31` maps through the project's source map to the compiled position; breakpoints re-arm on every attach
 - **Auto-attach:** With Auto Connect → TS on, RDS installs and launches the app with `inspect` and attaches the TypeScript Debugger itself as soon as the inspector answers — after a Dev App or Try Demo App install and on every Launch from RDS, no console connection required. An app launched elsewhere (ECP, the Roku remote, an IDE) is picked up when the dev-app poll sees its inspector, and the console's wait line still triggers an attach — the TypeScript analog of the 8081 flow
 - **Agents:** `ts_debugger_*` MCP tools (attach, status, evaluate, console, errors, pause, continue, step, detach) and `decode_stack_trace` for pasted Hermes stacks
-
-![TypeScript Debugger in the Console sidebar's TS tab — Pause stops the Hermes app and shows the call stack frame and the Global scope, the showcase object is expanded, a showcase.state() watch is added, the REPL evaluates JSON.stringify(showcase.state()), then Continue and Detach while the JS Heap meter keeps polling](docs/images/TYPESCRIPT_DEBUGGER.gif)
 
 <a id="app-connector"></a>
 
@@ -311,7 +309,6 @@ Open with `Ctrl/Cmd+,` (or *Roku Dev Studio → Settings* on macOS, *File → Se
 | ![Settings → General](docs/images/SETTINGS_GENERAL.png) | ![Settings → Action Scripts](docs/images/SETTINGS_ACTION_SCRIPTS.png) |
 | **Device Performance** | **Timing & Network** |
 | ![Settings → Device Performance](docs/images/SETTINGS_DEVICE_PERFORMANCE.png) | ![Settings → Timing & Network](docs/images/SETTINGS_TIMING_NETWORK.png) |
-| ![Settings → RSG 2.0](docs/images/SETTINGS_RSG.png) | |
 
 <a id="language-switching"></a>
 

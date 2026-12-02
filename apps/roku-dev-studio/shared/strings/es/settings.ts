@@ -129,6 +129,7 @@ export const settings = {
   },
   mcpToolDescriptions: {
     probe_bridge: 'Comprobar si Roku Dev Studio está en ejecución y accesible.',
+    get_skill: 'Devolver una de las seis Agent Skills: la receta para un área (ciclo del dispositivo, depuración, inspección de la UI, Network Inspector, Action Scripts, rendimiento).',
     scan_devices: 'Descubrir dispositivos Roku en la red local (SSDP + barrido de subred opcional).',
     list_devices: 'Listar todos los dispositivos que Dev Studio ya conoce: conectados, descubiertos o recordados.',
     connect_device: 'Abrir o enfocar una pestaña de Dev Studio para un dispositivo dado.',

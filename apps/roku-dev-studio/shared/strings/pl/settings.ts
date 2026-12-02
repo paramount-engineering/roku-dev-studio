@@ -133,6 +133,7 @@ export const settings = {
   },
   mcpToolDescriptions: {
     probe_bridge: 'Sprawdź, czy sam Roku Dev Studio jest uruchomiony i dostępny.',
+    get_skill: 'Zwróć jedną z sześciu Agent Skills — przepis dla danego obszaru (pętla pracy z urządzeniem, debugowanie, inspekcja UI, Network Inspector, Action Scripts, wydajność).',
     scan_devices: 'Wykryj urządzenia Roku w sieci lokalnej (SSDP + opcjonalne skanowanie podsieci).',
     list_devices: 'Wypisz wszystkie urządzenia, które Dev Studio już zna — połączone, wykryte lub zapamiętane.',
     connect_device: 'Otwórz lub przełącz się na kartę Dev Studio dla danego urządzenia.',

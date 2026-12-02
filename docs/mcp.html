@@ -82,6 +82,7 @@
         <li><strong>One-toggle setup.</strong> Settings → MCP Server writes the entry into Cursor, Claude Desktop, Claude Code, Codex, Gemini CLI, Antigravity, GitHub Copilot CLI, Kiro, VS Code, Windsurf, Zed, or ChatGPT Desktop for you — <a href="#setup">setup</a>.</li>
         <li><strong>Humans stay in the loop.</strong> Direct ops run one action at a time; multi-step Action Scripts only land in the Builder for you to review and run — <a href="#two-surfaces">two surfaces</a>.</li>
         <li><strong>Roku SDK tools too.</strong> Link a TypeScript (RSG 2.0) app to its project folder and agents also get that project's <code>rk</code> tools, run by Roku Dev Studio — <a href="#roku-sdk-tools">Roku SDK tools</a>.</li>
+        <li><strong>Skills for your agent.</strong> Six installable Agent Skills give an agent the recipe for each area — <a href="#agent-skills">agent skills</a>.</li>
       </ul>
     </div>
     <aside class="tool-card" aria-labelledby="tool-card-title">
@@ -130,6 +131,24 @@
     }
   }
 }</code></pre>
+</section>
+
+<section class="doc-section" id="agent-skills">
+  <h2>Agent Skills</h2>
+  <p>The server tells an agent <em>what</em> each tool does. A skill tells it <em>when</em> to reach for which tool, and in what order — the recipe a Roku developer would follow. The repository ships six <a href="https://agentskills.io">Agent Skills</a> under <a href="https://github.com/paramount-engineering/roku-dev-studio/tree/main/skills"><code>skills/</code></a>, written for any Roku app, BrightScript or TypeScript (RSG 2.0), and for any host that reads skills (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, Windsurf, …):</p>
+  <ul>
+    <li><strong>Device loop</strong> — probe, pick a device, install, launch, press keys, screenshot, read the console; the entry point that routes to the rest.</li>
+    <li><strong>Debugging</strong> — console diagnostics, crash decoding, the BrightScript debugger (8081) and the TypeScript debugger (9999).</li>
+    <li><strong>UI inspection</strong> — rendered UI tree vs screenshot vs RALE node fields, focus, navigation, App Connector functions, registry.</li>
+    <li><strong>Network Inspector</strong> — captured traffic: orient, filter, open, search, and why HTTPS bodies are hidden.</li>
+    <li><strong>Action Scripts</strong> — when a task is script-shaped, the authoring rules, validate → Builder, and the gated agent run.</li>
+    <li><strong>Performance</strong> — CPU, memory, FPS, node and object counts per thread, JS heap series, heap snapshots, Perfetto.</li>
+  </ul>
+  <p>Install them user-level, so they load in every project, with the <a href="https://skills.sh"><code>skills</code></a> CLI; it links the skills into every agent it detects:</p>
+  <pre><code>npx skills add paramount-engineering/roku-dev-studio -g</code></pre>
+  <p>Or copy a folder from <code>skills/</code> into your agent's skills directory (<code>~/.claude/skills/</code>, <code>~/.codex/skills/</code>, a project's <code>.agents/skills/</code>, …). The skills only describe the tools — the server still has to be enabled for the host in <a href="#setup">Settings → MCP Server</a>.</p>
+  <p><strong>No install needed to read them.</strong> The same six files are built into the server: its instructions carry a one-line index, the <code>get_skill</code> tool returns a skill as markdown, and each is a resource at <code>roku-dev-studio://skills/&lt;name&gt;.md</code>. An agent that has the server therefore has the recipes, always matching the running app's version. Each skill carries a revision and <code>get_skill</code> lists the current ones, so an agent whose installed copy is behind knows to fetch the server's and to suggest <code>npx skills update</code>. Installing adds the trigger — a host loads an installed skill by itself when the task matches its description, before the agent has called anything.</p>
+  <p>They complement the Roku SDK's own <code>roku-sdk-*</code> skills (<code>rk update-ai-context</code>), which cover writing a TypeScript app; these cover observing and driving any app on a real device.</p>
 </section>
 
 <section class="doc-section" id="two-surfaces">

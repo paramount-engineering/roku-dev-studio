@@ -121,6 +121,7 @@ esbuild's `text` loader inlines every `.md` import at build time — the dist is
 | `get_capability_bundle` | static | Full static catalog + `actionScriptAgentContract`. Load **once**. |
 | `validate_script` | static | Runs the authoring validator; returns `isError` with structured `errors[]` on failure. |
 | `probe_bridge` | hybrid | Read-only descriptor probe — works whether or not Dev Studio is up. |
+| `get_skill` | static | One of the six Agent Skills from `skills/` (device loop, debugging, UI inspection, Network Inspector, Action Scripts, performance) as markdown with its revision, or — with no `name` — the index of all six with revisions; plus the host-install command. Same text as the `roku-dev-studio://skills/<name>.md` resources. |
 | `get_selected_device`, `list_devices`, `connect_device` | live | Device picker. |
 | `list_app_connector_functions` | live | RALE `getExternalControlFunctions` for the focused channel. |
 | `rale_get_node_by_id` | live | Read-only SceneGraph lookup (wraps `rale_command`'s `getNodeById`). |
@@ -228,6 +229,7 @@ Lazy-loaded via `resources/list` + `resources/read`. Bodies are sourced from `sr
 | `roku-dev-studio://capability-bundle.json` | Same JSON as `get_capability_bundle` — actions, vocabularies, RALE built-ins, presets, authoring rules, op directory, the agent contract. Load **once**, cache. |
 | `roku-dev-studio://authoring-rules.json` | Hard authoring rules in machine-readable form. |
 | `roku-dev-studio://tool-requests-guide.md` | Tool Requests guide: full `request_tool` field schema with limits, good vs bad wording, token-efficiency guidance, every status / result code, privacy rules. The capability bundle's `toolRequests` section is the short form. |
+| `roku-dev-studio://skills/<name>.md` (×6) | The Agent Skills from `skills/` — `roku-dev-studio-device-loop`, `-debugging`, `-ui-inspection`, `-network-inspector`, `-action-scripts`, `-performance` — same text as `get_skill`. |
 
 ## Prompts
 
@@ -238,6 +240,10 @@ Surfaced in hosts' prompt picker. `getPrompt(name, args)` substitutes `{{var}}` 
 | `roku-one-shot-action` | `action` (required), `device` (optional) | Primes the agent to call **one direct op** for a single deterministic task and explicitly *not* author a script. |
 | `roku-action-script-quickstart` | `goal` (optional) | Primes the agent for the multi-step authoring flow (probe → load → validate → send). |
 | `roku-debug-device` | `device` (optional) | Read-only inspection workflow (probe → list / get-selected → ecp_query / rale_get_node_by_id). |
+
+## Agent Skills
+
+`skills/` at the repo root ships six [Agent Skills](https://agentskills.io) that teach an agent the order of calls for each area — device loop, debugging, UI inspection, Network Inspector, Action Scripts, performance — see [`skills/README.md`](../../skills/README.md). They reach an agent two ways, from the same files: **host-native** (`npx skills add paramount-engineering/roku-dev-studio -g`; the host auto-loads a skill whose description matches the task) and **from this server** (`src/skills.ts` inlines the files at build time; `get_skill({ name })` returns one, `roku-dev-studio://skills/<name>.md` exposes them as resources, and the server instructions carry a one-line index telling the agent which to read when). The tool exists because tools are the one MCP primitive every host lets the model call; resources are user-attached context in several hosts. `npm run verify:skills` (repo root, part of `ci:app-check`) fails when a skill names a tool that is not in the catalog, so renaming or removing a tool means updating the skill that mentions it.
 
 ## Bridge protocol (Dev Studio main process)
 
@@ -376,7 +382,7 @@ Cursor caches the tool / resource / prompt list at `~/.cursor/projects/<project>
 1. **Cursor → Settings → MCP** → toggle `user-roku-dev-studio` off, then on. Cursor respawns the child process and re-runs discovery.
 2. *Or* `rm -rf ~/.cursor/projects/<project>/mcps/user-roku-dev-studio` and restart Cursor.
 
-After refresh you should see 76 tools (55 bespoke + 21 op-backed), 5 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
+After refresh you should see 77 tools (56 bespoke + 21 op-backed), 11 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
 
 ## Design background
 
