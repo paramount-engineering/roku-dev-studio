@@ -44,4 +44,7 @@ export const ui = {
 
   // Centered header-search box: drag-to-resize handle tooltip
   resizeSearchTitle: 'Drag to widen Search Bar (double-click to reset)',
+
+  // Sidebar toast when a Roku announces itself (passive mDNS, Settings ▸ Automatic Scans)
+  deviceAnnounced: (name: string): string => `${name} announced itself on the network.`,
 } as const;

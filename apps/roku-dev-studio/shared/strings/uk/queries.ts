@@ -83,6 +83,10 @@ export const queries = {
     'sgperf': 'Тривалість операцій із вузлами та відсоток rendezvous',
     'sgversion': 'Перевизначити модель спостерігачів rsg_version із маніфесту',
     'fps-display': 'Увімкнути чи вимкнути екранний індикатор FPS і вільної пам’яті',
+    'clear-launch-caches': 'Очищає всі кеші, що впливають на час запуску застосунку, перед вимірюванням холодного запуску',
+    'bsprof-resume': 'Відновлює профайлер BrightScript (потрібно bs_prof_enabled=true у маніфесті)',
+    'bsprof-status': 'Чи працює профайлер BrightScript',
+    'bsprof-pause': 'Призупиняє профайлер BrightScript',
   },
 
   // Shared error / status text (rendered into the results output)
@@ -93,7 +97,7 @@ export const queries = {
   failedToConnectTelnet: (err?: string): string => `Не вдалося підключитися до Telnet (порт 8080): ${err}`,
   noOutputReceived: 'Вивід не отримано',
   noOutputFromCommand: 'Вивід від команди не отримано.',
-
+  commandAccepted: (command: string): string => `${command} надіслано. Ця команда нічого не виводить; пристрій просто виконує її.`,
   // Remove Plugin
   enterAppId: 'Введіть App ID',
   removePluginTitle: (appId: string): string => `Видалити плагін «${appId}»?`,

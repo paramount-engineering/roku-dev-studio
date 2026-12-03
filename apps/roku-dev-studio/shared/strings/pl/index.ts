@@ -29,6 +29,7 @@ import { tryDemoApp } from './try-demo-app.js';
 import { crashReport } from './crashReport.js';
 import { portTerminal } from './port-terminal.js';
 import { toolRequests } from './tool-requests.js';
+import { packager } from './packager.js';
 
 export const pl = {
   common,
@@ -58,4 +59,5 @@ export const pl = {
   crashReport,
   portTerminal,
   toolRequests,
+  packager,
 };

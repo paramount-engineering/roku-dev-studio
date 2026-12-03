@@ -16,6 +16,8 @@ export const actionScripts = {
   labelQuery: 'Запит',
   labelEndpoint: 'Endpoint',
   optionCustom: 'Власний...',
+  queryGroupEcp: 'ECP',
+  queryGroupConsole: 'Консоль (порт 8080)',
   labelSystemTelnetCommand: 'Команда (застарілий тип — для нових кроків використовуйте Запит пристрою)',
   labelKey: 'Клавіша',
   optionSelectKey: '-- Виберіть клавішу --',
@@ -506,7 +508,7 @@ export const actionScripts = {
       `,
 
   // ── Builder: additional field placeholders / option fallbacks ──
-  placeholderQueryEndpoint: '/query/… або telnet:plugins / telnet:free',
+  placeholderQueryEndpoint: '/query/… або telnet:<команда> (напр. telnet:logrendezvous on)',
   placeholderVariablePathExample: 'myVar або data.items.0.id',
   optionUnknownFunction: 'невідома',
 

@@ -15,6 +15,7 @@ export const menu = {
   openLogFile: 'Otwórz plik dziennika',
   openNetworkSession: 'Otwórz sesję sieciową',
   openFiddle: 'Otwórz Fiddle',
+  openPackager: 'Pakowanie aplikacji',
   openStaticAnalysis: 'Statyczna analiza kanału',
   openActionScriptsViewer: 'Wyświetl i zarządzaj Action Scripts',
   checkForUpdates: 'Sprawdź aktualizacje',

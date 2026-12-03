@@ -40,4 +40,5 @@ export const ui = {
 
   // Centered header-search box: drag-to-resize handle tooltip
   resizeSearchTitle: 'Przeciągnij, aby poszerzyć pasek wyszukiwania (dwukrotne kliknięcie resetuje)',
+  deviceAnnounced: (name: string): string => `${name} ogłosiło się w sieci.`,
 };

@@ -100,4 +100,5 @@ export const portTerminal = {
   tsSrcChangeBtn: 'Cambiar',
   tsSrcLinked: (project: string, dist: string): string => `${project} · ${dist} · source map`,
   tsSrcLinkedNoBuild: (project: string): string => `${project} · aún sin salida de compilación`,
+  tsSrcMapOnly: (dist: string): string => `${dist} · source map`,
 } as const;

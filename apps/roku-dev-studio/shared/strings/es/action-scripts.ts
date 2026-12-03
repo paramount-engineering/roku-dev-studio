@@ -16,6 +16,8 @@ export const actionScripts = {
   labelQuery: 'Consulta',
   labelEndpoint: 'Endpoint',
   optionCustom: 'Personalizado...',
+  queryGroupEcp: 'ECP',
+  queryGroupConsole: 'Consola (puerto 8080)',
   labelSystemTelnetCommand: 'Comando (tipo heredado — use Consulta de dispositivo para pasos nuevos)',
   labelKey: 'Tecla',
   optionSelectKey: '-- Seleccionar tecla --',
@@ -497,7 +499,7 @@ export const actionScripts = {
       `,
 
   // ── Builder: additional field placeholders / option fallbacks ──
-  placeholderQueryEndpoint: '/query/… o telnet:plugins / telnet:free',
+  placeholderQueryEndpoint: '/query/… o telnet:<comando> (p. ej. telnet:logrendezvous on)',
   placeholderVariablePathExample: 'myVar o data.items.0.id',
   optionUnknownFunction: 'desconocida',
 

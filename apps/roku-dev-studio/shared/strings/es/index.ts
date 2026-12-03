@@ -34,6 +34,7 @@ import { crashReport } from '../crashReport.js';
 // Placeholder: reuse the English Ports window strings until a translation exists.
 import { portTerminal } from '../port-terminal.js';
 import { toolRequests } from './tool-requests.js';
+import { packager } from './packager.js';
 
 export const es = {
   common,
@@ -63,4 +64,5 @@ export const es = {
   crashReport,
   portTerminal,
   toolRequests,
+  packager,
 };

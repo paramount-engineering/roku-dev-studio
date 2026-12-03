@@ -169,6 +169,7 @@ export const settings = {
     device_performance_metrics: 'Time-series CPU / Memory / BrightScript Objects data over a requested window, with a decoding legend.',
     sideload: 'Upload and install a .zip App package, replacing any current Dev App.',
     delete_sideload: 'Remove the currently sideloaded Dev App.',
+    create_package: 'Sign the sideloaded Dev App into a .pkg with the signing password saved in the Application Packager.',
     telnet_connect: 'Open the BrightScript debug console (port 8085).',
     telnet_disconnect: 'Close the BrightScript debug console.',
     get_telnet_log: 'Read buffered console lines accumulated since connecting.',
@@ -420,6 +421,8 @@ export const settings = {
   // Timing & Network ▸ Automatic Scans (shared/auto-scan-policy.ts)
   autoScanGroupTitle: 'Automatic Scans',
   autoScanGroupDesc: 'Rescan the Roku devices when something makes it stale.',
+  autoScanListen: 'Listen for Device Announcements',
+  autoScanListenDesc: 'Roku devices announce themselves on the local network (mDNS). New ones appear in the sidebar without a scan.',
   autoScanOnReachabilityFlip: 'When a Connected Device Goes Offline or Comes Back',
   autoScanOnReachabilityFlipDesc: 'A power cycle usually means the network around the device changed too.',
   autoScanOnSystemResume: 'After the Computer Wakes from Sleep',

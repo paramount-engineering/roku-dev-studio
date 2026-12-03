@@ -16,6 +16,8 @@ export const actionScripts = {
   labelQuery: 'Interogare',
   labelEndpoint: 'Endpoint',
   optionCustom: 'Personalizat...',
+  queryGroupEcp: 'ECP',
+  queryGroupConsole: 'Consolă (port 8080)',
   labelSystemTelnetCommand: 'Comandă (tip vechi — folosiți Interogare dispozitiv pentru pași noi)',
   labelKey: 'Tastă',
   optionSelectKey: '-- Selectați tasta --',
@@ -505,7 +507,7 @@ export const actionScripts = {
       `,
 
   // ── Builder: additional field placeholders / option fallbacks ──
-  placeholderQueryEndpoint: '/query/… sau telnet:plugins / telnet:free',
+  placeholderQueryEndpoint: '/query/… sau telnet:<comandă> (de ex. telnet:logrendezvous on)',
   placeholderVariablePathExample: 'myVar sau data.items.0.id',
   optionUnknownFunction: 'necunoscut',
 

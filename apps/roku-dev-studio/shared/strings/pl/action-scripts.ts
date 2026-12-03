@@ -16,6 +16,8 @@ export const actionScripts = {
   labelQuery: 'Zapytanie',
   labelEndpoint: 'Endpoint',
   optionCustom: 'Niestandardowy...',
+  queryGroupEcp: 'ECP',
+  queryGroupConsole: 'Konsola (port 8080)',
   labelSystemTelnetCommand: 'Polecenie (starszy typ — użyj Zapytania urządzenia dla nowych kroków)',
   labelKey: 'Klawisz',
   optionSelectKey: '-- Wybierz klawisz --',
@@ -506,7 +508,7 @@ export const actionScripts = {
       `,
 
   // ── Builder: additional field placeholders / option fallbacks ──
-  placeholderQueryEndpoint: '/query/… lub telnet:plugins / telnet:free',
+  placeholderQueryEndpoint: '/query/… lub telnet:<polecenie> (np. telnet:logrendezvous on)',
   placeholderVariablePathExample: 'myVar lub data.items.0.id',
   optionUnknownFunction: 'nieznana',
 

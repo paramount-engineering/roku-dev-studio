@@ -40,4 +40,5 @@ export const ui = {
 
   // Centered header-search box: drag-to-resize handle tooltip
   resizeSearchTitle: 'Arrastre para ensanchar la barra de búsqueda (doble clic para restablecer)',
+  deviceAnnounced: (name: string): string => `${name} se anunció en la red.`,
 };

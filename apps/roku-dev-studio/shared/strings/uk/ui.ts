@@ -40,4 +40,5 @@ export const ui = {
 
   // Centered header-search box: drag-to-resize handle tooltip
   resizeSearchTitle: 'Перетягніть, щоб розширити рядок пошуку (подвійне клацання для скидання)',
+  deviceAnnounced: (name: string): string => `${name} оголосив про себе в мережі.`,
 };

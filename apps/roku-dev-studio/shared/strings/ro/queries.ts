@@ -83,6 +83,10 @@ export const queries = {
     'sgperf': 'Duratele operațiilor pe noduri și procentul de rendezvous',
     'sgversion': 'Suprascrie modelul de observatori rsg_version din manifest',
     'fps-display': 'Pornește sau oprește indicatorul pe ecran de FPS și memorie liberă',
+    'clear-launch-caches': 'Golește toate cache-urile care afectează timpul de lansare al aplicației, înainte de o măsurare la pornire la rece',
+    'bsprof-resume': 'Reia profilerul BrightScript (necesită bs_prof_enabled=true în manifest)',
+    'bsprof-status': 'Dacă profilerul BrightScript rulează',
+    'bsprof-pause': 'Pune pe pauză profilerul BrightScript',
   },
 
   // Shared error / status text (rendered into the results output)
@@ -93,7 +97,7 @@ export const queries = {
   failedToConnectTelnet: (err?: string): string => `Conectarea la Telnet (port 8080) a eșuat: ${err}`,
   noOutputReceived: 'Nu s-a primit niciun rezultat',
   noOutputFromCommand: 'Nu s-a primit niciun rezultat de la comandă.',
-
+  commandAccepted: (command: string): string => `${command} trimisă. Această comandă nu afișează nimic; dispozitivul doar o execută.`,
   // Remove Plugin
   enterAppId: 'Introduceți un App ID',
   removePluginTitle: (appId: string): string => `Eliminați pluginul „${appId}”?`,

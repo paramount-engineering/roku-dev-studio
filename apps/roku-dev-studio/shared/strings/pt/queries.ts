@@ -85,6 +85,10 @@ export const queries = {
     'sgperf': 'Tempos das operações de nós e porcentagem de rendezvous',
     'sgversion': 'Sobrescrever o modelo de observadores rsg_version do manifest',
     'fps-display': 'Ligar ou desligar o medidor na tela de FPS e memória livre',
+    'clear-launch-caches': 'Limpa todos os caches que afetam o tempo de inicialização do app, antes de medir uma inicialização a frio',
+    'bsprof-resume': 'Retoma o profiler do BrightScript (requer bs_prof_enabled=true no manifest)',
+    'bsprof-status': 'Se o profiler do BrightScript está em execução',
+    'bsprof-pause': 'Pausa o profiler do BrightScript',
   },
 
   // Shared error / status text (rendered into the results output)
@@ -95,7 +99,7 @@ export const queries = {
   failedToConnectTelnet: (err?: string): string => `Falha ao conectar ao Telnet (porta 8080): ${err}`,
   noOutputReceived: 'Nenhuma saída recebida',
   noOutputFromCommand: 'Nenhuma saída recebida do comando.',
-
+  commandAccepted: (command: string): string => `${command} enviado. Este comando não imprime nada; o dispositivo apenas o executa.`,
   // Remove Plugin
   enterAppId: 'Insira um App ID',
   removePluginTitle: (appId: string): string => `Remover o plugin "${appId}"?`,

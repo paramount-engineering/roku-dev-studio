@@ -43,6 +43,7 @@ import { tryDemoApp } from './try-demo-app.js';
 import { crashReport } from './crashReport.js';
 import { portTerminal } from './port-terminal.js';
 import { toolRequests } from './tool-requests.js';
+import { packager } from './packager.js';
 import { es } from './es/index.js';
 import { uk } from './uk/index.js';
 import { pl } from './pl/index.js';
@@ -78,6 +79,7 @@ const en = {
   crashReport,
   portTerminal,
   toolRequests,
+  packager,
 } as const;
 
 /** Shape shared by every locale catalog (deep-readonly, literal-typed via `en`). */

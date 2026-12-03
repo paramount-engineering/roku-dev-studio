@@ -40,4 +40,5 @@ export const ui = {
 
   // Centered header-search box: drag-to-resize handle tooltip
   resizeSearchTitle: 'Trageți pentru a lărgi bara de căutare (dublu clic pentru a reseta)',
+  deviceAnnounced: (name: string): string => `${name} s-a anunțat în rețea.`,
 };
