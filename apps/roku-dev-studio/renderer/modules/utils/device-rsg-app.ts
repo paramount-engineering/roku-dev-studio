@@ -35,6 +35,8 @@ interface Binding {
   probe: boolean;
   resolvedForSerial: string;
   probing: boolean;
+  /** Dev app name from the last active-app poll (null when the dev app is not in front) — what a detection is named after. */
+  activeDevAppName: string | null;
 }
 
 const bindings = new WeakMap<Element, Binding>();
@@ -67,7 +69,7 @@ function subscribeProjectPush(): void {
 /** Attach the tab's device object, resolve the persisted info once, and start the live probe. Idempotent. */
 export function bindRsgAppPanel(panel: HTMLElement, device: RsgAppDevice, opts: { probe: boolean }): void {
   if (bindings.has(panel)) return;
-  const b: Binding = { device, probe: opts.probe, resolvedForSerial: device.serialNumber || '', probing: false };
+  const b: Binding = { device, probe: opts.probe, resolvedForSerial: device.serialNumber || '', probing: false, activeDevAppName: null };
   bindings.set(panel, b);
   panels.add(panel);
   subscribeProjectPush();
@@ -87,7 +89,8 @@ export function bindRsgAppPanel(panel: HTMLElement, device: RsgAppDevice, opts: 
       stampRunning(panel, b, false);
       return;
     }
-    void followRecord(panel, b, detail.active === true ? detail.name ?? null : null);
+    b.activeDevAppName = detail.active === true ? detail.name ?? null : null;
+    void followRecord(panel, b, b.activeDevAppName);
     void probe(panel, b);
   });
 }
@@ -131,7 +134,10 @@ export async function markRsgAppDetected(panel: HTMLElement, title: string): Pro
   // (title + rsgVersion only) overwrites the full one and loses the source-map binding.
   await refreshRsgAppInfo(panel);
   if (b.device.rsgApp) return;
-  await writeInfo(panel, b, { title, rsgVersion: '2.0', at: Date.now() });
+  // The poll's name is fresher than the Dev App card's: after an install outside RDS the card still shows the previous
+  // package until its next apps fetch, and a record under that name is retired by the next poll and re-stamped here —
+  // forever. The inspector only answers while the TypeScript app is in front, so the poll saw its name.
+  await writeInfo(panel, b, { title: b.activeDevAppName || title, rsgVersion: '2.0', at: Date.now() });
 }
 
 /**
