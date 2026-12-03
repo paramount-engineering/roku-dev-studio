@@ -2802,7 +2802,7 @@ export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
     'keypress', 'input_text', 'launch_app', 'deep_link', 'ecp_query', 'query_app_ui', 'ecp_post', 'screenshot',
     'get_app_icon', 'device_performance_metrics'
   ],
-  Sideloading: ['sideload', 'delete_sideload'],
+  Sideloading: ['sideload', 'delete_sideload', 'create_package'],
   'Telnet & Console': ['telnet_connect', 'telnet_disconnect', 'get_telnet_log', 'console_monitor_findings'],
   'App Connector & RALE': [
     'app_connector_connect', 'app_connector_disconnect', 'app_function', 'list_app_connector_functions', 'rale_command',

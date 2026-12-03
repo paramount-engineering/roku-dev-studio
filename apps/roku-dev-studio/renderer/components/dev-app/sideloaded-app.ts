@@ -218,9 +218,12 @@ export function setupSideloadedApp(
 
   /** Periodic device active check: refresh Launch + screenshot gate from /query/active-app */
   panel.addEventListener('dev-app-active-polled', (e: Event) => {
-    const ce = e as CustomEvent<{ active: boolean }>;
+    const ce = e as CustomEvent<{ active: boolean; name?: string | null }>;
     if (!ce.detail || typeof ce.detail.active !== 'boolean') return;
     applyDevAppForegroundFromActiveQuery(ce.detail.active);
+    // The dev slot is in front under a name this card does not show: the package was replaced outside RDS (an IDE
+    // deploy, `rk dev`, the device's installer page) while this tab sat here — fetch the card again.
+    if (ce.detail.active && ce.detail.name && currentAppName && ce.detail.name !== currentAppName) checkSideloadedApp();
   });
   
   if (refreshSideloadedBtn) {

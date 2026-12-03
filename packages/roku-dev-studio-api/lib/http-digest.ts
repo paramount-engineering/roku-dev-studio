@@ -170,10 +170,12 @@ interface HttpDigestRequestOptions {
   body?: Buffer;
   headers?: Record<string, string>;
   timeoutMs?: number;
+  /** Response cap; the 12 MB default suits HTML pages, a signed `.pkg` download needs more. */
+  maxResponseBytes?: number;
 }
 
 function httpDigestRequestOnce(options: HttpDigestRequestOptions): Promise<{ statusCode: number; body: Buffer }> {
-  const { ip, password, path, method, body, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const { ip, password, path, method, body, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS, maxResponseBytes } = options;
 
   return new Promise((resolve, reject) => {
     // A single HTTP round. The body is streamed ONLY on `withBody` rounds, which
@@ -246,7 +248,7 @@ function httpDigestRequestOnce(options: HttpDigestRequestOptions): Promise<{ sta
             return;
           }
 
-          void readResponseBody(res)
+          void readResponseBody(res, maxResponseBytes)
             .then((responseBody) => {
               resolve({ statusCode: status, body: responseBody });
             })

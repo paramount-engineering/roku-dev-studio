@@ -30,7 +30,8 @@ export function remoteHttpRequest(
   pathStr: string,
   method = 'GET',
   body: Record<string, unknown> | null = null,
-  timeout = 15000
+  timeout = 15000,
+  maxResponseBytes = MAX_RESPONSE_BYTES
 ): Promise<any> {
   return new Promise((resolve) => {
     if (!isSafeRelayUrl(serverUrl)) {
@@ -67,7 +68,7 @@ export function remoteHttpRequest(
           data += chunk;
           // Defensive cap: these endpoints return small JSON; bail on anything
           // absurd so a rogue/broken server can't balloon memory.
-          if (data.length > MAX_RESPONSE_BYTES) {
+          if (data.length > maxResponseBytes) {
             aborted = true;
             res.destroy();
             resolve({ success: false, error: 'Response too large' });

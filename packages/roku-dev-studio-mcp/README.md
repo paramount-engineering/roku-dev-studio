@@ -13,7 +13,7 @@ Each row is one supported host (ChatGPT Desktop, Codex, Claude Desktop, Claude C
 The server exposes **two surfaces** so the agent can pick the right tool for the job, not be forced to wrap everything in a script:
 
 1. **Direct device ops** — one-shot tools that do exactly one thing and return immediately:
-   `keypress`, `launch_app`, `input_text`, `deep_link`, `ecp_query`, `ecp_post`, `rale_command`, `app_function`, `screenshot`, `sideload`, `delete_sideload`, `test_connection`, `scan_devices`, `get_app_icon`, `app_connector_connect`, `app_connector_disconnect`, `telnet_connect`, `get_telnet_log`, `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`, plus bespoke helpers (`connect_device`, `rale_get_node_by_id`, `query_app_ui`).
+   `keypress`, `launch_app`, `input_text`, `deep_link`, `ecp_query`, `ecp_post`, `rale_command`, `app_function`, `screenshot`, `sideload`, `delete_sideload`, `create_package`, `test_connection`, `scan_devices`, `get_app_icon`, `app_connector_connect`, `app_connector_disconnect`, `telnet_connect`, `get_telnet_log`, `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`, plus bespoke helpers (`connect_device`, `rale_get_node_by_id`, `query_app_ui`).
 2. **Action Scripts** — `validate_script` + `send_script_to_builder`. The script lands in the Action Scripts Builder for the human to review and run; nothing executes automatically. Only when the user turns on Settings → Action Scripts → "Let AI Agents Run Action Scripts" do `run_action_script` + `get_action_script_run` let an agent run a validated script in the Executor and read back its results.
 
 The picker rule (lives in the server's `instructions`, in the `roku-dev-studio://quick-start.md` resource, and in the `roku-action-script-quickstart` prompt): **single deterministic action → direct op**; **multi-step / conditional / polling / saved-or-reviewed flow → Action Script**.
@@ -189,7 +189,7 @@ Agents suggest tools that would make their work faster or more efficient; the us
 
 Every entry in `ALL_OPS` is wired into the MCP catalog by `opToMcpTool` in `tools.ts`. Today that produces these tools, each with `annotations` set from the op descriptor:
 
-`keypress`, `launch_app`, `input_text`, `deep_link`, `ecp_query`, `ecp_post`, `test_connection`, `get_app_icon`, `sideload`, `delete_sideload`, `screenshot`, `scan_devices`, `rale_command`, `app_connector_connect`, `app_connector_disconnect`, `app_function`, `get_telnet_log`, `telnet_connect`, `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`.
+`keypress`, `launch_app`, `input_text`, `deep_link`, `ecp_query`, `ecp_post`, `test_connection`, `get_app_icon`, `sideload`, `delete_sideload`, `create_package`, `screenshot`, `scan_devices`, `rale_command`, `app_connector_connect`, `app_connector_disconnect`, `app_function`, `get_telnet_log`, `telnet_connect`, `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`.
 
 The `ip` field on the op's input schema is rewritten into an agent-friendly `device: <IP or serial>` field by `agentFacingSchema`; the bridge resolves `device` back to `ip` server-side.
 
@@ -297,7 +297,7 @@ For tools that need live RALE / App Connector / Builder access, the bridge IPCs 
 | `McpBridgeToolRequest/Result` | – | Generic dispatch for renderer-owned tools (full `rale_command` writes, `app_connector_connect`/`disconnect`, telnet). |
 | `McpBridgeConnectRequest/Result` | – | Open / focus a device tab. |
 | `McpBridgeDropScript / McpBridgeDropScriptResult` | – | Drop a validated script into the Builder. |
-| `McpBridgeStoredPasswordRequest/Result` | – | When the agent omits `password` for `sideload` / `delete_sideload` / `screenshot`, the bridge asks the renderer for the value the user told the device panel to **Remember**. Never written to disk by the bridge. |
+| `McpBridgeStoredPasswordRequest/Result` | – | When the agent omits `password` for `sideload` / `delete_sideload` / `create_package` / `screenshot`, the bridge asks the renderer for the value the user told the device panel to **Remember**. Never written to disk by the bridge. |
 | `McpBridgeAgentAction` | (main → renderer) | Non-blocking toast on agent-initiated actions; destructive ops use `level: 'destructive'`, others `info`. |
 
 ### Password handling
@@ -382,7 +382,7 @@ Cursor caches the tool / resource / prompt list at `~/.cursor/projects/<project>
 1. **Cursor → Settings → MCP** → toggle `user-roku-dev-studio` off, then on. Cursor respawns the child process and re-runs discovery.
 2. *Or* `rm -rf ~/.cursor/projects/<project>/mcps/user-roku-dev-studio` and restart Cursor.
 
-After refresh you should see 77 tools (56 bespoke + 21 op-backed), 11 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
+After refresh you should see 78 tools (56 bespoke + 22 op-backed), 11 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
 
 ## Design background
 

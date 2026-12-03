@@ -23,6 +23,8 @@ export interface LanSample {
   at: number;
   /** When this host last answered (ms), null if never in this process. */
   lastOkAt: number | null;
+  /** When the current run of failures began (ms), null after a success. */
+  failingSince: number | null;
 }
 
 export interface LanVerdict {
@@ -42,6 +44,12 @@ export const LAN_WINDOW_MS = 20_000;
 export const LAN_RECENT_OK_MS = 120_000;
 /** Distinct same-subnet hosts needed before the verdict flips. */
 export const LAN_MIN_HOSTS = 2;
+/**
+ * A host counts only once it has kept failing this long (first to latest failure of the run). A Wi-Fi roam or
+ * a wake from sleep refuses every request instantly for a second or two, exactly like a block — a block keeps
+ * failing the next probes, a glitch does not (2026-12-03: blocked/restored toast pairs on a healthy LAN).
+ */
+export const LAN_CONFIRM_MS = 5_000;
 
 type Iface = { family: string | number; internal: boolean; address: string; netmask?: string };
 
@@ -70,16 +78,17 @@ export function isLocalSubnet(ip: string, interfaces: Record<string, Iface[] | u
 /**
  * Verdict from the latest sample per same-subnet host:
  * - any success inside the window → not blocked;
- * - ≥ LAN_MIN_HOSTS hosts whose last failure is a hard code → blocked, certain;
- * - ≥ LAN_MIN_HOSTS hosts that answered within LAN_RECENT_OK_MS and now time out → blocked, likely;
+ * - ≥ LAN_MIN_HOSTS hosts failing for ≥ LAN_CONFIRM_MS whose last failure is a hard code → blocked, certain;
+ * - ≥ LAN_MIN_HOSTS such hosts that answered within LAN_RECENT_OK_MS and now time out → blocked, likely;
  * - otherwise not blocked (one unreachable device is just one unreachable device).
  */
 export function classifyLan(samples: Iterable<LanSample>, now: number): LanVerdict {
   const recent = [...samples].filter((s) => now - s.at <= LAN_WINDOW_MS);
   if (recent.some((s) => s.ok)) return { blocked: false, confidence: null, code: null };
-  const hard = recent.filter((s) => s.code != null && LAN_HARD_CODES.has(s.code));
+  const confirmed = recent.filter((s) => s.failingSince != null && s.at - s.failingSince >= LAN_CONFIRM_MS);
+  const hard = confirmed.filter((s) => s.code != null && LAN_HARD_CODES.has(s.code));
   if (new Set(hard.map((s) => s.ip)).size >= LAN_MIN_HOSTS) return { blocked: true, confidence: 'certain', code: hard[0].code };
-  const soft = recent.filter(
+  const soft = confirmed.filter(
     (s) => s.code != null && LAN_TIMEOUT_CODES.has(s.code) && s.lastOkAt != null && s.at - s.lastOkAt <= LAN_RECENT_OK_MS
   );
   if (new Set(soft.map((s) => s.ip)).size >= LAN_MIN_HOSTS) return { blocked: true, confidence: 'likely', code: soft[0].code };

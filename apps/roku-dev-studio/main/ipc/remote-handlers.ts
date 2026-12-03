@@ -36,6 +36,8 @@ import { notifyDebuggerReattach } from './debugger-handlers';
 import { relayBrsDebugDriver, relayTsDebugDriver, type BrsDebugDriver } from '../relay-debug-client';
 import { SYSTEM_TELNET_DEFAULT_PORT, normalizeSystemTelnetPort, systemTelnetConnectionId } from './telnet-handlers';
 import { createHeldPool, type SystemTelnetConnectResult, type SystemTelnetHolder } from './held-console-pool';
+import { createConsoleTaps, runConsoleCommandOnce } from './console-command-once';
+import type { DevWebTransport } from 'roku-dev-studio-api/lib/dev-web-transport';
 import { broadcastToPortTerminals } from '../port-terminal-broadcast';
 import { recallDebugZip, rememberDebugZip } from '../debug-sideload-memory';
 
@@ -932,7 +934,10 @@ async function pollRemoteSystemTelnet(conn: RemoteSystemTelnetConn): Promise<voi
   const r = await remoteHttpRequest(conn.serverUrl, systemTelnetPath(conn.ip, '/telnet-system/data', conn.port), 'GET', null, 5000);
   if (conn.stopped) return;
   if (r && r.success) {
-    if (typeof r.data === 'string' && r.data) emitRemoteSystemTelnet(IPC.TelnetSystemData, conn, { data: r.data });
+    if (typeof r.data === 'string' && r.data) {
+      emitRemoteSystemTelnet(IPC.TelnetSystemData, conn, { data: r.data });
+      remoteTaps.emit(remoteConsoleId(conn.serverUrl, conn.ip, conn.port), r.data);
+    }
   } else if (r && r.error === 'Not connected') {
     // The relay dropped the Roku socket (device reboot, its 30-min idle sweep) — surface it as a
     // disconnect so the Ports window offers Reconnect and one-shot consumers dial fresh next time.
@@ -970,6 +975,55 @@ export function disconnectRemoteSystemTelnet(serverUrl: string, ip: string, port
 
 export async function sendRemoteSystemTelnet(serverUrl: string, ip: string, port: number, command: string): Promise<{ success: boolean; error?: string }> {
   return await remoteHttpRequest(serverUrl, systemTelnetPath(ip, '/telnet-system/send', port), 'POST', { command });
+}
+
+/** Main-side listeners on relay 8080 text (the one-shot runner below); the renderer gets the same text over IPC. */
+const remoteTaps = createConsoleTaps();
+const remoteConsoleId = (serverUrl: string, ip: string, port: number): string => `${serverUrl}|${systemTelnetConnectionId(ip, port)}`;
+
+/** Relay twin of `runSystemTelnetCommandOnce` (telnet-handlers.ts): one 8080 command through this pool, so a Ports
+ *  window holding the relay console is reused and the disconnect is a no-op then. */
+export function runRemoteSystemTelnetCommandOnce(
+  serverUrl: string,
+  ip: string,
+  command: string,
+  timeoutMs = 10000,
+  isComplete?: (sinceCommand: string) => boolean
+): Promise<{ success: boolean; data?: string; error?: string }> {
+  const port = SYSTEM_TELNET_DEFAULT_PORT;
+  return runConsoleCommandOnce({
+    connect: () => connectRemoteSystemTelnet(serverUrl, ip, port),
+    send: (cmd) => sendRemoteSystemTelnet(serverUrl, ip, port, cmd),
+    tap: remoteTaps.tapFor(remoteConsoleId(serverUrl, ip, port)),
+    disconnect: () => disconnectRemoteSystemTelnet(serverUrl, ip, port)
+  }, command, timeoutMs, isComplete);
+}
+
+/** A signed `.pkg` rides back base64 inside JSON — allow well beyond the 8 MB the other relay replies get. */
+const RELAY_DEV_WEB_MAX_RESPONSE_BYTES = 512 * 1024 * 1024;
+
+/**
+ * The relay's `POST /device/:ip/dev-web` Digest proxy as the `DevWebTransport` lib/package-signing.ts runs on
+ * (Application Packager + MCP `create_package` for a relay device): one developer-web round per call, bodies
+ * base64 both ways; ECP goes through the relay's `/query/*` like every other relay query. A relay without the
+ * route answers 404 `Not Found` — packager-handlers.ts checks `capabilities.devWeb` first and says so instead.
+ */
+export function relayDevWebTransport(serverUrl: string, ip: string, password: string): DevWebTransport {
+  return {
+    request: async (o) => {
+      const r = await remoteHttpRequest(serverUrl, devicePath(ip, '/dev-web'), 'POST', {
+        password,
+        path: o.path,
+        method: o.method,
+        ...(o.body ? { body: o.body.toString('base64') } : {}),
+        ...(o.headers?.['Content-Type'] ? { contentType: o.headers['Content-Type'] } : {}),
+        ...(o.timeoutMs ? { timeoutMs: o.timeoutMs } : {})
+      }, (o.timeoutMs ?? 120000) + 5000, RELAY_DEV_WEB_MAX_RESPONSE_BYTES);
+      if (!r || !r.success) throw new Error((r && typeof r.error === 'string' && r.error) || 'Relay request failed');
+      return { statusCode: Number(r.statusCode) || 0, body: Buffer.from(typeof r.body === 'string' ? r.body : '', 'base64') };
+    },
+    ecp: (p) => remoteHttpRequest(serverUrl, devicePath(ip, p))
+  };
 }
 
 /** Lease the server-wide debugger SSE stream for a Ports window's 8081 tab, so wire frames flow

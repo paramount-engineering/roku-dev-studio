@@ -3,6 +3,7 @@
 import { escapeHtml } from '../../modules/utils/index.js';
 import { rendererWarn } from '../../modules/utils/logger.js';
 import {
+  isShortReplyCommand,
   processTelnetSystemCommandOutput,
   runTelnetSystemCommandSession
 } from '../../modules/utils/telnet-system-command-run.js';
@@ -70,6 +71,13 @@ export function setupTelnetCommands(
           outputArea.originalContent = processedOutput;
           outputArea.display(
             `<pre style="margin: 0; white-space: pre; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #e0e0e0; line-height: 1.5; overflow-x: auto;">${escapeHtml(processedOutput)}</pre>`,
+            true
+          );
+        } else if (isShortReplyCommand(command)) {
+          // Echo + prompt only: the device accepted it and has nothing to print.
+          outputArea.originalContent = S.queries.commandAccepted(command);
+          outputArea.display(
+            `<div style="color: var(--text-secondary);"><p>${escapeHtml(S.queries.commandAccepted(command))}</p></div>`,
             true
           );
         } else if (output && output.length > 0) {

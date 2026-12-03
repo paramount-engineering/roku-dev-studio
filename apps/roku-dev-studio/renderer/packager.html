@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Same CSP as fiddle.html minus Monaco's blob: workers; fonts come from Google Fonts like every window. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:;" />
+  <title data-i18n="packager.heading">Application Packager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="design-tokens.css" />
+  <!-- Window chrome (header, device picker, buttons, modal, terminal) is Fiddle's; packager.css adds the cards. -->
+  <link rel="stylesheet" href="fiddle.css" />
+  <link rel="stylesheet" href="packager.css" />
+</head>
+<body class="fiddle-page packager-page">
+  <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+    <symbol id="icon-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/> </symbol>
+    <symbol id="icon-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/> </symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/> </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/> </symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/> </symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/> </symbol>
+    <symbol id="icon-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/> </symbol>
+    <symbol id="icon-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/> </symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/> </symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/> </symbol>
+    <symbol id="icon-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/> </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/> </symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M18 6 6 18"/><path d="m6 6 12 12"/> </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"> <polyline points="20 6 9 17 4 12"/> </symbol>
+  </svg>
+
+  <header class="fiddle-header">
+    <div class="fiddle-header-left">
+      <div class="fiddle-brand">
+        <span class="fiddle-brand-badge"><span class="icon icon-sm"><svg><use href="#icon-package"/></svg></span></span>
+        <div class="fiddle-brand-copy">
+          <h1 data-i18n="packager.heading">Application Packager</h1>
+          <p class="fiddle-subtitle" data-i18n="packager.subtitle">Sign the sideloaded app into a .pkg, rekey this device, or generate a signing key.</p>
+        </div>
+      </div>
+    </div>
+    <div class="fiddle-header-center">
+      <label class="fiddle-device-picker">
+        <span class="fiddle-picker-label" data-i18n="fiddle.deviceLabel">Device</span>
+        <div class="fiddle-picker-row">
+          <select id="pkDeviceSelect" aria-label="Select a device" data-i18n-aria-label="fiddle.selectDevice"></select>
+          <button type="button" id="pkRefreshBtn" class="fiddle-picker-refresh motion-keep" title="Scan for Devices" aria-label="Scan for Devices" data-i18n-title="fiddle.scanForDevices" data-i18n-aria-label="fiddle.scanForDevices">
+            <span class="icon icon-sm"><svg><use href="#icon-refresh"/></svg></span>
+          </button>
+        </div>
+      </label>
+    </div>
+    <!-- Key state badge: amber "No Signing Key", or green with the full developer id + Copy. -->
+    <div class="fiddle-header-right">
+      <span id="pkKeyBadge" class="pk-key-badge none" hidden>
+        <span class="pk-key-badge-id"><span class="icon icon-xs"><svg><use href="#icon-key"/></svg></span><span id="pkKeyBadgeText" class="pk-key-badge-text privacy-sensitive"></span></span>
+        <button type="button" id="pkCopyDevId" class="pk-key-badge-copy" title="Copy Developer ID" aria-label="Copy Developer ID" data-i18n-title="packager.copyDevId" data-i18n-aria-label="packager.copyDevId"><span class="icon icon-xs"><svg><use href="#icon-copy"/></svg></span></button>
+      </span>
+    </div>
+  </header>
+
+  <main class="pk-main">
+    <div class="pk-col pk-col-form">
+      <section class="pk-card">
+        <div class="pk-card-h"><span class="icon icon-sm"><svg><use href="#icon-key"/></svg></span><span data-i18n="packager.signingKeyCard">Signing Key</span></div>
+        <div class="pk-rows">
+          <button type="button" id="pkRekeyBtn" class="pk-act-row" disabled>
+            <span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span>
+            <span data-i18n="packager.rekeyRow">Rekey from .pkg…</span>
+            <span class="pk-act-desc" data-i18n="packager.rekeyDesc">Replace the key with one from a signed package</span>
+          </button>
+          <button type="button" id="pkGenkeyBtn" class="pk-act-row" disabled>
+            <span class="icon icon-xs"><svg><use href="#icon-key"/></svg></span>
+            <span data-i18n="packager.genkeyRow">Generate New Key</span>
+            <span class="pk-act-desc" data-i18n="packager.genkeyDesc">New key on this device · password shown once</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="pk-card">
+        <div class="pk-card-h">
+          <span class="icon icon-xs"><svg><use href="#icon-package"/></svg></span><span data-i18n="packager.packageCard">Package</span>
+          <!-- Mirrors the device's dev slot: "name · vX · dev" or the empty-state text (set from packager.ts). -->
+          <span id="pkAppSub" class="pk-sub empty"></span>
+        </div>
+        <div id="pkPackageBody" class="pk-card-b">
+          <div id="pkNote" class="pk-note" hidden><span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span><span id="pkNoteText"></span></div>
+          <label class="pk-field">
+            <span data-i18n="packager.signingPasswordLabel">Signing Password</span>
+            <div class="pk-pw">
+              <span class="pk-seg pk-seg-l" tabindex="0" title="The password Roku printed when this key was generated." data-i18n-title="packager.signingPasswordInfo"><span class="icon icon-xs"><svg><use href="#icon-info"/></svg></span></span>
+              <input type="password" id="pkSigningPassword" class="pk-input" autocomplete="off" spellcheck="false" placeholder="Enter Signing Password" data-i18n-placeholder="packager.signingPasswordPlaceholder" />
+              <button type="button" id="pkRememberBtn" class="pk-seg pk-seg-r" aria-pressed="false" title="Remember for this Developer ID" data-i18n-title="packager.rememberToggle" aria-label="Remember for this Developer ID" data-i18n-aria-label="packager.rememberToggle"><span class="icon icon-xs"><svg><use href="#icon-save"/></svg></span></button>
+            </div>
+          </label>
+          <div class="pk-field">
+            <span data-i18n="packager.saveToLabel">Save To</span>
+            <div class="folder-action-row">
+              <div class="folder-integrated">
+                <div id="pkFolderPath" class="folder-integrated-path privacy-sensitive empty"></div>
+                <button type="button" id="pkChooseFolder" class="folder-integrated-btn" title="Choose Folder…" data-i18n-title="packager.chooseFolder">
+                  <span class="icon icon-xs pk-folder-ico"><svg><use href="#icon-folder"/></svg></span><span class="pk-folder-txt" data-i18n="packager.chooseFolder">Choose Folder…</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="pk-field">
+            <label for="pkFileName" data-i18n="packager.fileNameLabel">File Name</label>
+            <input type="text" id="pkFileName" class="pk-input pk-input-solo pk-mono" autocomplete="off" spellcheck="false" />
+            <p id="pkSavedAs" class="pk-hint pk-hint-one"></p>
+          </div>
+          <div class="pk-actions">
+            <button type="button" id="pkCreateBtn" class="btn btn-primary" disabled>
+              <span class="icon icon-xs"><svg><use href="#icon-package"/></svg></span>
+              <span data-i18n="packager.createPackage">Create Package</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="pk-col">
+      <section class="pk-card pk-card-fill">
+        <div class="pk-card-h">
+          <span class="icon icon-sm icon-cyan"><svg><use href="#icon-terminal"/></svg></span><span data-i18n="packager.activityCard">Activity</span>
+          <span class="fiddle-pane-spacer"></span>
+          <button type="button" id="pkClearBtn" class="btn btn-ghost btn-icon" title="Clear Activity" aria-label="Clear Activity" data-i18n-title="packager.clearActivity" data-i18n-aria-label="packager.clearActivity">
+            <span class="icon icon-sm"><svg><use href="#icon-trash"/></svg></span>
+          </button>
+        </div>
+        <div id="pkActivity" class="fiddle-terminal" role="log" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- One password prompt: the developer password (Continue) or a .pkg's signing password for Rekey (red Rekey). -->
+  <div id="pkPromptModal" class="modal-overlay active fiddle-modal-overlay" hidden aria-hidden="true">
+    <div class="modal fiddle-modal" role="dialog" aria-modal="true" aria-labelledby="pkPromptTitle">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="icon icon-md icon-accent"><svg><use href="#icon-lock"/></svg></span>
+          <span id="pkPromptTitle" class="modal-title"></span>
+        </div>
+        <button type="button" class="modal-close" id="pkPromptClose" aria-label="Close" data-i18n-aria-label="common.close">
+          <span class="icon icon-sm"><svg><use href="#icon-x"/></svg></span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="pkPromptDevice" class="fiddle-modal-device"></p>
+        <p id="pkPromptHint" class="fiddle-modal-hint"></p>
+        <label class="fiddle-field">
+          <span data-i18n="fiddle.passwordLabel">Password</span>
+          <input type="password" id="pkPromptInput" autocomplete="off" spellcheck="false" />
+        </label>
+        <p id="pkPromptError" class="fiddle-modal-error" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="pkPromptCancel" data-i18n="common.cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="pkPromptSubmit"></button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./dist/components/packager/packager.js"></script>
+</body>
+</html>

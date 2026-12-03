@@ -72,6 +72,10 @@ export const ECP_REFERENCE: readonly EcpRefEntry[] = [
   { id: 'sgnodes-id', method: '8080', path: 'sgnodes {nodeId}', tags: ['scenegraph', 'nodes'] },
   { id: 'sgperf', method: '8080', path: 'sgperf {start|clear|report|stop}', tags: ['scenegraph', 'performance', 'rendezvous'] },
   { id: 'sgversion', method: '8080', path: 'sgversion {force|default} {1.0|1.1}', tags: ['scenegraph', 'rsg_version', 'observer'] },
+  { id: 'clear-launch-caches', method: '8080', path: 'clear_launch_caches', quick: 'queryClearLaunchCaches', tags: ['launch', 'cache', 'cold', 'performance'] },
+  { id: 'bsprof-resume', method: '8080', path: 'bsprof-resume', quick: 'qsBsProfiler', tags: ['profiler', 'brightscript', 'bs_prof'] },
+  { id: 'bsprof-status', method: '8080', path: 'bsprof-status', quick: 'qsBsProfiler', tags: ['profiler', 'brightscript', 'bs_prof'] },
+  { id: 'bsprof-pause', method: '8080', path: 'bsprof-pause', quick: 'qsBsProfiler', tags: ['profiler', 'brightscript', 'bs_prof'] },
   { id: 'fps-display', method: '8080', path: 'fps_display {0|1}', tags: ['fps', 'overlay', 'memory'] }
 ];
 

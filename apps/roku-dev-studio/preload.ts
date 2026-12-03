@@ -66,6 +66,18 @@ contextBridge.exposeInMainWorld('roku', {
     // Return cleanup function
     return () => ipcRenderer.removeListener(IPC.RokuDeviceFound, handler);
   },
+
+  // Passive mDNS: a Roku announced itself (device shape as onDeviceFound) / said goodbye ({ ip, serial? })
+  onDeviceAnnounced: (callback: (device: unknown) => void) => {
+    const handler = (_event: IpcRendererEvent, device: unknown) => callback(device);
+    ipcRenderer.on(IPC.RokuDeviceAnnounced, handler);
+    return () => ipcRenderer.removeListener(IPC.RokuDeviceAnnounced, handler);
+  },
+  onDeviceGoodbye: (callback: (data: { ip: string; serial?: string }) => void) => {
+    const handler = (_event: IpcRendererEvent, data: { ip: string; serial?: string }) => callback(data);
+    ipcRenderer.on(IPC.RokuDeviceGoodbye, handler);
+    return () => ipcRenderer.removeListener(IPC.RokuDeviceGoodbye, handler);
+  },
   
   // Test connection to a specific IP
   testConnection: (ip: string) => ipcRenderer.invoke(IPC.RokuTestConnection, { ip }),
@@ -961,6 +973,15 @@ contextBridge.exposeInMainWorld('roku', {
   /** Open the Fiddle window with a device snapshot supplied by the main renderer. */
   openFiddle: (payload: { devices: unknown[]; initialDeviceId?: string | null }) =>
     ipcRenderer.send(IPC.FiddleOpen, payload),
+
+  /** File menu "Application Packager" → same round trip as Fiddle; the Packager window then rides the Fiddle device pushes. */
+  onOpenPackagerRequested: (callback: () => void) => {
+    const handler = () => callback();
+    ipcRenderer.on(IPC.PackagerOpen, handler);
+    return () => ipcRenderer.removeListener(IPC.PackagerOpen, handler);
+  },
+  openPackager: (payload: { devices: unknown[]; initialDeviceId?: string | null }) =>
+    ipcRenderer.send(IPC.PackagerOpen, payload),
 
   /** Push fresh device snapshots to any open Fiddle windows. */
   pushFiddleDevices: (payload: { devices: unknown[] }) =>

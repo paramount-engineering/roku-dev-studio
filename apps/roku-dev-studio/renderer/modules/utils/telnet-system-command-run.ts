@@ -57,6 +57,22 @@ const DEFAULT_COMPLETE: TelnetCompleteThresholds = {
   maxDataLength: 10000
 };
 
+/** Commands that answer with a prompt only, or one short line: done as soon as the prompt shows
+ *  (a bare `>` IS the whole reply to `fps_display`, so no byte minimum), else after 1.5 s of data.
+ *  The verbose defaults above would wait out the full connect timeout on every toggle. */
+export const SHORT_REPLY_COMPLETE: TelnetCompleteThresholds = {
+  substantialDataThreshold: 0,
+  minWaitTime: 1500,
+  minDataAfterWait: 0,
+  maxDataLength: 2000
+};
+
+/** The catalog's `shortReply` console commands, matched by first token (`fps_display`, `logrendezvous`, `bsprof-status`, …). */
+export function isShortReplyCommand(command: string): boolean {
+  const first = command.trim().split(/\s+/)[0] ?? '';
+  return (window.rdsCatalogs?.TELNET_COMMANDS ?? []).some((c) => c.shortReply === true && c.command.split(' ')[0] === first);
+}
+
 /**
  * Strip telnet noise and echo of `command` from raw session output (matches Query tab behavior).
  */
@@ -129,8 +145,9 @@ export async function runTelnetSystemCommandSession(
 > {
   const onStatus = options?.onStatus;
   const shouldStop = options?.shouldStop;
-  const completeThresholds = options?.completeThresholds ?? DEFAULT_COMPLETE;
-  const postCompleteSettleMs = options?.postCompleteSettleMs ?? 300;
+  const short = isShortReplyCommand(command);
+  const completeThresholds = options?.completeThresholds ?? (short ? SHORT_REPLY_COMPLETE : DEFAULT_COMPLETE);
+  const postCompleteSettleMs = options?.postCompleteSettleMs ?? (short ? 0 : 300);
 
   let allData = '';
   let commandSent = false;

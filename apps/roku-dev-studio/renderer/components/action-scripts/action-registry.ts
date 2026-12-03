@@ -31,9 +31,11 @@ type CatalogsShape = {
   PASSWORD_STEP_TYPES: readonly string[];
   KEYPRESS_GROUPS: ReadonlyArray<{ label: string; keys: ReadonlyArray<{ value: string; label: string }> }>;
   KEYPRESS_OPTIONS: readonly string[];
-  QUERY_PRESETS: ReadonlyArray<{ endpoint: string; label: string }>;
+  QUERY_PRESETS: ReadonlyArray<{ endpoint: string; label: string; group: 'ecp' | 'console' }>;
   POST_PRESETS: ReadonlyArray<{ endpoint: string; label: string }>;
   SYSTEM_TELNET_PRESETS: ReadonlyArray<{ telnetCommand: string; label: string }>;
+  TELNET_COMMANDS: ReadonlyArray<{ command: string; label: string; shortReply?: boolean }>;
+  telnetCommandForQueryEndpoint: (endpoint: unknown) => string | null;
   WAIT_SOURCES: readonly string[];
   IF_SOURCES: readonly string[];
   MEDIA_PLAYER_STATES: ReadonlyArray<{ value: string; label: string }>;
@@ -81,16 +83,11 @@ export const KEYPRESS_GROUPS = getCatalogs().KEYPRESS_GROUPS;
 export const KEYPRESS_OPTIONS = getCatalogs().KEYPRESS_OPTIONS;
 
 /**
- * Map a Device Query `endpoint` to a dev telnet command, or null for normal
- * ECP GET.
+ * Map a Device Query `endpoint` to a port-8080 console command, or null for a normal ECP GET —
+ * the catalog's allowlist (`TELNET_COMMANDS`) decides, same as the validator and the MCP op.
  */
 export function queryEndpointToTelnetCommand(endpoint) {
-  if (endpoint == null || typeof endpoint !== 'string') return null;
-  const e = endpoint.trim();
-  if (e === '/query/plugins') return 'plugins';
-  if (e === 'telnet:plugins') return 'plugins';
-  if (e === 'telnet:free') return 'free';
-  return null;
+  return getCatalogs().telnetCommandForQueryEndpoint(endpoint);
 }
 
 /** Preset label for executor/builder lists, or the raw endpoint for custom values. */

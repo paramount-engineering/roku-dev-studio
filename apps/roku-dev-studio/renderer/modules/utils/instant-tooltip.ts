@@ -76,6 +76,7 @@ function showTip(target: HTMLElement, pointer?: Pointer): void {
   const html = target.getAttribute('data-tip-html');
   if (html) {
     tip.innerHTML = html;
+    currentTarget = target;
     positionAndShowTip(target, tip, pointer);
     return;
   }
@@ -140,13 +141,17 @@ export function attachInstantTooltips(root: HTMLElement): () => void {
   root.addEventListener('mouseout', onOut);
   // Only elements that already use the popover (have `data-tip`) or are being shown right now are
   // adopted here; a first-ever `title` is still picked up lazily on hover as before.
+  // Also hides the popover when the hovered element is re-rendered away (a response re-render,
+  // a list refresh): no mouseout ever fires for a detached node, so the tip would linger.
   const titleObserver = new MutationObserver((records) => {
+    if (currentTarget && !currentTarget.isConnected) hideTip();
     for (const rec of records) {
+      if (rec.type !== 'attributes') continue;
       const el = rec.target as HTMLElement;
       if (el.hasAttribute('data-tip') || el === currentTarget) adoptTitleChange(el);
     }
   });
-  titleObserver.observe(root, { attributes: true, attributeFilter: ['title'], subtree: true });
+  titleObserver.observe(root, { attributes: true, attributeFilter: ['title'], childList: true, subtree: true });
   return () => {
     root.removeEventListener('mouseover', onOver);
     root.removeEventListener('mouseout', onOut);

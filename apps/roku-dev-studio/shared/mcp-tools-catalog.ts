@@ -3,7 +3,7 @@
 import type { McpToolsCatalog } from './mcp-tools-catalog-types';
 
 export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
-  "count": 77,
+  "count": 78,
   "categories": [
     "Device Connection & Discovery",
     "Remote Control & ECP",
@@ -872,7 +872,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "ecp_query",
       "title": "ECP Query (read-only)",
       "description": [
-        "Run a read-only ECP GET against a device (device info, installed apps, active app, media player state, …).",
+        "Run a read-only ECP GET against a device (device info, installed apps, active app, media player state, …), or one port-8080 console command as telnet:<command> (telnet:plugins, telnet:free, telnet:logrendezvous on, telnet:fps_display 1, telnet:bsprof-status, …; the allowlist is presets.query in get_capability_bundle).",
         "Pick an endpoint from list_query_presets or pass any /query/* path.",
         "Read-only — does not change device state.",
         "This is the go-to inspection tool; for state-changing POSTs use ecp_post, and to enumerate app ids call this with \"/query/apps\"."
@@ -886,7 +886,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "properties": {
           "endpoint": {
             "type": "string",
-            "description": "ECP path (e.g. /query/active-app) or telnet preset (e.g. telnet:plugins)."
+            "description": "ECP path (e.g. /query/active-app) or an allowlisted console command as telnet:<command> (e.g. telnet:plugins, telnet:logrendezvous on)."
           },
           "device": {
             "type": "string",
@@ -1452,6 +1452,68 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "create_package",
+      "title": "Create Signed Package",
+      "description": [
+        "Sign the sideloaded Dev App with the device's signing key and save the `.pkg` on the user's machine, in the Application Packager's folder (the last one chosen there, else Downloads). Returns `outFile` and `size`.",
+        "The signing password is never an argument: Roku Dev Studio uses the one the user saved for this device's key in File → Application Packager (the Remember toggle). Without it, or without a signing key or a sideloaded app, the call fails with `code` `signing_password_missing`, `no_signing_key` or `no_dev_app` and a message to relay to the user.",
+        "Dev Password optional when Dev Studio has remembered it for this device. Works for devices on this LAN, through an RDS Relay location and in the Roku Cloud Emulator alike (an older relay server without the developer-web proxy reports that it needs an update).",
+        "Mutating but not destructive: a second run with the same name writes `<name> (2).pkg`, never overwrites."
+      ],
+      "category": "Sideloading",
+      "example": {
+        "device": "192.168.1.137",
+        "fileName": "my-app_1.2.0.pkg"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Omit if Roku Dev Studio has saved the Dev Password for this device (Remember on the device tab)."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Optional. Defaults to `<App Name>_<version>.pkg`. Kept inside the Packager's folder; `.pkg` is added when missing."
+          },
+          "device": {
+            "type": "string",
+            "description": "Target device — IP (e.g. \"192.168.1.137\") or serial (e.g. \"X0004EX9Q7M\"). Omit to use the focused device."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "outFile": {
+            "type": "string",
+            "description": "Absolute path of the saved package."
+          },
+          "size": {
+            "type": "number",
+            "description": "Bytes written."
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
         "openWorldHint": true
       }
     },

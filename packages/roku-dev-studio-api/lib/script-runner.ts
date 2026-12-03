@@ -12,6 +12,8 @@ const { captureRokuScreenshot } = require('./screenshot');
 const { validateDevPassword } = require('roku-dev-studio-platform/validation');
 const raleDirect = require('./rale-direct');
 const { DEFAULT_RALE_PORT, QUERY_TIMEOUT } = require('./shared-constants');
+const { telnetCommandForQueryEndpoint } = require('./catalogs');
+const { runSystemTelnetCommand } = require('./system-telnet-command');
 const {
   parseMediaPlayerXml,
   evaluateWaitCheck,
@@ -223,6 +225,8 @@ async function runActionScript(script: unknown, options: RunActionScriptOptions)
     }
     return {
       query: (endpoint: string) => {
+        const telnetCmd = telnetCommandForQueryEndpoint(endpoint);
+        if (telnetCmd) return runSystemTelnetCommand(ip, telnetCmd);
         const e = normalizeQueryEndpoint(endpoint);
         const pathEcp = e.startsWith('/query/') ? e : `/query${e}`;
         return query(ip, pathEcp, to);

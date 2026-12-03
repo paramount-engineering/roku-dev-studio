@@ -10,7 +10,7 @@
 import os from 'os';
 import { execFile } from 'child_process';
 import type { Shell } from 'electron';
-import { classifyLan, isLocalSubnet, lanErrorCode, type LanSample, type LanVerdict } from '../shared/platform/lan-health';
+import { classifyLan, isLocalSubnet, lanErrorCode, LAN_RECENT_OK_MS, type LanSample, type LanVerdict } from '../shared/platform/lan-health';
 import { IPC } from '../shared/ipc/channels';
 import type { SafeSendFn } from '../shared/ipc/payloads';
 import { openExternalUrl } from './open-external-url';
@@ -42,11 +42,14 @@ export function recordLanResult(ip: unknown, ok: boolean, code?: unknown, messag
   if (typeof ip !== 'string' || !isLocalSubnet(ip, interfaces() as Record<string, Array<{ family: string | number; internal: boolean; address: string; netmask?: string }> | undefined>)) return;
   const now = Date.now();
   const prev = hosts.get(ip);
-  hosts.set(ip, { ip, ok, code: ok ? null : lanErrorCode(code, message), at: now, lastOkAt: ok ? now : (prev?.lastOkAt ?? null) });
-  if (hosts.size > 64) {
-    const oldest = [...hosts.values()].sort((a, b) => a.at - b.at)[0];
-    hosts.delete(oldest.ip);
-  }
+  hosts.set(ip, {
+    ip, ok, code: ok ? null : lanErrorCode(code, message), at: now,
+    lastOkAt: ok ? now : (prev?.lastOkAt ?? null),
+    failingSince: ok ? null : (prev?.failingSince ?? now)
+  });
+  // A subnet sweep lands a sample per probed IP (~250 in 3 s). Prune by age — evicting the oldest entries
+  // threw away the successes that keep the verdict clear and the sweep's noise flipped it back and forth.
+  if (hosts.size > 64) for (const h of hosts.values()) if (now - h.at > LAN_RECENT_OK_MS) hosts.delete(h.ip);
   const v = classifyLan(hosts.values(), now);
   if (v.blocked === current.blocked && v.confidence === current.confidence) return;
   current = { ...v, since: v.blocked ? (current.since ?? now) : null, platform: process.platform };

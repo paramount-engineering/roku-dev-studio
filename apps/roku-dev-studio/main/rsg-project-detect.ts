@@ -157,9 +157,17 @@ export function findRsgProjectRoot(startDir: string): string | undefined {
   return undefined;
 }
 
-/** The newest of `dist-dev/bundle` / `dist-build/bundle` under the project (source maps live under it). */
+/** The newest `dist-<name>/bundle` under the project (source maps live under it): rk's `dist-dev` / `dist-build` / `dist-hbc`,
+ *  or any other `dist-<name>` a project writes (the bundled demo's `dist-ts`). */
 function newestBundleDir(projectRoot: string): string | undefined {
-  return ['dist-dev', 'dist-build']
+  let names: string[];
+  try {
+    names = fs.readdirSync(projectRoot) as string[];
+  } catch {
+    return undefined;
+  }
+  return names
+    .filter((n) => n.startsWith('dist-'))
     .map((d) => path.join(projectRoot, d, 'bundle'))
     .filter(isDir)
     .sort((a, b) => mtimeOf(b) - mtimeOf(a))[0];

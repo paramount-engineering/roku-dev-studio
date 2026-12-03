@@ -73,24 +73,28 @@ import { attachDebuggerForDevice, getDebugSessionController } from './ipc/debugg
 import { attachTsDebuggerWhenUp, getTsDebugSessionController, launchInspectFor, resolveLocalDecoder, tsHeapPollMs } from './ipc/ts-debugger-handlers';
 import { classifyMcpRoute } from './mcp-route-class';
 import { relayBrsDebugDriver, relayTsDebugDriver, type BrsDebugDriver, type TsDebugDriver } from './relay-debug-client';
-import { deleteFromRelayDevice, sideloadToRelayDevice, streamRemoteTsHeapSnapshot } from './ipc/remote-handlers';
+import { deleteFromRelayDevice, runRemoteSystemTelnetCommandOnce, sideloadToRelayDevice, streamRemoteTsHeapSnapshot } from './ipc/remote-handlers';
 import { resolveRemoteDeviceSerial } from './remote-device-registry';
 import { readRemoteLocations } from './remote-locations';
 import { remoteHttpRequest } from './remote-http';
 import type { TsDebugSessionController, TsDebuggerStatus, TsExceptionLine, DecodedCallFrame } from 'roku-dev-studio-api/lib/ts-debugger/ts-debug-session-controller';
 import { SourceMapDecoder, parseHermesStackTrace, formatDecodedFrame } from 'roku-dev-studio-api/lib/ts-debugger/source-map-decode';
+import { runSystemTelnetCommandOnce } from './ipc/telnet-handlers';
 import { detectRsgProject, readPkgDirManifestInfo, readRsgAppInfo, recordRsgAppInfo } from './rsg-project-detect';
 import { callRkTool, listRkTools, stopRkProxy, type RkBinding } from './rk-mcp-proxy';
 import { isHermesBytecodeTsPath, toRsgAppSnapshot } from '../shared/platform/rsg-app-info';
 import type { DebugSessionController } from 'roku-dev-studio-api/lib/debugger/debug-session-controller';
 import { RceEcpClient, rceCaptureScreenshot } from 'roku-dev-studio-rce';
 import { resolveRceInstanceBySerial } from './rce-device-registry';
-import { deleteFromRceInstance, sideloadToRceInstance } from './ipc/rce-handlers';
+import { deleteFromRceInstance, runRceSystemTelnetCommandOnce, sideloadToRceInstance } from './ipc/rce-handlers';
 import { approveSideloadPath, deleteSideloadFromDevice, sideloadPackageFile } from './ipc/dev-app-handlers';
+import { createPackageWithSavedKey } from './ipc/packager-handlers';
 
 /** The op framework (canonical source of truth for device ops) plus the argument checks the bridge shares with it. */
 const rokuApi = require('roku-dev-studio-api') as {
   computeInputTextRelayHttpTimeoutMs: (text: string) => number;
+  telnetCommandForQueryEndpoint: (endpoint: unknown) => string | null;
+  TELNET_COMMANDS: ReadonlyArray<{ command: string; label: string }>;
   findOp: (id: string) => RokuOp | undefined;
   runOpForHttp: (op: RokuOp, body: unknown) => Promise<{ status: number; body: Record<string, unknown> }>;
   resolveSideloadSource: (p: Record<string, unknown>) => { filePath: string; cleanup: () => void };
@@ -366,7 +370,7 @@ const HBC_INSTALL_WARNING =
  * renderer for this device's serial (same storage as the device panel).
  */
 async function fillPasswordFromDevStudioIfNeeded(opId: string, params: Record<string, unknown>): Promise<void> {
-  if (opId !== 'screenshot' && opId !== 'sideload' && opId !== 'delete_sideload') return;
+  if (opId !== 'screenshot' && opId !== 'sideload' && opId !== 'delete_sideload' && opId !== 'create_package') return;
   const pw = params.password;
   if (typeof pw === 'string' && pw.trim().length > 0) return;
   const ip = typeof params.ip === 'string' ? params.ip.trim() : '';
@@ -862,6 +866,32 @@ function deviceLabel(ip: string | null): string {
  * Returns `null` when `params.ip` isn't a currently-connected RCE device, so the `/op/<id>`
  * handler falls through to the existing `rokuApi.runOpForHttp` local/LAN path unchanged.
  */
+/**
+ * `create_package` for any device kind: the Application Packager's flow with the user's saved signing password
+ * (packager-handlers.ts picks the transport from `target`); a missing key / app / saved password is a 409 with an
+ * actionable `code`, device failures keep the op-error shape.
+ */
+async function createPackageOp(params: Record<string, unknown>, target: { ip: string; serverUrl?: string | null }): Promise<{ status: number; body: Record<string, unknown> }> {
+  const pw = devPasswordOr400(params);
+  if ('status' in pw) return pw;
+  const r = await createPackageWithSavedKey({ ...target, password: pw.password, fileName: typeof params.fileName === 'string' ? params.fileName : '' });
+  if (r.success) return { status: 200, body: { ...r } };
+  return r.code ? { status: 409, body: { error: r.error, code: r.code } } : opFailure(r, 'Create Package failed.');
+}
+
+/** `ecp_query` with a `telnet:` endpoint → the 8080 command to run, the 400 naming the presets, or null (a plain ECP query). */
+function consoleQueryOp(params: Record<string, unknown>): { command: string } | { status: 400; body: Record<string, unknown> } | null {
+  if (!(typeof params.endpoint === 'string' && params.endpoint.trim().startsWith('telnet:'))) return null;
+  const command = rokuApi.telnetCommandForQueryEndpoint(params.endpoint);
+  if (command) return { command };
+  return {
+    status: 400,
+    body: { error: `Unknown console command "${params.endpoint}". Allowed: ${rokuApi.TELNET_COMMANDS.map((c) => `telnet:${c.command}`).join(', ')}.` }
+  };
+}
+const consoleReply = (r: { success: boolean; data?: string; error?: string }): { status: number; body: Record<string, unknown> } =>
+  r.success ? { status: 200, body: { ...r } } : { status: 502, body: { ...r } };
+
 async function runOpForRce(
   opId: string,
   params: Record<string, unknown>
@@ -892,8 +922,12 @@ async function runOpForRce(
         if (ts.inspect) void attachTsDebuggerWhenUp(ip);
         return { status: 200, body: { ...r } };
       }
-      case 'ecp_query':
+      case 'ecp_query': {
+        // `telnet:` presets run on the cloud device's 8080 console through the held pool (a Ports window's socket is reused).
+        const q = consoleQueryOp(params);
+        if (q) return 'command' in q ? consoleReply(await runRceSystemTelnetCommandOnce({ instanceApiUrl, token, ip }, q.command)) : q;
         return { status: 200, body: { ...(await client.query(endpoint)) } };
+      }
       case 'ecp_post':
         return { status: 200, body: { ...(await client.post(endpoint)) } };
       case 'input_text':
@@ -954,6 +988,9 @@ async function runOpForRce(
         return withSideloadFile(params, { ip }, (filePath) =>
           sideloadToRceInstance({ instanceApiUrl, token, ip, filePath, password, remoteDebug: params.remoteDebug === true }));
       }
+      case 'create_package':
+        // `ip` is the serial; packager-handlers.ts resolves the instance and signs through its dev-web gateway.
+        return createPackageOp(params, { ip });
       default:
         return { status: 501, body: { error: `"${opId}" is not supported for RCE devices via MCP.`, code: 'unsupported' } };
     }
@@ -1004,8 +1041,12 @@ async function runOpForRemote(
       const { inspect } = launchInspectFor(str('appId'), ip, resolveRemoteDeviceSerial(ip), params.inspect === true, params.params);
       return wrap(await remoteHttpRequest(serverUrl, route(`/launch/${appId}`), 'POST', { params: params.params, ...(inspect ? { inspect: true } : {}) }));
     }
-    case 'ecp_query':
+    case 'ecp_query': {
+      // `telnet:` presets run on the relay device's 8080 console through the held pool (a Ports window's socket is reused).
+      const q = consoleQueryOp(params);
+      if (q) return 'command' in q ? consoleReply(await runRemoteSystemTelnetCommandOnce(serverUrl, ip, q.command)) : q;
       return wrap(await remoteHttpRequest(serverUrl, route(str('endpoint'))));
+    }
     case 'ecp_post':
       return wrap(await remoteHttpRequest(serverUrl, route(`/post${str('endpoint')}`), 'POST'));
     case 'input_text': {
@@ -1035,6 +1076,9 @@ async function runOpForRemote(
         body: { success: true, filename: 'dev.jpg', bytes: Buffer.from(m[2], 'base64').length, imageMimeType: m[1], imageBase64: m[2] }
       };
     }
+    case 'create_package':
+      // The Packager's flow through the relay's dev-web proxy (an older relay without it reports that, not a 501).
+      return createPackageOp(params, { ip, serverUrl });
     case 'delete_sideload':
       // The Dev App tab's relay delete (clears the device's RSG 2.0 record too) — not a bare request.
       return wrap(await deleteFromRelayDevice({ serverUrl, ip, serial: resolveRemoteDeviceSerial(ip), password }));
@@ -1074,6 +1118,12 @@ async function runOpForLocal(
     const result = await deleteSideloadFromDevice({ ip, password: pw.password, serial: serialForConnectedIp(ip) ?? undefined });
     if (result.success === false) return opFailure(result, 'Delete failed.');
     return { status: 200, body: { ...result } };
+  }
+  if (opId === 'create_package') return createPackageOp(params, { ip });
+  if (opId === 'ecp_query') {
+    // The 8080 console is single-client: go through the held pool so a Ports window's socket is reused.
+    const q = consoleQueryOp(params);
+    if (q) return 'command' in q ? consoleReply(await runSystemTelnetCommandOnce(ip, q.command)) : q;
   }
   const ts = opId === 'launch_app'
     ? launchInspectFor(typeof params.appId === 'string' ? params.appId : '', ip, undefined, params.inspect === true, params.params)
@@ -1456,10 +1506,20 @@ async function runTsDebuggerVerb(c: TsDebugDriver, verb: string, ip: string, bod
     }
     case 'step': {
       const kind = typeof body.kind === 'string' ? body.kind : 'over';
+      const before = (await c.status(ip)).pauseSeq;
       if (kind === 'in') await c.stepIn(ip);
       else if (kind === 'out') await c.stepOut(ip);
       else await c.stepOver(ip);
-      return { data: await c.status(ip) };
+      // Hermes acknowledges the step before the program re-pauses; answering right away hands back the frames the step
+      // started from. Wait (≤ 1.5 s) for the next `paused` — a step out of a long native wait may take longer, then the
+      // caller sees `attached` and follows with wait-for-stop.
+      const deadline = Date.now() + 1500;
+      let st = await c.status(ip);
+      while (!(st.state === 'paused' && st.pauseSeq !== before) && st.state !== 'disconnected' && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 50));
+        st = await c.status(ip);
+      }
+      return { data: st };
     }
     // --- parity with the BrightScript verbs (the Console's TS sidebar has had these all along) ---
     case 'wait-for-stop': {

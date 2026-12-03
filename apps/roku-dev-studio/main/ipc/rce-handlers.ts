@@ -32,6 +32,7 @@ import {
 import { recordRceDeviceSeen } from '../rce-device-registry';
 import { systemTelnetConnectionId } from './telnet-handlers';
 import { createHeldPool, type SystemTelnetConnectResult, type SystemTelnetHolder } from './held-console-pool';
+import { createConsoleTaps, runConsoleCommandOnce } from './console-command-once';
 import { broadcastFiddleTerminalData } from '../fiddle-window';
 
 const fs = require('fs');
@@ -850,7 +851,9 @@ export function connectRceSystemTelnet(opts: {
       const entry: RceSystemConn = { socket: conn.socket, ip, port, heldByWindow: false };
       conn.socket.on('data', (data: Buffer) => {
         if (rceSystemSockets.get(connectionId) !== entry) return;
-        broadcastToAllWindows(IPC.TelnetSystemData, { ip, port, connectionId, data: data.toString('utf8') });
+        const text = data.toString('utf8');
+        broadcastToAllWindows(IPC.TelnetSystemData, { ip, port, connectionId, data: text });
+        rceTaps.emit(connectionId, text);
       });
       conn.socket.on('error', (error: Error) => {
         mainWarn('[RCE Telnet System] Socket error:', connectionId, error.message);
@@ -877,6 +880,27 @@ export function sendRceSystemTelnet(ip: string, port: number, command: string): 
   if (!conn || conn.socket.destroyed) return { success: false, error: 'Not connected' };
   // Roku's text consoles take a bare `\n`, not telnet's `\r\n` — matches the physical-device pool.
   return writeRokuTelnetLine(conn.socket, command, { lineEnding: '\n' });
+}
+
+/** Main-side listeners on RCE 8080 text (the one-shot runner below); windows get the same text over IPC. */
+const rceTaps = createConsoleTaps();
+
+/** RCE twin of `runSystemTelnetCommandOnce` (telnet-handlers.ts): one 8080 command through this pool (Packager
+ *  `genkey`, MCP `ecp_query` `telnet:` presets), reusing a socket a Ports window holds. */
+export function runRceSystemTelnetCommandOnce(
+  opts: { instanceApiUrl: string; token: string; ip: string },
+  command: string,
+  timeoutMs = 10000,
+  isComplete?: (sinceCommand: string) => boolean
+): Promise<{ success: boolean; data?: string; error?: string }> {
+  const { ip } = opts;
+  const port = RCE_TELNET_SYSTEM_PORT;
+  return runConsoleCommandOnce({
+    connect: () => connectRceSystemTelnet({ ...opts, port }),
+    send: (cmd) => sendRceSystemTelnet(ip, port, cmd),
+    tap: rceTaps.tapFor(systemTelnetConnectionId(ip, port)),
+    disconnect: () => disconnectRceSystemTelnet(ip, port)
+  }, command, timeoutMs, isComplete);
 }
 
 /** Send `payload` on `channel` to every open window, skipping any that are destroyed. Mirrors

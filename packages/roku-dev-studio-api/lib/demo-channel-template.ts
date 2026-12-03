@@ -89,7 +89,8 @@ const DEMO_ZIP_BINARY_ENTRIES: ReadonlyArray<string> = [
   'images/channel_icon_hd.png',
   'images/channel_icon_fhd.png',
   'images/channel_icon_wide.png',
-  'images/splash.png'
+  'images/splash.png',
+  'images/splash_hd.png'
 ];
 
 /** `demo/components/MainScene.xml` carries an `rds:ts-anchor` comment where the TypeScript (RSG 2.0) build

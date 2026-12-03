@@ -51,6 +51,12 @@ function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 const api = require('roku-dev-studio-api');
+// The desktop's Application Packager / MCP `create_package` run roku-dev-studio-api's signing code locally and
+// reach this device's developer web (port 80) through POST /device/:ip/dev-web below.
+const { httpDigestRequest } = require('roku-dev-studio-api/lib/http-digest');
+/** The only developer-web pages that proxy exposes: Roku's packager, the rekey form and the signed-package download. */
+const DEV_WEB_PROXY_PATHS = /^\/(plugin_package|plugin_inspect|pkgs\/[\w.-]+\.pkg)$/;
+const DEV_WEB_PROXY_MAX_RESPONSE_BYTES = 1024 * 1024 * 1024;
 const {
   ssdpDiscover,
   subnetScan,
@@ -1324,6 +1330,9 @@ async function handleRequest(req, res) {
           devApp: true,           // Dev app sideloading
           screenshot: true,       // Screenshot capture
           verifyDevAuth: true,    // Digest auth check (port 80)
+          // POST /device/:ip/dev-web — the developer-web proxy the desktop's Application Packager and MCP
+          // `create_package` sign / rekey through. The desktop reports a relay without it instead of guessing.
+          devWeb: true,
           
           // Debug features
           console: true,          // Telnet debug console (port 8085)
@@ -2124,6 +2133,38 @@ async function handleRequest(req, res) {
         }
       }
 
+      // Developer-web proxy for the desktop's Application Packager / MCP `create_package`: roku-dev-studio-api's
+      // lib/package-signing.ts runs on the desktop with this route as its DevWebTransport — one Digest round to the
+      // device's port 80 per call, request and reply bodies base64 in JSON. Only Roku's signing pages and their
+      // package downloads (DEV_WEB_PROXY_PATHS); not a general proxy. Advertised as capabilities.devWeb.
+      if (subPath === '/dev-web' && method === 'POST') {
+        let params;
+        try {
+          params = parseJson(await readBody(req, MAX_UPLOAD_BODY_BYTES));
+        } catch (error) {
+          return sendError(res, errMsg(error), 413);
+        }
+        if (!params || !params.password) return sendError(res, 'Missing password', 400);
+        const devPath = typeof params.path === 'string' ? params.path : '';
+        if (!DEV_WEB_PROXY_PATHS.test(devPath)) return sendError(res, 'Path not allowed', 400);
+        const timeoutMs = Number(params.timeoutMs);
+        try {
+          const reply = await httpDigestRequest({
+            ip,
+            password: params.password,
+            path: devPath,
+            method: params.method === 'POST' ? 'POST' : 'GET',
+            ...(typeof params.body === 'string' ? { body: Buffer.from(params.body, 'base64') } : {}),
+            ...(typeof params.contentType === 'string' ? { headers: { 'Content-Type': params.contentType } } : {}),
+            timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 120000,
+            maxResponseBytes: DEV_WEB_PROXY_MAX_RESPONSE_BYTES
+          });
+          return sendJson(res, { success: true, statusCode: reply.statusCode, body: reply.body.toString('base64') });
+        } catch (error) {
+          return sendJson(res, { success: false, error: `Developer web request failed: ${errMsg(error)}` });
+        }
+      }
+
       // Screenshot (single implementation in lib/roku-screenshot.js; same as Dev App / Action Executor)
       if (subPath === '/screenshot' && method === 'POST') {
         const body = await readBody(req);
@@ -2584,6 +2625,7 @@ server.listen(PORT, '0.0.0.0', () => {
   log(`  POST /device/:ip/launch/:appId - Launch an app`);
   log(`  GET  /device/:ip/query/*  - Query endpoint`);
   log(`  POST /device/:ip/post/*   - POST endpoint`);
+  log(`  POST /device/:ip/dev-web  - Developer-web proxy (Application Packager: package / rekey)`);
   log(`==============================================`);
   log(`Telnet Debug Console (Port 8085):`);
   log(`  POST /device/:ip/telnet/connect    - Start telnet session`);

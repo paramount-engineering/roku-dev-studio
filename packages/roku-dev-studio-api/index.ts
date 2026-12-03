@@ -12,7 +12,8 @@ const {
 
 const { getDeviceImageUrl, fetchDeviceHardwareImage, getDeviceHardwareImage } = require('./lib/device-hardware-image');
 
-const { ssdpDiscover, subnetScan } = require('./lib/discovery');
+const { ssdpDiscover, subnetScan, describeDiscoveredDevice } = require('./lib/discovery');
+const { startMdnsListener, parseMdnsResponse } = require('./lib/mdns-listener');
 const { resolveDeviceIp, resolveDeviceSerial } = require('./lib/device-registry');
 const { isRelaySelfDevice, RELAY_FAKE_SERIAL, RELAY_FAKE_MODEL_NAME } = require('./lib/relay-identity');
 const { isValidIp, validateDevPassword } = require('roku-dev-studio-platform/validation');
@@ -21,6 +22,7 @@ const { verifyDeveloperDigestAuth } = require('./lib/verify-dev-digest-auth');
 const { sideloadChannel, deleteSideload, rebootDevice, checkForUpdate } = require('./lib/plugin-install');
 const { buildFiddleZip, userCodeDefinesInit } = require('./lib/bs-fiddle-template');
 const { buildDemoZip } = require('./lib/demo-channel-template');
+const packageSigning = require('./lib/package-signing');
 
 const {
   ecpErrorFromStatus,
@@ -44,6 +46,7 @@ const deviceRef = require('roku-dev-studio-platform/device-ref');
 const operations = require('./lib/operations');
 const raleDirect = require('./lib/rale-direct');
 const rokuTelnet = require('./lib/roku-telnet');
+const systemTelnetCommand = require('./lib/system-telnet-command');
 const {
   normalizeRaleFunctions,
   parseGetExternalControlFunctionsResponse
@@ -84,6 +87,9 @@ module.exports = {
   // Discovery
   ssdpDiscover,
   subnetScan,
+  describeDiscoveredDevice,
+  startMdnsListener,
+  parseMdnsResponse,
   resolveDeviceIp,
   resolveDeviceSerial,
   isRelaySelfDevice,
@@ -96,6 +102,10 @@ module.exports = {
   captureRokuScreenshot,
   verifyDeveloperDigestAuth,
   sideloadChannel,
+  getPackagerState: packageSigning.getPackagerState,
+  createSignedPackage: packageSigning.createSignedPackage,
+  rekeyDevice: packageSigning.rekeyDevice,
+  parseGenkeyOutput: packageSigning.parseGenkeyOutput,
   deleteSideload,
   rebootDevice,
   checkForUpdate,
@@ -192,6 +202,11 @@ module.exports = {
   QUERY_PRESETS: catalogs.QUERY_PRESETS,
   POST_PRESETS: catalogs.POST_PRESETS,
   SYSTEM_TELNET_PRESETS: catalogs.SYSTEM_TELNET_PRESETS,
+  TELNET_COMMANDS: catalogs.TELNET_COMMANDS,
+  telnetCommandForQueryEndpoint: catalogs.telnetCommandForQueryEndpoint,
+  runSystemTelnetCommand: systemTelnetCommand.runSystemTelnetCommand,
+  systemTelnetReplyComplete: systemTelnetCommand.systemTelnetReplyComplete,
+  stripSystemTelnetReply: systemTelnetCommand.stripSystemTelnetReply,
   WAIT_SOURCES: catalogs.WAIT_SOURCES,
   IF_SOURCES: catalogs.IF_SOURCES,
   MEDIA_PLAYER_STATES: catalogs.MEDIA_PLAYER_STATES,

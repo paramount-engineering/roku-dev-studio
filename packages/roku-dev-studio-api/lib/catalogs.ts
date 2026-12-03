@@ -39,7 +39,7 @@ const STEP_SCHEMA = Object.freeze({
     optional: [],
     label: 'Device Query',
     description:
-      'ECP GET (e.g. /query/media-player) or dev telnet Plugins/Memory (presets telnet:plugins, telnet:free)'
+      'ECP GET (e.g. /query/media-player) or a port-8080 console command as telnet:<command> (telnet:plugins, telnet:free, telnet:logrendezvous on, …)'
   },
   post: {
     required: ['endpoint'],
@@ -160,22 +160,60 @@ const KEYPRESS_OPTIONS = Object.freeze(
   KEYPRESS_GROUPS.flatMap((g) => g.keys.map((k) => k.value))
 );
 
-/** Pre-populated ECP / telnet GET endpoints for the Builder Query picker. */
-const QUERY_PRESETS = Object.freeze([
-  { endpoint: '/query/device-info', label: 'Device Info' },
-  { endpoint: '/query/apps', label: 'All Apps' },
-  { endpoint: '/query/active-app', label: 'Active App' },
-  { endpoint: '/query/media-player', label: 'Media Player' },
-  { endpoint: 'telnet:plugins', label: 'Plugins' },
-  { endpoint: 'telnet:free', label: 'Memory' },
-  { endpoint: '/query/sgnodes/all', label: 'SG Nodes (All)' },
-  { endpoint: '/query/sgnodes/roots', label: 'SG Nodes (Roots)' },
-  { endpoint: '/query/app-ui', label: 'App UI Tree' },
-  { endpoint: '/query/graphics-frame-rate', label: 'Frame Rate' },
-  { endpoint: '/query/chanperf', label: 'Channel Perf' },
-  { endpoint: '/query/app-state/dev', label: 'App State' },
-  { endpoint: '/query/registry/dev', label: 'Registry' }
+/**
+ * Port-8080 console commands a Device Query step or `ecp_query` may run as `telnet:<command>` — the
+ * read-only / toggle subset of the device's own `help` listing (OS 16.1.4). Interactive or
+ * state-changing commands (genkey, remove_plugin, press, type, target) stay out on purpose. `shortReply` marks the
+ * ones that answer with a prompt or one line, so the Query tab / Remote finish on the prompt instead of waiting out
+ * the verbose-command thresholds.
+ */
+const TELNET_COMMANDS = Object.freeze([
+  { command: 'plugins', label: 'Plugins' },
+  { command: 'free', label: 'Memory' },
+  { command: 'loaded_textures', label: 'Loaded Textures' },
+  { command: 'r2d2_bitmaps', label: 'Texture Memory' },
+  { command: 'clear_launch_caches', label: 'Clear Launch Caches', shortReply: true },
+  { command: 'fps_display 1', label: 'FPS Display: On', shortReply: true },
+  { command: 'fps_display 0', label: 'FPS Display: Off', shortReply: true },
+  { command: 'logrendezvous on', label: 'Log Rendezvous: On', shortReply: true },
+  { command: 'logrendezvous off', label: 'Log Rendezvous: Off', shortReply: true },
+  { command: 'sgperf start', label: 'SG Perf: Start' },
+  { command: 'sgperf report', label: 'SG Perf: Report' },
+  { command: 'sgperf clear', label: 'SG Perf: Clear' },
+  { command: 'sgperf stop', label: 'SG Perf: Stop' },
+  { command: 'bsprof-resume', label: 'BS Profiler: Resume', shortReply: true },
+  { command: 'bsprof-status', label: 'BS Profiler: Status', shortReply: true },
+  { command: 'bsprof-pause', label: 'BS Profiler: Pause', shortReply: true }
 ] as const);
+
+/**
+ * `telnet:<command>` (or the legacy `/query/plugins`) → the console command when it is in
+ * TELNET_COMMANDS, else null (an ECP path, or a console command scripts may not run).
+ */
+function telnetCommandForQueryEndpoint(endpoint: unknown): string | null {
+  if (typeof endpoint !== 'string') return null;
+  const e = endpoint.trim();
+  if (e === '/query/plugins') return 'plugins';
+  if (!e.startsWith('telnet:')) return null;
+  const cmd = e.slice('telnet:'.length).trim().replace(/\s+/g, ' ');
+  return TELNET_COMMANDS.some((c) => c.command === cmd) ? cmd : null;
+}
+
+/** Pre-populated ECP / console endpoints for the Builder Query picker, grouped by `group`. */
+const QUERY_PRESETS = Object.freeze([
+  { endpoint: '/query/device-info', label: 'Device Info', group: 'ecp' },
+  { endpoint: '/query/apps', label: 'All Apps', group: 'ecp' },
+  { endpoint: '/query/active-app', label: 'Active App', group: 'ecp' },
+  { endpoint: '/query/media-player', label: 'Media Player', group: 'ecp' },
+  { endpoint: '/query/sgnodes/all', label: 'SG Nodes (All)', group: 'ecp' },
+  { endpoint: '/query/sgnodes/roots', label: 'SG Nodes (Roots)', group: 'ecp' },
+  { endpoint: '/query/app-ui', label: 'App UI Tree', group: 'ecp' },
+  { endpoint: '/query/graphics-frame-rate', label: 'Frame Rate', group: 'ecp' },
+  { endpoint: '/query/chanperf', label: 'Channel Perf', group: 'ecp' },
+  { endpoint: '/query/app-state/dev', label: 'App State', group: 'ecp' },
+  { endpoint: '/query/registry/dev', label: 'Registry', group: 'ecp' },
+  ...TELNET_COMMANDS.map((c) => ({ endpoint: `telnet:${c.command}`, label: c.label, group: 'console' }))
+]);
 
 /** Pre-populated POST endpoints. */
 const POST_PRESETS = Object.freeze([
@@ -185,11 +223,10 @@ const POST_PRESETS = Object.freeze([
   { endpoint: '/fwbeacons/untrack', label: 'FW Beacons: Untrack' }
 ] as const);
 
-/** Dev telnet (port 8080) presets. */
-const SYSTEM_TELNET_PRESETS = Object.freeze([
-  { telnetCommand: 'plugins', label: 'Plugins' },
-  { telnetCommand: 'free', label: 'Memory' }
-] as const);
+/** Dev telnet (port 8080) presets of the legacy `systemTelnet` step — same allowlist. */
+const SYSTEM_TELNET_PRESETS = Object.freeze(
+  TELNET_COMMANDS.map((c) => ({ telnetCommand: c.command, label: c.label }))
+);
 
 // =============================================================================
 // Condition sources (wait + if)
@@ -450,6 +487,8 @@ module.exports = {
   QUERY_PRESETS,
   POST_PRESETS,
   SYSTEM_TELNET_PRESETS,
+  TELNET_COMMANDS,
+  telnetCommandForQueryEndpoint,
   WAIT_SOURCES,
   IF_SOURCES,
   APP_UI_NODE_ATTRIBUTES,

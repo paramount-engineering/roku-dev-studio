@@ -19,6 +19,7 @@ import { mainLog, mainWarn } from '../log.js';
 import { notifyDeviceConnectionAlive, notifyDeviceConnectionSuspect } from '../device-connection-suspect';
 import { broadcastToPortTerminals } from '../port-terminal-broadcast';
 import { createHeldPool, type SystemTelnetConnectResult, type SystemTelnetHolder } from './held-console-pool';
+import { createConsoleTaps, runConsoleCommandOnce } from './console-command-once';
 export type { SystemTelnetConnectResult, SystemTelnetHolder } from './held-console-pool';
 
 const {
@@ -385,10 +386,34 @@ export async function ensureDebugTelnetConnected(
 
 const systemPool = createHeldPool<SystemTelnetConn>(telnetSystemConnections);
 
+/** Main-side readers of the 8080/8087 streams (the one-shot below); the renderer and Ports windows get the same bytes over IPC. */
+const systemTaps = createConsoleTaps();
+
 function emitSystemTelnetData(conn: SystemTelnetConn, connectionId: string, slice: string): void {
   const payload = { ip: conn.ip, port: conn.port, connectionId, data: slice };
   cachedSafeSend?.(IPC.TelnetSystemData, payload);
   broadcastToPortTerminals(IPC.TelnetSystemData, payload);
+  systemTaps.emit(systemTelnetConnectionId(conn.ip, conn.port), slice);
+}
+
+/**
+ * One 8080 console command from main (Packager `genkey`, MCP `ecp_query` with a `telnet:` endpoint): the shared
+ * connect → send → collect-until-prompt → disconnect loop (console-command-once.ts) over this pool, so a Ports
+ * window holding the console is reused (the console is single-client) and the disconnect is a no-op then.
+ */
+export function runSystemTelnetCommandOnce(
+  ip: string,
+  command: string,
+  timeoutMs = 10000,
+  isComplete?: (sinceCommand: string) => boolean
+): Promise<{ success: boolean; data?: string; error?: string }> {
+  const port = 8080;
+  return runConsoleCommandOnce({
+    connect: () => connectSystemTelnet(ip, port),
+    send: (cmd) => sendSystemTelnet(ip, port, cmd),
+    tap: systemTaps.tapFor(systemTelnetConnectionId(ip, port)),
+    disconnect: () => disconnectSystemTelnet(ip, port)
+  }, command, timeoutMs, isComplete);
 }
 
 function emitSystemTelnetDisconnected(ip: string, port: number, connectionId: string, hadError: boolean): void {

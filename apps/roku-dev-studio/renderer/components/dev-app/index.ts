@@ -47,6 +47,11 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
   const sideloadedAppCard = panel.querySelector('.sideloaded-app-card');
   const sideloadedAppDetails = panel.querySelector('.sideloaded-app-details');
   const refreshSideloadedBtn = panel.querySelector('.refresh-sideloaded-btn');
+  const openPackagerBtn = panel.querySelector('.open-packager-btn');
+  if (openPackagerBtn instanceof HTMLButtonElement) {
+    if (api.isRemote || api.kind === 'rce') openPackagerBtn.remove();
+    else openPackagerBtn.addEventListener('click', () => window.__rdsOpenPackagerForDevice?.(device.ip || ''));
+  }
   const screenshotBtn = panel.querySelector('.screenshot-btn');
   const copyScreenshotBtn = panel.querySelector('.copy-screenshot-btn');
   const saveScreenshotBtn = panel.querySelector('.save-screenshot-btn');

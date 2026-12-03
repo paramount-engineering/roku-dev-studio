@@ -19686,8 +19686,9 @@
                 <span class="card-icon"><span class="icon icon-sm"><svg><use href="#icon-package"/></svg></span></span>
                 <span class="card-title" style="font-size: 12px;" data-i18n="app.tabDevApp">Dev App</span>
                 <div class="card-header-actions">
-                  <button class="btn btn-success launch-sideload-btn" style="display: none; padding: 3px 8px; font-size: 12px;" data-i18n="app.launch"><span class="icon icon-xs"><svg><use href="#icon-rocket"/></svg></span> Launch</button>
+                  <button class="btn btn-icon btn-success launch-sideload-btn" title="Launch" data-i18n-title="app.launch" aria-label="Launch" data-i18n-aria-label="app.launch" style="display: none; padding: 3px 5px; font-size: 12px;"><span class="icon icon-sm"><svg><use href="#icon-rocket"/></svg></span></button>
                   <button class="btn btn-icon btn-danger delete-sideload-btn" title="Delete" data-i18n-title="common.delete" style="display: none; padding: 3px 5px; font-size: 12px;"><span class="icon icon-sm"><svg><use href="#icon-trash"/></svg></span></button>
+                  <button class="btn btn-icon btn-secondary open-packager-btn" title="Application Packager" data-i18n-title="packager.heading" data-requires-connection hidden style="padding: 3px 5px; font-size: 12px;"><span class="icon icon-sm"><svg><use href="#icon-key"/></svg></span></button>
                   <button class="btn btn-icon btn-secondary refresh-sideloaded-btn" title="Refresh" data-i18n-title="common.refresh" style="padding: 3px 5px; font-size: 12px;"><span class="icon icon-sm"><svg><use href="#icon-refresh"/></svg></span></button>
                 </div>
               </div>
@@ -19917,6 +19918,7 @@
                 <button type="button" class="query-row query-btn" data-query="/query/graphics-frame-rate"><span class="icon icon-xs"><svg><use href="#icon-frame-rate"/></svg></span><span class="query-row-name" data-i18n="app.queryFrameRate">Frame Rate</span><span class="query-row-ep">/query/graphics-frame-rate</span></button>
                 <button type="button" class="query-row query-btn" data-query="/query/chanperf"><span class="icon icon-xs"><svg><use href="#icon-cpu"/></svg></span><span class="query-row-name" data-i18n="app.queryChannelPerf">Channel Perf</span><span class="query-row-ep">/query/chanperf</span></button>
                 <button type="button" class="query-row query-btn" data-query="/query/app-object-counts/dev"><span class="icon icon-xs"><svg><use href="#icon-object-counts"/></svg></span><span class="query-row-name" data-i18n="app.queryObjectCounts">Object Counts</span><span class="query-row-ep">/query/app-object-counts/dev</span></button>
+                <button type="button" class="query-row telnet-cmd-btn" data-telnet-cmd="clear_launch_caches"><span class="icon icon-xs"><svg><use href="#icon-trash"/></svg></span><span class="query-row-name" data-i18n="app.queryClearLaunchCaches">Clear Launch Caches</span><span class="query-row-ep">clear_launch_caches · 8080</span></button>
                 <div class="query-group" data-i18n="app.qsTracking">Tracking</div>
                 <div class="query-row query-row--track"><span class="icon icon-xs"><svg><use href="#icon-rendezvous"/></svg></span><span class="query-row-name" data-i18n="app.qsSgRendezvous">SG Rendezvous</span><span class="query-row-acts">
                   <button type="button" class="query-row-act is-on post-btn" data-post="/sgrendezvous/track" title="Track" data-i18n-title="app.track" aria-label="Track" data-i18n-aria-label="app.track"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span></button>
@@ -19927,6 +19929,12 @@
                   <button type="button" class="query-row-act is-on post-btn" data-post="/fwbeacons/track/dev" title="Track" data-i18n-title="app.track" aria-label="Track" data-i18n-aria-label="app.track"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span></button>
                   <button type="button" class="query-row-act query-btn" data-query="/query/fwbeacons" title="Events" data-i18n-title="app.events" aria-label="Events" data-i18n-aria-label="app.events"><span class="icon icon-xs"><svg><use href="#icon-list"/></svg></span></button>
                   <button type="button" class="query-row-act is-off post-btn" data-post="/fwbeacons/untrack" title="Untrack" data-i18n-title="app.untrack" aria-label="Untrack" data-i18n-aria-label="app.untrack"><span class="icon icon-xs"><svg><use href="#icon-x"/></svg></span></button>
+                </span></div>
+                <!-- Only works while the manifest has bs_prof_enabled=true; otherwise bsprof-status answers with one line. -->
+                <div class="query-row query-row--track"><span class="icon icon-xs"><svg><use href="#icon-cpu"/></svg></span><span class="query-row-name" data-i18n="app.qsBsProfiler">BS Profiler</span><span class="query-row-acts">
+                  <button type="button" class="query-row-act is-on telnet-cmd-btn" data-telnet-cmd="bsprof-resume" title="Resume" data-i18n-title="common.resume" aria-label="Resume" data-i18n-aria-label="common.resume"><span class="icon icon-xs"><svg><use href="#icon-play"/></svg></span></button>
+                  <button type="button" class="query-row-act telnet-cmd-btn" data-telnet-cmd="bsprof-status" title="Status" data-i18n-title="common.status" aria-label="Status" data-i18n-aria-label="common.status"><span class="icon icon-xs"><svg><use href="#icon-list"/></svg></span></button>
+                  <button type="button" class="query-row-act is-off telnet-cmd-btn" data-telnet-cmd="bsprof-pause" title="Pause" data-i18n-title="common.pause" aria-label="Pause" data-i18n-aria-label="common.pause"><span class="icon icon-xs"><svg><use href="#icon-pause"/></svg></span></button>
                 </span></div>
                 <div class="query-group" data-i18n="app.qsOther">Other</div>
                 <button type="button" class="query-row query-btn" data-query="/query/app-state/dev"><span class="icon icon-xs"><svg><use href="#icon-app-state"/></svg></span><span class="query-row-name" data-i18n="app.queryAppState">App State</span><span class="query-row-ep">/query/app-state/dev</span></button>

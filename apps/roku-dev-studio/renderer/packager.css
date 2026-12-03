@@ -1,0 +1,233 @@
+/* Application Packager — standalone window. Window chrome (title strip, header, device picker,
+ * buttons, modal, terminal) comes from fiddle.css; this file adds the two-column card layout and
+ * the Packager's own controls. Cards mirror the main window's `.card` / `.card-header` / `.card-body`
+ * (index.html) so the window reads as part of the app; tokens only, no new colors or sizes. */
+
+/* Rows: app title strip (window-title-strip.ts), header, cards — no status row. */
+.packager-page { grid-template-rows: auto auto 1fr; }
+
+.pk-main {
+  display: grid;
+  grid-template-columns: minmax(380px, 38%) 1fr;
+  gap: 12px;
+  padding: 12px;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+.pk-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.pk-col-form { overflow-y: auto; }
+
+/* = main window .card */
+.pk-card {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+/* Activity: the one card that takes the column's full height. */
+.pk-card-fill { flex: 1 1 auto; min-height: 0; }
+/* = main window .card-header + .card-title (46px, 4px 16px, --fs-md 600) */
+.pk-card-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 4px 16px;
+  line-height: 1.35;
+  background: var(--bg-card-header);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.pk-card-h > .icon { color: var(--text-secondary); }
+/* = main window .card-body */
+.pk-card-b { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
+.pk-card-b.pk-dim { opacity: 0.55; }
+.pk-sub { margin-left: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 400; color: var(--text-muted); }
+.pk-sub.empty { font-style: italic; }
+.pk-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-amber-dim);
+  color: var(--accent-amber);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+/* `display: flex` would otherwise beat the UA's `[hidden] { display: none }`. */
+.pk-note[hidden],
+.pk-key-badge[hidden] { display: none; }
+
+.pk-field { display: flex; flex-direction: column; gap: 6px; }
+.pk-field > span,
+.pk-field > label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
+.pk-hint { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-muted); }
+.pk-hint-one { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-mono { font-family: var(--font-mono); font-size: 12px; }
+
+/* Key badge in the header's right slot (where Fiddle has Run). */
+.fiddle-header-right { min-width: 0; align-self: end; }
+.pk-key-badge {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  height: 38px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--accent-green-dim);
+  color: var(--accent-green);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.pk-key-badge-id { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; }
+.pk-key-badge-text { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 12px; }
+.pk-key-badge-copy {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  border-left: 1px solid color-mix(in srgb, var(--accent-green) 35%, transparent);
+  background: color-mix(in srgb, var(--accent-green) 10%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+.pk-key-badge-copy:hover { background: color-mix(in srgb, var(--accent-green) 22%, transparent); }
+.pk-key-badge.none { background: var(--accent-amber-dim); color: var(--accent-amber); }
+.pk-key-badge.none .pk-key-badge-text { font-family: var(--font-ui); font-size: var(--fs-sm); }
+.pk-key-badge.none .pk-key-badge-copy { display: none; }
+
+/* Signing Key actions = the Queries card's rows (index.html .query-row): icon · label · detail right. */
+.pk-rows { display: flex; flex-direction: column; padding: 6px 0; }
+.pk-act-row {
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: 500 12.5px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.pk-act-row:hover:not(:disabled) { background: var(--bg-tertiary); }
+.pk-act-row:disabled { opacity: 0.6; cursor: default; }
+.pk-act-row > .icon { color: var(--text-muted); font-size: 13px; }
+.pk-act-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* Signing Password: info | input | save, one fused control (the Dev App card's Auth input group). */
+.pk-pw { display: flex; align-items: stretch; }
+.pk-seg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+  font: inherit;
+  transition: background 0.15s, color 0.15s;
+}
+.pk-seg-l { border-right: 0; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.pk-seg-r { border-left: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; cursor: pointer; }
+.pk-seg-r:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.pk-seg-r[aria-pressed="true"] { color: var(--accent-soft); background: color-mix(in srgb, var(--accent) 34%, transparent); }
+.pk-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font: 13px var(--font-ui);
+}
+.pk-input::placeholder { color: var(--text-muted); }
+.pk-input-solo { border-radius: var(--radius-sm); }
+.pk-input.pk-mono { font-size: 12px; }
+
+/* Save To — the Settings window's Action Scripts folder picker (settings.css .folder-integrated), copied. */
+.folder-action-row { display: flex; align-items: stretch; gap: 10px; width: 100%; }
+.folder-integrated {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+}
+.folder-integrated-path {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+.folder-integrated-path.empty { font-family: var(--font-ui); font-style: italic; color: var(--text-muted); }
+.folder-integrated-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: stretch;
+  padding: 0 14px;
+  border: none;
+  border-left: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.folder-integrated-btn:hover { background: var(--accent-purple-dim); border-left-color: var(--border-hover); }
+.pk-folder-ico { display: none; }
+
+.pk-actions { display: flex; justify-content: center; margin-top: 4px; }
+
+/* Activity lines beyond Fiddle's kinds: green results, inline actions (Show in Folder, Copy). */
+.fiddle-terminal .term-line.ok { color: var(--accent-green); }
+.term-link {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-soft);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Narrow windows (down to the 820px minimum): shorter badge, no subtitle, folder button becomes an icon. */
+@media (max-width: 1000px) {
+  .pk-key-badge-text { max-width: 120px; }
+  .fiddle-subtitle { display: none; }
+  .fiddle-brand-copy h1 { white-space: nowrap; }
+  .pk-folder-txt { display: none; }
+  .pk-folder-ico { display: inline-flex; }
+  .folder-integrated-btn { padding: 0 12px; }
+}

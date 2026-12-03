@@ -2,7 +2,8 @@
  * IPC for the Settings modal window: load/save app-settings.json + sync modes with main process.
  */
 
-import { AUTO_SCAN_TRIGGERS_KEY, sanitizeAutoScanTriggers } from '../shared/auto-scan-policy';
+import { AUTO_SCAN_TRIGGERS_KEY, sanitizeAutoScanTriggers, type AutoScanTriggers } from '../shared/auto-scan-policy';
+import { applyMdnsTriggers } from './mdns-discovery';
 import type { Dialog, IpcMain, IpcMainInvokeEvent, Menu } from 'electron';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
@@ -517,6 +518,7 @@ function registerSettingsWindowIpc(
           typeof payload.language === 'string' && payload.language.trim() ? payload.language.trim() : 'system';
         settings['rememberSidebarToggle'] = !!payload.rememberSidebarToggle;
         settings[AUTO_SCAN_TRIGGERS_KEY] = sanitizeAutoScanTriggers(payload.autoScanTriggers);
+        applyMdnsTriggers(settings[AUTO_SCAN_TRIGGERS_KEY] as AutoScanTriggers);
         settings['rememberPasswordsInKeychain'] = !!payload.rememberPasswordsInKeychain;
         settings['networkInspectorEnabled'] = !!payload.networkInspectorEnabled;
         settings['networkInspectorMitmEnabled'] = !!payload.networkInspectorMitmEnabled;

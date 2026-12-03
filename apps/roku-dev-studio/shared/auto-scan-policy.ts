@@ -25,6 +25,8 @@ export type AutoScanTriggers = {
   onRemoteLocationOnline: boolean;
   /** Start toast naming the trigger + completion toast when the list changed. */
   toastOnRun: boolean;
+  /** Passive mDNS: a Roku that announces itself lands in the sidebar without a scan (main/mdns-discovery.ts). */
+  listenForAnnouncements: boolean;
 };
 
 export const AUTO_SCAN_TRIGGER_DEFAULTS: Readonly<AutoScanTriggers> = Object.freeze({
@@ -34,7 +36,8 @@ export const AUTO_SCAN_TRIGGER_DEFAULTS: Readonly<AutoScanTriggers> = Object.fre
   backgroundAfterMinutes: 30,
   onNetworkChange: true,
   onRemoteLocationOnline: true,
-  toastOnRun: true
+  toastOnRun: true,
+  listenForAnnouncements: true
 });
 
 const SWITCH_KEYS = [
@@ -43,7 +46,8 @@ const SWITCH_KEYS = [
   'onSystemResume',
   'onNetworkChange',
   'onRemoteLocationOnline',
-  'toastOnRun'
+  'toastOnRun',
+  'listenForAnnouncements'
 ] as const;
 
 /** Merge a persisted (or posted) value over the defaults, dropping anything unexpected. */
@@ -73,6 +77,11 @@ export function shouldAutoScan(t: AutoScanTriggers, trigger: AutoScanTrigger): b
   if (!t.enabled) return false;
   if (trigger === 'returnFromBackground') return t.backgroundAfterMinutes > 0;
   return t[trigger] === true;
+}
+
+/** The listener's one question: on, and not silenced by the master switch. */
+export function shouldListenForAnnouncements(t: AutoScanTriggers): boolean {
+  return t.enabled && t.listenForAnnouncements;
 }
 
 /** Why an automatic scan is running — travels with the request and becomes the start toast. */

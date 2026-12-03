@@ -32,7 +32,9 @@ const {
   NODE_FIELD_OPERATOR_DEFS,
   DEVICE_PERFORMANCE_CHART_IDS,
   RALE_BUILTINS,
-  SCRIPT_VERSIONS
+  SCRIPT_VERSIONS,
+  TELNET_COMMANDS,
+  telnetCommandForQueryEndpoint
 } = require('./catalogs');
 
 const { resolveMediaPlayerWaitExpectedState } = require('./action-script-wait-core');
@@ -101,12 +103,7 @@ function isObject(v: unknown): v is Record<string, unknown> {
  * import to validate scripts.
  */
 function queryEndpointToTelnetCommand(endpoint: unknown): string | null {
-  if (typeof endpoint !== 'string') return null;
-  const e = endpoint.trim();
-  if (e === '/query/plugins') return 'plugins';
-  if (e === 'telnet:plugins') return 'plugins';
-  if (e === 'telnet:free') return 'free';
-  return null;
+  return telnetCommandForQueryEndpoint(endpoint);
 }
 
 function pushError(errors: any[], err: any): void {
@@ -449,7 +446,7 @@ function validateStep(
       pushError(errors, {
         path: `${path}.endpoint`,
         code: 'invalid_query_endpoint',
-        message: `Invalid query endpoint "${ep}". Use telnet:plugins or telnet:free for dev telnet, or any /query/* path for ECP.`,
+        message: `Invalid query endpoint "${ep}". Console commands are telnet:<command> with one of: ${TELNET_COMMANDS.map((c) => c.command).join(', ')}; ECP is any /query/* path.`,
         stepIndex
       });
     }

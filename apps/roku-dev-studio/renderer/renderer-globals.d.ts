@@ -14,6 +14,8 @@ declare global {
     showDevModeInstructions?: (opener?: HTMLElement) => void;
     showEcpModeInstructions?: (opener?: HTMLElement) => void;
     toggleIntegrationGuide?: () => void;
+    /** Dev App card's key button → the Application Packager window with that device preselected (set in app.ts init). */
+    __rdsOpenPackagerForDevice?: (ip: string) => void;
     /** Settings modal (separate window); only present in that window's preload. */
     settingsApi?: {
       notifyReady?: () => void;

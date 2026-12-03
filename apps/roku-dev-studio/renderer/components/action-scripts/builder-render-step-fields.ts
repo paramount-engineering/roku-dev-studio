@@ -73,7 +73,10 @@ export function createRenderStepFields(ctx) {
         <div class="builder-field-group">
           <label>${S.actionScripts.labelQuery}</label>
           <select class="builder-query-preset action-scripts-select">
-            ${QUERY_PRESETS.map((p) => `<option value="${escapeAttr(p.endpoint)}">${escapeHtml(p.label)}</option>`).join('')}
+            ${['ecp', 'console'].map((g) =>
+              `<optgroup label="${escapeAttr(g === 'console' ? S.actionScripts.queryGroupConsole : S.actionScripts.queryGroupEcp)}">${QUERY_PRESETS.filter((p) => p.group === g)
+                .map((p) => `<option value="${escapeAttr(p.endpoint)}">${escapeHtml(p.label)}</option>`).join('')}</optgroup>`
+            ).join('')}
             <option value="">${S.actionScripts.optionCustom}</option>
           </select>
         </div>

@@ -121,6 +121,7 @@ const {
   broadcastFiddleTerminalData
 } = require('./main/fiddle-window');
 const { openActionScriptsViewerWindow } = require('./main/action-scripts-viewer-window');
+const { registerPackagerIpc, openPackagerWindow } = require('./main/packager-window');
 const { registerPortTerminalIpc } = require('./main/port-terminal-window');
 const { broadcastPrivacyModeToAllWindows, registerPrivacyModeForNewWindows } = require('./main/privacy-broadcast');
 const { S, setLocale, getLocale, effectiveLocale } = require('@shared/strings/index.js');
@@ -561,6 +562,18 @@ function createWindow(appState: AppWindowState, opts: { startHidden?: boolean } 
           }
         },
         {
+          label: S.menu.openPackager,
+          accelerator: 'CmdOrCtrl+Shift+K',
+          click: () => {
+            // Same round trip as Fiddle: the renderer owns the device snapshot.
+            if (mainWindow && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
+              mainWindow.webContents.send(IPC.PackagerOpen, {});
+            } else {
+              openPackagerWindow(undefined, [], null);
+            }
+          }
+        },
+        {
           label: S.menu.openStaticAnalysis,
           accelerator: 'CmdOrCtrl+Shift+S',
           click: () => {
@@ -897,6 +910,7 @@ app.whenReady().then(() => {
   registerSecretsIpc(ipcMain);
   registerFiddleIpc(ipcMain, () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null));
   registerBsFiddleIpc(ipcMain);
+  registerPackagerIpc(ipcMain);
   registerDemoAppIpc(ipcMain);
   registerStaticAnalysisIpc(ipcMain, app);
   registerPortTerminalIpc(ipcMain, () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null));
@@ -951,6 +965,11 @@ app.whenReady().then(() => {
     const devices = Array.isArray(payload?.devices) ? payload!.devices : [];
     const initialId = payload?.initialDeviceId ?? null;
     openFiddleWindow(parent || undefined, devices, initialId);
+  });
+
+  ipcMain.on(IPC.PackagerOpen, (event: import('electron').IpcMainEvent, payload: { devices?: unknown; initialDeviceId?: string | null }) => {
+    const parent = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    openPackagerWindow(parent || undefined, Array.isArray(payload?.devices) ? payload!.devices : [], payload?.initialDeviceId ?? null);
   });
 
   // Files dropped onto the main window (renderer/modules/utils/main-window-file-drop.ts already

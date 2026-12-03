@@ -17,6 +17,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { keypress, launch, query, post, inputText, deeplink, testConnection, getIcon } = require('../ecp');
+const { TELNET_COMMANDS, telnetCommandForQueryEndpoint } = require('./catalogs');
+const { runSystemTelnetCommand } = require('./system-telnet-command');
 const { sideloadChannel, deleteSideload: apiDeleteSideload } = require('./plugin-install');
 const { captureRokuScreenshot } = require('./screenshot');
 const { ssdpDiscover, subnetScan } = require('./discovery');
@@ -518,7 +520,7 @@ const ECP_QUERY: RokuOp<{ ip: string; endpoint: string }, unknown> = {
   id: 'ecp_query',
   title: 'ECP Query (read-only)',
   description: [
-    'Run a read-only ECP GET against a device (device info, installed apps, active app, media player state, …).',
+    'Run a read-only ECP GET against a device (device info, installed apps, active app, media player state, …), or one port-8080 console command as telnet:<command> (telnet:plugins, telnet:free, telnet:logrendezvous on, telnet:fps_display 1, telnet:bsprof-status, …; the allowlist is presets.query in get_capability_bundle).',
     'Pick an endpoint from list_query_presets or pass any /query/* path.',
     'Read-only — does not change device state.',
     'This is the go-to inspection tool; for state-changing POSTs use ecp_post, and to enumerate app ids call this with "/query/apps".'
@@ -530,7 +532,7 @@ const ECP_QUERY: RokuOp<{ ip: string; endpoint: string }, unknown> = {
     type: 'object',
     properties: {
       ip: { type: 'string' },
-      endpoint: { type: 'string', description: 'ECP path (e.g. /query/active-app) or telnet preset (e.g. telnet:plugins).' }
+      endpoint: { type: 'string', description: 'ECP path (e.g. /query/active-app) or an allowlisted console command as telnet:<command> (e.g. telnet:plugins, telnet:logrendezvous on).' }
     },
     required: ['ip', 'endpoint'],
     additionalProperties: false
@@ -539,6 +541,13 @@ const ECP_QUERY: RokuOp<{ ip: string; endpoint: string }, unknown> = {
   execute: async (p) => {
     const ip = requireIp(p.ip);
     const endpoint = requireNonEmptyString(p.endpoint, 'endpoint');
+    if (endpoint.startsWith('telnet:')) {
+      const cmd = telnetCommandForQueryEndpoint(endpoint);
+      if (!cmd) {
+        throw new RokuOpError('invalid_arg', `Unknown console command "${endpoint}". Allowed: ${TELNET_COMMANDS.map((c: { command: string }) => `telnet:${c.command}`).join(', ')}.`);
+      }
+      return await runSystemTelnetCommand(ip, cmd);
+    }
     return await query(ip, endpoint);
   }
 };
@@ -864,6 +873,53 @@ const DELETE_SIDELOAD: RokuOp<{ ip: string; password?: string }, unknown> = {
       throw new RokuOpError('device_error', (result && result.error) || 'Delete sideload failed.');
     }
     return result;
+  }
+};
+
+const CREATE_PACKAGE: RokuOp<{ ip: string; password?: string; fileName?: string }, unknown> = {
+  id: 'create_package',
+  title: 'Create Signed Package',
+  description: [
+    'Sign the sideloaded Dev App with the device\'s signing key and save the `.pkg` on the user\'s machine, in the Application Packager\'s folder (the last one chosen there, else Downloads). Returns `outFile` and `size`.',
+    'The signing password is never an argument: Roku Dev Studio uses the one the user saved for this device\'s key in File → Application Packager (the Remember toggle). Without it, or without a signing key or a sideloaded app, the call fails with `code` `signing_password_missing`, `no_signing_key` or `no_dev_app` and a message to relay to the user.',
+    'Dev Password optional when Dev Studio has remembered it for this device. Works for devices on this LAN, through an RDS Relay location and in the Roku Cloud Emulator alike (an older relay server without the developer-web proxy reports that it needs an update).',
+    'Mutating but not destructive: a second run with the same name writes `<name> (2).pkg`, never overwrites.'
+  ],
+  runIn: 'main',
+  destructive: false,
+  readOnly: false,
+  idempotent: false,
+  inputSchema: {
+    type: 'object',
+    properties: {
+      ip: { type: 'string' },
+      password: {
+        type: 'string',
+        description: 'Omit if Roku Dev Studio has saved the Dev Password for this device (Remember on the device tab).'
+      },
+      fileName: {
+        type: 'string',
+        description: 'Optional. Defaults to `<App Name>_<version>.pkg`. Kept inside the Packager\'s folder; `.pkg` is added when missing.'
+      }
+    },
+    required: ['ip'],
+    additionalProperties: false
+  },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      success: { type: 'boolean' },
+      outFile: { type: 'string', description: 'Absolute path of the saved package.' },
+      size: { type: 'number', description: 'Bytes written.' },
+      error: { type: 'string' },
+      code: { type: 'string' }
+    },
+    additionalProperties: true
+  },
+  execute: async (p) => {
+    requireIp(p.ip);
+    // Needs the signing password from the desktop app's secret store: main/mcp-bridge.ts runs this op in-process.
+    throw new RokuOpError('unsupported', 'create_package runs only inside Roku Dev Studio.');
   }
 };
 
@@ -1409,6 +1465,7 @@ const ALL_OPS: ReadonlyArray<RokuOp<Record<string, unknown>, unknown>> = Object.
   GET_APP_ICON,
   SIDELOAD,
   DELETE_SIDELOAD,
+  CREATE_PACKAGE,
   SCREENSHOT,
   SCAN_DEVICES,
   // Renderer-only ops (advertised in the tool catalog; executed via the renderer transport)
@@ -1500,6 +1557,7 @@ module.exports = {
   GET_APP_ICON,
   SIDELOAD,
   DELETE_SIDELOAD,
+  CREATE_PACKAGE,
   SCREENSHOT,
   SCAN_DEVICES,
   RALE_COMMAND,

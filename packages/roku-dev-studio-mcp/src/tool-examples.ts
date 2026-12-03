@@ -45,6 +45,7 @@ export const TOOL_EXAMPLES: Record<string, Record<string, unknown>> = {
   // Sideloading
   sideload: { filePath: '/Users/me/builds/my-channel.zip' },
   delete_sideload: { device: DEVICE },
+  create_package: { device: DEVICE, fileName: 'my-app_1.2.0.pkg' },
 
   // Telnet & Console
   telnet_connect: { device: DEVICE },

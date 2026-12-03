@@ -30,6 +30,7 @@ import { errorMessage } from 'roku-dev-studio-platform';
 import { normalizeInstanceApiUrl, RceEcpClient } from './rce-ecp';
 import type { RceEcpResult } from './rce-ecp';
 import type { HttpReply, SideloadTransport } from 'roku-dev-studio-api/lib/sideload-chain';
+import type { DevWebTransport } from 'roku-dev-studio-api/lib/dev-web-transport';
 
 const {
   DEV_USERNAME,
@@ -304,6 +305,27 @@ async function digestRequestBinary(
 ): Promise<{ statusCode: number; buffer: Buffer }> {
   const { statusCode, response } = await digestRequest(opts, path, options);
   return { statusCode, buffer: Buffer.from(await response.arrayBuffer()) };
+}
+
+/**
+ * The instance's developer-web gateway as the `DevWebTransport` `roku-dev-studio-api/lib/package-signing` runs on
+ * (Application Packager + MCP `create_package` for a cloud device): `/plugin_package`, `/plugin_inspect` and
+ * `/pkgs/<file>.pkg` live under `/sideload/…` here — the same gateway the screenshot's `/sideload/plugin_inspect` +
+ * `/sideload/pkgs/dev.jpg` already use — and ECP goes through the Device API like every other RCE query.
+ */
+export function rceDevWebTransport(opts: RceSideloadOptions): DevWebTransport {
+  const ecp = new RceEcpClient(opts.instanceApiUrl, opts.rceToken);
+  return {
+    request: async (o) => {
+      const { statusCode, buffer } = await digestRequestBinary(
+        { ...opts, timeoutMs: o.timeoutMs ?? opts.timeoutMs },
+        '/sideload' + o.path,
+        { method: o.method, body: o.body, contentType: o.headers?.['Content-Type'] }
+      );
+      return { statusCode, body: buffer };
+    },
+    ecp: (path) => ecp.query(path)
+  };
 }
 
 /** Capture a screenshot from a running RCE instance. A dev channel must be running (same

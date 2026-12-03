@@ -67,6 +67,10 @@ export const IPC = {
   RokuDiscover: 'roku:discover',
   RokuScanSubnet: 'roku:scan-subnet',
   RokuDeviceFound: 'roku:device-found',
+  /** Passive mDNS (main/mdns-discovery.ts): a Roku announced itself — same device shape as RokuDeviceFound. */
+  RokuDeviceAnnounced: 'roku:device-announced',
+  /** Passive mDNS: a Roku sent its goodbye (TTL 0) — `{ ip, serial? }`; the renderer only re-checks reachability. */
+  RokuDeviceGoodbye: 'roku:device-goodbye',
   RokuTestConnection: 'roku:test-connection',
   RokuGetIcon: 'roku:get-icon',
   RokuGetDeviceHardwareImage: 'roku:get-device-hardware-image',
@@ -505,6 +509,21 @@ export const IPC = {
   FiddleClearPasswordRequest: 'fiddle:clear-password-request',
   /** Main renderer pushes scan status (spinner state) to open Fiddle windows. */
   FiddleScanStatus: 'fiddle:scan-status',
+  /** Application Packager — standalone window (sign the dev slot into a .pkg, rekey, genkey). Device
+   *  snapshots ride the Fiddle push / refresh / scan-status channels (main/packager-window.ts adds a
+   *  second listener); only open / ready / init and the device operations are its own. */
+  PackagerOpen: 'packager:open',
+  PackagerReady: 'packager:ready',
+  PackagerInit: 'packager:init',
+  PackagerInspectDevice: 'packager:inspect-device',
+  PackagerCreate: 'packager:create',
+  PackagerRekey: 'packager:rekey',
+  PackagerGenkey: 'packager:genkey',
+  PackagerChooseFolder: 'packager:choose-folder',
+  PackagerChoosePkg: 'packager:choose-pkg',
+  PackagerReveal: 'packager:reveal',
+  /** `{ devId, action: 'get' | 'set' | 'delete', password? }` → the keychain entry `signing:<devId>`. */
+  PackagerSigningSecret: 'packager:signing-secret',
   /** "Try Demo App" — sideload the bundled Roku Dev Studio Showcase channel
    * to a device chosen in the main window's own modal (no separate window). */
   DemoAppLaunch: 'demo-app:launch',

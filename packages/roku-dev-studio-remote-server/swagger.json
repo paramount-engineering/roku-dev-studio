@@ -228,6 +228,7 @@
                     "devApp": true,
                     "screenshot": true,
                     "verifyDevAuth": true,
+                    "devWeb": true,
                     "console": true,
                     "telnetSystemPorts": [
                       8080,
@@ -1835,6 +1836,108 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/device/{ip}/dev-web": {
+      "post": {
+        "tags": [
+          "Developer"
+        ],
+        "summary": "Developer-web proxy (Application Packager)",
+        "description": "One HTTP Digest round to the device's developer web (port 80) on behalf of Roku Dev Studio's Application Packager and MCP `create_package`, which run roku-dev-studio-api's signing code on the desktop with this route as their transport. Only Roku's signing pages and their downloads are allowed: `/plugin_package`, `/plugin_inspect` and `/pkgs/<file>.pkg` — anything else is rejected with 400 'Path not allowed'. Request and reply bodies travel base64-encoded in JSON. Advertised as capabilities.devWeb; the desktop reports a server without it instead of guessing.",
+        "operationId": "devWebProxy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceIP"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password",
+                  "path"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "description": "Roku developer password (the Digest credential)"
+                  },
+                  "path": {
+                    "type": "string",
+                    "description": "Developer-web path exactly as the device sees it",
+                    "example": "/plugin_package"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ],
+                    "default": "GET"
+                  },
+                  "body": {
+                    "type": "string",
+                    "format": "byte",
+                    "description": "Request body, base64 (the multipart form for a package or rekey POST)"
+                  },
+                  "contentType": {
+                    "type": "string",
+                    "description": "Content-Type of `body` (the multipart boundary header)",
+                    "example": "multipart/form-data; boundary=----RokuDevStudio"
+                  },
+                  "timeoutMs": {
+                    "type": "integer",
+                    "description": "Per-call timeout on the device round; default 120000"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The device's reply (any HTTP status — a 401 means the developer password was rejected), or `{ success: false, error }` when the device could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "description": "The device's HTTP status",
+                      "example": 200
+                    },
+                    "body": {
+                      "type": "string",
+                      "format": "byte",
+                      "description": "The device's reply body, base64 (HTML for the pages, the .pkg bytes for a download)"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing password, or a path outside the allowed signing pages"
+          },
+          "413": {
+            "description": "Request body over the upload limit"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -5608,6 +5711,10 @@
               "verifyDevAuth": {
                 "type": "boolean",
                 "description": "Digest auth check against port 80 (verify a developer password without capturing a screenshot)"
+              },
+              "devWeb": {
+                "type": "boolean",
+                "description": "POST /device/{ip}/dev-web developer-web proxy for the desktop's Application Packager / MCP create_package. Older servers omit this key - the desktop reports that they need an update"
               },
               "debugger": {
                 "type": "boolean",

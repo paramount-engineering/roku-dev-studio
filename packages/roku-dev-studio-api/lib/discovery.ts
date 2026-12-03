@@ -396,7 +396,24 @@ function subnetScan(opts: SubnetScanOpts = {}) {
   });
 }
 
+/**
+ * One device the way ssdpDiscover / subnetScan report it (device-info + hardware image URL, registry
+ * updated) for a caller that already has an IP — the passive mDNS listener. Null when the address is
+ * RDS's own Sideload Relay; throws on a network failure so the caller can feed `onNetworkError`.
+ */
+async function describeDiscoveredDevice(ip: string, port = 8060) {
+  const [deviceInfo, deviceImageUrl] = await Promise.all([
+    fetchDeviceInfo(ip, { includeSameSubnet: true }),
+    getDeviceImageUrl(ip, { port }).catch(() => null)
+  ]);
+  if (isRelaySelfDevice(deviceInfo)) return null;
+  const device = { ip, port, ...deviceInfo, ...(deviceImageUrl ? { deviceImageUrl } : {}) };
+  recordDeviceSeen(device);
+  return device;
+}
+
 module.exports = {
+  describeDiscoveredDevice,
   ssdpDiscover,
   ssdpTargets,
   subnetScan

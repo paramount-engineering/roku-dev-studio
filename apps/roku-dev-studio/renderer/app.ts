@@ -3730,6 +3730,25 @@ function wireAutoScanTriggers(): void {
 }
 
 /**
+ * Passive mDNS (main/mdns-discovery.ts), subscribed once for the app's lifetime — the scan's own
+ * onDeviceFound listener lives only while a scan runs. An announced Roku becomes a card like any
+ * scanned one (hydrated from device-info in main); a goodbye only re-checks a connected device's
+ * reachability — a card is never removed by an announcement.
+ */
+function wireDeviceAnnouncements(): void {
+  window.roku.onDeviceAnnounced?.((device: { ip: string; deviceName?: string; friendlyModelName?: string }) => {
+    const isNew = !state.devices.has(getDeviceId(device));
+    addDiscoveredDevice(device);
+    if (isNew && AUTO_SCAN_TRIGGERS.toastOnRun) {
+      showToast(S.ui.deviceAnnounced(device.deviceName || device.friendlyModelName || device.ip), 'info');
+    }
+  });
+  window.roku.onDeviceGoodbye?.(({ ip }: { ip: string }) => {
+    if (state.connectedDevices.has(ip)) void checkDeviceConnection(ip);
+  });
+}
+
+/**
  * User-initiated scan scoped to the Local Devices section only — does NOT
  * touch Remote Locations. Each remote location card has its own per-location
  * refresh button that calls `refreshRemoteLocation(id)`. The full local +
@@ -6640,15 +6659,6 @@ function setupInnerTabs(panel) {
 // Remote Control
 // ============================================
 
-/** `fps_display` gets little or no reply — the default Query-tab thresholds (tuned for verbose
- *  commands like `plugins`) would otherwise wait out the full connect timeout every toggle. */
-const FPS_DISPLAY_COMPLETE = {
-  substantialDataThreshold: 1,
-  minWaitTime: 0,
-  minDataAfterWait: 0,
-  maxDataLength: 200
-} as const;
-
 /**
  * "Toggle FPS" button in the Remote card header — sends bare `fps_display` (no `0`/`1` argument)
  * over the same port-8080 system telnet connection the Query tab's Plugins/Memory buttons use.
@@ -6662,10 +6672,8 @@ function setupFpsDisplayToggle(panel: HTMLElement, telnetApi: TelnetSystemRunApi
     btn.disabled = true;
     btn.classList.add('remote-fps-toggle-btn--busy');
     try {
-      const session = await runTelnetSystemCommandSession(telnetApi, 'fps_display', {
-        completeThresholds: FPS_DISPLAY_COMPLETE,
-        postCompleteSettleMs: 0
-      });
+      // `fps_display` is a short-reply command: the runner's own thresholds finish on the prompt.
+      const session = await runTelnetSystemCommandSession(telnetApi, 'fps_display');
       if (!session.ok) {
         showToast(S.app.actionFailed(S.app.toggleFps), 'error');
       }
@@ -8734,6 +8742,7 @@ async function init() {
   startConnectionMonitoring();
   wireDeviceConnectionSuspectListener();
   wireAutoScanTriggers();
+  wireDeviceAnnouncements();
   wireDevCityAnimationPause();
   
   // BrightScript Fiddle: build a snapshot of currently discovered+connected devices and
@@ -8921,6 +8930,18 @@ async function init() {
       window.roku.openFiddle({ devices, initialDeviceId: null });
     });
   }
+  if (typeof window.roku.onOpenPackagerRequested === 'function') {
+    window.roku.onOpenPackagerRequested(() => {
+      window.roku.openPackager({ devices: buildFiddleDeviceSnapshot(), initialDeviceId: null });
+    });
+  }
+  // Dev App card key button → Packager window with that device preselected (local devices only).
+  window.__rdsOpenPackagerForDevice = (ip) => {
+    if (typeof window.roku.openPackager !== 'function') return;
+    const devices = buildFiddleDeviceSnapshot();
+    const match = devices.find((d) => d.ip === ip && !d.isRemote);
+    window.roku.openPackager({ devices, initialDeviceId: match ? match.id : null });
+  };
   if (typeof window.roku.onFiddleRefreshRequested === 'function') {
     window.roku.onFiddleRefreshRequested(async () => {
       // Fire a real network + relay rescan (same entry point as the titlebar
@@ -9368,7 +9389,7 @@ function updateDevModeWarnings(panel, isDeveloperEnabled) {
   // device is dev-enabled (Fiddle can't sideload anywhere else, and the
   // Fiddle dropdown explicitly filters non-dev devices out). Hide it
   // alongside toggling the warning so the card header stays consistent.
-  const fiddleBtns = panel.querySelectorAll('.open-fiddle-btn');
+  const fiddleBtns = panel.querySelectorAll('.open-fiddle-btn, .open-packager-btn');
   fiddleBtns.forEach(btn => {
     (btn as HTMLElement).hidden = !isDeveloperEnabled;
   });

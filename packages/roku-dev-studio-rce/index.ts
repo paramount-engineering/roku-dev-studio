@@ -12,5 +12,5 @@ export type {
   RceVideoSignalingClientOptions,
   RceVideoSignalingOffer
 } from './rce-video-signaling-client';
-export { rceSideload, rceDeleteSideload, rceVerifyDevAuth, rceCaptureScreenshot } from './rce-sideload';
+export { rceSideload, rceDeleteSideload, rceVerifyDevAuth, rceCaptureScreenshot, rceDevWebTransport } from './rce-sideload';
 export type { RceSideloadOptions, RceSideloadResult, RceScreenshotOptions, RceScreenshotResult } from './rce-sideload';

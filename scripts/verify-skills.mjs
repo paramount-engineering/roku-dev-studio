@@ -11,8 +11,9 @@
  *    Checked: every backticked token containing an underscore, and the leading token of each
  *    line inside a non-JSON fenced block (the `tool { args }` example form).
  *  - Every body has a "Revision N of this skill." line and skills/revisions.json (the lock: revision +
- *    hash of the rest of the body) agrees with it, so a content change without a revision bump fails.
- *    After bumping, `npm run verify:skills -- --update` rewrites the lock.
+ *    hash of the rest of the body) agrees with it, so an unnoticed content change fails. A deliberate edit
+ *    re-locks with `npm run verify:skills -- --update`; the revision number is bumped only when a release
+ *    is published (installed copies compare it against `get_skill`'s listing).
  *  - skills/README.md lists every skill folder, the MCP server inlines every folder
  *    (packages/roku-dev-studio-mcp/src/skills.ts) and its instructions index names every skill.
  *
@@ -85,12 +86,13 @@ for (const dir of dirs) {
     if (!update) fail(lockPath, `${dir} is not in the lock — run \`npm run verify:skills -- --update\``);
   } else if (locked.revision === revision && locked.sha256 === sha256) {
     // unchanged
-  } else if (locked.sha256 !== sha256 && revision <= locked.revision) {
-    fail(file, `content changed since revision ${locked.revision} — bump the Revision line to ${locked.revision + 1}, then run \`npm run verify:skills -- --update\``);
-  } else if (revision > locked.revision) {
-    if (!update) fail(lockPath, `${dir} is at revision ${revision} but the lock says ${locked.revision} — run \`npm run verify:skills -- --update\``);
-  } else {
+  } else if (revision < locked.revision) {
     fail(file, `revision ${revision} is lower than the lock's ${locked.revision}`);
+  } else if (revision === locked.revision) {
+    // Between releases the revision stays put: a deliberate edit re-locks the hash with --update; an unnoticed one fails here.
+    if (!update) fail(file, `content changed since revision ${revision} — run \`npm run verify:skills -- --update\` (bump the Revision line only when publishing a release)`);
+  } else if (!update) {
+    fail(lockPath, `${dir} is at revision ${revision} but the lock says ${locked.revision} — run \`npm run verify:skills -- --update\``);
   }
   if (lines.length > 500) fail(file, `body is ${lines.length} lines (keep under 500)`);
 
