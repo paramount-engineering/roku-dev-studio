@@ -183,13 +183,18 @@ export function setupTelnetDebugRuntimes(
     if (srcRow.hidden) return;
     const info = getPanelRsgApp(panel);
     const root = info?.projectRoot;
-    srcRow.classList.toggle('is-unlinked', !root);
-    srcText.textContent = !root
-      ? S.portTerminal.tsSrcNoMap
-      : info?.bundleDir
+    // A build dir on record without a project (Try Demo App's bundled map, an install picked from inside a dist folder)
+    // decodes frames and binds breakpoints just the same — only Rebuild & Install needs the link.
+    const mapOnly = !root && !!info?.bundleDir;
+    srcRow.classList.toggle('is-unlinked', !root && !mapOnly);
+    srcText.textContent = root
+      ? info?.bundleDir
         ? S.portTerminal.tsSrcLinked(baseName(root), distName(info.bundleDir))
-        : S.portTerminal.tsSrcLinkedNoBuild(baseName(root));
-    srcText.title = root ?? '';
+        : S.portTerminal.tsSrcLinkedNoBuild(baseName(root))
+      : mapOnly
+        ? S.portTerminal.tsSrcMapOnly(distName(info.bundleDir as string))
+        : S.portTerminal.tsSrcNoMap;
+    srcText.title = root ?? info?.bundleDir ?? '';
     srcBtn.textContent = root ? S.portTerminal.tsSrcChangeBtn : S.portTerminal.tsSrcLinkBtn;
   };
   on(srcBtn, 'click', () => {

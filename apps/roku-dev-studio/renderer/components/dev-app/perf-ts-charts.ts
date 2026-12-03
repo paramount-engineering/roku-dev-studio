@@ -25,7 +25,9 @@ import { formatClockTime } from '../../modules/utils/clock-format.js';
 export type TsChartId = 'jsheap' | 'jscpu' | 'jsalloc';
 const TS_IDS: readonly TsChartId[] = RSG_PERF_CHART_IDS.filter(isRsgPerfChartId);
 
-export type TsSessionState = 'off' | 'connecting' | 'attached' | 'unreachable';
+/** `displaced` = another client took port 9999 while the cards held the lease; the lease stays off until an explicit Attach
+ *  or the app leaves and returns (see syncLease). */
+export type TsSessionState = 'off' | 'connecting' | 'attached' | 'unreachable' | 'displaced';
 
 /** Ranked function over the visible history window. */
 export type TsFunctionRow = { name: string; location: string; value: number; samples: number; sharePct: number };
@@ -72,7 +74,7 @@ export interface TsChartsFrame {
   events?: TsEvent[];
 }
 
-type TsDebuggerStatusLike = { ip: string; state: string; heapPollMs?: number; error?: string };
+type TsDebuggerStatusLike = { ip: string; state: string; reason?: string; heapPollMs?: number; error?: string };
 type RokuTsPerfApi = {
   tsDebuggerPerfStart?: (ip: string, serial?: string) => Promise<{ ok?: boolean; success?: boolean; data?: TsDebuggerStatusLike; error?: string } | TsDebuggerStatusLike>;
   tsDebuggerPerfStop?: (ip: string) => Promise<unknown>;
@@ -192,6 +194,10 @@ export function createPerfTsCharts(host: TsChartsHost) {
   async function syncLease(): Promise<void> {
     if (destroyed || leasing) return;
     const w = want();
+    // Another client holds port 9999 (an IDE's js-debug, `rk cdp`, a second Dev Studio): re-leasing on every tick would
+    // displace it again within seconds and it would take the port back — an endless two-client ping-pong. Stay off until
+    // an explicit Attach lands (onState → attached) or the app leaves and returns (want() flips, the lease is released).
+    if (w && session === 'displaced') return;
     if (w && (!leased || session !== 'attached')) {
       leasing = true;
       try {
@@ -273,6 +279,7 @@ export function createPerfTsCharts(host: TsChartsHost) {
       session = 'attached';
       fails = 0;
     } else if (st.state === 'connecting') session = 'connecting';
+    else if (st.reason === 'displaced') session = 'displaced'; // taken over: no re-lease, see syncLease
     else if (session === 'attached') session = 'connecting'; // dropped: the next host tick re-leases
     renderNow();
   }
@@ -366,6 +373,7 @@ export function createPerfTsCharts(host: TsChartsHost) {
     if (session === 'off') return setStateBadge(el, null, '', '');
     if (session === 'connecting') return setStateBadge(el, 'connecting', S.app.perfStateConnecting, S.devApp.perfInspectorConnecting);
     if (session === 'unreachable') return setStateBadge(el, 'offline', S.app.perfStateOffline, S.devApp.perfInspectorRefused(fails));
+    if (session === 'displaced') return setStateBadge(el, 'offline', S.portTerminal.tsStatusDisplaced, S.portTerminal.tsDisplacedHint);
     setStateBadge(el, 'live', S.app.perfStateLive, liveTip || S.devApp.perfStateLiveTip);
   }
   function showEmpty(el: HTMLElement, show: boolean, text?: string): void {

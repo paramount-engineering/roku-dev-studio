@@ -101,6 +101,8 @@ export interface TsDebuggerStatus {
   heapPollMs?: number;
   consoleCount: number;
   errorCount: number;
+  /** Bumped on every `Debugger.paused`: a step has landed when this differs from the value read before it. */
+  pauseSeq: number;
   /** Source map in use for decode (null = none known for this device's package). */
   sourceMap?: string | null;
   breakpoints: TsBreakpoint[];
@@ -126,6 +128,9 @@ interface Session {
   heap?: { usedSize: number; totalSize: number; at: number };
   console: TsConsoleLine[];
   errors: TsExceptionLine[];
+  pauseSeq: number;
+  /** Replay filter armed per attach: history lines already in the rings, dropped when Hermes replays them (see armReplayFilter). */
+  replay?: { until: number; known: Set<string> };
   seq: number;
   heapTimer: NodeJS.Timeout | null;
   heapPollMs?: number;
@@ -163,6 +168,21 @@ const CPU_SAMPLE_INTERVAL_US = 1000;
 const ALLOC_SAMPLE_INTERVAL_BYTES = 1024;
 
 const CONSOLE_RING = 2000;
+/** How long after an attach Hermes's history replay is still expected (it arrives in one burst right after Runtime.enable). */
+const REPLAY_WINDOW_MS = 3000;
+
+export type ReplayFilter = { until: number; known: Set<string> };
+/** Known-history keys for the rings a re-attach would see replayed (undefined on a first attach — nothing to drop). */
+export function armReplayFilter(rings: { console: Array<{ timestamp: number; text: string }>; errors: Array<{ timestamp: number; text: string }> }, now = Date.now()): ReplayFilter | undefined {
+  const known = new Set<string>();
+  for (const l of rings.console) known.add(`c|${l.timestamp}|${l.text}`);
+  for (const l of rings.errors) known.add(`e|${l.timestamp}|${l.text}`);
+  return known.size ? { until: now + REPLAY_WINDOW_MS, known } : undefined;
+}
+/** True when `key` (`c|ts|text` / `e|ts|text`) is a line the rings already hold and the replay window is still open. */
+export function isReplayed(filter: ReplayFilter | undefined, key: string, now = Date.now()): boolean {
+  return !!filter && now <= filter.until && filter.known.has(key);
+}
 const ERRORS_RING = 200;
 
 export class TsDebugSessionController {
@@ -178,7 +198,7 @@ export class TsDebugSessionController {
   private session(ip: string): Session {
     let s = this.sessions.get(ip);
     if (!s) {
-      s = { ip, decoder: null, breakpoints: [], exceptions: { ...DEFAULT_EXCEPTIONS }, watches: [], client: null, state: 'disconnected', console: [], errors: [], seq: 0, heapTimer: null, owners: new Set() };
+      s = { ip, decoder: null, breakpoints: [], exceptions: { ...DEFAULT_EXCEPTIONS }, watches: [], client: null, state: 'disconnected', console: [], errors: [], seq: 0, pauseSeq: 0, heapTimer: null, owners: new Set() };
       this.sessions.set(ip, s);
     }
     return s;
@@ -217,7 +237,7 @@ export class TsDebugSessionController {
 
   status(ip: string): TsDebuggerStatus {
     const s = this.sessions.get(ip);
-    if (!s) return { ip, state: 'disconnected', owners: [], consoleCount: 0, errorCount: 0, sourceMap: null, breakpoints: [], exceptions: { ...DEFAULT_EXCEPTIONS }, watches: [], heapPollMs: this.cfg.heapPollMs(ip) };
+    if (!s) return { ip, state: 'disconnected', owners: [], consoleCount: 0, errorCount: 0, pauseSeq: 0, sourceMap: null, breakpoints: [], exceptions: { ...DEFAULT_EXCEPTIONS }, watches: [], heapPollMs: this.cfg.heapPollMs(ip) };
     return {
       ip,
       state: s.state,
@@ -231,6 +251,7 @@ export class TsDebugSessionController {
       owners: [...s.owners],
       consoleCount: s.console.length,
       errorCount: s.errors.length,
+      pauseSeq: s.pauseSeq,
       sourceMap: s.decoder?.mapPath ?? null,
       breakpoints: s.breakpoints,
       exceptions: s.exceptions,
@@ -269,10 +290,12 @@ export class TsDebugSessionController {
     s.error = undefined;
     this.announce(s);
     const client = new HermesCdpClient();
+    this.armReplayFilter(s);
     client.on('console', (e) => this.pushConsole(s, e));
     client.on('exception', (e) => this.pushException(s, e));
     client.on('paused', ({ reason, callFrames }) => {
       s.state = 'paused';
+      s.pauseSeq++;
       s.pausedReason = reason;
       s.callFrames = this.decodeFrames(s, callFrames);
       this.announce(s);
@@ -564,7 +587,23 @@ export class TsDebugSessionController {
     return [...(this.sessions.get(ip)?.errors ?? [])];
   }
 
+  /**
+   * Hermes replays its buffered console / exception history to every new inspector client (right after Runtime.enable).
+   * On a re-attach — Detach → Attach, a displaced session taken back, the perf lease re-dialing — that history would land
+   * in the rings a second time (41 re-attaches once left one mount line 91 times). Lines the rings already hold that
+   * arrive again inside the replay window are dropped; a first attach has nothing known, so its replay is kept.
+   */
+  private armReplayFilter(s: Session): void {
+    s.replay = armReplayFilter(s);
+  }
+
+  private isReplay(s: Session, key: string): boolean {
+    if (s.replay && Date.now() > s.replay.until) s.replay = undefined; // the burst is over: later repeats are real
+    return isReplayed(s.replay, key);
+  }
+
   private pushConsole(s: Session, e: CdpConsoleEntry): void {
+    if (this.isReplay(s, `c|${e.timestamp}|${e.text}`)) return;
     const line: TsConsoleLine = { ...e, seq: ++s.seq };
     s.console.push(line);
     if (s.console.length > CONSOLE_RING) s.console.splice(0, s.console.length - CONSOLE_RING);
@@ -572,6 +611,7 @@ export class TsDebugSessionController {
   }
 
   private pushException(s: Session, e: CdpExceptionEntry): void {
+    if (this.isReplay(s, `e|${e.timestamp}|${e.text}`)) return;
     const line: TsExceptionLine = { ...e, frames: this.decodeFrames(s, e.frames), seq: ++s.seq };
     s.errors.push(line);
     if (s.errors.length > ERRORS_RING) s.errors.splice(0, s.errors.length - ERRORS_RING);
