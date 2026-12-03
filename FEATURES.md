@@ -34,6 +34,8 @@
 - **Subnet Scanning:** Fallback discovery method when SSDP multicast is unavailable
 - **Remote Device Discovery:** Discover devices on remote networks via server bridge
 - **Real-time Updates:** Devices appear as they're discovered
+- **Device Announcements (mDNS):** With **Settings → Timing & Network → Automatic Scans → Listen for Device Announcements** on, a Roku that announces itself on the local network appears in the sidebar without a scan, with a toast naming it
+- **Local Network Access Blocked:** When the operating system or a firewall refuses the app's LAN traffic (empty scans, every known device offline while it answers in a browser), the sidebar pins a card that says so and opens the relevant system setting
 - **Device Info:** Click a tab's device image for the hardware photo, model, OS version and build, the **Developer Password** (kept in sync with the Dev App tab), the Sideload Relay toggle and the full device-info table
 
 ![Sidebar scan — Scanning…, the Roku devices appear as they are discovered, then Connect opens the device tab](docs/images/DEVICE_DISCOVERY.gif)
@@ -62,8 +64,7 @@
 - **SceneGraph Nodes:** Query all nodes or root nodes
 - **SG Rendezvous:** Get SceneGraph events and track/untrack
 - **FW Beacons:** Query firmware beacons
-- **Plugins & Memory:** Get plugin info and memory usage
-- **System Commands:** Execute system-level commands via telnet (port 8080)
+- **Console commands (port 8080):** The ECP Reference dropdown lists every 8080 console command (Plugins, Memory, Loaded Textures, FPS Display, Log Rendezvous, SG Perf, …) and runs it over the device's console; **Clear Launch Caches** (before a cold-launch measurement) and the **BS Profiler** Resume / Status / Pause actions have rows of their own in the quick-access list. A command that prints nothing is reported as sent
 - **Command History:** View and re-run previous commands
 - **Custom Queries:** Run any custom ECP query endpoint
 ![Queries](docs/images/QUERIES.png)
@@ -81,6 +82,17 @@
 - **Auto Connect:** **8085** connects the Console (8085) on Install and Launch; **BRS** installs with the debug protocol (8081) enabled and attaches the BrightScript Debugger; **TS** (shown for RSG 2.0 packages) installs with the TypeScript debugger wait (`inspect`) so the TypeScript Debugger attaches on every launch
 - **RSG 2.0 (TypeScript) apps:** An `RSG 2.0` chip beside the installed app marks a TypeScript package — read from the zip's manifest at install, or learned the first time the running app answers on the Hermes inspector port. Picking a Hermes bytecode (`.hbc`) package warns before the device refuses it. Installing a zip from inside its SDK project (next to `roku-config.ts`), or from beside a project folder with the same name or app title, binds that project's source maps to the device for decoded crashes and `.tsx` breakpoints (Settings → RSG 2.0 → **Detect Project Folders automatically**; **Link Project Folders** above it turns project links off altogether and forgets them), and a reinstall keeps a link you made by hand; for an app installed by `rk deploy` or by an agent, **Link Project Folder…** on the Dev App tab lets you pick the folder yourself and adds **Rebuild & Install**
 ![Verifying the developer password: error badge and toast, then Authenticated, with the Remember tooltip](docs/images/DEV_APP_AUTH.gif)
+
+<a id="application-packager"></a>
+
+### 📦 Application Packager
+- **One window for signing:** **File → Application Packager** (`Ctrl/Cmd+Shift+K`), or the key button in the Dev App card header, wraps Roku's packaging pages: pick a device, see its signing key (Developer ID) and the app in its dev slot, and sign that app into a `.pkg`
+- **Create Package:** The **File Name** starts as `<App Name>_<version>.pkg` and can be edited; the package lands in the folder you choose (Downloads by default) and a second run never overwrites. The Activity log keeps every step, with **Show in Folder** on the saved file
+- **Signing password, remembered per key:** Enter it once; the save toggle beside the field remembers it for that Developer ID alongside your other saved passwords, so a device keeps its password across sessions and reinstalls
+- **Rekey from .pkg…:** Replace the device's key with the one inside a package you signed elsewhere — the window asks for that package's signing password, and on success the password fills the field
+- **Generate New Key:** Runs `genkey` on the device after a confirmation that says what it replaces. Roku prints the password exactly once; the Activity line offers **Copy** and **Remember**, and Remember also turns the field's save toggle on
+- **Privacy Mode** masks Developer IDs and file paths in this window the way IPs and serials are masked elsewhere. Works for devices on this LAN, through an RDS Relay location (relay server with the developer-web proxy) and in the Roku Cloud Emulator
+![Application Packager — key badge, Create Package with Show in Folder, Rekey from .pkg and the Generate New Key confirmation](docs/images/PACKAGER.gif)
 
 <a id="try-demo-app"></a>
 
@@ -166,6 +178,7 @@
 <a id="app-connector"></a>
 
 ### 🔌 App Connector (using RALE)
+- **Expand nested values:** `{object}` fields and child nodes in a response expand in place, fetched from the device on click, and **Refresh Node** re-runs the last lookup; agents get the same through `rale_get_node_by_id` with `expand` / `expandDepth`
 - **RALE Connection:** Connect to TrackerTask in your dev app (default port `49200`)
 - **Function Discovery:** Auto-discover everything `GetExternalControlFunctions` exposes in your scene
 - **Remote Execution:** Execute any BrightScript function with parameters; positional `functionParams` array
@@ -175,9 +188,9 @@
 - **Integration Guide modal:** In-app TrackerTask tutorial with BrightScript snippets, supported parameter types, and a *Save TrackerTask.xml* button
 - **Remote Function Calls:** Works on local and remote devices via server
 
-![App Connector — Connect discovers the Showcase's 14 functions, then PlayContentById, GetPlaybackState, SetPlaybackState and GetMemoryInfo run with their return values](docs/images/APP_CONNECTOR.gif)
+![App Connector — Connect discovers the Showcase's functions, then PlayContentById, GetPlaybackState, SetPlaybackState and GetMemoryInfo run with their return values in the Response panel; Get Node by ID returns the playerTitle Label, its font {object} value expands in place on click and Refresh Node collapses it again](docs/images/APP_CONNECTOR.gif)
 
-![App Connector](docs/images/APP_CONNECTOR.png)
+![App Connector tab — Get Node by ID response with the font value expanded in place](docs/images/APP_CONNECTOR.png)
 ![Integration Guide modal — TrackerTask tutorial with BrightScript snippets and Save TrackerTask.xml](docs/images/INTEGRATION_GUIDE_MODAL.png)
 
 <a id="network-inspector"></a>
@@ -206,6 +219,7 @@
 <a id="action-scripts"></a>
 
 ### 📜 Action Scripts
+- **Console presets:** The Device Query step's dropdown has a **Console (port 8080)** group — Plugins, Memory, Loaded Textures, Clear Launch Caches, FPS Display, Log Rendezvous, SG Perf and the BS Profiler actions — stored as `{ "type": "query", "endpoint": "telnet:<command>" }`; `validate_script` and the MCP `ecp_query` accept exactly that list
 - **App UI Node condition:** Wait and If steps can watch one attribute of a node in ECP `/query/app-ui` (`exists`, `visible`, `focused`, `text`, `bounds`, …) by node name and/or type — works for BrightScript and TypeScript apps without an App Connector
 - **Script Builder:** Create scripted sequences with keypresses, send-text, ECP query / POST, launch, sideload, delete-sideload, screenshots, App Connector Function calls, RALE commands, Device Performance chart capture, and waits
 - **Variables (script v2):** *Set Variable* step or `assignToVar` on Device Query / App Function / RALE Command stores values; reference them as `${name}` in later step fields
@@ -229,7 +243,8 @@
 - **Two surfaces:** Direct device ops for one-shot actions (`keypress`, `launch_app`, `screenshot`, `app_function`, `rale_command`, `telnet_connect` / `get_telnet_log` / `telnet_disconnect`, `network_inspector_find` for full-content search across captured requests / responses, `device_performance_metrics` for time-sliced CPU / memory / object series with chart selection, time window and downsampling, …) plus **Action Scripts** for multi-step / conditional flows that drop into the Builder for human review
 - **Roku SDK tools:** With **Settings → RSG 2.0 → Let AI Agents Use rk MCP Tools** on and a device linked to its TypeScript project folder, agents also get that project's `rk` tools (`rk_build_app`, `rk_deploy_app`, `rk_package`, `rk_perfetto_*`, …) through the same `roku-dev-studio` server — Roku Dev Studio runs the project's own `rk mcp` against the selected device and forwards the calls
 - **Toasts on agent actions:** Destructive ops surface a non-blocking toast in the app so you always see what the agent did
-- **Passwords stay local:** Sideload / screenshot / delete-sideload reuse the password the device panel remembered — the agent never sends one
+- **Passwords stay local:** Sideload / screenshot / delete-sideload / `create_package` reuse the password the device panel remembered — the agent never sends one
+- **`create_package`:** Signs the sideloaded app into a `.pkg` with the signing password you saved in the Application Packager (never an argument), into the Packager's folder (never an agent-chosen path); without a key, an app or a saved password it answers with a code the agent can relay. `ecp_query` also accepts the 8080 console presets (`telnet:plugins`, `telnet:logrendezvous on`, `telnet:clear_launch_caches`, …) from the same allowlist Action Scripts validate against
 - **Agent Tool Requests:** An agent can propose a new tool that would make its work faster or more efficient (`request_tool`, after checking `list_tool_requests`; `add_tool_request_context` adds a note to an existing request, listed under Problem when the issue is filed). Requests are sanitized (URLs, hosts, IDs, file names, code, and names from the current session are rejected in favour of placeholders like `<component>`), deduplicated and stored locally — nothing leaves the machine. Review them in **Settings → MCP Server → View Requests**: edit, archive, dismiss, delete, merge, search / filter / sort, and **Submit** as a prefilled issue you create yourself in the browser; **Link Issue** then tracks its status (Open / In Progress / Done / Declined / Duplicate / Available) with no GitHub credentials. On by default; the toggle in the same row turns it off
 - See **[`packages/roku-dev-studio-mcp/README.md`](packages/roku-dev-studio-mcp/README.md)** for the tool catalog, bridge protocol, and design notes
 

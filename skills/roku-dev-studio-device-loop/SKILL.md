@@ -56,6 +56,7 @@ Every skill named here is also one call away on the server: `get_skill({ name })
 | Recognized problems in the console | `console_monitor_findings` | Issues with cause and fix, plus crash dumps with a backtrace |
 | Device facts | `ecp_query { endpoint: "/query/device-info" }` | Also `/query/apps`, `/query/active-app`, `/query/media-player` |
 | Remove the dev app | `delete_sideload` | Ask first; a reinstall does not need it |
+| Sign the dev app into a `.pkg` | `create_package { fileName? }` | Saves into the Application Packager's folder. Needs the signing password the user saved there (Remember); a `code` of signing_password_missing means ask them to do that. Works for local, relay and cloud devices |
 
 ## Instructions
 

@@ -84,6 +84,7 @@
     <a href="#app-launcher" data-feature="app-launcher" class="features-nav-link"><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-app"></use></svg><span>App Launcher &amp; Management</span></a>
     <a href="#device-queries" data-feature="device-queries" class="features-nav-link"><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-scan"></use></svg><span>Device Queries</span></a>
     <a href="#dev-app-management" data-feature="dev-app-management" class="features-nav-link"><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-dev-app"></use></svg><span>Dev App Management</span></a>
+    <a href="#application-packager" data-feature="application-packager" class="features-nav-link"><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-package"></use></svg><span>Application Packager</span></a>
     <a href="#try-demo-app" data-feature="try-demo-app" class="features-nav-link"><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-devices"></use></svg><span>Try Demo App</span></a>
     <a href="#sideload-relay" data-feature="sideload-relay" class="features-nav-link"><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-send"></use></svg><span>Sideload Relay</span></a>
     <a href="#console-debugging" data-feature="console-debugging" class="features-nav-link"><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-terminal"></use></svg><span>Console &amp; Debugging</span></a>
@@ -146,6 +147,8 @@
     <li><strong>Subnet Scanning:</strong> Fallback discovery method when SSDP multicast is unavailable</li>
     <li><strong>Remote Device Discovery:</strong> Discover devices on remote networks via server bridge</li>
     <li><strong>Real-time Updates:</strong> Devices appear as they're discovered</li>
+    <li><strong>Device Announcements (mDNS):</strong> With Settings → Timing &amp; Network → Automatic Scans → Listen for Device Announcements on, a Roku that announces itself on the local network appears in the sidebar without a scan, with a toast naming it</li>
+    <li><strong>Local Network Access Blocked:</strong> When the operating system or a firewall refuses the app's LAN traffic (empty scans, every known device offline while it answers in a browser), the sidebar pins a card that says so and opens the relevant system setting</li>
     <li><strong>Device Info:</strong> Click a tab's device image for the hardware photo, model, OS version and build, the Developer Password (kept in sync with the Dev App tab), the Sideload Relay toggle and the full device-info table</li>
   </ul>
   <figure><img src="images/DEVICE_DISCOVERY.gif" alt="Sidebar scan — Scanning…, the Roku devices appear as they are discovered, then Connect opens the device tab" loading="lazy"><figcaption>Scan the local network — devices appear as they are discovered; Connect opens the device tab</figcaption></figure>
@@ -175,8 +178,7 @@
     <li><strong>SceneGraph Nodes:</strong> Query all nodes or root nodes</li>
     <li><strong>SG Rendezvous:</strong> Get SceneGraph events and track/untrack</li>
     <li><strong>FW Beacons:</strong> Query firmware beacons</li>
-    <li><strong>Plugins &amp; Memory:</strong> Get plugin info and memory usage</li>
-    <li><strong>System Commands:</strong> Execute system-level commands via telnet (port 8080)</li>
+    <li><strong>Console commands (port 8080):</strong> The ECP Reference dropdown lists every 8080 console command (Plugins, Memory, Loaded Textures, FPS Display, Log Rendezvous, SG Perf, …) and runs it over the device's console; <strong>Clear Launch Caches</strong> (before a cold-launch measurement) and the <strong>BS Profiler</strong> Resume / Status / Pause actions have rows of their own in the quick-access list. A command that prints nothing is reported as sent</li>
     <li><strong>Command History:</strong> View and re-run previous commands</li>
     <li><strong>Custom Queries:</strong> Run any custom ECP query endpoint</li>
   </ul>
@@ -197,6 +199,19 @@
     <li><strong>RSG 2.0 (TypeScript) apps:</strong> An RSG 2.0 chip marks a TypeScript package. Installing a zip from inside its SDK project, or from beside a project folder with the same name or app title, binds that project's source maps to the device (Settings → RSG 2.0 → Detect Project Folders automatically; Link Project Folders above it turns project links off altogether and forgets them), and a reinstall keeps a link you made by hand; for an app installed by <code>rk deploy</code> or by an agent, <strong>Link Project Folder…</strong> lets you pick the folder yourself, unlocking <code>.tsx</code> breakpoints, decoded crash stacks and <strong>Rebuild &amp; Install</strong></li>
   </ul>
   <figure><img src="images/DEV_APP_AUTH.gif" alt="Verifying the developer password: error badge and toast, then Authenticated, with the Remember tooltip" loading="lazy"><figcaption>Verify — badge, tooltip and toast on failure; Authenticated unlocks Remember</figcaption></figure>
+</section>
+
+<section class="doc-section" id="application-packager" data-feature-panel>
+  <h2><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-package"></use></svg> Application Packager</h2>
+  <ul>
+    <li><strong>One window for signing:</strong> File → Application Packager (Ctrl/Cmd+Shift+K), or the key button in the Dev App card header, wraps Roku's packaging pages: pick a device, see its signing key (Developer ID) and the app in its dev slot, and sign that app into a <code>.pkg</code></li>
+    <li><strong>Create Package:</strong> The File Name starts as <code>&lt;App Name&gt;_&lt;version&gt;.pkg</code> and can be edited; the package lands in the folder you choose (Downloads by default) and a second run never overwrites. The Activity log keeps every step, with <strong>Show in Folder</strong> on the saved file</li>
+    <li><strong>Signing password, remembered per key:</strong> Enter it once; the save toggle beside the field remembers it for that Developer ID alongside your other saved passwords, so a device keeps its password across sessions and reinstalls</li>
+    <li><strong>Rekey from .pkg…:</strong> Replace the device's key with the one inside a package you signed elsewhere — the window asks for that package's signing password, and on success the password fills the field</li>
+    <li><strong>Generate New Key:</strong> Runs <code>genkey</code> on the device after a confirmation that says what it replaces. Roku prints the password exactly once; the Activity line offers <strong>Copy</strong> and <strong>Remember</strong>, and Remember also turns the field's save toggle on</li>
+    <li><strong>Privacy Mode</strong> masks Developer IDs and file paths in this window the way IPs and serials are masked elsewhere. Works for devices on this LAN, through an RDS Relay location (relay server with the developer-web proxy) and in the Roku Cloud Emulator</li>
+  </ul>
+  <figure><img src="images/PACKAGER.gif" alt="Application Packager — key badge, Create Package with Show in Folder, Rekey from .pkg and the Generate New Key confirmation" loading="lazy"><figcaption>Application Packager — sign the dev app into a .pkg, rekey from a package, or generate a key; the signing password is remembered per Developer ID</figcaption></figure>
 </section>
 
 <section class="doc-section" id="try-demo-app" data-feature-panel>
@@ -290,6 +305,7 @@
 <section class="doc-section" id="app-connector" data-feature-panel>
   <h2><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-app-connector"></use></svg> App Connector (using RALE)</h2>
   <ul>
+    <li><strong>Expand nested values:</strong> <code>{object}</code> fields and child nodes in a response expand in place, fetched from the device on click, and <strong>Refresh Node</strong> re-runs the last lookup; agents get the same through <code>rale_get_node_by_id</code> with <code>expand</code> / <code>expandDepth</code></li>
     <li><strong>RALE Connection:</strong> Connect to TrackerTask in your dev app (default port 49200)</li>
     <li><strong>Function Discovery:</strong> Auto-discover everything GetExternalControlFunctions exposes in your scene</li>
     <li><strong>Remote Execution:</strong> Execute any BrightScript function with parameters; positional functionParams array</li>
@@ -299,9 +315,9 @@
     <li><strong>Integration Guide modal:</strong> In-app TrackerTask tutorial with BrightScript snippets and a Save TrackerTask.xml button</li>
     <li><strong>Remote Function Calls:</strong> Works on local and remote devices via server</li>
   </ul>
-  <figure><img src="images/APP_CONNECTOR.gif" alt="App Connector — Connect discovers the Showcase's 14 functions, then PlayContentById, GetPlaybackState, SetPlaybackState and GetMemoryInfo run with their return values in the Response panel" loading="lazy"><figcaption>Connect to the dev app's TrackerTask, pick a function, fill its parameters and Execute — return values land in the Response panel</figcaption></figure>
+  <figure><img src="images/APP_CONNECTOR.gif" alt="App Connector — Connect discovers the Showcase's functions, then PlayContentById, GetPlaybackState, SetPlaybackState and GetMemoryInfo run with their return values in the Response panel; Get Node by ID returns the playerTitle Label, its font {object} value expands in place on click and Refresh Node collapses it again" loading="lazy"><figcaption>Connect to the dev app's TrackerTask, pick a function, fill its parameters and Execute — return values land in the Response panel; a node lookup's {object} values expand in place on click</figcaption></figure>
   <div class="shot-grid">
-    <figure><img src="images/APP_CONNECTOR.png" alt="App Connector tab"><figcaption>App Connector tab</figcaption></figure>
+    <figure><img src="images/APP_CONNECTOR.png" alt="App Connector tab — Get Node by ID response with the font value expanded in place"><figcaption>App Connector tab — Get Node by ID with an expanded value</figcaption></figure>
     <figure><img src="images/INTEGRATION_GUIDE_MODAL.png" alt="Integration Guide modal"><figcaption>Integration Guide modal</figcaption></figure>
   </div>
 </section>
@@ -334,6 +350,7 @@
 <section class="doc-section" id="action-scripts" data-feature-panel>
   <h2><svg class="icon" width="16" height="16"><use href="assets/icons.svg#icon-list"></use></svg> Action Scripts</h2>
   <ul>
+    <li><strong>Console presets:</strong> The Device Query step's dropdown has a <strong>Console (port 8080)</strong> group — Plugins, Memory, Loaded Textures, Clear Launch Caches, FPS Display, Log Rendezvous, SG Perf and the BS Profiler actions — stored as <code>{ "type": "query", "endpoint": "telnet:&lt;command&gt;" }</code>; <code>validate_script</code> and the MCP <code>ecp_query</code> accept exactly that list</li>
     <li><strong>Script Builder:</strong> Create scripted sequences with keypresses, send-text, ECP query/POST, launch, sideload, delete-sideload, screenshots, App Connector calls, RALE commands, Device Performance chart capture, and waits</li>
     <li><strong>Variables (script v2):</strong> Set Variable step or assignToVar stores values; reference as <code>${name}</code> in later steps</li>
     <li><strong>Conditionals (script v2):</strong> If / Else if / Else branches sourced from media-player state, active app, a RALE node field, or a stored variable</li>
@@ -358,7 +375,8 @@
     <li><strong>Two surfaces:</strong> Direct device ops for one-shot actions (including <code>network_inspector_find</code> for full-content search across captured requests / responses and <code>device_performance_metrics</code> for time-sliced CPU / memory / object series with chart selection, time window and downsampling) plus Action Scripts for multi-step / conditional flows that drop into the Builder for human review</li>
     <li><strong>Roku SDK tools:</strong> With Settings → RSG 2.0 → Let AI Agents Use rk MCP Tools on and a device linked to its TypeScript project folder, agents also get that project's <code>rk</code> tools (<code>rk_build_app</code>, <code>rk_deploy_app</code>, <code>rk_package</code>, <code>rk_perfetto_*</code>, …) through the same <code>roku-dev-studio</code> server — Roku Dev Studio runs the project's own <code>rk mcp</code> against the selected device and forwards the calls</li>
     <li><strong>Toasts on agent actions:</strong> Destructive ops surface a non-blocking toast so you always see what the agent did</li>
-    <li><strong>Passwords stay local:</strong> Sideload / screenshot / delete-sideload reuse the password the device panel remembered — the agent never sends one</li>
+    <li><strong>Passwords stay local:</strong> Sideload / screenshot / delete-sideload / <code>create_package</code> reuse the password the device panel remembered — the agent never sends one</li>
+    <li><strong><code>create_package</code>:</strong> Signs the sideloaded app into a <code>.pkg</code> with the signing password you saved in the Application Packager (never an argument), into the Packager's folder (never an agent-chosen path); without a key, an app or a saved password it answers with a code the agent can relay. <code>ecp_query</code> also accepts the 8080 console presets (<code>telnet:plugins</code>, <code>telnet:logrendezvous on</code>, <code>telnet:clear_launch_caches</code>, …) from the same allowlist Action Scripts validate against</li>
     <li><strong>Agent Tool Requests:</strong> An agent can propose a new tool that would make its work faster or more efficient (<code>request_tool</code>, after checking <code>list_tool_requests</code>; <code>add_tool_request_context</code> adds a note to an existing request, listed under Problem when the issue is filed). Requests are sanitized (URLs, hosts, IDs, file names, code, and names from the current session are rejected in favour of placeholders like <code>&lt;component&gt;</code>), deduplicated and stored locally — nothing leaves the machine. Review them in Settings → MCP Server → View Requests: edit, archive, dismiss, delete, merge, search / filter / sort, and Submit as a prefilled issue you create yourself in the browser; Link Issue then tracks its status (Open / In Progress / Done / Declined / Duplicate / Available) with no GitHub credentials. On by default; the toggle in the same row turns it off</li>
   </ul>
   <figure><img src="images/MCP_TOOLS.gif" alt="Settings → MCP Server — View MCP Tools reference (probe_bridge, screenshot, run_action_script, network_inspector_find) and the Manual Setup modal with the command, JSON and TOML snippets" loading="lazy"><figcaption>View MCP Tools documents every tool with its inputs, response fields and an example; Manual Setup gives the config for any other MCP client</figcaption></figure>

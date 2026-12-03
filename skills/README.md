@@ -56,5 +56,6 @@ through Roku Dev Studio — and hand off to the SDK's skills for anything inside
 `npm run verify:skills` (repo root) checks every skill's frontmatter and that every tool name a
 skill mentions exists in the server's catalog, so a renamed tool fails the build instead of
 teaching agents a name that no longer exists. It also keeps the revisions honest: `revisions.json`
-records each skill's revision and a hash of its body, so editing a skill without bumping its
-"Revision N" line fails. After bumping, `npm run verify:skills -- --update` rewrites the lock.
+records each skill's revision and a hash of its body, so an unnoticed edit fails. A deliberate edit is
+re-locked with `npm run verify:skills -- --update`; the "Revision N" line is bumped only when a release is
+published, so installed copies stay current until then.
