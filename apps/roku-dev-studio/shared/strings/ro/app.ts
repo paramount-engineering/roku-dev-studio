@@ -751,6 +751,18 @@ MAC WiFi: ${d.wifiMac || 'N/A'}`,
 
   // Sidebar — local devices empty state (prose with <br>/<strong>)
   noDevicesFoundHtml: 'Nu s-au găsit dispozitive.<br>Apasă <strong>Scanează</strong> pentru a descoperi dispozitive Roku.',
+  // Sidebar: this machine is refusing local network access to the app (main/lan-health.ts)
+  lanBlockedTitle: 'Acces la rețeaua locală blocat',
+  lanBlockedTitleLikely: 'Accesul la rețeaua locală ar putea fi blocat',
+  lanBlockedBodyMac: 'Acest Mac refuză conexiunile Roku Dev Studio la rețeaua locală. Dispozitivele nu pot fi găsite sau accesate până când accesul nu este permis.',
+  lanBlockedBodyWin: 'Windows blochează Roku Dev Studio în această rețea. Dispozitivele nu pot fi găsite sau accesate până când aplicația nu este permisă prin firewall, iar rețeaua nu este setată ca Privată.',
+  lanBlockedBodyLinux: 'Acest computer blochează conexiunile Roku Dev Studio la rețeaua locală. Dispozitivele nu pot fi găsite sau accesate până când firewall-ul sau sandbox-ul nu permite acest lucru.',
+  lanBlockedAlreadyAllowed: 'Este deja permis? Atunci altceva de pe acest computer, cum ar fi un firewall sau un software de securitate, filtrează conexiunea.',
+  lanBlockedOpenMac: 'Deschide setările pentru rețeaua locală',
+  lanBlockedOpenWin: 'Deschide setările firewall-ului',
+  lanBlockedOpenLinux: 'Arată cum se rezolvă',
+  lanBlockedToast: 'Acest computer blochează accesul Roku Dev Studio la rețeaua locală. Dispozitivele nu pot fi accesate până când accesul nu este permis.',
+  lanRestoredToast: 'Accesul la rețeaua locală a revenit. Dispozitivele pot fi accesate din nou.',
 
   // Device panel header (cloned-template defaults, replaced by JS at runtime)
   deviceNamePlaceholder: 'Nume dispozitiv',

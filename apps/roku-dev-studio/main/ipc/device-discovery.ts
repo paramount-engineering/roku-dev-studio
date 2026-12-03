@@ -6,6 +6,7 @@ import { IPC } from '../../shared/ipc/channels';
 import { detectHotspotInterface } from '../network-inspector/index';
 import { loadSettings } from '../settings';
 import { mainLog, mainError } from '../log.js';
+import { lanDiscoveryHooks } from '../lan-health';
 
 const { ssdpDiscover, subnetScan } = require('roku-dev-studio-api');
 
@@ -28,7 +29,7 @@ function setupDeviceDiscovery(
     mainLog('=== SSDP Discovery Started ===');
     try {
       const devices = await ssdpDiscover({
-        onDeviceFound: (device: unknown) => safeSendToRenderer(IPC.RokuDeviceFound, device),
+        ...lanDiscoveryHooks((device) => safeSendToRenderer(IPC.RokuDeviceFound, device)),
         log: (msg: unknown) => mainLog(msg)
       });
       mainLog('=== SSDP Discovery Complete ===');
@@ -69,7 +70,7 @@ function setupDeviceDiscovery(
       }
       const devices = await subnetScan({
         extraSubnetPrefixes,
-        onDeviceFound: (device: unknown) => safeSendToRenderer(IPC.RokuDeviceFound, device),
+        ...lanDiscoveryHooks((device) => safeSendToRenderer(IPC.RokuDeviceFound, device)),
         log: (msg: unknown) => mainLog(msg)
       });
       mainLog('=== Subnet Scan Complete ===');

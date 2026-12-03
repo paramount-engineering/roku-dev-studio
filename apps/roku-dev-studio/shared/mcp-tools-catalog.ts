@@ -23,7 +23,8 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "Returns `{ live, port, pid, startedAt, actionScriptAgentRun }` or `{ live: false, reason }`. `restartRequired: true` means the server binary on disk is newer than this process (app updated/rebuilt): tell the user to reload the MCP server in their host before relying on new tool parameters.",
         "Call **once per session** before the first bridge-dependent tool; once `live=true`, call direct ops (keypress, launch_app, ecp_query, rale_command, …) and `send_script_to_builder` freely without re-probing.",
         "`rkTools`: `{ enabled, project? }` — whether Settings → RSG 2.0 → \"Let AI Agents Use rk MCP Tools\" is on and which SDK project is linked to the selected device; while both hold, this server also lists that project's Roku SDK tools as `rk_*` (build_app, deploy_app, package, …), run by Roku Dev Studio against the selected device.",
-        "`actionScriptAgentRun` mirrors the user's Settings → Action Scripts → \"Let AI Agents Run Action Scripts\" toggle: `true` means you may call `run_action_script`; `false` (the default) means scripts must go through `send_script_to_builder` for the human to run."
+        "`actionScriptAgentRun` mirrors the user's Settings → Action Scripts → \"Let AI Agents Run Action Scripts\" toggle: `true` means you may call `run_action_script`; `false` (the default) means scripts must go through `send_script_to_builder` for the human to run.",
+        "`lanHealth.blocked: true` means this computer is refusing Roku Dev Studio local network access (the macOS Local Network permission, a firewall, an endpoint agent) — the one cause behind empty scans and every device unreachable at once. Tell the user to use the sidebar card / their system settings; do not keep retrying scans."
       ],
       "category": "Device Connection & Discovery",
       "example": {},
@@ -91,7 +92,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "get_skill",
       "title": "Get Agent Skill",
       "description": [
-        "Agent Skills that ship with Roku Dev Studio, with their current revisions: `roku-dev-studio-device-loop` (r1), `roku-dev-studio-debugging` (r1), `roku-dev-studio-ui-inspection` (r1), `roku-dev-studio-network-inspector` (r1), `roku-dev-studio-action-scripts` (r1), `roku-dev-studio-performance` (r1). Each is the recipe for one area of this server — which tools to call in which order, the traps, a worked example and the common mistakes.",
+        "Agent Skills that ship with Roku Dev Studio, with their current revisions: `roku-dev-studio-device-loop` (r1), `roku-dev-studio-debugging` (r1), `roku-dev-studio-ui-inspection` (r2), `roku-dev-studio-network-inspector` (r1), `roku-dev-studio-action-scripts` (r1), `roku-dev-studio-performance` (r1). Each is the recipe for one area of this server — which tools to call in which order, the traps, a worked example and the common mistakes.",
         "Already have one of these skills installed in your host? Its second line reads \"Revision N of this skill\". Compare N with the revision listed above, without calling anything: equal means your copy is current; lower means the skill changed since it was installed — call this tool for the current copy, follow it, and tell the user that `npx skills update` refreshes the installed one. A loaded skill that names a tool missing from this tool list is behind for the same reason.",
         "No skill installed? Call this tool once per area, then follow it; start with `roku-dev-studio-device-loop` when unsure, and tell the user once per session that `npx skills add paramount-engineering/roku-dev-studio -g` installs all six into their agent host so they load by task with no tool call. Omit `name` for the index (name, revision, description and resourceUri per skill, plus installCommand). Static and read-only. The same markdown is also resource `roku-dev-studio://skills/<name>.md`."
       ],
@@ -183,7 +184,8 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "description": [
         "Discover Roku devices on the local network via SSDP (multicast) and, optionally, a subnet HTTP sweep.",
         "Read-only; does not connect devices — follow up with connect_device to open a tab.",
-        "Use this to FIND unknown devices; to list devices Dev Studio already knows (connected / remembered) without a network scan, use list_devices instead."
+        "Use this to FIND unknown devices; to list devices Dev Studio already knows (connected / remembered) without a network scan, use list_devices instead.",
+        "An empty result with `lanHealth.blocked: true` means this computer is refusing the app local network access (see probe_bridge) — tell the user, do not rescan."
       ],
       "category": "Device Connection & Discovery",
       "example": {
@@ -212,6 +214,10 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           },
           "subnet": {
             "type": "array"
+          },
+          "lanHealth": {
+            "type": "object",
+            "additionalProperties": true
           }
         },
         "required": [
@@ -238,7 +244,8 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "Check `isReachable` before relying on a device to answer a live command; other tools that need to reach the device (keypress, ecp_query, rale_command, …) will themselves fail with a clear \"not responding\" error if it's unreachable — treat `isReachable: false` as a signal to tell the user to check the device rather than retrying blindly.",
         "`source` is `local` (physical, this LAN), `remote` (physical, via an RDS Relay location), or `rce` (Roku Cloud Emulator — no real IP, `ip` is a serial stand-in; main-direct ops, `sideload` and `delete_sideload` included, work against it directly).",
         "Use this as the first step to resolve a `device` argument (IP or serial) for other tools.",
-        "Related tools: get_selected_device returns only the one focused device; scan_devices actively probes the network for NEW devices not yet known; connect_device opens/focuses a tab for one of these entries."
+        "Related tools: get_selected_device returns only the one focused device; scan_devices actively probes the network for NEW devices not yet known; connect_device opens/focuses a tab for one of these entries.",
+        "`lanHealth` (same shape as probe_bridge) explains an empty or all-unreachable list when `blocked` is true."
       ],
       "category": "Device Connection & Discovery",
       "example": {},
@@ -2012,7 +2019,8 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
         "Requires a connected App Connector session (auto-connects if needed).",
         "Use this — not the general rale_command — for the common \"inspect one node\" case; drop to rale_command only for other RALE built-ins (registry, focus, other queries).",
         "Required `id` (the node's `id` field as authored in XML/BrightScript).",
-        "Optional `path` (array of child indices/ids to disambiguate when the id is not globally unique; omit or `[]` for a global lookup) and `device` (IP or serial; omit for the focused tab)."
+        "Optional `path` (array of child indices/ids to disambiguate when the id is not globally unique; omit or `[]` for a global lookup) and `device` (IP or serial; omit for the focused tab).",
+        "Array, associative-array and node fields come back as the placeholder \"{object}\" (the device summarises them). Pass `expand` with those field labels — \"availableAudioTracks\", \"availableAudioTracks[0]\", \"streamInfo.cdn\" — to get their contents in the same call under `expanded`; combine with `fields` to keep the answer small."
       ],
       "category": "App Connector & RALE",
       "example": {
@@ -2044,7 +2052,20 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
             "items": {
               "type": "string"
             },
-            "description": "Optional. Only these fields of the node (plus id/subtype) — e.g. [\"text\", \"visible\", \"translation\"] — instead of the full field set."
+            "description": "Optional. Only these `fieldlist` entries (plus `item`, `path` and any `expanded` values) — e.g. [\"text\", \"visible\", \"translation\"] — instead of the full field set."
+          },
+          "expand": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional. Field labels whose \"{object}\" value to load in the same call — \"availableAudioTracks\", \"availableAudioTracks[0]\", \"streamInfo.cdn\" (one device round trip each, any depth). Values come back under `expanded` keyed by label; \"{object}\" entries nested inside them stay collapsed unless `expandDepth` > 0."
+          },
+          "expandDepth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Optional, default 0. Also open the \"{object}\" entries nested inside each expanded value, this many levels down. Capped at 24 device calls per request (`expandInfo.truncated` reports the cap); prefer naming exact labels."
           },
           "device": {
             "type": "string",

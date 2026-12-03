@@ -192,11 +192,58 @@ const state = {
   connectedDevices: new Map(), // ip -> { device, tabId, locationId? }
   activeTabId: null,
   isScanning: false,
+  /** Main's verdict on this machine's local network access (main/lan-health.ts); null until first read. */
+  lanHealth: null as null | { blocked: boolean; confidence: 'certain' | 'likely' | null; code: string | null; since: number | null; platform: string },
   // Remote Locations
   remoteLocations: new Map(), // locationId -> { id, name, host, port, serverUrl, status, devices: Map }
   scanningLocations: new Set(), // locationIds currently being scanned
   collapsedLocations: new Set() // locationIds that are collapsed in sidebar
 };
+
+// This machine refusing local network access to the app (main/lan-health.ts): a pinned card at the top of the
+// Local list says so and points at the fix; the "No devices found" copy is suppressed meanwhile. Platform copy
+// is chosen here and stamped as the element's data-i18n key, so a live locale switch retranslates it correctly.
+type LanHealthState = NonNullable<typeof state.lanHealth>;
+function applyLanHealth(raw: unknown) {
+  const prev = state.lanHealth;
+  state.lanHealth = raw && typeof raw === 'object' ? (raw as LanHealthState) : null;
+  const card = document.getElementById('lanBlockedCard');
+  if (!card) return;
+  const blocked = state.lanHealth?.blocked === true;
+  if (blocked && state.lanHealth) {
+    const os = state.lanHealth.platform === 'darwin' ? 'Mac' : state.lanHealth.platform === 'win32' ? 'Win' : 'Linux';
+    const texts = S.app as unknown as Record<string, string>;
+    const stamp = (id: string, key: string) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.dataset.i18n = `app.${key}`;
+      el.textContent = texts[key] ?? el.textContent;
+    };
+    stamp('lanBlockedTitle', state.lanHealth.confidence === 'likely' ? 'lanBlockedTitleLikely' : 'lanBlockedTitle');
+    stamp('lanBlockedBody', `lanBlockedBody${os}`);
+    stamp('lanBlockedOpen', `lanBlockedOpen${os}`);
+  }
+  card.hidden = !blocked;
+  if (prev?.blocked !== blocked && (blocked || prev)) {
+    showToast(blocked ? S.app.lanBlockedToast : S.app.lanRestoredToast, blocked ? 'error' : 'success');
+  }
+  renderDeviceList();
+}
+
+function initLanHealth() {
+  if (!window.roku || typeof window.roku.onLanHealthChanged !== 'function') return;
+  document.getElementById('lanBlockedOpen')?.addEventListener('click', () => {
+    void window.roku.openLanSettings();
+  });
+  document.getElementById('lanBlockedRetry')?.addEventListener('click', () => {
+    void startScan(); // a fresh scan + its reachability results clear the verdict on the first LAN success
+  });
+  window.roku.onLanHealthChanged(applyLanHealth);
+  void window.roku.getLanHealth().then(applyLanHealth).catch(() => {});
+  // Dev / live-check hook: drive the card without a real block (`window.__rdsLanHealth({ blocked: true, … })`).
+  (window as unknown as { __rdsLanHealth?: (s: unknown) => void }).__rdsLanHealth = applyLanHealth;
+}
+
 
 /** Per device tab panel: Network Inspector UI controller. */
 const networkTabControllers = new Map();
@@ -3820,6 +3867,9 @@ function addDiscoveredDevice(device) {
 
 // Update scan button state (sidebar + title bar)
 function updateScanButton(scanning) {
+  // The Local card's empty state mirrors the remote cards while a scan runs (spinner + "Scanning…").
+  document.getElementById('localEmptyState')?.classList.toggle('scanning', scanning);
+  document.getElementById('lanBlockedRetry')?.classList.toggle('scanning', scanning);
   if (elements.scanBtn) {
     elements.scanBtn.classList.toggle('scanning', scanning);
     const scanIcon = elements.scanBtn.querySelector('.scan-icon');
@@ -3880,7 +3930,8 @@ function renderDeviceList() {
   }
   
   if (devices.length === 0) {
-    if (localEmptyState) localEmptyState.style.display = 'flex';
+    // While the machine blocks local network access, the pinned card explains it; "Click Scan" would mislead.
+    if (localEmptyState) localEmptyState.style.display = state.lanHealth?.blocked ? 'none' : 'flex';
     // Remove all device cards
     localDevicesList.querySelectorAll('.device-card').forEach(el => el.remove());
     return;
@@ -8453,6 +8504,7 @@ async function init() {
   // Developer-mode logging self-initializes in the shared dev-log module on import.
   // Initialize privacy mode
   initPrivacyMode();
+  initLanHealth();
   setupRceDeviceStateListener();
   initLocaleLiveSwitch(() => {
     renderDeviceList();

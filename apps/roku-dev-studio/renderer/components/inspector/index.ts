@@ -20,7 +20,16 @@ import { registerPanelRetranslate } from '../../modules/ui/retranslate-registry.
 import { S } from '@shared/strings/index.js';
 import { rendererError } from '../../modules/utils/logger.js';
 import { setupNodeUpdatePanel } from './node-update-panel.js';
-import { formatRaleCommandResponse } from './node-lookup.js';
+import { flattenRaleFieldList, formatRaleCommandResponse } from './node-lookup.js';
+import {
+  buildExpansionValue,
+  collectObjectLeaves,
+  decorateExpandables,
+  EXPANDABLE_CLASS,
+  type ExpandableLeaf
+} from './rale-expand.js';
+import { showToast } from '../../modules/utils/ui.js';
+import { escapeHtml } from '../../modules/utils/dom.js';
 import {
   buildNodeUpdateContextFromResponse,
   getResponseCommand,
@@ -36,7 +45,8 @@ import type {
   ExternalControlFunctionMeta,
   GetNodeByIdSearchArgs,
   InspectorApi,
-  InspectorDevice
+  InspectorDevice,
+  NodeLookupCommand
 } from './inspector-types.js';
 
 /**
@@ -57,6 +67,7 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
   const copyBtn = panel.querySelector('.rale-copy-btn');
   const saveBtn = panel.querySelector('.rale-save-btn');
   const clearQ = panel.querySelector('.rale-clear-btn');
+  const refreshNodeQ = panel.querySelector('.rale-refresh-node-btn');
   const paramsContainerQ = panel.querySelector('.rale-params-container');
 
   if (
@@ -104,6 +115,7 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
 
   const copyBtnEl = copyBtn instanceof HTMLElement ? copyBtn : null;
   const saveBtnEl = saveBtn instanceof HTMLElement ? saveBtn : null;
+  const refreshNodeBtnEl = refreshNodeQ instanceof HTMLButtonElement ? refreshNodeQ : null;
 
   // Shared simple find bar, hosted inline in the Response card header to save vertical space. Shown
   // only while a response is present.
@@ -131,6 +143,7 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
   makeCenteredSearchResizable(responseFindBarEl, {
     storageKey: searchWidthKey('inspector', api.ip || 'unknown'),
     leftGroupSelector: '.card-header-actions',
+    rightGroupSelector: '.rale-response-right-actions',
     minWidthPx: 220
   });
 
@@ -151,6 +164,17 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
 
   let hideNodeUpdateUi: (() => void) | null = null;
 
+  // Last successful node lookup (Get Node by ID / by Name): what Refresh Node re-runs, and the payload
+  // on screen whose `"{object}"` leaves are click-to-expand (rale-expand.ts). `lookupView` is a private
+  // copy — expanding mutates it, and the Update Node context shares the original's fieldlist object.
+  let lastLookup: { command: NodeLookupCommand; args: Record<string, unknown> } | null = null;
+  let lookupView: Record<string, unknown> | null = null;
+  let lookupLeaves: Array<ExpandableLeaf | null> = [];
+
+  const setRefreshNodeVisible = (on: boolean): void => {
+    if (refreshNodeBtnEl) refreshNodeBtnEl.style.display = on ? 'inline-flex' : 'none';
+  };
+
   function resetNodeUpdateInspectorState() {
     nodeUpdateInspectorState.context = null;
     nodeUpdateInspectorState.searchArgs = null;
@@ -163,6 +187,18 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
 
   const displayResponseCore = (data: unknown, isError?: boolean) => {
     displayResponse(responseOutput, copyBtnEl, data, isError);
+    const isLookupView = lookupView != null && data === lookupView;
+    if (isLookupView) {
+      lookupLeaves = collectObjectLeaves(lookupView);
+      const tipHtmlFor = (leaf: ExpandableLeaf): string =>
+        leaf.kind === 'child'
+          ? S.inspector.expandChildTipHtml(Number(leaf.label), escapeHtml(leaf.subtype ?? ''))
+          : S.inspector.expandFieldTipHtml(escapeHtml(leaf.label));
+      if (!decorateExpandables(responseOutput, lookupLeaves, tipHtmlFor)) {
+        rendererError('RALE expand: rendered {object} tokens do not match the payload walk');
+      }
+    }
+    setRefreshNodeVisible(isLookupView && lastLookup != null);
     if (saveBtnEl) saveBtnEl.style.display = 'inline-flex';
     clearBtn.style.display = 'inline-flex';
     responseFindBar?.setVisible(true);
@@ -170,6 +206,7 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
   };
 
   const displayResponseFn = (data: unknown, isError = false) => {
+    lookupView = null;
     if (isStatusOnlyPayload(data)) {
       displayResponseCore(data, isError);
       return;
@@ -194,7 +231,12 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
       hideNodeUpdateChrome(panel);
     }
 
-    displayResponseCore(stripFieldlistMetaForDisplay(data), isError);
+    let shown = stripFieldlistMetaForDisplay(data);
+    if (!isError && payload?.response && (cmd === 'getNodeById' || cmd === 'getNodeByName')) {
+      lookupView = structuredClone(shown) as Record<string, unknown>;
+      shown = lookupView;
+    }
+    displayResponseCore(shown, isError);
   };
 
   const displayResponseFromNodeUpdateModal = (data: unknown, isError = false) => {
@@ -251,12 +293,69 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
     return await connection.connector.command(command, args ?? {});
   };
 
+  // Re-run the last Get Node lookup: the fresh response collapses every expanded value back to
+  // `"{object}"`, ready to expand again.
+  async function refreshLastNodeLookup(): Promise<void> {
+    if (!lastLookup || !connection.getConnectionId()) return;
+    const { command, args } = lastLookup;
+    displayResponseFn({ status: S.inspector.refreshing(command), args });
+    const result = await sendCommand(command, args);
+    formatRaleCommandResponse(result, command, displayResponseFn);
+  }
+  refreshNodeBtnEl?.addEventListener('click', () => {
+    void refreshLastNodeLookup();
+  });
+
+  // Expand one `"{object}"` leaf: fetch that level with RALE getNodeData and splice it into the held
+  // view, then re-render (which re-decorates the remaining leaves with their longer paths).
+  async function expandLeaf(el: HTMLElement): Promise<void> {
+    const leaf = lookupLeaves[Number(el.dataset.expandIndex)];
+    const view = lookupView;
+    if (!leaf || !view || el.classList.contains('is-loading')) return;
+    if (!connection.getConnectionId()) {
+      showToast(S.inspector.notConnected, 'error');
+      return;
+    }
+    el.classList.add('is-loading');
+    const result = (await sendCommand('getNodeData', { path: leaf.path })) as unknown as {
+      success?: boolean;
+      data?: Record<string, unknown>;
+      error?: string;
+    };
+    el.classList.remove('is-loading');
+    if (lookupView !== view) return; // another response replaced the node meanwhile
+    const deviceError = (result.data?.error as { message?: string } | undefined)?.message;
+    if (!result.success || !result.data || deviceError) {
+      showToast(S.inspector.expandFailed(deviceError || result.error || S.inspector.commandFailed), 'error');
+      return;
+    }
+    const level = result.data;
+    leaf.set(
+      buildExpansionValue(
+        level.item,
+        flattenRaleFieldList(level.fieldlist as Record<string, unknown> | undefined),
+        level.childlist
+      )
+    );
+    displayResponseCore(view);
+  }
+  responseOutput.addEventListener('click', (e) => {
+    const el = (e.target instanceof Element ? e.target : null)?.closest(`.${EXPANDABLE_CLASS}`);
+    if (!(el instanceof HTMLElement)) return;
+    e.preventDefault();
+    void expandLeaf(el);
+  });
+  responseOutput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target;
+    if (!(el instanceof HTMLElement) || !el.classList.contains(EXPANDABLE_CLASS)) return;
+    e.preventDefault();
+    void expandLeaf(el);
+  });
+
   async function refreshGetNodeByIdAfterModalClose() {
     if (!nodeUpdateInspectorState.searchArgs) return;
-    if (!connection.getConnectionId()) return;
-    displayResponseFn({ status: S.inspector.refreshing('getNodeById'), args: nodeUpdateInspectorState.searchArgs });
-    const result = await sendCommand('getNodeById', nodeUpdateInspectorState.searchArgs);
-    formatRaleCommandResponse(result, 'getNodeById', displayResponseFn);
+    await refreshLastNodeLookup();
   }
 
   const nodeUpdateApi = setupNodeUpdatePanel(panel, {
@@ -274,6 +373,8 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
     if (copyBtnEl) copyBtnEl.style.display = 'none';
     if (saveBtnEl) saveBtnEl.style.display = 'none';
     clearBtn.style.display = 'none';
+    lookupView = null;
+    setRefreshNodeVisible(false);
     hideNodeUpdateUi?.();
     responseFindBar?.setVisible(false);
   });
@@ -338,6 +439,7 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
 
     if (!connected) {
       renderParamInputs(paramsContainer, [], funcSelect);
+      setRefreshNodeVisible(false);
       hideNodeUpdateUi?.();
     }
   }
@@ -361,8 +463,9 @@ export function setupInspector(panel: DevicePanelRoot, _device: InspectorDevice,
         if (!registryUi) return;
         renderParamInputsFn(builtin.params || [], { builtin: { ...builtin, registryUi } });
       },
-      onGetNodeByIdSuccess: (args: GetNodeByIdSearchArgs) => {
-        nodeUpdateInspectorState.searchArgs = args;
+      onNodeLookupSuccess: (command: NodeLookupCommand, args: Record<string, unknown>) => {
+        lastLookup = { command, args };
+        if (command === 'getNodeById') nodeUpdateInspectorState.searchArgs = args as GetNodeByIdSearchArgs;
       }
     }
   );

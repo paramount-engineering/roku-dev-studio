@@ -748,6 +748,18 @@ WiFi MAC: ${d.wifiMac || 'N/D'}`,
 
   // Sidebar — local devices empty state (prose with <br>/<strong>)
   noDevicesFoundHtml: 'Nie znaleziono urządzeń.<br>Kliknij <strong>Skanuj</strong>, aby wykryć urządzenia Roku.',
+  // Sidebar: this machine is refusing local network access to the app (main/lan-health.ts)
+  lanBlockedTitle: 'Dostęp do sieci lokalnej zablokowany',
+  lanBlockedTitleLikely: 'Dostęp do sieci lokalnej może być zablokowany',
+  lanBlockedBodyMac: 'Ten Mac odrzuca połączenia Roku Dev Studio z siecią lokalną. Urządzeń nie da się znaleźć ani osiągnąć, dopóki dostęp nie zostanie dozwolony.',
+  lanBlockedBodyWin: 'Windows blokuje Roku Dev Studio w tej sieci. Urządzeń nie da się znaleźć ani osiągnąć, dopóki aplikacja nie zostanie dopuszczona przez zaporę, a sieć nie zostanie ustawiona jako prywatna.',
+  lanBlockedBodyLinux: 'Ten komputer blokuje połączenia Roku Dev Studio z siecią lokalną. Urządzeń nie da się znaleźć ani osiągnąć, dopóki zapora lub piaskownica na to nie pozwoli.',
+  lanBlockedAlreadyAllowed: 'Dostęp jest już dozwolony? W takim razie połączenie filtruje coś innego na tym komputerze, na przykład zapora lub oprogramowanie zabezpieczające.',
+  lanBlockedOpenMac: 'Otwórz ustawienia sieci lokalnej',
+  lanBlockedOpenWin: 'Otwórz ustawienia zapory',
+  lanBlockedOpenLinux: 'Pokaż, jak to naprawić',
+  lanBlockedToast: 'Ten komputer blokuje Roku Dev Studio dostęp do sieci lokalnej. Urządzenia będą nieosiągalne, dopóki dostęp nie zostanie dozwolony.',
+  lanRestoredToast: 'Dostęp do sieci lokalnej wrócił. Urządzenia są znów osiągalne.',
 
   // Device panel header (cloned-template defaults, replaced by JS at runtime)
   deviceNamePlaceholder: 'Nazwa urządzenia',

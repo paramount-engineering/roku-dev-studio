@@ -44,7 +44,7 @@ export function stripFieldlistMetaForDisplay(data: unknown): unknown {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
   const o = data as Record<string, unknown>;
 
-  if (o.command === 'getNodeById') {
+  if (o.command === 'getNodeById' || o.command === 'getNodeByName') {
     const resp = o.response;
     if (resp && typeof resp === 'object' && !Array.isArray(resp)) {
       const r = /** @type {Record<string, unknown>} */ (resp);

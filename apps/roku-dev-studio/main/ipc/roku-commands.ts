@@ -12,6 +12,7 @@ import type {
 } from '../../shared/ipc/payloads';
 import { IPC } from '../../shared/ipc/channels';
 import { withReachabilityHint } from '../device-connection-suspect';
+import { recordLanResult } from '../lan-health';
 import { attachTsDebuggerWhenUp, launchInspectFor } from './ts-debugger-handlers';
 
 const {
@@ -75,8 +76,11 @@ function setupRokuCommands(_mainWindow: BrowserWindow | undefined, _getDeviceInf
   // Deliberately NOT wrapped: testConnection IS the reachability check itself (wrapping it would
   // just notify-then-immediately-recheck the same thing), and getIcon failures are routine for
   // channels with no custom icon — noisy, not a reachability signal.
-  ipcMain.handle(IPC.RokuTestConnection, async (_event: IpcMainInvokeEvent, { ip }: IpOnly) =>
-    testConnection(ip));
+  ipcMain.handle(IPC.RokuTestConnection, async (_event: IpcMainInvokeEvent, { ip }: IpOnly) => {
+    const r = (await testConnection(ip)) as { success?: boolean; code?: unknown; error?: unknown };
+    recordLanResult(ip, r.success === true, r.code, r.error); // the reachability probe is the richest LAN-health feed
+    return r;
+  });
 
   ipcMain.handle(IPC.RokuGetIcon, async (_event: IpcMainInvokeEvent, { ip, appId }: IpAppIdPayload) =>
     getIcon(ip, appId));

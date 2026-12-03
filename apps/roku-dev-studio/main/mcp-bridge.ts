@@ -35,6 +35,7 @@
  */
 
 import type { App, IpcMain, WebContents } from 'electron';
+import { getLanHealth, recordLanResult } from './lan-health';
 import * as http from 'http';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
@@ -49,6 +50,7 @@ import type {
 } from '../shared/mcp-bridge-state';
 import { mainLog, mainWarn } from './log.js';
 import { loadSettings, ACTION_SCRIPTS_AGENT_RUN_KEY, RSG_AGENT_RK_TOOLS_KEY } from './settings';
+import { anyMcpClientEnabled } from './mcp-clients';
 import { RSG_PROJECT_LINKING_KEY, rsgProjectLinkingEnabledFrom } from '../shared/platform/rsg-settings';
 import { hashParamsForAudit, recordMcpAudit, setMcpAuditLogDir } from './mcp-audit-log';
 import { rateBudgetForRequest, take as takeRateToken } from './mcp-rate-limit';
@@ -771,7 +773,10 @@ function runRendererTool(
  */
 function isAgentRunEnabled(): boolean {
   try {
-    return loadSettings()[ACTION_SCRIPTS_AGENT_RUN_KEY] === true;
+    // Same precursor as the Settings row: the toggle keeps its saved value while no MCP client is
+    // enabled, but nothing may run until one is (a manually configured host can still reach the bridge).
+    const s = loadSettings();
+    return s[ACTION_SCRIPTS_AGENT_RUN_KEY] === true && anyMcpClientEnabled(s);
   } catch {
     return false;
   }
@@ -1787,6 +1792,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     sendJson(res, 200, {
       devices: state.knownDevices.map(withAuthoritativeRsgApp),
       observedAt: state.knownDevicesObservedAt,
+      lanHealth: getLanHealth(),
       selectedSerial: state.selectedDevice?.serial || null
     });
     return;
@@ -1861,6 +1867,15 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     if (isScreenshot) params.returnImageBase64 = true;
     const result =
       (await runOpForRce(opId, params)) ?? (await runOpForRemote(opId, params)) ?? (await runOpForLocal(opId, op, params));
+    // scan_devices: a found device is a LAN success for the health classifier, and the verdict rides along so an
+    // agent can tell "nothing on the network" from "this computer blocks the app" (main/lan-health.ts).
+    if (opId === 'scan_devices' && result.status >= 200 && result.status < 300 && result.body && typeof result.body === 'object') {
+      const body = result.body as { ssdp?: unknown; subnet?: unknown; lanHealth?: unknown };
+      for (const list of [body.ssdp, body.subnet]) {
+        if (Array.isArray(list)) for (const d of list) recordLanResult((d as { ip?: unknown })?.ip, true);
+      }
+      body.lanHealth = getLanHealth();
+    }
     if (
       isScreenshot &&
       result.status >= 200 &&
@@ -2452,7 +2467,10 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       actionScriptAgentRun: isAgentRunEnabled(),
       // Settings → RSG 2.0 → "Link Project Folders" + "Let AI Agents Use rk MCP Tools": rk tools ride this server while
       // both are on and a project is linked.
-      rkTools: { enabled: rkToolsEnabled(), ...(linked ? { project: linked } : {}) }
+      rkTools: { enabled: rkToolsEnabled(), ...(linked ? { project: linked } : {}) },
+      // This machine refusing local network access to the app (blocked: true) explains empty scans and
+      // unreachable devices at once — agents should tell the user instead of retrying.
+      lanHealth: getLanHealth()
     });
     return;
   }
@@ -2500,19 +2518,22 @@ const RK_INSTALL_TOOLS: ReadonlySet<string> = new Set(['deploy_app', 'sideload_a
 /** Settings → RSG 2.0: "Link Project Folders" AND "Let AI Agents Use rk MCP Tools" — the rk tools need both on. */
 function rkToolsEnabled(): boolean {
   const s = loadSettings();
-  return rsgProjectLinkingEnabledFrom(s[RSG_PROJECT_LINKING_KEY]) && s[RSG_AGENT_RK_TOOLS_KEY] === true;
+  return rsgProjectLinkingEnabledFrom(s[RSG_PROJECT_LINKING_KEY]) && s[RSG_AGENT_RK_TOOLS_KEY] === true && anyMcpClientEnabled(s);
 }
 
 /** The project + device the rk child binds to: the device selected in RDS and the project linked to it. */
 async function rkBinding(): Promise<{ binding: RkBinding } | { enabled: boolean; error: string }> {
   if (!rkToolsEnabled()) {
     stopRkProxy();
-    const linking = rsgProjectLinkingEnabledFrom(loadSettings()[RSG_PROJECT_LINKING_KEY]);
+    const s = loadSettings();
+    const linking = rsgProjectLinkingEnabledFrom(s[RSG_PROJECT_LINKING_KEY]);
     return {
       enabled: false,
-      error: linking
-        ? 'rk MCP tools are off: turn on Settings → RSG 2.0 → "Let AI Agents Use rk MCP Tools" in Roku Dev Studio.'
-        : 'Project folders are off: turn on Settings → RSG 2.0 → "Link Project Folders", then "Let AI Agents Use rk MCP Tools", in Roku Dev Studio.'
+      error: !anyMcpClientEnabled(s)
+        ? 'rk MCP tools are off: no MCP client is enabled under Settings → MCP Server in Roku Dev Studio.'
+        : linking
+          ? 'rk MCP tools are off: turn on Settings → RSG 2.0 → "Let AI Agents Use rk MCP Tools" in Roku Dev Studio.'
+          : 'Project folders are off: turn on Settings → RSG 2.0 → "Link Project Folders", then "Let AI Agents Use rk MCP Tools", in Roku Dev Studio.'
     };
   }
   const sel = state.selectedDevice;

@@ -8,6 +8,7 @@
  */
 
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
+import { lanDiscoveryHooks } from '../lan-health';
 import { IPC } from '../../shared/ipc/channels';
 import { S } from '../../shared/strings/index';
 import type { SafeSendFn } from '../../shared/ipc/payloads';
@@ -322,8 +323,8 @@ function setupRelayHandlers(
     }
     try {
       // --- Local (SSDP, optional subnet scan) — dev-enabled devices only ---
-      const ssdp = await rokuApi.ssdpDiscover({ timeout: 5000 });
-      const subnet = payload?.includeSubnetScan ? await rokuApi.subnetScan({}) : [];
+      const ssdp = await rokuApi.ssdpDiscover({ timeout: 5000, ...lanDiscoveryHooks() });
+      const subnet = payload?.includeSubnetScan ? await rokuApi.subnetScan({ ...lanDiscoveryHooks() }) : [];
       for (const d of [...ssdp, ...subnet]) {
         add(toCandidate(d as Record<string, unknown>, 'Local', false, allPasswords));
       }

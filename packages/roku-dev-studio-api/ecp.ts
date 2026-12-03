@@ -92,12 +92,13 @@ function ecpRequest(ip: string, options: EcpRequestOptions, opts: EcpCallOpts = 
     });
 
     req.on('error', (error: Error) => {
-      resolve({ success: false, error: error.message });
+      // `code` (EHOSTUNREACH, ECONNREFUSED, …) lets the app tell a blocked LAN from a dead device.
+      resolve({ success: false, error: error.message, code: (error as NodeJS.ErrnoException).code });
     });
 
     req.on('timeout', () => {
       req.destroy();
-      resolve({ success: false, error: 'Request timed out' });
+      resolve({ success: false, error: 'Request timed out', code: 'ETIMEDOUT' });
     });
 
     req.setTimeout(timeout);
@@ -242,7 +243,7 @@ async function testConnection(ip: string, opts: EcpCallOpts = {}) {
     }
     return { success: true, deviceInfo };
   } catch (error: unknown) {
-    return { success: false, error: errorMessage(error) || 'Connection failed' };
+    return { success: false, error: errorMessage(error) || 'Connection failed', code: (error as NodeJS.ErrnoException)?.code };
   }
 }
 
@@ -296,12 +297,13 @@ function getIcon(ip: string, appId: string, opts: EcpCallOpts = {}) {
     });
 
     req.on('error', (error: Error) => {
-      resolve({ success: false, error: error.message });
+      // `code` (EHOSTUNREACH, ECONNREFUSED, …) lets the app tell a blocked LAN from a dead device.
+      resolve({ success: false, error: error.message, code: (error as NodeJS.ErrnoException).code });
     });
 
     req.on('timeout', () => {
       req.destroy();
-      resolve({ success: false, error: 'Request timed out' });
+      resolve({ success: false, error: 'Request timed out', code: 'ETIMEDOUT' });
     });
 
     req.setTimeout(timeout);

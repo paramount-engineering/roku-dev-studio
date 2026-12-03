@@ -18,6 +18,8 @@ const { errorMessage } = require('roku-dev-studio-platform');
 
 type SsdpDiscoverOpts = {
   onDeviceFound?: (d: unknown) => void;
+  /** A same-host network failure (EHOSTUNREACH, ETIMEDOUT, …) — fed to the app's LAN-health classifier. */
+  onNetworkError?: (ip: string, code: string) => void;
   log?: (m: string) => void;
   timeout?: number;
   earlyFinishMs?: number;
@@ -27,12 +29,16 @@ type SsdpDiscoverOpts = {
 
 type SubnetScanOpts = {
   onDeviceFound?: (d: unknown) => void;
+  /** A same-host network failure (EHOSTUNREACH, ETIMEDOUT, …) — fed to the app's LAN-health classifier. */
+  onNetworkError?: (ip: string, code: string) => void;
   log?: (m: string) => void;
   requestTimeout?: number;
   concurrency?: number;
   /** Additional /24 prefixes to probe (e.g. hotspot subnet `192.168.2`). Deduped with LAN subnets. */
   extraSubnetPrefixes?: string[];
 };
+
+const codeOf = (e: unknown): string => (e as NodeJS.ErrnoException)?.code || 'EUNKNOWN';
 
 function upsertDevice(devices, ipToDeviceId, ip, port, deviceInfo, onDeviceFound) {
   const deviceId = getDeviceId(deviceInfo) || ip;
@@ -81,6 +87,7 @@ function ssdpDiscover(opts: SsdpDiscoverOpts = {}) {
     if (opts.onDeviceFound) opts.onDeviceFound(d);
   };
   const log = opts.log || (() => {});
+  const onNetworkError = opts.onNetworkError || (() => {});
   const timeout = opts.timeout != null ? opts.timeout : 6000;
   const earlyFinishMs = opts.earlyFinishMs != null ? opts.earlyFinishMs : 2500;
   const sendCount = opts.sendCount != null ? opts.sendCount : 8;
@@ -194,6 +201,7 @@ function ssdpDiscover(opts: SsdpDiscoverOpts = {}) {
         }
       } catch (e: unknown) {
         log('Failed to get device info for ' + ip + ': ' + errorMessage(e));
+        onNetworkError(ip, codeOf(e));
       }
     });
 
@@ -227,14 +235,27 @@ function ssdpDiscover(opts: SsdpDiscoverOpts = {}) {
         }
       }
 
-      log('Sending SSDP discovery messages...');
+      // Multicast first, then every IPv4 interface's directed broadcast. Some corporate Macs (seen
+      // 2026-12-02: a filter refusing multicast and LAN unicast UDP with EHOSTUNREACH while broadcast
+      // went through) never deliver the multicast M-SEARCH; Rokus answer the broadcast one just the
+      // same, and duplicates collapse on serial. A send failure is reported through the callback —
+      // without one it surfaces as a socket 'error' and would abort the whole scan.
+      const targets = ssdpTargets(interfaces);
+      log('Sending SSDP discovery messages to ' + targets.join(', ') + '...');
       for (let i = 0; i < sendCount; i++) {
         setTimeout(() => {
           if (resolved) return;
-          try {
-            socket.send(searchMessage, 0, searchMessage.length, SSDP_PORT, SSDP_ADDRESS);
-          } catch (e: unknown) {
-            log('Failed to send SSDP message: ' + errorMessage(e));
+          for (const target of targets) {
+            try {
+              socket.send(searchMessage, 0, searchMessage.length, SSDP_PORT, target, (err) => {
+                if (err) {
+                  log('SSDP send to ' + target + ' failed: ' + errorMessage(err));
+                  onNetworkError(target, codeOf(err));
+                }
+              });
+            } catch (e: unknown) {
+              log('Failed to send SSDP message to ' + target + ': ' + errorMessage(e));
+            }
           }
         }, i * sendInterval);
       }
@@ -244,12 +265,29 @@ function ssdpDiscover(opts: SsdpDiscoverOpts = {}) {
   });
 }
 
+/** Where an M-SEARCH goes: the SSDP multicast group first, then each IPv4 interface's directed broadcast. */
+function ssdpTargets(interfaces: Record<string, Array<{ family: string; internal: boolean; address: string; netmask?: string }> | undefined>): string[] {
+  const targets = [SSDP_ADDRESS];
+  for (const name of Object.keys(interfaces)) {
+    for (const iface of interfaces[name] || []) {
+      if (iface.family !== 'IPv4' || iface.internal || !iface.netmask) continue;
+      const a = iface.address.split('.').map(Number);
+      const m = iface.netmask.split('.').map(Number);
+      if (a.length !== 4 || m.length !== 4) continue;
+      const bcast = a.map((o, i) => (o | (~m[i] & 255))).join('.');
+      if (!targets.includes(bcast)) targets.push(bcast);
+    }
+  }
+  return targets;
+}
+
 function subnetScan(opts: SubnetScanOpts = {}) {
   const onDeviceFound = (d: unknown) => {
     recordDeviceSeen(d as { serialNumber?: unknown; ip?: unknown });
     if (opts.onDeviceFound) opts.onDeviceFound(d);
   };
   const log = opts.log || (() => {});
+  const onNetworkError = opts.onNetworkError || (() => {});
   const requestTimeout = opts.requestTimeout != null ? opts.requestTimeout : 500;
   const concurrency = opts.concurrency != null ? opts.concurrency : 50;
 
@@ -331,7 +369,10 @@ function subnetScan(opts: SubnetScanOpts = {}) {
             .then(resolveScan);
         });
       });
-      req.on('error', () => resolveScan());
+      req.on('error', (e: unknown) => {
+        onNetworkError(ip, codeOf(e));
+        resolveScan();
+      });
       req.on('timeout', () => {
         req.destroy();
         resolveScan();
@@ -357,5 +398,6 @@ function subnetScan(opts: SubnetScanOpts = {}) {
 
 module.exports = {
   ssdpDiscover,
+  ssdpTargets,
   subnetScan
 };

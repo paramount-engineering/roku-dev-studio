@@ -726,7 +726,12 @@ export const IPC = {
   /** Main window → main: the notice was dismissed or its link followed; never show it again. */
   /** Settings window → main: read the clipboard ONCE (on window focus after a Submit) and return the issue it holds, if any. */
   ToolRequestsClipboardIssue: 'tool-requests:clipboard-issue',
-  ToolRequestsNoticeSeen: 'tool-requests:notice-seen'
+  ToolRequestsNoticeSeen: 'tool-requests:notice-seen',
+  /** Main → renderer: this machine's local-network access verdict changed (main/lan-health.ts). */
+  LanHealthChanged: 'lan-health:changed',
+  LanHealthGet: 'lan-health:get',
+  /** Open where the fix lives: the macOS Local Network pane, the Windows firewall app list, or the docs on Linux. */
+  LanOpenSettings: 'lan-health:open-settings'
 } as const;
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];

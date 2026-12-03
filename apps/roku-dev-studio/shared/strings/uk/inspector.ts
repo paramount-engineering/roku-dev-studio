@@ -45,6 +45,11 @@ export const inspector = {
   saveResponseTitle: 'Зберегти відповідь',
   failedAutoFetchFunctions: 'Не вдалося автоматично отримати функції. Натисніть «Оновити», щоб спробувати знову.',
   refreshing: (command: string): string => `Оновлення ${command}…`,
+  refreshNode: 'Оновити вузол',
+  refreshNodeTitle: 'Оновити вузол: повторно виконати останній пошук вузла.',
+  expandFieldTipHtml: (field: string): string => `Натисніть, щоб розгорнути <code>${field}</code>`,
+  expandChildTipHtml: (index: number, subtype: string): string => `Натисніть, щоб розгорнути дочірній вузол <code>${index}</code>${subtype ? ` (${subtype})` : ''}`,
+  expandFailed: (reason: string): string => `Не вдалося завантажити значення: ${reason}`,
 
   // Function selector / dropdown (function-selector.ts)
   connectToLoadFunctions: '-- Підключіться, щоб завантажити функції --',

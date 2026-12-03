@@ -960,7 +960,8 @@ const SCAN_DEVICES: RokuOp<
   description: [
     'Discover Roku devices on the local network via SSDP (multicast) and, optionally, a subnet HTTP sweep.',
     'Read-only; does not connect devices — follow up with connect_device to open a tab.',
-    'Use this to FIND unknown devices; to list devices Dev Studio already knows (connected / remembered) without a network scan, use list_devices instead.'
+    'Use this to FIND unknown devices; to list devices Dev Studio already knows (connected / remembered) without a network scan, use list_devices instead.',
+    'An empty result with `lanHealth.blocked: true` means this computer is refusing the app local network access (see probe_bridge) — tell the user, do not rescan.'
   ],
   runIn: 'main',
   destructive: false,
@@ -983,7 +984,9 @@ const SCAN_DEVICES: RokuOp<
     type: 'object',
     properties: {
       ssdp: { type: 'array' },
-      subnet: { type: 'array' }
+      subnet: { type: 'array' },
+      /** Added by the Dev Studio bridge (main/lan-health.ts); absent when the op runs headless (CLI / relay). */
+      lanHealth: { type: 'object', additionalProperties: true }
     },
     required: ['ssdp', 'subnet'],
     additionalProperties: false

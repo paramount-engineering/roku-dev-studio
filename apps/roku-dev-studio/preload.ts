@@ -217,6 +217,15 @@ contextBridge.exposeInMainWorld('roku', {
   
   // Open URL in default browser
   openExternal: (url: string) => ipcRenderer.invoke(IPC.ShellOpenExternal, url),
+
+  // Local-network health (main/lan-health.ts): current verdict, change events, per-platform settings action.
+  getLanHealth: () => ipcRenderer.invoke(IPC.LanHealthGet),
+  openLanSettings: () => ipcRenderer.invoke(IPC.LanOpenSettings),
+  onLanHealthChanged: (callback: (state: unknown) => void) => {
+    const handler = (_event: IpcRendererEvent, state: unknown) => callback(state);
+    ipcRenderer.on(IPC.LanHealthChanged, handler);
+    return () => ipcRenderer.removeListener(IPC.LanHealthChanged, handler);
+  },
   
   // Check if debug logging is enabled
   isDebugEnabled: () => ipcRenderer.invoke(IPC.IsDebugEnabled),

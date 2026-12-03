@@ -764,6 +764,18 @@ WiFi MAC: ${d.wifiMac || 'Н/Д'}`,
 
   // Sidebar — local devices empty state (prose with <br>/<strong>)
   noDevicesFoundHtml: 'Пристроїв не знайдено.<br>Натисніть <strong>Сканувати</strong>, щоб виявити пристрої Roku.',
+  // Sidebar: this machine is refusing local network access to the app (main/lan-health.ts)
+  lanBlockedTitle: 'Доступ до локальної мережі заблоковано',
+  lanBlockedTitleLikely: 'Доступ до локальної мережі, можливо, заблоковано',
+  lanBlockedBodyMac: 'Цей Mac відхиляє з’єднання Roku Dev Studio з локальною мережею. Пристрої не вдасться знайти чи досягти, доки доступ не буде дозволено.',
+  lanBlockedBodyWin: 'Windows блокує Roku Dev Studio в цій мережі. Пристрої не вдасться знайти чи досягти, доки застосунок не буде дозволено в брандмауері, а мережу не буде позначено як приватну.',
+  lanBlockedBodyLinux: 'Цей комп’ютер блокує з’єднання Roku Dev Studio з локальною мережею. Пристрої не вдасться знайти чи досягти, доки брандмауер або пісочниця не дозволять це.',
+  lanBlockedAlreadyAllowed: 'Уже дозволено? Тоді з’єднання фільтрує щось інше на цьому комп’ютері, наприклад брандмауер або захисне програмне забезпечення.',
+  lanBlockedOpenMac: 'Відкрити налаштування локальної мережі',
+  lanBlockedOpenWin: 'Відкрити налаштування брандмауера',
+  lanBlockedOpenLinux: 'Показати, як виправити',
+  lanBlockedToast: 'Цей комп’ютер блокує доступ Roku Dev Studio до локальної мережі. Пристрої будуть недоступні, доки доступ не буде дозволено.',
+  lanRestoredToast: 'Доступ до локальної мережі відновлено. Пристрої знову доступні.',
 
   // Device panel header (cloned-template defaults, replaced by JS at runtime)
   deviceNamePlaceholder: 'Назва пристрою',

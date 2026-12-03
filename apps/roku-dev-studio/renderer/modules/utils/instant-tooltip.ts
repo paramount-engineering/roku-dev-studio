@@ -5,13 +5,16 @@
  * "no tooltip". This shows a styled popover immediately on hover of any element that
  * carries a `title` (moved to `data-tip` so the native one is suppressed), a
  * `data-tip`, or a `data-tip-html`. Multi-line, viewport-clamped, flips below when
- * there's no room above.
+ * there's no room above. `data-tip-placement="right"` puts it beside the element instead
+ * (for inline tokens inside text, where a tip above covers the line being read); it falls
+ * back to above/below when there is no room on the right.
  *
  * One shared popover element per document (created lazily). Call
  * {@link attachInstantTooltips} for a subtree to enable it there and get a disposer.
  *
  * Requires the `.rds-tip` / `.rds-tip--visible` CSS to exist in the host window
- * (index.html and settings.html both define it).
+ * (index.html and settings.html both define it); a window that uses `data-tip-placement="right"`
+ * also defines `.rds-tip--beside` (index.html).
  */
 
 let tipEl: HTMLDivElement | null = null;
@@ -36,7 +39,22 @@ type Pointer = { x: number; y: number };
 
 function positionAndShowTip(target: HTMLElement, tip: HTMLDivElement, pointer?: Pointer): void {
   const r = target.getBoundingClientRect();
-  const tr = tip.getBoundingClientRect();
+  // Beside a token the tip is a short label and stays on one line (`.rds-tip--beside`: nowrap, no
+  // max-width) — a wrapped box next to a word reads as a paragraph. When that single line would not
+  // fit on the right, it falls back to the normal wrapped box above / below.
+  const beside = target.getAttribute('data-tip-placement') === 'right';
+  tip.classList.toggle('rds-tip--beside', beside);
+  let tr = tip.getBoundingClientRect();
+  if (beside && r.right + 8 + tr.width <= window.innerWidth - 4) {
+    tip.style.left = `${r.right + 8}px`;
+    tip.style.top = `${Math.max(4, Math.min(r.top + r.height / 2 - tr.height / 2, window.innerHeight - tr.height - 4))}px`;
+    tip.classList.add('rds-tip--visible');
+    return;
+  }
+  if (beside) {
+    tip.classList.remove('rds-tip--beside');
+    tr = tip.getBoundingClientRect();
+  }
   const anchor =
     pointer && r.height > TALL_TARGET_PX
       ? { top: pointer.y - 12, bottom: pointer.y + 16, cx: pointer.x }

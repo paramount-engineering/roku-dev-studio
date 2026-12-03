@@ -18,6 +18,7 @@
  */
 
 import { IPC } from '../shared/ipc/channels';
+import { recordLanResult } from './lan-health';
 
 const { BrowserWindow } = require('electron') as typeof import('electron');
 
@@ -67,6 +68,8 @@ function deviceResponded(result: unknown): boolean {
 
 /** Classify a live request's result and send the matching hint (if any). */
 export function hintReachabilityFromResult(ip: string, result: unknown): void {
+  const r = (result ?? {}) as { code?: unknown; error?: unknown };
+  recordLanResult(ip, deviceResponded(result), r.code, r.error); // LAN-health classifier (blocked vs. one device off)
   if (isConnectionLevelFailure(result)) notifyDeviceConnectionSuspect(ip);
   else if (deviceResponded(result)) notifyDeviceConnectionAlive(ip);
 }

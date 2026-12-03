@@ -44,6 +44,11 @@ export const inspector = {
   saveResponseTitle: 'Guardar respuesta',
   failedAutoFetchFunctions: 'No se pudieron obtener las funciones automáticamente. Haga clic en Actualizar para intentar de nuevo.',
   refreshing: (command: string): string => `Actualizando ${command}…`,
+  refreshNode: 'Actualizar nodo',
+  refreshNodeTitle: 'Actualizar nodo: vuelve a ejecutar la última búsqueda de nodo.',
+  expandFieldTipHtml: (field: string): string => `Haga clic para expandir <code>${field}</code>`,
+  expandChildTipHtml: (index: number, subtype: string): string => `Haga clic para expandir el hijo <code>${index}</code>${subtype ? ` (${subtype})` : ''}`,
+  expandFailed: (reason: string): string => `No se pudo cargar el valor: ${reason}`,
 
   // Function selector / dropdown (function-selector.ts)
   connectToLoadFunctions: '-- Conéctese para cargar las funciones --',

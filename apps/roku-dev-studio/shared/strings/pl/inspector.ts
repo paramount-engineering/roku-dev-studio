@@ -45,6 +45,11 @@ export const inspector = {
   saveResponseTitle: 'Zapisz odpowiedź',
   failedAutoFetchFunctions: 'Nie udało się automatycznie pobrać funkcji. Kliknij Odśwież, aby spróbować ponownie.',
   refreshing: (command: string): string => `Odświeżanie ${command}…`,
+  refreshNode: 'Odśwież węzeł',
+  refreshNodeTitle: 'Odśwież węzeł: ponownie uruchamia ostatnie wyszukiwanie węzła.',
+  expandFieldTipHtml: (field: string): string => `Kliknij, aby rozwinąć <code>${field}</code>`,
+  expandChildTipHtml: (index: number, subtype: string): string => `Kliknij, aby rozwinąć element potomny <code>${index}</code>${subtype ? ` (${subtype})` : ''}`,
+  expandFailed: (reason: string): string => `Nie udało się wczytać wartości: ${reason}`,
 
   // Function selector / dropdown (function-selector.ts)
   connectToLoadFunctions: '-- Połącz, aby wczytać funkcje --',

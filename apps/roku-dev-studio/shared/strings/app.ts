@@ -758,6 +758,18 @@ WiFi MAC: ${d.wifiMac || 'N/A'}`,
 
   // Sidebar — local devices empty state (prose with <br>/<strong>)
   noDevicesFoundHtml: 'No devices found.<br>Click <strong>Scan</strong> to discover Roku devices.',
+  // Sidebar: this machine is refusing local network access to the app (main/lan-health.ts)
+  lanBlockedTitle: 'Local Network Access Blocked',
+  lanBlockedTitleLikely: 'Local Network Access May Be Blocked',
+  lanBlockedBodyMac: 'This Mac is refusing local network connections from Roku Dev Studio. Devices can’t be found or reached until it’s allowed.',
+  lanBlockedBodyWin: 'Windows is blocking Roku Dev Studio on this network. Devices can’t be found or reached until the app is allowed through the firewall and the network is set to Private.',
+  lanBlockedBodyLinux: 'This computer is blocking local network connections from Roku Dev Studio. Devices can’t be found or reached until the firewall or sandbox allows it.',
+  lanBlockedAlreadyAllowed: 'Already allowed? Then something else on this computer, such as a firewall or security software, is filtering the connection.',
+  lanBlockedOpenMac: 'Open Local Network Settings',
+  lanBlockedOpenWin: 'Open Firewall Settings',
+  lanBlockedOpenLinux: 'Show How to Fix',
+  lanBlockedToast: 'This computer is blocking local network access for Roku Dev Studio. Devices can’t be reached until it’s allowed.',
+  lanRestoredToast: 'Local network access is back. Devices can be reached again.',
 
   // Device panel header (cloned-template defaults, replaced by JS at runtime)
   deviceNamePlaceholder: 'Device Name',

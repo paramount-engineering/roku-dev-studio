@@ -17,6 +17,7 @@ import {
 import { getAppConnector } from '../../modules/app-connector/index.js';
 import { rendererWarn } from '../../modules/utils/logger.js';
 import { validateAndNormalizeRaleCommandArgs } from './rale-command-validator.js';
+import { expandRaleNode, type RaleLevel, type RaleSeg } from '../inspector/rale-expand.js';
 import { ensureSavedScriptsLoaded, listSavedScripts, loadSavedScript } from './saved-scripts-store.js';
 import { positionalizeFunctionParams } from '../../modules/utils/rale-functions.js';
 import type { TelnetLogQuery } from '../../modules/telnet/telnet-console-panel.js';
@@ -372,8 +373,32 @@ export function setupActionScripts(panel: DevicePanelRoot, device, api) {
         const vr = validateAndNormalizeRaleCommandArgs(command, args);
         if (!vr.ok) return { ok: false, error: vr.error };
         const res = await connector.command(command, vr.args);
-        if (res && res.success) return { ok: true, data: res.data };
-        return { ok: false, error: (res && res.error) || 'RALE command returned no data' };
+        if (!(res && res.success)) return { ok: false, error: (res && res.error) || 'RALE command returned no data' };
+        // `expand`: load the `"{object}"` values an agent names (field labels relative to the node) in the
+        // same request — one `getNodeData` round trip each on this connector, one toast, one audit entry.
+        // Results land under `expanded` on the node body; see inspector/rale-expand.ts.
+        const labels = (Array.isArray(a.expand) ? a.expand : typeof a.expand === 'string' ? [a.expand] : [])
+          .filter((x): x is string => typeof x === 'string' && x.trim() !== '')
+          .slice(0, 50);
+        const node = res.data as Record<string, unknown> | undefined;
+        const isNodeBody = !!node && typeof node === 'object' && Array.isArray(node.path) && !(node.error as { message?: string } | undefined)?.message;
+        if (labels.length && isNodeBody && (command === 'getNodeById' || command === 'getNodeByName')) {
+          const exp = await expandRaleNode(
+            async (path) => {
+              const r = await connector.command('getNodeData', { path });
+              const d = r && r.success && r.data && typeof r.data === 'object' ? (r.data as Record<string, unknown>) : null;
+              const devErr = (d?.error as { message?: string } | undefined)?.message;
+              return d && !devErr ? { level: d as RaleLevel } : { error: devErr || (r && r.error) || 'No data' };
+            },
+            node.path as RaleSeg[],
+            labels,
+            { depth: Number(a.expandDepth) || 0 }
+          );
+          node.expanded = exp.expanded;
+          const errs = Object.keys(exp.errors).length ? exp.errors : undefined;
+          if (exp.truncated || errs) node.expandInfo = { calls: exp.calls, ...(exp.truncated ? { truncated: true } : {}), ...(errs ? { errors: errs } : {}) };
+        }
+        return { ok: true, data: res.data };
       } catch (e) {
         return { ok: false, error: e instanceof Error ? e.message : String(e) };
       }

@@ -3,7 +3,7 @@
 import { S } from '@shared/strings/index.js';
 import type { DisplayResponseFn } from './inspector-types.js';
 
-const RALE_OBJECT_PLACEHOLDER = '{object}';
+export const RALE_OBJECT_PLACEHOLDER = '{object}';
 
 function normalizeFieldType(item: Record<string, unknown>): string {
   const ft = item.fieldType ?? item.fieldtype;
@@ -48,20 +48,31 @@ function coerceByFieldType(valueStr: string, fieldType: string): unknown {
 }
 
 function coerceByBrightScriptType(valueStr: string, bsType: string): unknown {
+  // TrackerTask reports intrinsic types by their plain names too ('Double', 'Boolean' …) — e.g. a
+  // Video node's `duration`/`position`, and every element of an array fetched via getNodeData.
   switch (bsType) {
     case 'roBoolean':
+    case 'Boolean':
       if (valueStr === 'true') return true;
       if (valueStr === 'false') return false;
       return undefined;
     case 'roInt':
+    case 'Integer':
+    case 'roLongInteger':
+    case 'LongInteger':
       if (!looksLikeIntegerString(valueStr)) return undefined;
       return Number.parseInt(valueStr, 10);
     case 'roFloat':
+    case 'Float':
+    case 'roDouble':
+    case 'Double':
       if (!looksLikeFloatString(valueStr)) return undefined;
       return Number.parseFloat(valueStr);
     case 'roString':
+    case 'String':
       return String(valueStr);
     case 'roInvalid':
+    case 'Invalid':
       return null;
     default:
       return undefined;

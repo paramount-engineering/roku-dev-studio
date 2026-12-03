@@ -42,9 +42,12 @@ export interface FunctionExecutionElements {
   executeBtn: HTMLButtonElement;
 }
 
+export type NodeLookupCommand = 'getNodeById' | 'getNodeByName';
+
 export interface FunctionExecutionHooks {
   refreshRegistryParams?: () => void;
-  onGetNodeByIdSuccess?: (args: GetNodeByIdSearchArgs) => void;
+  /** A Get Node by ID / by Name lookup returned a node (fires before the response is displayed). */
+  onNodeLookupSuccess?: (command: NodeLookupCommand, args: Record<string, unknown>) => void;
 }
 
 export type RenderParamInputsFn = (params: unknown[], opts?: Record<string, unknown>) => void;

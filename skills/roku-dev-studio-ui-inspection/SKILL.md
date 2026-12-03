@@ -6,7 +6,7 @@ license: MIT
 
 # Roku Dev Studio UI Inspection
 
-Revision 1 of this skill. If `get_skill` lists a higher revision for `roku-dev-studio-ui-inspection`, or a tool named here is missing from the tool list, fetch the current copy with `get_skill({ name: "roku-dev-studio-ui-inspection" })` and follow it instead. `npx skills update` refreshes the installed one.
+Revision 2 of this skill. If `get_skill` lists a higher revision for `roku-dev-studio-ui-inspection`, or a tool named here is missing from the tool list, fetch the current copy with `get_skill({ name: "roku-dev-studio-ui-inspection" })` and follow it instead. `npx skills update` refreshes the installed one.
 
 ## Overview
 
@@ -44,7 +44,7 @@ Every skill named here is also one call away on the server: `get_skill({ name })
 | Who has focus | `query_app_ui { focusedOnly: true, focusChain: true }` | `focusChain` is the root → focused path |
 | Find a node | `query_app_ui { name }`, `{ type }`, `{ text }` | `name` exact, `type` case-insensitive, `text` substring; filtering returns a flat `list` |
 | Whole tree | `query_app_ui {}` | Indented text; `maxDepth` to trim; `attributes` to pick columns |
-| Full fields of one node | `rale_get_node_by_id { id, path: [], fields? }` | Needs the App Connector; always pass `path: []` (a root-wide lookup); `fields` keeps the answer small |
+| Full fields of one node | `rale_get_node_by_id { id, path: [], fields?, expand? }` | Needs the App Connector; always pass `path: []` (a root-wide lookup); `fields` keeps the answer small; `expand` opens `"{object}"` values in the same call |
 | Other RALE reads | `rale_command { command: "getNodeByName" \| "getRegistrySections" }` | Argument templates in `get_capability_bundle` → `raleBuiltins` |
 | Registry edits | `rale_command` with `addRegistrySection`, `addRegistryField`, `editRegistryField`, `removeRegistryField`, `removeRegistrySection`, `clearRegistry` | All destructive — ask first |
 | Channel functions | `list_app_connector_functions {}`, then `app_function { functionName, functionParams }` | Names are channel-specific; `functionParams` is positional |
@@ -72,7 +72,12 @@ Every skill named here is also one call away on the server: `get_skill({ name })
    means the App Connector returned nothing — check that `list_app_connector_functions` reports
    `status: "connected"`, confirm the id with `query_app_ui { name }`, and retry once. The tool
    auto-connects the App Connector. If it cannot connect, the channel probably does not include
-   the TrackerTask component — say so and fall back to the tree.
+   the TrackerTask component — say so and fall back to the tree. Array, associative-array and node
+   fields arrive as the placeholder `"{object}"`: the device summarises them. Name them in `expand`
+   (`["availableAudioTracks", "availableAudioTracks[0]", "streamInfo.cdn"]`) and their values come
+   back under `expanded` in the same call, one device round trip each at any depth. `expandDepth`
+   also opens the `"{object}"` entries nested inside them, capped at 24 calls per request, so prefer
+   exact labels over depth.
 
 4. **Discover functions, never assume them.** Every channel exports its own set through
    `getExternalControlFunctions`. `list_app_connector_functions` returns `name`, `params`
@@ -105,7 +110,7 @@ query_app_ui   { focusedOnly: true, focusChain: true }                    -> foc
 keypress       { key: "Right" }
 query_app_ui   { type: "RowList", attributes: ["name", "focused", "visible", "bounds"] }
 screenshot     { waitAfterTriggerMs: 300 }
-rale_get_node_by_id { id: "heroRow", path: [], fields: ["visible", "opacity", "translation", "itemFocused"] }
+rale_get_node_by_id { id: "heroRow", path: [], fields: ["visible", "opacity", "itemFocused"], expand: ["content"] }
 list_app_connector_functions {}       -> [{ name: "<Fn>", params: [{ name: "id", type: "String" }], description }]
 app_function   { functionName: "<Fn>", functionParams: ["abc"] }
 ```
@@ -120,6 +125,7 @@ app_function   { functionName: "<Fn>", functionParams: ["abc"] }
 | `app_function` reports an unknown function | A name from another channel or from memory | `list_app_connector_functions` for this channel |
 | RALE tools cannot connect | The channel lacks the TrackerTask component, or the app is not running | Fall back to `query_app_ui`; launch the app first |
 | `rale_get_node_by_id` returns `{}` | `path` omitted, a wrong id, or the App Connector answered nothing | Pass `path: []`, confirm the id with `query_app_ui`, check `list_app_connector_functions` is connected |
+| A value reads `"{object}"` | Arrays, associative arrays and nodes are summarised by the device | Add the field's label to `expand`; nested ones as `availableAudioTracks[0]` or `streamInfo.cdn` |
 | `input_text` has no effect | No text field is focused | Navigate into the field with `keypress`, then type |
 | Measured positions do not match the code | Device pixels compared with design coordinates | Convert, or compare `bounds` from the tree |
 | Searching with `text` finds nothing | The text lives in a child node, or differs in case | Filter by `type` or `name`, then read the children |

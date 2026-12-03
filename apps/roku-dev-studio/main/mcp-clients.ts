@@ -876,6 +876,27 @@ export function applyMcpClients(state: Partial<Record<McpClientId, boolean>>): A
  * Sanitize the renderer-supplied toggle map: drop unknown keys, coerce values
  * to booleans. Used by the Settings save handler.
  */
+/**
+ * Each client's effective enabled state: for an installed host, whether our entry is in its config on
+ * disk; otherwise the stored map (`mcpEnabledClients`) as a fallback. One rule for the Settings window
+ * and for the agent gates in main — a "Let AI Agents …" toggle keeps its saved value while no client is
+ * enabled, but nothing runs until one is.
+ */
+export function mcpClientsEnabledState(
+  settings: Record<string, unknown>,
+  detections: McpClientDetection[] = detectMcpClients()
+): Record<McpClientId, boolean> {
+  const raw = settings['mcpEnabledClients'];
+  const stored = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const out = {} as Record<McpClientId, boolean>;
+  for (const det of detections) out[det.id] = det.installed ? det.enabledOnDisk : stored[det.id] === true;
+  return out;
+}
+
+export function anyMcpClientEnabled(settings: Record<string, unknown>): boolean {
+  return Object.values(mcpClientsEnabledState(settings)).some(Boolean);
+}
+
 export function sanitizeMcpClientsPayload(raw: unknown): Partial<Record<McpClientId, boolean>> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const o = raw as Record<string, unknown>;

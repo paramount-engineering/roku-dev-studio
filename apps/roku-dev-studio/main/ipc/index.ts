@@ -4,6 +4,7 @@ import { wireSystemResumeSignal } from '../system-resume-signal';
 import type { App, BrowserWindow, Clipboard, Dialog } from 'electron';
 import type { GetDeviceIdFn, GetDeviceInfoFn, SafeSendFn } from '../../shared/ipc/payloads';
 import { setupDeviceDiscovery } from './device-discovery';
+import { setupLanHealth } from '../lan-health';
 import { setupRokuCommands } from './roku-commands';
 import { setupRaleHandlers } from './rale-handlers';
 import { setupDevAppHandlers } from './dev-app-handlers';
@@ -51,6 +52,7 @@ function setupIpcHandlers(
   // handler can write new ones. Guarded once via `ipcHandlersRegistered`.
   cleanupStaleTempFiles();
   setupDeviceDiscovery(mainWindow, getDeviceInfo, getDeviceId, safeSendToRenderer);
+  setupLanHealth(safeSendToRenderer);
   setupRokuCommands(mainWindow, getDeviceInfo);
   setupRaleHandlers(mainWindow, safeSendToRenderer);
   setupDevAppHandlers(mainWindow, dialog);

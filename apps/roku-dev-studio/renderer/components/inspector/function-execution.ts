@@ -29,7 +29,7 @@ export function setupFunctionExecution(
   displayResponseFn: DisplayResponseFn,
   hooks: FunctionExecutionHooks = {}
 ) {
-  const { refreshRegistryParams, onGetNodeByIdSuccess } = hooks;
+  const { refreshRegistryParams, onNodeLookupSuccess } = hooks;
   const { funcNameInput, paramsContainer, executeBtn } = elements;
 
   function ralePayloadOk(result: unknown): boolean {
@@ -95,9 +95,7 @@ export function setupFunctionExecution(
     if (cmd === 'getNodeById') {
       displayResponseFn({ status: S.inspector.sending('getNodeById'), args });
       const result = await sendCommand('getNodeById', args);
-      if (ralePayloadOk(result)) {
-        onGetNodeByIdSuccess?.(args as { path: unknown[]; id: string });
-      }
+      if (ralePayloadOk(result)) onNodeLookupSuccess?.('getNodeById', args);
       formatRaleCommandResponse(result, 'getNodeById', displayResponseFn);
       return;
     }
@@ -105,6 +103,7 @@ export function setupFunctionExecution(
     if (cmd === 'getNodeByName') {
       displayResponseFn({ status: S.inspector.sending('getNodeByName'), args });
       const result = await sendCommand('getNodeByName', args);
+      if (ralePayloadOk(result)) onNodeLookupSuccess?.('getNodeByName', args);
       formatRaleCommandResponse(result, 'getNodeByName', displayResponseFn);
       return;
     }

@@ -927,6 +927,24 @@
     .location-empty .empty-icon { font-size: 24px; margin-bottom: 8px; opacity: 0.4; }
     .location-empty .empty-icon .icon { display: inline-block; }
     .location-empty.scanning .empty-icon .icon { animation: spin 1s linear infinite; }
+    /* Local card: same scanning body as a remote location card (spinner + "Scanning for devices...").
+       updateScanButton toggles `.scanning` on #localEmptyState; the two states live in the markup. */
+    .location-empty.scanning .local-empty-idle,
+    .location-empty:not(.scanning) .local-empty-scanning { display: none; }
+    /* "Local Network Access Blocked" card (main/lan-health.ts): device-card geometry, amber frame + spine so it
+       reads as a state of the whole Local list, not of one device. */
+    .lan-blocked-card { background: var(--bg-secondary); border: 1px solid var(--accent-amber); border-radius: var(--radius-md); padding: 12px; box-shadow: inset 3px 0 0 var(--accent-amber), 0 0 0 3px var(--accent-amber-dim); font-size: var(--fs-sm); line-height: 1.45; box-sizing: border-box; width: 100%; }
+    .lan-blocked-card[hidden] { display: none; }
+    .lan-blocked-head { display: flex; align-items: center; gap: 8px; }
+    .lan-blocked-head > .icon { color: var(--accent-amber); flex: none; }
+    .lan-blocked-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: var(--fs-md); color: var(--text-primary); }
+    .lan-blocked-retry { flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: none; border-radius: var(--radius-xs); background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+    .lan-blocked-retry:hover { color: var(--text-primary); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .lan-blocked-retry.scanning .icon { animation: spin 1s linear infinite; }
+    .lan-blocked-body { margin: 6px 0 0; color: var(--text-secondary); }
+    .lan-blocked-hint { margin: 6px 0 0; color: var(--text-muted); }
+    .lan-blocked-open { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border: none; border-radius: var(--radius-sm); background: var(--accent-purple); color: white; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .lan-blocked-open:hover { filter: brightness(1.08); }
     .location-empty p { font-size: var(--fs-sm); line-height: 1.4; }
 
     /* Device cards within locations */
@@ -7469,6 +7487,23 @@
       color: var(--text-muted);
       font-style: italic;
     }
+
+    /* App Connector: a `"{object}"` value the device summarised — click loads that level (RALE
+       getNodeData with the field's path); see components/inspector/rale-expand.ts. */
+    .rale-response-output .rale-expandable {
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline dotted;
+      text-underline-offset: 2px;
+      border-radius: var(--radius-xs);
+    }
+    .rale-response-output .rale-expandable:hover {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+    .rale-response-output .rale-expandable.is-loading {
+      cursor: progress;
+      opacity: 0.6;
+    }
     
     /* ============================================
        Telnet Console Styles
@@ -8963,6 +8998,8 @@
       opacity: 0; visibility: hidden; transition: opacity 0.08s ease; white-space: normal; overflow-wrap: anywhere;
     }
     .rds-tip--visible { opacity: 1; visibility: visible; }
+    /* Placed beside an inline token (`data-tip-placement="right"`): one line, however long the label. */
+    .rds-tip--beside { white-space: nowrap; max-width: none; }
     /* Second line of a tooltip (e.g. "Click to Copy" under a full path), set off by a thin rule. */
     .rds-tip-hint {
       display: block;
@@ -18377,9 +18414,22 @@
           </div>
           <div class="location-body" id="localDevicesBody">
             <div class="location-devices" id="localDevicesList">
+              <!-- Pinned first: this machine is refusing local network access to the app (main/lan-health.ts).
+                   renderDeviceList rebuilds only .device-card nodes, so this card survives every re-render. -->
+              <div class="lan-blocked-card" id="lanBlockedCard" hidden>
+                <div class="lan-blocked-head">
+                  <span class="icon icon-md"><svg><use href="#icon-warning"/></svg></span>
+                  <div class="lan-blocked-title" id="lanBlockedTitle" data-i18n="app.lanBlockedTitle">Local Network Access Blocked</div>
+                  <button type="button" class="lan-blocked-retry" id="lanBlockedRetry" title="Retry" data-i18n-title="common.retry" aria-label="Retry" data-i18n-aria-label="common.retry"><span class="icon icon-sm"><svg><use href="#icon-refresh"/></svg></span></button>
+                </div>
+                <p class="lan-blocked-body" id="lanBlockedBody" data-i18n="app.lanBlockedBodyMac">This Mac is refusing local network connections from Roku Dev Studio. Devices can’t be found or reached until it’s allowed.</p>
+                <p class="lan-blocked-hint" data-i18n="app.lanBlockedAlreadyAllowed">Already allowed? Then something else on this computer is filtering the connection. A restart has cleared this before.</p>
+                <button type="button" class="lan-blocked-open" id="lanBlockedOpen" data-i18n="app.lanBlockedOpenMac">Open Local Network Settings</button>
+              </div>
               <div class="location-empty motion-keep" id="localEmptyState">
-                <div class="empty-icon"><span class="icon icon-2xl icon-muted"><svg><use href="#icon-tv"/></svg></span></div>
-                <p data-i18n-html="app.noDevicesFoundHtml">No devices found.<br>Click <strong>Scan</strong> to discover Roku devices.</p>
+                <div class="empty-icon"><span class="icon icon-2xl icon-muted local-empty-idle"><svg><use href="#icon-tv"/></svg></span><span class="icon icon-xl local-empty-scanning"><svg><use href="#icon-loader"/></svg></span></div>
+                <p class="local-empty-idle" data-i18n-html="app.noDevicesFoundHtml">No devices found.<br>Click <strong>Scan</strong> to discover Roku devices.</p>
+                <p class="local-empty-scanning" data-i18n="app.scanningForDevices">Scanning for devices...</p>
               </div>
             </div>
             <div class="manual-connect">
@@ -20320,6 +20370,9 @@
                   <button class="btn btn-secondary btn-icon rale-copy-btn" title="Copy" data-i18n-title="common.copy" aria-label="Copy" data-i18n-aria-label="common.copy" style="display: none;"><span class="icon icon-xs"><svg><use href="#icon-copy"/></svg></span></button>
                   <button class="btn btn-secondary btn-icon rale-save-btn" title="Save" data-i18n-title="common.save" aria-label="Save" data-i18n-aria-label="common.save" style="display: none;"><span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span></button>
                   <button class="btn btn-secondary btn-icon rale-clear-btn" title="Clear" data-i18n-title="common.clear" aria-label="Clear" data-i18n-aria-label="common.clear" style="display: none;"><span class="icon icon-xs"><svg><use href="#icon-clear-results"/></svg></span></button>
+                </div>
+                <div class="card-header-actions rale-response-right-actions" style="flex-shrink: 0;">
+                  <button class="btn btn-secondary btn-icon rale-refresh-node-btn" title="Refresh Node: Run the last node lookup again." data-i18n-title="inspector.refreshNodeTitle" aria-label="Refresh Node" data-i18n-aria-label="inspector.refreshNode" style="display: none;"><span class="icon icon-xs"><svg><use href="#icon-refresh"/></svg></span></button>
                 </div>
               </div>
               <div class="card-body">

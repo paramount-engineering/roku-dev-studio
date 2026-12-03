@@ -46,6 +46,11 @@ export const inspector = {
   saveResponseTitle: 'Salvează răspunsul',
   failedAutoFetchFunctions: 'Preluarea automată a funcțiilor a eșuat. Faceți clic pe Reîmprospătare pentru a încerca din nou.',
   refreshing: (command: string): string => `Se reîmprospătează ${command}…`,
+  refreshNode: 'Reîmprospătează nodul',
+  refreshNodeTitle: 'Reîmprospătează nodul: rulează din nou ultima căutare de nod.',
+  expandFieldTipHtml: (field: string): string => `Faceți clic pentru a extinde <code>${field}</code>`,
+  expandChildTipHtml: (index: number, subtype: string): string => `Faceți clic pentru a extinde copilul <code>${index}</code>${subtype ? ` (${subtype})` : ''}`,
+  expandFailed: (reason: string): string => `Nu s-a putut încărca valoarea: ${reason}`,
 
   // Function selector / dropdown (function-selector.ts)
   connectToLoadFunctions: '-- Conectați-vă pentru a încărca funcțiile --',
