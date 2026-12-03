@@ -56,6 +56,7 @@ const htmlFiles = [
   'renderer/log-file-viewer.html',
   'renderer/static-analysis.html',
   'renderer/port-terminal.html',
+  'renderer/packager.html',
   ...readdirSync(fragmentsDir)
     .filter((f) => f.endsWith('.html'))
     .map((f) => path.join('renderer/components/modals/fragments', f)),
