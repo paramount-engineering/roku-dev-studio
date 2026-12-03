@@ -15,6 +15,7 @@ import {
   detectMcpClients,
   getMcpManualSetupInfo,
   MCP_CLIENT_IDS,
+  mcpClientsEnabledState,
   sanitizeMcpClientsPayload
 } from './mcp-clients';
 import type { McpClientId } from './mcp-clients';
@@ -405,21 +406,8 @@ function registerSettingsWindowIpc(
         : DEFAULT_MAX_BODY_RETAINED_BYTES;
 
     const mcpDetections = detectMcpClients();
-    const mcpEnabledRaw = settings['mcpEnabledClients'];
-    const mcpEnabledStored =
-      mcpEnabledRaw && typeof mcpEnabledRaw === 'object' && !Array.isArray(mcpEnabledRaw)
-        ? (mcpEnabledRaw as Record<string, unknown>)
-        : {};
-    /**
-     * The "true" enabled state is whatever is on disk in the client's MCP
-     * config. The stored map is only used as a fallback when an installed
-     * client hasn't been touched yet.
-     */
-    const mcpClientsState: Record<McpClientId, boolean> = {} as Record<McpClientId, boolean>;
-    for (const det of mcpDetections) {
-      const stored = typeof mcpEnabledStored[det.id] === 'boolean' ? (mcpEnabledStored[det.id] as boolean) : false;
-      mcpClientsState[det.id] = det.installed ? det.enabledOnDisk : stored;
-    }
+    // On disk for an installed host, the stored map otherwise — the one rule in mcp-clients.ts.
+    const mcpClientsState = mcpClientsEnabledState(settings, mcpDetections);
 
     return {
       developerModeEnabled: st.developerModeEnabled,

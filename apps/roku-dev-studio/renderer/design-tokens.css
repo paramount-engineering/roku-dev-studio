@@ -123,12 +123,18 @@
 :is(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="tab"], [role="switch"], [contenteditable="true"]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* The two rules below repeat the list on purpose: `:is()` takes its strongest argument's specificity,
+   so a plain `:is(input, textarea, select):focus-visible` loses to the rule above and never applies
+   (text fields then showed their own accent border plus the ring 2px outside it — a double frame).
+   "Text field" = textarea, select, and any input that is not a checkbox / radio / range / color / file;
+   those keep the generic ring (2px out, small radius) like a button. */
+:is(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="tab"], [role="switch"], [contenteditable="true"]):not(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):focus-visible {
   border-radius: var(--radius-xs);
 }
-/* Text fields already have a border: ring hugs it. */
-:is(input, textarea, select):focus-visible {
+/* Text fields already have a border: the ring hugs it and follows the field's own radius. */
+:is(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="tab"], [role="switch"], [contenteditable="true"]):is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):focus-visible {
   outline-offset: 0;
-  border-radius: inherit;
 }
 /* Composite fields: the wrapper paints focus (border-color on :focus-within) around a borderless
    input, so the input's own ring would draw a second frame inside the first. Add a wrapper class

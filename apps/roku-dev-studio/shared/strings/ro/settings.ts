@@ -40,7 +40,6 @@ export const settings = {
   mcpNotDetected: 'Nedetectat',
   mcpOpenConfigTitle: (path: string): string => `Deschide ${path}`,
   mcpOpenConfigAria: (label: string): string => `Deschide fișierul de configurare MCP pentru ${label}`,
-  mcpOpenConfigFile: 'Deschide fișierul de configurare',
   mcpInstallToEnable: (label: string): string => `Instalați ${label} pentru a activa.`,
   mcpEnableAria: (label: string): string => `Activează MCP pentru ${label}`,
   mcpClientGroups: {
@@ -376,7 +375,7 @@ export const settings = {
   useKeyboardRemoteDesc:
     'Când este activat, puteți folosi tastatura pentru a controla dispozitivul Roku. Comenzile rapide de la tastatură sunt listate în fereastra de ajutor pentru telecomandă.',
   useKeyboardRemoteAria: 'Telecomandă Roku - folosește tastatura ',
-  tryDemoAppToggle: 'Afișează Butonul Încearcă Aplicația Demo',
+  tryDemoAppToggleHtml: 'Afișează Butonul <code>Încearcă Aplicația Demo</code>',
   tryDemoAppToggleDesc:
     'Când este activat, apare un buton Încearcă Aplicația Demo în bara de titlu pentru a încărca aplicația demonstrativă inclusă Roku Dev Studio Showcase pe un dispozitiv.',
   tryDemoAppToggleAria: 'Afișează butonul încearcă aplicația demo',

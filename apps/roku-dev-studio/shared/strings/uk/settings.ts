@@ -40,7 +40,6 @@ export const settings = {
   mcpNotDetected: 'Не виявлено',
   mcpOpenConfigTitle: (path: string): string => `Відкрити ${path}`,
   mcpOpenConfigAria: (label: string): string => `Відкрити файл конфігурації MCP для ${label}`,
-  mcpOpenConfigFile: 'Відкрити файл конфігурації',
   mcpInstallToEnable: (label: string): string => `Встановіть ${label}, щоб увімкнути.`,
   mcpEnableAria: (label: string): string => `Увімкнути MCP для ${label}`,
   mcpClientGroups: {
@@ -383,7 +382,7 @@ export const settings = {
   useKeyboardRemoteDesc:
     'Коли ввімкнено, ви можете використовувати клавіатуру для керування Roku. Комбінації клавіш перелічені у вікні довідки пульта.',
   useKeyboardRemoteAria: 'Пульт Roku - використовувати клавіатуру ',
-  tryDemoAppToggle: 'Показувати Кнопку Спробувати Демо-Додаток',
+  tryDemoAppToggleHtml: 'Показувати Кнопку <code>Спробувати Демо-Додаток</code>',
   tryDemoAppToggleDesc:
     'Коли увімкнено, у заголовку вікна з’являється кнопка «Спробувати демо-додаток» для завантаження вбудованого демонстраційного застосунку Roku Dev Studio Showcase на пристрій.',
   tryDemoAppToggleAria: 'Показувати кнопку спробувати демо-додаток',

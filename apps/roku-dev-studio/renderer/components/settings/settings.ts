@@ -369,7 +369,9 @@ function wireToggleAria(id: string) {
 /**
  * Action Scripts → "Let AI Agents Run Action Scripts" only makes sense once an agent can reach the
  * app, so it is enabled only while at least one MCP client is enabled (live window state — the
- * MCP Server section's toggles, before or after Save). With none enabled it is forced Off.
+ * MCP Server section's toggles, before or after Save). With none enabled the row is inert but keeps
+ * its value: the switch is never flipped by the gate, so the saved setting survives a Save made
+ * while the precursor was off and comes back live as soon as the precursor is on again.
  */
 // Both agent gates need an enabled MCP client: Action Scripts' run toggle and RSG 2.0's Roku SDK tools toggle.
 var AGENT_GATE_ROWS: Array<[string, string]> = [
@@ -382,13 +384,7 @@ function syncAgentRunGate() {
     // The rk tools also sit under RSG 2.0 → "Link Project Folders": no project link, nothing for rk to run in.
     var on = mcpOn && (pair[0] !== 'optRsgAgentRkTools' || boolFromToggle('optRsgProjectLinking'));
     var inp = el(pair[0]) as HTMLInputElement | null;
-    if (inp) {
-      inp.disabled = !on;
-      if (!on && inp.checked) {
-        inp.checked = false;
-        syncSwitchAria(pair[0]);
-      }
-    }
+    if (inp) inp.disabled = !on;
     var row = el(pair[1]);
     if (row) row.classList.toggle('is-disabled', !on);
   });
@@ -433,25 +429,27 @@ function renderMcpClients() {
       container.appendChild(buildMcpClientRow(item.det, item.title));
       return;
     }
-    // Same shape as Timing & Network's Automatic Scans group: a small title, then the member rows
-    // inside the shared .settings-group-children sub-box (styled for this list in settings.css).
-    var group = document.createElement('div');
-    group.className = 'mcp-client-group';
-    var title = document.createElement('h3');
-    title.className = 'settings-group-title';
-    title.textContent = item.title;
-    group.appendChild(title);
-    var box = document.createElement('div');
-    box.className = 'settings-group-children';
+    // One block per vendor, laid out by settings.css as [vendor | rows]: the vendor label sits centred
+    // beside its member rows, and the separators and spine stay inside the rows column.
+    var block = document.createElement('div');
+    block.className = 'mcp-vendor-block';
+    block.setAttribute('role', 'group');
+    block.setAttribute('aria-label', item.title);
+    var vendor = document.createElement('div');
+    vendor.className = 'mcp-col-vendor';
+    vendor.textContent = item.title;
+    block.appendChild(vendor);
+    var rows = document.createElement('div');
+    rows.className = 'mcp-vendor-rows';
     (item.members || []).forEach(function (m) {
-      box.appendChild(buildMcpClientRow(m.det, m.title));
+      rows.appendChild(buildMcpClientRow(m.det, m.title));
     });
-    group.appendChild(box);
-    container.appendChild(group);
+    block.appendChild(rows);
+    container.appendChild(block);
   });
 }
 
-/** One client row: name + install state, Open Config File (or install hint), enable toggle. */
+/** One client row on the list's grid: name, install-state chip, config-file icon button (installed hosts only), enable toggle. */
 function buildMcpClientRow(det: any, displayLabel: string): HTMLElement {
   var id = det.id;
   var installed = !!det.installed;
@@ -462,13 +460,17 @@ function buildMcpClientRow(det: any, displayLabel: string): HTMLElement {
   var info = document.createElement('div');
   info.className = 'mcp-client-info';
   var nameLine = document.createElement('strong');
-  nameLine.appendChild(document.createTextNode(displayLabel));
-  var statusIcon = document.createElement('span');
-  statusIcon.className = 'mcp-client-status-icon ' + (installed ? 'installed' : 'not-installed');
-  statusIcon.title = installed ? S.settings.mcpInstalled : S.settings.mcpNotDetected;
-  statusIcon.setAttribute('role', 'img');
-  statusIcon.setAttribute('aria-label', installed ? S.settings.mcpInstalled : S.settings.mcpNotDetected);
-  statusIcon.innerHTML = installed
+  nameLine.textContent = displayLabel;
+  info.appendChild(nameLine);
+  row.appendChild(info);
+
+  // Install state as a labelled chip; a missing host carries the "Install X to enable." guidance as its tooltip.
+  var statusCol = document.createElement('div');
+  statusCol.className = 'mcp-col-status';
+  var chip = document.createElement('span');
+  chip.className = 'mcp-status-chip' + (installed ? ' is-on' : '');
+  if (!installed) chip.title = S.settings.mcpInstallToEnable(String(det.label || id));
+  chip.innerHTML = installed
     ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.18"/>' +
         '<path d="M7.5 12.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
@@ -477,10 +479,12 @@ function buildMcpClientRow(det: any, displayLabel: string): HTMLElement {
         '<circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.5"/>' +
         '<path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>' +
       '</svg>';
-  nameLine.appendChild(statusIcon);
-  info.appendChild(nameLine);
-  row.appendChild(info);
+  chip.appendChild(document.createTextNode(installed ? S.settings.mcpInstalled : S.settings.mcpNotDetected));
+  statusCol.appendChild(chip);
+  row.appendChild(statusCol);
 
+  // Config file: icon-only here (the tooltip names the file, the aria-label the host); a host that is
+  // not installed leaves the cell empty so the switch column still lines up.
   var actionCol = document.createElement('div');
   actionCol.className = 'mcp-client-action';
   if (installed && det.configPath) {
@@ -490,10 +494,9 @@ function buildMcpClientRow(det: any, displayLabel: string): HTMLElement {
     openBtn.title = S.settings.mcpOpenConfigTitle(String(det.configPath));
     openBtn.setAttribute('aria-label', S.settings.mcpOpenConfigAria(String(det.label || id)));
     openBtn.innerHTML =
-      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<path d="M14 3h7v7M21 3l-9 9M5 5h5M5 12h7M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '</svg>' +
-      '<span>' + S.settings.mcpOpenConfigFile + '</span>';
+      '</svg>';
     openBtn.addEventListener('click', function () {
       if (!api.openMcpConfig) return;
       openBtn.disabled = true;
@@ -502,11 +505,6 @@ function buildMcpClientRow(det: any, displayLabel: string): HTMLElement {
       });
     });
     actionCol.appendChild(openBtn);
-  } else {
-    var hint = document.createElement('span');
-    hint.className = 'mcp-client-hint';
-    hint.textContent = S.settings.mcpInstallToEnable(String(det.label || id));
-    actionCol.appendChild(hint);
   }
   row.appendChild(actionCol);
 
@@ -1654,6 +1652,15 @@ api.getState().then(function (state: any) {
   // change since the body is injected HTML that applyI18n's single-text-node pass can't touch.
   populateNiSetupModal();
 
+  // MCP client state first: the agent gates (syncAgentRunGate via syncRsgLinkGate below) read
+  // mcpClientsState, so it must hold the saved clients before any toggle section runs its gate.
+  mcpClientDetections = Array.isArray(state.mcpClientDetections) ? state.mcpClientDetections : [];
+  var stateMcp = (state && state.mcpClients) || {};
+  mcpClientsState = {};
+  MCP_CLIENT_IDS.forEach(function (id) {
+    mcpClientsState[id] = !!stateMcp[id];
+  });
+  renderMcpClients();
   setToggle('optDevMode', !!state.developerModeEnabled);
   setToggle('optPrivacy', !!state.privacyModeEnabled);
   applyPrivacyMode(!!state.privacyModeEnabled);
@@ -1714,13 +1721,6 @@ api.getState().then(function (state: any) {
     maskSensitiveTextNodes(el('logPathHint'));
   }
   setFolderDisplay(state.actionScriptDefaultSaveFolder || '');
-  mcpClientDetections = Array.isArray(state.mcpClientDetections) ? state.mcpClientDetections : [];
-  var stateMcp = (state && state.mcpClients) || {};
-  mcpClientsState = {};
-  MCP_CLIENT_IDS.forEach(function (id) {
-    mcpClientsState[id] = !!stateMcp[id];
-  });
-  renderMcpClients();
   toolRequestsEnabledEffective = state.toolRequestsEnabled !== false;
   setToggle('optToolRequestsEnabled', toolRequestsEnabledEffective);
   if (INITIAL_TOOL_REQUEST) { setTimeout(function () { openToolRequestsAt(INITIAL_TOOL_REQUEST); }, MOTION_FALLBACK_MS); }
@@ -1861,8 +1861,8 @@ function syncHeapPollGate() {
   var inp = el(id);
   if (inp) inp.addEventListener('change', syncHeapPollGate);
 });
-// "Link Project Folders" is the master of the project link: off, auto-detect has nothing to link (row inert, value
-// kept) and the rk tools have no project to run in (row inert, falls to off like it does without an MCP client).
+// "Link Project Folders" is the master of the project link: off, auto-detect has nothing to link and the rk tools
+// have no project to run in (both rows inert, values kept).
 function syncRsgLinkGate() {
   var on = boolFromToggle('optRsgProjectLinking');
   var row = el('rsgAutoDetectRow');

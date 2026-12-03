@@ -1225,11 +1225,15 @@ ul.help-blurb li {
   display: flex;
   flex-direction: column;
 }
+/* Every MCP row — the client list's rows and the Agent Tool Requests row below it — is one grid:
+   [title | status chip | config | switch]. The switch column is the same 180px control axis every other
+   card uses (see the end of this file), so the toggles of both cards sit on one vertical line, where
+   Sideload Relay's do; the chip and the config button get their own columns to its left. */
 .mcp-client-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 136px 56px 180px;
   align-items: center;
-  gap: 12px;
-  padding: 12px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--border);
 }
 .mcp-client-row:last-child {
@@ -1241,63 +1245,90 @@ ul.help-blurb li {
 .mcp-client-row.disabled .settings-toggle-ui {
   opacity: 0.45;
 }
-/* Clients that ship as several hosts (Claude: Code + Desktop; Gemini; OpenAI) use the Automatic Scans
-   group style: small group title, then the member rows in the shared bordered sub-box. The box drops its
-   horizontal padding so member rows keep the exact 40/30/30 geometry of the top-level rows — buttons and
-   toggles line up down the card — and only the member names are inset. */
-.mcp-client-group {
-  padding: 12px 0;
+/* Vendors that ship several hosts (Claude: Code + Desktop; Gemini; OpenAI; VS Code) are one
+   .mcp-vendor-block laid out as [vendor | rows]: the vendor label sits centred beside its member rows, and
+   the dashed separators and the purple spine stay inside the rows column so the group reads as one scoped
+   block. Single hosts are plain rows in the list. */
+.mcp-vendor-block {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  column-gap: 10px;
   border-bottom: 1px solid var(--border);
 }
-.mcp-client-group > .settings-group-title { margin: 0; }
-.mcp-client-group > .settings-group-children { margin: 10px -1px 0; padding: 12px 0; }
-.mcp-client-group .mcp-client-info { padding-left: 12px; }
+.mcp-col-vendor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* Same type as the host names (.mcp-client-info strong); only the colour marks it as the parent. */
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.mcp-col-vendor::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent-purple-dim);
+}
+.mcp-vendor-rows { min-width: 0; display: flex; flex-direction: column; }
+.mcp-vendor-rows > .mcp-client-row { border-bottom: none; }
+.mcp-vendor-rows > .mcp-client-row + .mcp-client-row { border-top: 1px dashed var(--border); }
+/* The card's edge rows drop their outer padding like every other section; the spine follows them. */
 .mcp-clients-list > :first-child { padding-top: 0; }
 .mcp-clients-list > :last-child { padding-bottom: 0; border-bottom: none; }
-.mcp-client-info {
-  flex: 1 1 40%;
-  max-width: 40%;
-  min-width: 0;
-  padding-right: 8px;
-}
+.mcp-clients-list > .mcp-vendor-block:first-child > .mcp-vendor-rows > .mcp-client-row:first-child { padding-top: 0; }
+.mcp-clients-list > .mcp-vendor-block:last-child > .mcp-vendor-rows > .mcp-client-row:last-child { padding-bottom: 0; }
+.mcp-clients-list > .mcp-vendor-block:first-child > .mcp-col-vendor::after { top: 0; }
+.mcp-clients-list > .mcp-vendor-block:last-child > .mcp-col-vendor::after { bottom: 0; }
+.mcp-client-info { min-width: 0; }
 .mcp-client-action {
-  flex: 0 0 30%;
-  max-width: 30%;
   min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-}
-.mcp-client-row .settings-toggle-wrap {
-  flex: 0 0 30%;
-  max-width: 30%;
   justify-content: center;
+}
+/* Agent Tool Requests has no status chip: View Requests spans the chip + config columns, flush with the
+   chips above it; its switch stays in the shared switch column. */
+.tool-requests-row .mcp-client-action { grid-column: 2 / 4; justify-content: flex-start; }
+.mcp-client-row .settings-toggle-wrap { min-width: 0; }
+/* Narrow window (the window's minimum is 760px): the fixed columns would leave the host name no room
+   (minmax(0, 1fr) collapses to 0 and the chip paints over the name). Below 900px the chip, config and
+   switch columns shrink to their contents — 112px chip, 28px button, 46px switch — and the vendor column
+   narrows, which keeps every row aligned and leaves the name ≥ 130px at the minimum width. */
+@media (max-width: 900px) {
+  .mcp-client-row { grid-template-columns: minmax(0, 1fr) 120px 40px 64px; }
+  .mcp-vendor-block { grid-template-columns: 72px minmax(0, 1fr); }
 }
 .mcp-client-info strong {
   font-size: 13px;
   color: var(--text-primary);
   font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
-.mcp-client-status-icon {
+.mcp-status-chip {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-.mcp-client-status-icon svg {
-  display: block;
-}
-.mcp-client-status-icon.installed {
-  color: var(--accent-green);
-}
-.mcp-client-status-icon.not-installed {
+  gap: 5px;
+  padding: 2px 8px 2px 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  font-size: var(--fs-sm);
+  font-weight: 500;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+.mcp-status-chip.is-on {
+  color: var(--accent-green);
+  background: var(--accent-green-dim);
+  border-color: transparent;
+}
+.mcp-status-chip svg {
+  display: block;
+  flex-shrink: 0;
 }
 .mcp-client-config-btn {
   display: inline-flex;
@@ -1326,10 +1357,11 @@ ul.help-blurb li {
 .mcp-client-config-btn svg {
   flex-shrink: 0;
 }
-.mcp-client-hint {
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1.4;
+.mcp-clients-list .mcp-client-config-btn {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  justify-content: center;
 }
 .mcp-clients-empty {
   font-size: 12px;
@@ -2077,7 +2109,41 @@ textarea.tr-pre { display: block; width: 100%; box-sizing: border-box; resize: n
 .settings-row-input > .settings-num-stack,
 .settings-row-input > .btn,
 .sr-summary-row > .btn,
-.settings-row-input > #selAutoScanBackground { flex: 0 0 140px; width: 140px; min-width: 0; margin-right: 20px; }
+.settings-row-input > #selAutoScanBackground { flex: 0 0 140px; width: 140px; min-width: 0; margin-right: 20px; justify-self: end; }
 /* Sideload Relay's password box keeps 160px for its "(saved)" hint; the 10px inset keeps its center on the axis. */
-.settings-row-input > .sr-pw-reveal-wrap { flex: 0 0 160px; width: 160px; margin-right: 10px; }
+.settings-row-input > .sr-pw-reveal-wrap { flex: 0 0 160px; width: 160px; margin-right: 10px; justify-self: end; }
 .settings-group-header { padding-right: 13px; }
+/* Compact rows (window under 900px, the MCP list's breakpoint): beside a 180px control the description
+   wrapped into a narrow strip, so it leaves the title's column and runs full width under the title +
+   control line. CSS only: the row becomes a two-column grid, the text wrapper dissolves (display:
+   contents) so its title and description are grid items, the row's last child — its control — keeps
+   the 180px axis column, and an extra control before it (Try Demo App's Open button when the toggle is
+   off) sits between title and control in a max-content column that is 0 wide when empty. Column gaps
+   are padding/margin on the title and the extra, not grid gaps, so an empty middle column adds no
+   phantom gap. The sized controls above end-align (justify-self) so their centers stay on the axis. */
+@media (max-width: 900px) {
+  .settings-row-toggle, .settings-row-input, .settings-group-header, .timing-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content 180px;
+    column-gap: 0;
+    row-gap: 6px;
+  }
+  :is(.settings-row-toggle, .settings-row-input, .settings-group-header) > .settings-row-text,
+  .timing-row > .row-label { display: contents; }
+  :is(.settings-row-toggle, .settings-row-input, .settings-group-header, .timing-row) > :is(.settings-row-text, .row-label) > :first-child { grid-row: 1; grid-column: 1; padding-right: 16px; }
+  :is(.settings-row-toggle, .settings-row-input, .settings-group-header, .timing-row) > :is(.settings-row-text, .row-label) > :not(:first-child) { grid-column: 1 / -1; }
+  :is(.settings-row-toggle, .settings-row-input, .settings-group-header, .timing-row) > :last-child { grid-row: 1; grid-column: 3; }
+  :is(.settings-row-toggle, .settings-row-input, .settings-group-header) > :not(.settings-row-text, :last-child) { grid-row: 1; grid-column: 2; margin-right: 16px; }
+  /* Number boxes reserve a min/max hint line under the input (shown on focus). Stacked, that line read
+     as dead space between the box and the description and dragged the title below the box, so here it
+     is collapsed until the box has focus. Box and title pin to the top of the line, the title centred on
+     the box's 32px, so neither moves when the hint opens; only the description slides down. */
+  .timing-row > .timing-field,
+  .settings-row-input > .settings-num-stack,
+  .timing-row > .row-label > :first-child,
+  .settings-row-input:has(> .settings-num-stack) > .settings-row-text > :first-child { align-self: start; }
+  .timing-row > .row-label > :first-child,
+  .settings-row-input:has(> .settings-num-stack) > .settings-row-text > :first-child { display: flex; align-items: center; min-height: 32px; }
+  .num-bounds { height: 14.3px; overflow: hidden; transition: opacity 0.18s ease, transform 0.18s ease, height 0.18s ease, margin-top 0.18s ease; }
+  :is(.timing-field-stack, .settings-num-stack):not(:focus-within) > .num-bounds { height: 0; margin-top: -6px; }
+}

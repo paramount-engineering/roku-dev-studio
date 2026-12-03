@@ -40,7 +40,6 @@ export const settings = {
   mcpNotDetected: 'Nie wykryto',
   mcpOpenConfigTitle: (path: string): string => `Otwórz ${path}`,
   mcpOpenConfigAria: (label: string): string => `Otwórz plik konfiguracyjny MCP dla ${label}`,
-  mcpOpenConfigFile: 'Otwórz plik konfiguracyjny',
   mcpInstallToEnable: (label: string): string => `Zainstaluj ${label}, aby włączyć.`,
   mcpEnableAria: (label: string): string => `Włącz MCP dla ${label}`,
   mcpClientGroups: {
@@ -377,7 +376,7 @@ export const settings = {
   useKeyboardRemoteDesc:
     'Gdy włączone, możesz sterować Roku za pomocą klawiatury. Skróty klawiszowe są wymienione w oknie pomocy pilota.',
   useKeyboardRemoteAria: 'Pilot Roku - używaj klawiatury ',
-  tryDemoAppToggle: 'Pokaż Przycisk Wypróbuj Aplikację Demo',
+  tryDemoAppToggleHtml: 'Pokaż Przycisk <code>Wypróbuj Aplikację Demo</code>',
   tryDemoAppToggleDesc:
     'Gdy włączone, na pasku tytułu pojawia się przycisk Wypróbuj Aplikację Demo do wgrania dołączonej aplikacji demonstracyjnej Roku Dev Studio Showcase na urządzenie.',
   tryDemoAppToggleAria: 'Pokaż przycisk wypróbuj aplikację demo',

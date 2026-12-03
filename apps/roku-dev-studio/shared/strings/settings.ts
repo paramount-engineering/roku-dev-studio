@@ -51,7 +51,6 @@ export const settings = {
   mcpNotDetected: 'Not Detected',
   mcpOpenConfigTitle: (path: string): string => `Open ${path}`,
   mcpOpenConfigAria: (label: string): string => `Open MCP config file for ${label}`,
-  mcpOpenConfigFile: 'Open Config File',
   mcpInstallToEnable: (label: string): string => `Install ${label} to enable.`,
   mcpEnableAria: (label: string): string => `Enable MCP for ${label}`,
   // Vendors with several MCP hosts show under one heading with a sub-row each (OpenAI: ChatGPT Desktop /
@@ -405,7 +404,7 @@ export const settings = {
   useKeyboardRemoteDesc:
     'When On, you can use the keyboard to control the Roku. Keyboard shortcuts are listed in the Remote Help modal.',
   useKeyboardRemoteAria: 'Roku Remote - Use Keyboard ',
-  tryDemoAppToggle: 'Show Try Demo App Button',
+  tryDemoAppToggleHtml: 'Show <code>Try Demo App</code> Button',
   tryDemoAppToggleDesc:
     'When On, a Try Demo App button appears in the title bar for sideloading the bundled Roku Dev Studio Showcase Demo App to a device.',
   tryDemoAppToggleAria: 'Show Try Demo App button',

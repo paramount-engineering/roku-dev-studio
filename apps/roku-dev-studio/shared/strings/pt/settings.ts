@@ -40,7 +40,6 @@ export const settings = {
   mcpNotDetected: 'Não detectado',
   mcpOpenConfigTitle: (path: string): string => `Abrir ${path}`,
   mcpOpenConfigAria: (label: string): string => `Abrir o arquivo de configuração do MCP para ${label}`,
-  mcpOpenConfigFile: 'Abrir arquivo de configuração',
   mcpInstallToEnable: (label: string): string => `Instale ${label} para ativar.`,
   mcpEnableAria: (label: string): string => `Ativar MCP para ${label}`,
   mcpClientGroups: {
@@ -374,7 +373,7 @@ export const settings = {
   useKeyboardRemoteDesc:
     'Quando ativado, você pode usar o teclado para controlar o Roku. Os atalhos de teclado estão listados na janela de ajuda do controle remoto.',
   useKeyboardRemoteAria: 'Controle remoto do Roku - Usar o teclado ',
-  tryDemoAppToggle: 'Mostrar Botão Experimentar App de Demonstração',
+  tryDemoAppToggleHtml: 'Mostrar Botão <code>Experimentar App de Demonstração</code>',
   tryDemoAppToggleDesc:
     'Quando ativado, um botão Experimentar App de Demonstração aparece na barra de título para carregar o app de demonstração Roku Dev Studio Showcase incluso em um dispositivo.',
   tryDemoAppToggleAria: 'Mostrar botão experimentar app de demonstração',
