@@ -234,6 +234,16 @@
                 <div class="settings-group-children" id="autoScanChildren">
                   <div class="settings-row-toggle">
                     <div class="settings-row-text">
+                      <strong data-i18n="settings.autoScanListen">Listen for Device Announcements</strong>
+                      <span class="settings-row-desc" data-i18n="settings.autoScanListenDesc">Roku devices announce themselves on the local network (mDNS). New ones appear in the sidebar without a scan.</span>
+                    </div>
+                    <label class="settings-toggle-wrap" for="optAutoScanListen">
+                      <input type="checkbox" id="optAutoScanListen" class="settings-toggle-input" role="switch" aria-label="Listen for Device Announcements" aria-checked="false" data-i18n-aria-label="settings.autoScanListen" />
+                      <span class="settings-toggle-ui" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <div class="settings-row-toggle">
+                    <div class="settings-row-text">
                       <strong data-i18n="settings.autoScanOnReachabilityFlip">When a Connected Device Goes Offline or Comes Back</strong>
                       <span class="settings-row-desc" data-i18n="settings.autoScanOnReachabilityFlipDesc">A power cycle usually means the network around the device changed too.</span>
                     </div>

@@ -12,6 +12,7 @@ import {
   groupAutoScanReasons,
   sanitizeAutoScanTriggers,
   shouldAutoScan,
+  shouldListenForAnnouncements,
   type AutoScanReason,
   type AutoScanTrigger
 } from '../shared/auto-scan-policy';
@@ -57,6 +58,11 @@ const bgOff = sanitizeAutoScanTriggers({ backgroundAfterMinutes: 0 });
 assert.equal(shouldAutoScan(bgOff, 'returnFromBackground'), false);
 assert.equal(shouldAutoScan(bgOff, 'onSystemResume'), true);
 assert.equal(shouldAutoScan(sanitizeAutoScanTriggers({ onNetworkChange: false }), 'onNetworkChange'), false);
+// 4b. The passive mDNS listener rides the same setting: on by default, its own row turns it off, master off silences it.
+assert.equal(shouldListenForAnnouncements(AUTO_SCAN_TRIGGER_DEFAULTS), true);
+assert.equal(shouldListenForAnnouncements(sanitizeAutoScanTriggers({ listenForAnnouncements: false })), false);
+assert.equal(shouldListenForAnnouncements(masterOff), false);
+assert.equal(masterOff.listenForAnnouncements, true, 'row value survives master off');
 
 // 5. Burst grouping: one group per kind of event, counted, first-appearance order; flips split by direction.
 const flip = (label: string, nowReachable: boolean): AutoScanReason => ({

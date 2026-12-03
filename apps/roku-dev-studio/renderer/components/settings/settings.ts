@@ -320,6 +320,7 @@ function setToggle(id: string, enabled: boolean) {
 // Timing & Network ▸ Automatic Scans — one grouped setting (shared/auto-scan-policy.ts).
 var AUTO_SCAN_TOGGLE_IDS: Record<string, keyof AutoScanTriggers> = {
   optAutoScanEnabled: 'enabled',
+  optAutoScanListen: 'listenForAnnouncements',
   optAutoScanOnReachabilityFlip: 'onReachabilityFlip',
   optAutoScanOnSystemResume: 'onSystemResume',
   optAutoScanOnNetworkChange: 'onNetworkChange',
