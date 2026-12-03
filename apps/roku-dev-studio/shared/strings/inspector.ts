@@ -45,6 +45,11 @@ export const inspector = {
   saveResponseTitle: 'Save Response',
   failedAutoFetchFunctions: 'Failed to auto-fetch functions. Click Refresh to try again.',
   refreshing: (command: string): string => `Refreshing ${command}…`,
+  refreshNode: 'Refresh Node',
+  refreshNodeTitle: 'Refresh Node: Run the last node lookup again.',
+  expandFieldTipHtml: (field: string): string => `Click to expand <code>${field}</code>`,
+  expandChildTipHtml: (index: number, subtype: string): string => `Click to expand child <code>${index}</code>${subtype ? ` (${subtype})` : ''}`,
+  expandFailed: (reason: string): string => `Could not load the value: ${reason}`,
 
   // Function selector / dropdown (function-selector.ts)
   connectToLoadFunctions: '-- Connect to load functions --',
