@@ -20,7 +20,7 @@ import { probeToolRequestsEnabled, setClientInfo } from './tool-requests.js';
 import { callRkTool, isRkTool, listRkToolsWire } from './rk-tools.js';
 
 /** Bump when the server's tool surface changes in a way agents care about. */
-const SERVER_VERSION = '0.4.0';
+const SERVER_VERSION = '1.3.0';
 const SERVER_NAME = 'roku-dev-studio';
 
 /** Negotiate against this protocol version. Mirrors the MCP "latest" stable. */

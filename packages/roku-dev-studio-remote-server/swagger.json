@@ -3,7 +3,7 @@
   "info": {
     "title": "Roku Remote Server API",
     "description": "REST API for controlling Roku devices remotely via the Roku Dev Studio remote server. This server runs on a machine at a remote location and exposes Roku ECP (External Control Protocol) functionality over HTTP, along with telnet debug console and telnet system console streaming, a remote Network Inspector (MITM capture/replay/traffic rules), a remote BrightScript socket debugger (control port 8081) and a remote TypeScript (RSG 2.0 / Hermes CDP, port 9999) debugger, all of which also stream live events over Server-Sent Events (SSE).",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "contact": {
       "name": "Roku Dev Studio"
     },
@@ -188,8 +188,8 @@
                 "example": {
                   "success": true,
                   "status": "ok",
-                  "apiVersion": "1.3.0-B1",
-                  "serverVersion": "1.1.1",
+                  "apiVersion": "1.3.0",
+                  "serverVersion": "1.2.0",
                   "hostname": "mac-mini.local",
                   "platform": "darwin",
                   "uptime": 3600.5,
@@ -219,8 +219,8 @@
                 },
                 "example": {
                   "success": true,
-                  "version": "1.3.0-B1",
-                  "serverVersion": "1.1.1",
+                  "version": "1.3.0",
+                  "serverVersion": "1.2.0",
                   "capabilities": {
                     "remote": true,
                     "apps": true,
@@ -5612,12 +5612,12 @@
           "apiVersion": {
             "type": "string",
             "description": "Version of the roku-dev-studio-api package this server bundles ('unknown' if unavailable)",
-            "example": "1.3.0-B1"
+            "example": "1.3.0"
           },
           "serverVersion": {
             "type": "string",
             "description": "This server's own release version (roku-dev-studio-remote-server), independent of apiVersion",
-            "example": "1.1.1"
+            "example": "1.2.0"
           },
           "hostname": {
             "type": "string",
@@ -5659,7 +5659,7 @@
           "serverVersion": {
             "type": "string",
             "description": "This server's own release version (roku-dev-studio-remote-server)",
-            "example": "1.1.1"
+            "example": "1.2.0"
           },
           "capabilities": {
             "type": "object",
