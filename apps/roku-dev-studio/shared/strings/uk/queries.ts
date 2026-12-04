@@ -17,6 +17,8 @@ export const queries = {
   graphNodesCapped: (shown: number, total: number): string => `Показано ${shown} з ${total} вузлів`,
   graphHint: 'Подвійний клік — наблизити · Ctrl/⌘ + коліщатко — масштаб · перетягування — панорамування',
   graphShowLess: 'Показати менше',
+  graphNodeCount: (n: number): string => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'вузол' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'вузли' : 'вузлів'}`,
+  graphShowMoreNodes: 'Показати більше вузлів',
   nodeFocused: 'У фокусі',
   nodeChildren: (n: number): string => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'нащадок' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'нащадки' : 'нащадків'}`,
 

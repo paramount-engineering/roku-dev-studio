@@ -1,8 +1,9 @@
 /**
  * Results → Tree button: the current XML result in a modal with two views, switched by a segmented
  * control in the header. Tree = foldable rows (`tag {n}` · attributes · `: text`) with a breadcrumb of
- * the selected row and Expand/Collapse All. Graph = top-down boxes and connectors (xml-graph.ts) with
- * zoom. Both use the XML highlight palette. Shared modal chrome + motion, Escape stack, backdrop close.
+ * the selected row and Expand/Collapse All. Graph = boxes and connectors laid out by document shape
+ * (xml-graph.ts: compact / grid / outline) with zoom, click-to-open subtrees and a raisable draw cap.
+ * Both use the XML highlight palette. Shared modal chrome + motion, Escape stack, backdrop close.
  */
 import { S } from '@shared/strings/index.js';
 import { icon, setSafeHTML } from '../../modules/utils/index.js';
@@ -17,6 +18,8 @@ type View = 'tree' | 'graph';
 const ZOOM_STEPS = [0.1, 0.15, 0.2, 0.3, 0.4, 0.55, 0.7, 0.85, 1, 1.25, 1.5, 2, 3];
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 3;
+/** Fit never goes below this: 12px mono at 75% is still readable, and a diagram you cannot read is not an overview. */
+const MIN_FIT_ZOOM = 0.75;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -132,20 +135,28 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
   let zoom = 1;
   /** True once the user zoomed by hand — a pane resize then keeps their zoom instead of refitting. */
   let userZoomed = false;
+  /** Margins that center the scaled diagram in the pane while it is smaller than the pane (0 once it overflows). */
+  let inset = { x: 0, y: 0 };
   /** Set the zoom, keeping the content point under `anchor` (pane coords; default = pane center) fixed. */
   const zoomTo = (z: number, anchor?: { px: number; py: number }): void => {
     if (!graph) return;
     z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
     const a = anchor ?? { px: graphPane.clientWidth / 2, py: graphPane.clientHeight / 2 };
-    const cx = (graphPane.scrollLeft + a.px) / zoom;
-    const cy = (graphPane.scrollTop + a.py) / zoom;
+    const cx = (graphPane.scrollLeft + a.px - inset.x) / zoom;
+    const cy = (graphPane.scrollTop + a.py - inset.y) / zoom;
     zoom = z;
+    const w = Math.ceil(graph.width * z);
+    const h = Math.ceil(graph.height * z);
+    // Center a diagram that fits; one that overflows either way starts at the top (a tree reads downward from its root).
+    const fits = w <= graphPane.clientWidth && h <= graphPane.clientHeight;
+    inset = { x: Math.max(0, Math.floor((graphPane.clientWidth - w) / 2)), y: fits ? Math.floor((graphPane.clientHeight - h) / 2) : 0 };
     graph.canvas.style.transform = `scale(${z})`;
-    scaler.style.width = `${Math.ceil(graph.width * z)}px`;
-    scaler.style.height = `${Math.ceil(graph.height * z)}px`;
+    scaler.style.width = `${w}px`;
+    scaler.style.height = `${h}px`;
+    scaler.style.margin = `${inset.y}px ${inset.x}px 0`;
     zoomLabel.textContent = `${Math.round(z * 100)}%`;
-    graphPane.scrollLeft = cx * z - a.px;
-    graphPane.scrollTop = cy * z - a.py;
+    graphPane.scrollLeft = cx * z - a.px + inset.x;
+    graphPane.scrollTop = cy * z - a.py + inset.y;
   };
   const nextStep = (dir: 1 | -1): number =>
     (dir > 0 ? ZOOM_STEPS.find((s) => s > zoom * 1.01) : [...ZOOM_STEPS].reverse().find((s) => s < zoom * 0.99)) ??
@@ -157,15 +168,15 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
   const fitZoom = (): void => {
     if (!graph) return;
     userZoomed = false;
-    // Fill the pane: scale so the diagram covers it in its tighter dimension (height for a wide tree, width for a
-    // tall one) and let the other overflow into pan, root centered. Fitting BOTH axes shrank a wide SceneGraph to an
-    // unreadable 13% strip over an empty pane; the overview is one zoom-out away, the detail is not. Never upscaled.
+    // Show the whole diagram when it fits (centered, never upscaled); otherwise stay readable: never below
+    // MIN_FIT_ZOOM, anchored where the tree starts (top-left for an outline, root centered at the top otherwise).
+    // A grid wraps to the pane width by construction and is meant to scroll down, so it fits width only.
     const fitW = (graphPane.clientWidth - 24) / graph.width;
     const fitH = (graphPane.clientHeight - 24) / graph.height;
-    const z = Math.min(1, Math.max(MIN_ZOOM, Math.max(fitW, fitH)));
+    const z = Math.min(1, Math.max(MIN_FIT_ZOOM, graph.mode === 'grid' ? fitW : Math.min(fitW, fitH)));
     zoom = z;
     zoomTo(z, { px: 0, py: 0 });
-    graphPane.scrollLeft = Math.max(0, graph.rootCx * z + 12 - graphPane.clientWidth / 2);
+    graphPane.scrollLeft = graph.mode === 'outline' ? 0 : Math.max(0, graph.rootCx * z + inset.x - graphPane.clientWidth / 2);
     graphPane.scrollTop = 0;
   };
   zoomIn.addEventListener('click', () => stepZoom(1));
@@ -181,7 +192,10 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
   };
   // Gestures: double-click zooms in on the point, Ctrl/⌘ + wheel (trackpad pinch) zooms around the pointer,
   // plain wheel scrolls, drag pans, +/−/0 on the focused pane step and refit.
-  graphPane.addEventListener('dblclick', (e) => stepZoom(1, paneAnchor(e)));
+  graphPane.addEventListener('dblclick', (e) => {
+    if ((e.target as HTMLElement).closest('.xg-node')) return;
+    stepZoom(1, paneAnchor(e));
+  });
   graphPane.addEventListener(
     'wheel',
     (e) => {
@@ -196,15 +210,22 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
     if (e.button !== 0 || !graph || (e.target as HTMLElement).closest('button')) return;
     e.preventDefault();
     const start = { x: e.clientX, y: e.clientY, sl: graphPane.scrollLeft, st: graphPane.scrollTop };
+    let panned = false;
     graphPane.classList.add('is-panning');
     const move = (ev: MouseEvent): void => {
       graphPane.scrollLeft = start.sl - (ev.clientX - start.x);
       graphPane.scrollTop = start.st - (ev.clientY - start.y);
+      if (Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) > 4) panned = true;
     };
     const up = (): void => {
       graphPane.classList.remove('is-panning');
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
+      if (!panned) return;
+      // The click that follows this mouseup would toggle the box the drag ended over — swallow just that one.
+      const swallow = (ce: Event): void => ce.stopPropagation();
+      graphPane.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => graphPane.removeEventListener('click', swallow, true), 0);
     };
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
@@ -216,19 +237,41 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
     else return;
     e.preventDefault();
   });
+  /** Pane size the current layout was built for; a scrollbar appearing (≤ 20px) is not a reason to re-lay out and refit. */
+  let laidOutFor = { w: 0, h: 0 };
+  let resizeRaf = 0;
   new ResizeObserver(() => {
-    if (graph && !userZoomed && !graphPane.hidden) fitZoom();
+    if (!graph || graphPane.hidden) return;
+    if (Math.abs(graphPane.clientWidth - laidOutFor.w) <= 20 && Math.abs(graphPane.clientHeight - laidOutFor.h) <= 20) return;
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      renderGraph();
+      if (!userZoomed) fitZoom();
+    });
   }).observe(graphPane);
   const expanded = new Set<string>();
-  /** (Re)lay out the diagram — on first show and whenever a box is expanded/collapsed — keeping zoom and scroll. */
+  /** Open subtrees; undefined until the first layout picks what fits, then owned here across clicks. */
+  let open: Set<string> | undefined;
+  let maxNodes = 1500;
+  /** (Re)lay out the diagram — on first show, on a toggle, on a pane resize — keeping zoom and scroll. */
   const renderGraph = (): boolean => {
     const sl = graphPane.scrollLeft;
     const st = graphPane.scrollTop;
+    const flip = (set: Set<string>, key: string): void => {
+      if (set.has(key)) set.delete(key);
+      else set.add(key);
+      renderGraph();
+    };
+    laidOutFor = { w: graphPane.clientWidth, h: graphPane.clientHeight };
     graph = renderXmlGraph(scaler, xml, {
+      viewport: { width: laidOutFor.w, height: laidOutFor.h },
+      maxNodes,
       expanded,
-      onToggle: (key) => {
-        if (expanded.has(key)) expanded.delete(key);
-        else expanded.add(key);
+      open,
+      onToggle: (key) => flip(expanded, key),
+      onToggleOpen: (key) => open && flip(open, key),
+      onMoreNodes: () => {
+        maxNodes += 1500;
         renderGraph();
       }
     });
@@ -236,15 +279,16 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
       scaler.textContent = xml;
       return false;
     }
+    open = graph.open;
+    const g: XmlGraph = graph;
+    graphNote.textContent = g.nodes < g.total ? `${S.queries.graphNodesCapped(g.nodes, g.total)} · ${S.queries.graphHint}` : S.queries.graphHint;
     zoomTo(zoom, { px: 0, py: 0 });
     graphPane.scrollLeft = sl;
     graphPane.scrollTop = st;
     return true;
   };
   const ensureGraph = (): void => {
-    if (graph || !renderGraph() || !graph) return;
-    const g: XmlGraph = graph;
-    graphNote.textContent = g.nodes < g.total ? S.queries.graphNodesCapped(g.nodes, g.total) : S.queries.graphHint;
+    if (graph || !renderGraph()) return;
     fitZoom();
   };
 

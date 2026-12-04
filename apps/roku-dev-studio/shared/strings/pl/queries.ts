@@ -17,6 +17,8 @@ export const queries = {
   graphNodesCapped: (shown: number, total: number): string => `Pokazano ${shown} z ${total} węzłów`,
   graphHint: 'Dwuklik, aby przybliżyć · Ctrl/⌘ + kółko, aby skalować · przeciągnij, aby przesunąć',
   graphShowLess: 'Pokaż mniej',
+  graphNodeCount: (n: number): string => `${n} ${n === 1 ? 'węzeł' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'węzły' : 'węzłów'}`,
+  graphShowMoreNodes: 'Pokaż więcej węzłów',
   nodeFocused: 'Z fokusem',
   nodeChildren: (n: number): string => `${n} ${n === 1 ? 'dziecko' : 'dzieci'}`,
 

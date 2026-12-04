@@ -7,7 +7,9 @@
  * `data-tip`, or a `data-tip-html`. Multi-line, viewport-clamped, flips below when
  * there's no room above. `data-tip-placement="right"` puts it beside the element instead
  * (for inline tokens inside text, where a tip above covers the line being read); it falls
- * back to above/below when there is no room on the right.
+ * back to above/below when there is no room on the right. `data-tip-placement="side"` keeps the
+ * wrapped box but puts it next to the element (right, else left) so it never covers the content being
+ * read (a Graph node whose box is taller than the pointer anchor would otherwise be hidden under it).
  *
  * One shared popover element per document (created lazily). Call
  * {@link attachInstantTooltips} for a subtree to enable it there and get a disposer.
@@ -54,6 +56,15 @@ function positionAndShowTip(target: HTMLElement, tip: HTMLDivElement, pointer?: 
   if (beside) {
     tip.classList.remove('rds-tip--beside');
     tr = tip.getBoundingClientRect();
+  }
+  if (target.getAttribute('data-tip-placement') === 'side') {
+    const left = r.right + 8 + tr.width <= window.innerWidth - 4 ? r.right + 8 : r.left - 8 - tr.width >= 4 ? r.left - 8 - tr.width : -1;
+    if (left >= 0) {
+      tip.style.left = `${left}px`;
+      tip.style.top = `${Math.max(4, Math.min(r.top, window.innerHeight - tr.height - 4))}px`;
+      tip.classList.add('rds-tip--visible');
+      return;
+    }
   }
   const anchor =
     pointer && r.height > TALL_TARGET_PX

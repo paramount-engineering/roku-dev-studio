@@ -6569,10 +6569,13 @@
       /* Extra bottom inset so last lines stay above the card edge when scrolled to end */
       padding-bottom: 22px;
     }
-    /* Results header: icon | title | actions (Copy/Save/Clear, left) | find bar (fills the rest). */
+    /* Results header: icon | title | actions (Copy/Save/Clear, left) | spacer | Tree. The find bar is NOT a grid
+       cell: it is overlaid and centered on the whole header (shared .find-bar-header rule below) — an absolutely
+       positioned grid item placed in a column would center on that column instead, i.e. on the band right of
+       the action buttons. */
     .card-header.query-results-card-header {
       display: grid;
-      /* icon | title | Copy/Save/Clear | find bar | Tree */
+      /* icon | title | Copy/Save/Clear | spacer | Tree */
       grid-template-columns: auto auto auto 1fr auto;
       align-items: center;
       column-gap: 10px;
@@ -6592,9 +6595,6 @@
     }
     .card-header.query-results-card-header .card-header-actions {
       grid-column: 3;
-    }
-    .card-header.query-results-card-header .find-bar {
-      grid-column: 4;
     }
     /* TypeScript Debugger (Ports window, 9999 tab) — sidebar sections beyond the shared debugger chrome. */
     .tsd-sidebar { display: flex; }
@@ -6663,9 +6663,9 @@
     .modal.query-tree-modal {
       /* compound selector: the base .modal rule (90% / 700px) comes later in this sheet.
          Normal modal width by default; the corner grip resizes it (the graph refits while unzoomed). */
-      width: min(920px, 92vw);
+      width: min(1280px, 92vw);
       max-width: 96vw;
-      height: 80vh;
+      height: 86vh;
       max-height: 92vh;
       min-width: 520px;
       min-height: 360px;
@@ -6849,6 +6849,36 @@
     }
     .xg-toggle:hover {
       text-decoration: underline;
+    }
+    /* Containers toggle their subtree on click; a closed one is dashed and ends with its node count. */
+    .xg-node--container {
+      cursor: pointer;
+    }
+    .xg-node--closed {
+      border-style: dashed;
+    }
+    .xg-subtree {
+      display: flex;
+      align-items: center;
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .xg-twisty {
+      flex: none;
+      width: 14px;
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+    .xg-count {
+      color: var(--text-muted);
+    }
+    .xg-field {
+      color: var(--text-secondary);
     }
     /* The tree itself: one block row per node, fold groups from the console (twisty / body / summary). */
     .aui-tree {

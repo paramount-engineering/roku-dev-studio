@@ -181,6 +181,7 @@ export const settings = {
     rale_command: 'Run any built-in RALE command, including destructive registry operations.',
     rale_get_node_by_id: 'Read-only fetch of one SceneGraph node by id.',
     query_app_ui: 'Read the rendered SceneGraph tree (ECP /query/app-ui): node types, names, text, bounds and focus for BrightScript and TypeScript apps, no App Connector needed.',
+    wait_for_app_ui: 'Wait until the app in the foreground has rendered its first scene (polls ECP /query/app-ui), so a launch can be followed without guessing from screenshots.',
     debugger_attach: 'Open a BrightScript debug session (the App must be launched with debugging).',
     debugger_status: 'Return the session state without blocking.',
     debugger_set_breakpoints: 'Add breakpoints — registers immediately while halted.',

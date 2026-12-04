@@ -132,6 +132,35 @@ function findAppUiNode(root: AppUiNode, filter: AppUiNodeFilter): AppUiNode | nu
   return findAppUiNodes(root, filter)[0] ?? null;
 }
 
+export interface AppUiReadiness {
+  /** The foreground app's id from `<plugin id>`; absent when the device printed none. */
+  appId?: string;
+  /** Nodes below `<app-ui>`. */
+  nodeCount: number;
+  /** Nodes matching `filter`, when one was given. */
+  matched?: number;
+  /** The scene has children (a node deeper than the scene) — or, with a filter, a node matches. */
+  rendered: boolean;
+  /** `rendered`, and the foreground app is `expectAppId` when one was given. */
+  ready: boolean;
+}
+
+/**
+ * "Has the launched app drawn its first scene?" — the readiness signal behind the MCP `wait_for_app_ui` tool.
+ * Depths: `<topscreen>` 1, `<plugin>` / `<screen>` 2, the scene 3, so anything at depth 4+ means the scene has
+ * children. `expectAppId` keeps the previous app's tree (or the home screen's) from counting while a launch is
+ * still in flight.
+ */
+function appUiReadiness(root: AppUiNode, expectAppId?: string, filter?: AppUiNodeFilter): AppUiReadiness {
+  const nodes = flattenAppUiNodes(root);
+  const appId = nodes.find((n) => n.type.toLowerCase() === 'plugin')?.attrs.id;
+  const hasFilter = !!filter && Object.keys(filter).length > 0;
+  const matched = hasFilter ? nodes.filter((n) => nodeMatches(n, filter)).length : undefined;
+  const rendered = matched !== undefined ? matched > 0 : nodes.some((n) => n.depth >= 4);
+  const ready = rendered && (!expectAppId || appId === expectAppId);
+  return { ...(appId ? { appId } : {}), nodeCount: nodes.length, ...(matched !== undefined ? { matched } : {}), rendered, ready };
+}
+
 /** The comparable string for one of {@link APP_UI_NODE_ATTRIBUTES} on a node that exists. */
 function appUiNodeAttributeValue(node: AppUiNode, attribute: string): string {
   switch (attribute) {
@@ -257,6 +286,7 @@ module.exports = {
   flattenAppUiNodes,
   findAppUiNodes,
   findAppUiNode,
+  appUiReadiness,
   appUiNodeAttributeValue,
   checkAppUiNodeCondition,
   evaluateAppUiNodeCondition,

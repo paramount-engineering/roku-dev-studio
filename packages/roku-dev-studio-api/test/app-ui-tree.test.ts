@@ -6,7 +6,7 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 
-const { parseAppUiXml, findAppUiNode, evaluateAppUiNodeCondition, condenseAppUiNodes, formatAppUiTreeText } =
+const { parseAppUiXml, findAppUiNode, evaluateAppUiNodeCondition, condenseAppUiNodes, formatAppUiTreeText, appUiReadiness } =
   require('../lib/app-ui-tree');
 
 // Shape recorded from a Streaming Stick 4K on OS 16 (two-cowboys example), trimmed.
@@ -79,5 +79,43 @@ describe('evaluateAppUiNodeCondition', () => {
     assert.equal(ev({ node: 'a', attribute: 'nope', operator: 'is', value: 'x' }).ok, false);
     assert.equal(ev({ node: 'a', attribute: 'text', operator: 'is' }).ok, false); // value required
     assert.equal(evaluateAppUiNodeCondition({ node: 'a', attribute: 'exists', operator: 'is', value: 'true' }, '<x/>').ok, false);
+  });
+});
+
+describe('appUiReadiness', () => {
+  const root = parseAppUiXml(XML);
+
+  it('is ready once the scene has children, and reports the foreground app', () => {
+    const r = appUiReadiness(root);
+    assert.equal(r.ready, true);
+    assert.equal(r.rendered, true);
+    assert.equal(r.appId, 'dev');
+    assert.equal(r.nodeCount, 8); // topscreen, plugin, screen, scene, sun, poster, two labels
+    assert.equal(r.matched, undefined);
+    assert.equal(appUiReadiness(root, 'dev').ready, true);
+  });
+
+  it('another app in front is rendered but not ready', () => {
+    const r = appUiReadiness(root, '837');
+    assert.equal(r.rendered, true);
+    assert.equal(r.ready, false);
+    assert.equal(r.appId, 'dev');
+  });
+
+  it('an empty scene is not ready', () => {
+    const empty = parseAppUiXml(
+      '<app-ui><status>OK</status><topscreen><plugin id="dev" /><screen type="SGScreen"><MainScene extends="Scene" /></screen></topscreen></app-ui>'
+    );
+    const r = appUiReadiness(empty, 'dev');
+    assert.equal(r.rendered, false);
+    assert.equal(r.ready, false);
+    assert.equal(r.appId, 'dev');
+  });
+
+  it('a node filter waits for that node instead', () => {
+    assert.equal(appUiReadiness(root, 'dev', { name: 'titleLabel' }).ready, true);
+    assert.equal(appUiReadiness(root, 'dev', { name: 'titleLabel' }).matched, 1);
+    assert.equal(appUiReadiness(root, 'dev', { type: 'Video' }).ready, false);
+    assert.equal(appUiReadiness(root, 'dev', { type: 'Video' }).matched, 0);
   });
 });

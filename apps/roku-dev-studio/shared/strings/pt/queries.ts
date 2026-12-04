@@ -19,6 +19,8 @@ export const queries = {
   graphNodesCapped: (shown: number, total: number): string => `Exibindo ${shown} de ${total} nós`,
   graphHint: 'Clique duplo para aproximar · Ctrl/⌘ + roda para zoom · arraste para mover',
   graphShowLess: 'Mostrar menos',
+  graphNodeCount: (n: number): string => `${n} nó${n === 1 ? '' : 's'}`,
+  graphShowMoreNodes: 'Mostrar mais nós',
   nodeFocused: 'Em foco',
   nodeChildren: (n: number): string => `${n} ${n === 1 ? 'filho' : 'filhos'}`,
 

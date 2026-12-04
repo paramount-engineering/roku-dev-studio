@@ -19,6 +19,8 @@ export const queries = {
   graphNodesCapped: (shown: number, total: number): string => `Showing ${shown} of ${total} nodes`,
   graphHint: 'Double-click to zoom in · Ctrl/⌘ + wheel to zoom · drag to pan',
   graphShowLess: 'Show Less',
+  graphNodeCount: (n: number): string => `${n} node${n === 1 ? '' : 's'}`,
+  graphShowMoreNodes: 'Show More Nodes',
   nodeFocused: 'Focused',
   nodeChildren: (n: number): string => `${n} ${n === 1 ? 'child' : 'children'}`,
 

@@ -17,6 +17,8 @@ export const queries = {
   graphNodesCapped: (shown: number, total: number): string => `Se afișează ${shown} din ${total} noduri`,
   graphHint: 'Dublu clic pentru a mări · Ctrl/⌘ + rotiță pentru zoom · trage pentru a deplasa',
   graphShowLess: 'Arată mai puțin',
+  graphNodeCount: (n: number): string => `${n} ${n === 1 ? 'nod' : 'noduri'}`,
+  graphShowMoreNodes: 'Arată mai multe noduri',
   nodeFocused: 'Focalizat',
   nodeChildren: (n: number): string => `${n} ${n === 1 ? 'copil' : n % 100 === 0 || n % 100 >= 20 ? 'de copii' : 'copii'}`,
 

@@ -15,22 +15,17 @@ import { S } from '@shared/strings/index.js';
 const SPECIAL = new Set(['name', 'extends', 'children', 'focused', 'visible']);
 
 /**
- * Render `xml` into `container` (replacing its contents) as a foldable tree. An `<app-ui>` document
- * starts at its `<topscreen>` children with the SceneGraph decorations; everything else starts at the
- * document element. False when `xml` does not parse.
+ * Render `xml` into `container` (replacing its contents) as a foldable tree, starting at the document
+ * element — so an `<app-ui>` result shows the same `app-ui` › `topscreen` › `screen` levels as the Results
+ * pane and the Graph tab (and the depth numbering `query_app_ui` / Action Script conditions use). An
+ * `<app-ui>` document also gets the SceneGraph decorations. False when `xml` does not parse.
  */
 export function renderXmlTree(container: HTMLElement, xml: string): boolean {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.querySelector('parsererror') || !doc.documentElement) return false;
   const tree = document.createElement('div');
   tree.className = 'structured-body aui-tree';
-  const appUi = doc.querySelector('app-ui');
-  if (appUi) {
-    const top = appUi.querySelector(':scope > topscreen') ?? appUi;
-    for (const child of Array.from(top.children)) tree.appendChild(renderEl(child, true));
-  } else {
-    tree.appendChild(renderEl(doc.documentElement, false));
-  }
+  tree.appendChild(renderEl(doc.documentElement, doc.documentElement.tagName === 'app-ui'));
   container.replaceChildren(tree);
   return true;
 }
@@ -79,7 +74,7 @@ function renderEl(el: Element, appUi: boolean): HTMLElement {
   if (appUi && el.getAttribute('focused') === 'true') group.appendChild(span('aui-badge', S.queries.nodeFocused));
   for (const attr of Array.from(el.attributes)) {
     if (appUi && SPECIAL.has(attr.name) && attr.name !== 'visible') continue;
-    if (!appUi) group.appendChild(document.createTextNode(' '));
+    group.appendChild(document.createTextNode(' ')); // `.aui-attr` has no left margin; the tag and `{n}` have no right one
     group.appendChild(attrSpan(attr));
   }
   if (kids.length) {

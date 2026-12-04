@@ -160,6 +160,7 @@ export const settings = {
     rale_command: 'Execută orice comandă RALE predefinită, inclusiv operații distructive asupra registrului.',
     rale_get_node_by_id: 'Obținere doar-citire a unui nod SceneGraph după id.',
     query_app_ui: 'Citește arborele SceneGraph randat (ECP /query/app-ui): tipuri de noduri, nume, text, limite și focus pentru aplicații BrightScript și TypeScript, fără App Connector.',
+    wait_for_app_ui: 'Așteaptă până când aplicația din prim-plan și-a randat prima scenă (interoghează ECP /query/app-ui), astfel încât o lansare să poată fi urmărită fără a ghici din capturi de ecran.',
     debugger_attach: 'Deschide o sesiune de depanare BrightScript (aplicația trebuie lansată cu depanare activată).',
     debugger_status: 'Returnează starea sesiunii fără blocare.',
     debugger_set_breakpoints: 'Adaugă puncte de întrerupere — se înregistrează imediat dacă execuția e oprită.',
