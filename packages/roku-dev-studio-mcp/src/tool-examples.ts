@@ -37,6 +37,7 @@ export const TOOL_EXAMPLES: Record<string, Record<string, unknown>> = {
   deep_link: { appId: 'dev', contentId: 'episode-42', mediaType: 'episode' },
   ecp_query: { endpoint: '/query/active-app' },
   query_app_ui: { type: 'Label', attributes: ['name', 'text', 'focused'] },
+  wait_for_app_ui: { appId: 'dev', timeoutMs: 20000 },
   ecp_post: { endpoint: '/sgrendezvous/track' },
   screenshot: { waitAfterTriggerMs: 500 },
   get_app_icon: { appId: '837' },

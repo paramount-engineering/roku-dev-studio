@@ -6,7 +6,7 @@ license: MIT
 
 # Roku Dev Studio UI Inspection
 
-Revision 2 of this skill. If `get_skill` lists a higher revision for `roku-dev-studio-ui-inspection`, or a tool named here is missing from the tool list, fetch the current copy with `get_skill({ name: "roku-dev-studio-ui-inspection" })` and follow it instead. `npx skills update` refreshes the installed one.
+Revision 1 of this skill. If `get_skill` lists a higher revision for `roku-dev-studio-ui-inspection`, or a tool named here is missing from the tool list, fetch the current copy with `get_skill({ name: "roku-dev-studio-ui-inspection" })` and follow it instead. `npx skills update` refreshes the installed one.
 
 ## Overview
 
@@ -120,7 +120,7 @@ app_function   { functionName: "<Fn>", functionParams: ["abc"] }
 | Symptom | Cause | Fix |
 |---|---|---|
 | A node is in the tree but not on screen | `visible: false`, zero `bounds`, off-screen `translation`, or a transparent colour | Read those attributes; `rale_get_node_by_id` for `opacity` |
-| The node is missing from the tree | Not created yet, or a different screen is in front | `query_app_ui { maxDepth: 3 }` to see which screen is up; wait and query again |
+| The node is missing from the tree | Not created yet, or a different screen is in front | `query_app_ui { maxDepth: 3 }` to see which screen is up; `wait_for_app_ui { name }` to wait for it |
 | `app_function` silently does nothing | `functionParams` sent as an object instead of a positional array | Wrap the values in `[ … ]`, one per declared parameter |
 | `app_function` reports an unknown function | A name from another channel or from memory | `list_app_connector_functions` for this channel |
 | RALE tools cannot connect | The channel lacks the TrackerTask component, or the app is not running | Fall back to `query_app_ui`; launch the app first |

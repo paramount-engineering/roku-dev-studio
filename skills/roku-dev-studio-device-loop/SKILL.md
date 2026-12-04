@@ -49,6 +49,7 @@ Every skill named here is also one call away on the server: `get_skill({ name })
 | Install a zip | `sideload { filePath }` or `sideload { contentBase64, filename }` | Replaces the current dev app. `remoteDebug: true` opens the BrightScript debug port |
 | Rebuild and install a linked TypeScript project | `rk_deploy_app` | Listed only while `rkTools.enabled` and the device is linked to its project |
 | Launch | `launch_app { appId: "dev" }` | `inspect: true` to catch a TypeScript app's startup in the debugger; `deep_link` to land on content |
+| Wait for the first scene | `wait_for_app_ui { appId: "dev" }` | Right after `launch_app` or `deep_link`, instead of polling `screenshot`; `name` / `type` wait for one node; `ready: false` carries a `reason` |
 | Drive | `keypress { key }`, `input_text { text }` | One key per call. ECP wire names: `Up Down Left Right Select Back Home Play Rev Fwd InstantReplay` |
 | Look | `screenshot {}` | Returns the image inline. `waitAfterTriggerMs` after a navigation |
 | What the app built | `query_app_ui` | Rendered node tree; see the UI inspection skill |
@@ -84,9 +85,11 @@ Every skill named here is also one call away on the server: `get_skill({ name })
    arguments** — Roku Dev Studio fills in the linked project folder and the selected device.
    `rk_build_app` builds without installing. Without those tools, ask for the zip path.
 
-6. **Launch `dev`, then look before you conclude.** `screenshot` says what a person sees;
-   `query_app_ui` says what the app built. After the last key, capture or query rather than
-   assuming the app kept up: a crashed app accepts keypresses silently.
+6. **Launch `dev`, wait for the scene, then look before you conclude.** `launch_app` returns as
+   soon as the device accepts the request; `wait_for_app_ui { appId: "dev" }` returns once the app
+   has drawn its first scene (`ready: false` with a `reason` on timeout). `screenshot` says what a
+   person sees; `query_app_ui` says what the app built. After the last key, capture or query rather
+   than assuming the app kept up: a crashed app accepts keypresses silently.
 
 7. **Console in three calls.** `telnet_connect` once (it returns the newest lines and a `cursor`),
    trigger what you want to observe, then `get_telnet_log { afterCursor }` for only the new lines;
@@ -113,6 +116,7 @@ list_devices                                  -> pick the entry with isReachable
 sideload        { filePath: "/Users/me/app/out/app.zip" }
 telnet_connect  {}                            -> { connected: true, cursor: 120 }
 launch_app      { appId: "dev" }
+wait_for_app_ui { appId: "dev" }              -> { ready: true, elapsedMs: 1800 }
 keypress        { key: "Down" }
 keypress        { key: "Select" }
 screenshot      { waitAfterTriggerMs: 300 }
@@ -136,4 +140,4 @@ next key; every observation after a crash describes a device that is no longer r
 | A `remote` device fails | Its relay location is offline | Tell the user; nothing to retry |
 | Keys do nothing | The app crashed, or focus is elsewhere | `screenshot`, `query_app_ui { focusChain: true }`, `console_monitor_findings` |
 | Typed text is garbled or slow | Characters sent as single keypresses | `input_text { text }` |
-| The screenshot shows a half-finished transition | Captured too early | `waitAfterTriggerMs` |
+| The screenshot shows a splash or a half-finished transition | Captured too early | `wait_for_app_ui` after a launch; `waitAfterTriggerMs` after a key |

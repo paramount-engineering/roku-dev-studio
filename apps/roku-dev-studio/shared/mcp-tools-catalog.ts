@@ -3,7 +3,7 @@
 import type { McpToolsCatalog } from './mcp-tools-catalog-types';
 
 export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
-  "count": 78,
+  "count": 79,
   "categories": [
     "Device Connection & Discovery",
     "Remote Control & ECP",
@@ -92,7 +92,7 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
       "name": "get_skill",
       "title": "Get Agent Skill",
       "description": [
-        "Agent Skills that ship with Roku Dev Studio, with their current revisions: `roku-dev-studio-device-loop` (r1), `roku-dev-studio-debugging` (r1), `roku-dev-studio-ui-inspection` (r2), `roku-dev-studio-network-inspector` (r1), `roku-dev-studio-action-scripts` (r1), `roku-dev-studio-performance` (r1). Each is the recipe for one area of this server — which tools to call in which order, the traps, a worked example and the common mistakes.",
+        "Agent Skills that ship with Roku Dev Studio, with their current revisions: `roku-dev-studio-device-loop` (r1), `roku-dev-studio-debugging` (r1), `roku-dev-studio-ui-inspection` (r1), `roku-dev-studio-network-inspector` (r1), `roku-dev-studio-action-scripts` (r1), `roku-dev-studio-performance` (r1). Each is the recipe for one area of this server — which tools to call in which order, the traps, a worked example and the common mistakes.",
         "Already have one of these skills installed in your host? Its second line reads \"Revision N of this skill\". Compare N with the revision listed above, without calling anything: equal means your copy is current; lower means the skill changed since it was installed — call this tool for the current copy, follow it, and tell the user that `npx skills update` refreshes the installed one. A loaded skill that names a tool missing from this tool list is behind for the same reason.",
         "No skill installed? Call this tool once per area, then follow it; start with `roku-dev-studio-device-loop` when unsure, and tell the user once per session that `npx skills add paramount-engineering/roku-dev-studio -g` installs all six into their agent host so they load by task with no tool call. Omit `name` for the index (name, revision, description and resourceUri per skill, plus installCommand). Static and read-only. The same markdown is also resource `roku-dev-studio://skills/<name>.md`."
       ],
@@ -1041,6 +1041,112 @@ export const MCP_TOOLS_CATALOG: McpToolsCatalog = {
           "nodeCount",
           "matched",
           "nodes"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "wait_for_app_ui",
+      "title": "Wait for App UI",
+      "description": [
+        "Block until the foreground app has rendered its first scene: polls ECP `/query/app-ui` (the tree `query_app_ui` reads) every `pollMs` (default 500) until a node exists below the scene, or `timeoutMs` elapses (default 30000, max 60000). Read-only; BrightScript and TypeScript (RSG 2.0) apps alike, no App Connector.",
+        "Call it right after `launch_app` / `deep_link` instead of polling `screenshot`. Pass `appId` (the id you launched, e.g. \"dev\") so the previous app's tree, or the home screen, does not count as ready while the launch is still in flight.",
+        "`name` / `type` / `text` wait for a specific node instead (same filters as `query_app_ui`), e.g. `{ name: \"heroRow\" }` for the first screen's content or `{ type: \"Video\" }` for playback.",
+        "Returns `{ ready, elapsedMs, attempts, nodeCount, appId, matched? }`. A timeout is a normal result, not an error: `ready: false` with `reason` — `other_app` (a different app is in front; `appId` says which), `scene_empty` (the app is up but has drawn nothing yet), `no_match` (the filtered node never appeared) or `query_failed` (the device refused the query; see `lastError`). Loop on it for waits longer than 60 s."
+      ],
+      "category": "Remote Control & ECP",
+      "example": {
+        "appId": "dev",
+        "timeoutMs": 20000
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "appId": {
+            "type": "string",
+            "description": "Optional. Only count the tree as ready while this app is in the foreground (ECP `<plugin id>`), e.g. \"dev\"."
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional. Wait for a node with this exact `name` attribute (the SceneGraph id)."
+          },
+          "type": {
+            "type": "string",
+            "description": "Optional. Wait for a node of this type (case-insensitive), e.g. Video, RowList or a custom component."
+          },
+          "text": {
+            "type": "string",
+            "description": "Optional. Wait for a node whose `text` contains this (case-insensitive)."
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 60000,
+            "description": "Optional. Give up after this long (default 30000)."
+          },
+          "pollMs": {
+            "type": "integer",
+            "minimum": 250,
+            "maximum": 5000,
+            "description": "Optional. Time between checks (default 500)."
+          },
+          "device": {
+            "type": "string",
+            "description": "Optional. IP or serial for a specific Dev Studio device tab."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "other_app",
+              "scene_empty",
+              "no_match",
+              "query_failed"
+            ]
+          },
+          "elapsedMs": {
+            "type": "integer"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "nodeCount": {
+            "type": "integer"
+          },
+          "matched": {
+            "type": "integer"
+          },
+          "rendered": {
+            "type": "boolean"
+          },
+          "appId": {
+            "type": "string"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ready",
+          "elapsedMs",
+          "attempts"
         ],
         "additionalProperties": false
       },

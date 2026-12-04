@@ -9,7 +9,7 @@
   },
   "roku-dev-studio-device-loop": {
     "revision": 1,
-    "sha256": "e3f02664abe707ec9b9d3b400e8beb951f72517d6ce7d340f7f86c2cf6472108"
+    "sha256": "88647d3af21ccf3f46577d2c6b5d597c158a46df40b6b75181bfb97bb9c4d22b"
   },
   "roku-dev-studio-network-inspector": {
     "revision": 1,
@@ -20,7 +20,7 @@
     "sha256": "ad249301bf7f67f610497178b5eef0b559935593cce4ca9465e33e8f84b49746"
   },
   "roku-dev-studio-ui-inspection": {
-    "revision": 2,
-    "sha256": "7b2a9a01e6b418e1f6d24a94c2d031ba9ad4b05780c30b92d99a53ab0282d58a"
+    "revision": 1,
+    "sha256": "21485047c8438647bdc1a80ceb750fa6596a352627a94eeb85ee22ceff31784c"
   }
 }

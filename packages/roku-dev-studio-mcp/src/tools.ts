@@ -21,6 +21,7 @@
 import { statSync } from 'node:fs';
 import { validateScript } from './validator.js';
 import { bridgeRequest, getBridgeStatus } from './bridge-client.js';
+import type { BridgeResponse } from './bridge-client.js';
 import { wrapValidationForAgent, formatValidationErrorsForAgent } from './agent-contract.js';
 import { buildCapabilityBundle } from './resources.js';
 import { SKILLS, SKILL_NAMES, SKILLS_INSTALL_COMMAND, getSkill, skillIndex, skillResourceUri } from './skills.js';
@@ -34,8 +35,10 @@ const appUi = require('roku-dev-studio-api/lib/app-ui-tree') as {
   flattenAppUiNodes: (root: AppUiRoot) => unknown[];
   condenseAppUiNodes: (root: AppUiRoot, filter: Record<string, unknown>, attributes?: readonly string[]) => unknown[];
   formatAppUiTreeText: (root: AppUiRoot, maxDepth?: number) => string;
+  appUiReadiness: (root: AppUiRoot, expectAppId?: string, filter?: Record<string, unknown>) => AppUiReadiness;
 };
 type AppUiRoot = { type: string; attrs: Record<string, string>; children: unknown[]; depth: number };
+type AppUiReadiness = { appId?: string; nodeCount: number; matched?: number; rendered: boolean; ready: boolean };
 
 // Single source of truth for catalogs + op descriptors.
 const catalogs = require('roku-dev-studio-api/lib/catalogs') as {
@@ -219,10 +222,15 @@ function formatBytes(n: number): string {
 }
 
 function optionalDevice(args: Record<string, unknown>): string | undefined {
-  const v = args.device;
+  return trimmedArg(args, 'device');
+}
+
+/** A non-empty, trimmed string argument, else undefined. */
+function trimmedArg(args: Record<string, unknown>, key: string): string | undefined {
+  const v = args[key];
   if (typeof v !== 'string') return undefined;
   const s = v.trim();
-  return s ? s : undefined;
+  return s || undefined;
 }
 
 /**
@@ -706,6 +714,40 @@ function pickNodeFields(body: unknown, fields: string[]): unknown {
   return pick(o);
 }
 
+type AppUiFetch =
+  | { root: AppUiRoot }
+  | { bridge: Extract<BridgeResponse, { ok: false }> }
+  | { error: string; code: 'ecp_query_failed' | 'no_app_ui' | 'app_ui_error'; raw?: string };
+
+/**
+ * One `/query/app-ui` read, parsed. Same op route as ecp_query — the bridge's per-device routing
+ * (local / relay / RCE) and password fill apply. Shared by `query_app_ui` and `wait_for_app_ui`.
+ */
+async function fetchAppUiRoot(device: string | undefined): Promise<AppUiFetch> {
+  const payload: Record<string, unknown> = { endpoint: '/query/app-ui' };
+  if (device) payload.device = device;
+  const res = await bridgeRequest<{ success?: boolean; data?: unknown; error?: string }>({ method: 'POST', pathname: '/op/ecp_query', body: payload });
+  if (!res.ok) return { bridge: res };
+  const r = res.body;
+  if (!r || !r.success || r.data == null) return { error: `/query/app-ui failed: ${r?.error ?? 'no response'}`, code: 'ecp_query_failed' };
+  const root = appUi.parseAppUiXml(r.data);
+  if (!root) return { error: 'No <app-ui> tree in the response — is an app in the foreground?', code: 'no_app_ui', raw: String(r.data).slice(0, 400) };
+  // `<app-ui><status>FAILED</status><error>No active app</error></app-ui>`: the home screen, or a launch still in flight.
+  const failed = /<error>([^<]*)<\/error>/i.exec(String(r.data));
+  if (failed && !(root.children as AppUiRoot[]).some((c) => c.type.toLowerCase() === 'topscreen')) {
+    return { error: `/query/app-ui: ${failed[1].trim() || 'FAILED'}`, code: 'app_ui_error' };
+  }
+  return { root };
+}
+
+/** The `name` / `type` / `text` node filter shared by `query_app_ui` and `wait_for_app_ui`. */
+function appUiNodeFilter(args: Record<string, unknown>): { name?: string; type?: string; text?: string } {
+  const name = trimmedArg(args, 'name');
+  const type = trimmedArg(args, 'type');
+  const text = trimmedArg(args, 'text');
+  return { ...(name ? { name } : {}), ...(type ? { type } : {}), ...(text ? { text } : {}) };
+}
+
 /**
  * `query_app_ui`: the rendered SceneGraph tree (ECP `/query/app-ui`) condensed for an agent — a flat,
  * filtered node list (and the indented text tree when unfiltered) instead of the raw XML `ecp_query`
@@ -713,32 +755,13 @@ function pickNodeFields(body: unknown, fields: string[]): unknown {
  */
 async function queryAppUiTool(args: Record<string, unknown>): Promise<ToolResult> {
   const device = optionalDevice(args);
-  const payload: Record<string, unknown> = { endpoint: '/query/app-ui' };
-  if (device) payload.device = device;
-  // Same op route as ecp_query — the bridge's per-device routing (local / relay / RCE) and password fill apply.
-  const res = await bridgeRequest<{ success?: boolean; data?: unknown; error?: string }>({
-    method: 'POST',
-    pathname: '/op/ecp_query',
-    body: payload
-  });
-  if (!res.ok) return bridgeToolFailure('query_app_ui', res);
-  const r = res.body;
-  if (!r || !r.success || r.data == null) {
-    return errorResult(`/query/app-ui failed: ${r?.error ?? 'no response'}`, { code: 'ecp_query_failed' });
-  }
-  const root = appUi.parseAppUiXml(r.data);
-  if (!root) {
-    return errorResult('No <app-ui> tree in the response — is an app in the foreground?', {
-      code: 'no_app_ui',
-      raw: String(r.data).slice(0, 400)
-    });
-  }
-  const str = (k: string): string | undefined => (typeof args[k] === 'string' && (args[k] as string).trim() ? (args[k] as string).trim() : undefined);
+  const got = await fetchAppUiRoot(device);
+  if ('bridge' in got) return bridgeToolFailure('query_app_ui', got.bridge);
+  if ('error' in got) return errorResult(got.error, { code: got.code, ...(got.raw ? { raw: got.raw } : {}) });
+  const root = got.root;
   const maxDepth = typeof args.maxDepth === 'number' && args.maxDepth >= 1 ? Math.floor(args.maxDepth) : undefined;
   const filter = {
-    ...(str('name') ? { name: str('name') } : {}),
-    ...(str('type') ? { type: str('type') } : {}),
-    ...(str('text') ? { text: str('text') } : {}),
+    ...appUiNodeFilter(args),
     ...(args.focusedOnly === true ? { focusedOnly: true } : {}),
     ...(maxDepth !== undefined ? { maxDepth } : {})
   };
@@ -773,6 +796,46 @@ function focusChainOf(root: AppUiRoot): Array<{ type: string; depth: number; nam
   };
   walk(root, []);
   return best.map((n) => ({ type: n.type, depth: n.depth, ...(n.attrs.name ? { name: n.attrs.name } : {}) }));
+}
+
+/**
+ * `wait_for_app_ui`: poll `/query/app-ui` until the foreground app has drawn something below its scene (or a
+ * `name` / `type` / `text` node exists), so an agent does not guess readiness from screenshots after
+ * `launch_app`. `appId` keeps the previous app's tree (or the home screen) from counting while the launch is
+ * still in flight. A timeout is a normal `ready: false` result — like `debugger_wait_for_stop`'s `stopped: false`.
+ */
+async function waitForAppUiTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const device = optionalDevice(args);
+  const appId = trimmedArg(args, 'appId');
+  const filter = appUiNodeFilter(args);
+  const int = (key: string, def: number, min: number, max: number): number => {
+    const v = args[key];
+    return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : def;
+  };
+  const timeoutMs = int('timeoutMs', 30_000, 500, 60_000); // hosts commonly cap a tool call at 60 s
+  const pollMs = int('pollMs', 500, 250, 5_000);
+  const started = Date.now();
+  let attempts = 0;
+  let lastError: string | undefined;
+  let last: AppUiReadiness | undefined;
+  for (;;) {
+    attempts++;
+    const got = await fetchAppUiRoot(device);
+    if ('bridge' in got) return bridgeToolFailure('wait_for_app_ui', got.bridge);
+    if ('error' in got) {
+      lastError = got.error; // the device refuses the query while a launch is in flight — keep polling
+    } else {
+      lastError = undefined;
+      last = appUi.appUiReadiness(got.root, appId, filter);
+      if (last.ready) return jsonResult({ ...last, elapsedMs: Date.now() - started, attempts, ...(device ? { device } : {}) });
+    }
+    const elapsedMs = Date.now() - started;
+    if (elapsedMs + pollMs > timeoutMs) {
+      const reason = lastError ? 'query_failed' : appId && last?.appId !== appId ? 'other_app' : Object.keys(filter).length ? 'no_match' : 'scene_empty';
+      return jsonResult({ ...last, ready: false, reason, elapsedMs, attempts, ...(lastError ? { lastError } : {}), ...(device ? { device } : {}) });
+    }
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -2639,6 +2702,48 @@ const BRIDGE_TOOLS: Tool[] = [
     handler: async (args) => queryAppUiTool(args)
   },
   {
+    name: 'wait_for_app_ui',
+    title: 'Wait for App UI',
+    description: [
+      'Block until the foreground app has rendered its first scene: polls ECP `/query/app-ui` (the tree `query_app_ui` reads) every `pollMs` (default 500) until a node exists below the scene, or `timeoutMs` elapses (default 30000, max 60000). Read-only; BrightScript and TypeScript (RSG 2.0) apps alike, no App Connector.',
+      'Call it right after `launch_app` / `deep_link` instead of polling `screenshot`. Pass `appId` (the id you launched, e.g. "dev") so the previous app\'s tree, or the home screen, does not count as ready while the launch is still in flight.',
+      '`name` / `type` / `text` wait for a specific node instead (same filters as `query_app_ui`), e.g. `{ name: "heroRow" }` for the first screen\'s content or `{ type: "Video" }` for playback.',
+      'Returns `{ ready, elapsedMs, attempts, nodeCount, appId, matched? }`. A timeout is a normal result, not an error: `ready: false` with `reason` — `other_app` (a different app is in front; `appId` says which), `scene_empty` (the app is up but has drawn nothing yet), `no_match` (the filtered node never appeared) or `query_failed` (the device refused the query; see `lastError`). Loop on it for waits longer than 60 s.'
+    ],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        appId: { type: 'string', description: 'Optional. Only count the tree as ready while this app is in the foreground (ECP `<plugin id>`), e.g. "dev".' },
+        name: { type: 'string', description: 'Optional. Wait for a node with this exact `name` attribute (the SceneGraph id).' },
+        type: { type: 'string', description: 'Optional. Wait for a node of this type (case-insensitive), e.g. Video, RowList or a custom component.' },
+        text: { type: 'string', description: 'Optional. Wait for a node whose `text` contains this (case-insensitive).' },
+        timeoutMs: { type: 'integer', minimum: 500, maximum: 60000, description: 'Optional. Give up after this long (default 30000).' },
+        pollMs: { type: 'integer', minimum: 250, maximum: 5000, description: 'Optional. Time between checks (default 500).' },
+        device: { type: 'string', description: 'Optional. IP or serial for a specific Dev Studio device tab.' }
+      },
+      additionalProperties: false
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ready: { type: 'boolean' },
+        reason: { type: 'string', enum: ['other_app', 'scene_empty', 'no_match', 'query_failed'] },
+        elapsedMs: { type: 'integer' },
+        attempts: { type: 'integer' },
+        nodeCount: { type: 'integer' },
+        matched: { type: 'integer' },
+        rendered: { type: 'boolean' },
+        appId: { type: 'string' },
+        lastError: { type: 'string' },
+        device: { type: 'string' }
+      },
+      required: ['ready', 'elapsedMs', 'attempts'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => waitForAppUiTool(args)
+  },
+  {
     name: 'send_script_to_builder',
     title: 'Send Script to Builder',
     description: [
@@ -2799,7 +2904,7 @@ export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
     'probe_bridge', 'get_skill', 'scan_devices', 'list_devices', 'connect_device', 'test_connection', 'get_selected_device'
   ],
   'Remote Control & ECP': [
-    'keypress', 'input_text', 'launch_app', 'deep_link', 'ecp_query', 'query_app_ui', 'ecp_post', 'screenshot',
+    'keypress', 'input_text', 'launch_app', 'deep_link', 'ecp_query', 'query_app_ui', 'wait_for_app_ui', 'ecp_post', 'screenshot',
     'get_app_icon', 'device_performance_metrics'
   ],
   Sideloading: ['sideload', 'delete_sideload', 'create_package'],

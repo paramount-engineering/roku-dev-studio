@@ -13,7 +13,7 @@ Each row is one supported host (ChatGPT Desktop, Codex, Claude Desktop, Claude C
 The server exposes **two surfaces** so the agent can pick the right tool for the job, not be forced to wrap everything in a script:
 
 1. **Direct device ops** — one-shot tools that do exactly one thing and return immediately:
-   `keypress`, `launch_app`, `input_text`, `deep_link`, `ecp_query`, `ecp_post`, `rale_command`, `app_function`, `screenshot`, `sideload`, `delete_sideload`, `create_package`, `test_connection`, `scan_devices`, `get_app_icon`, `app_connector_connect`, `app_connector_disconnect`, `telnet_connect`, `get_telnet_log`, `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`, plus bespoke helpers (`connect_device`, `rale_get_node_by_id`, `query_app_ui`).
+   `keypress`, `launch_app`, `input_text`, `deep_link`, `ecp_query`, `ecp_post`, `rale_command`, `app_function`, `screenshot`, `sideload`, `delete_sideload`, `create_package`, `test_connection`, `scan_devices`, `get_app_icon`, `app_connector_connect`, `app_connector_disconnect`, `telnet_connect`, `get_telnet_log`, `telnet_disconnect`, `console_monitor_findings`, `device_performance_metrics`, plus bespoke helpers (`connect_device`, `rale_get_node_by_id`, `query_app_ui`, `wait_for_app_ui`).
 2. **Action Scripts** — `validate_script` + `send_script_to_builder`. The script lands in the Action Scripts Builder for the human to review and run; nothing executes automatically. Only when the user turns on Settings → Action Scripts → "Let AI Agents Run Action Scripts" do `run_action_script` + `get_action_script_run` let an agent run a validated script in the Executor and read back its results.
 
 The picker rule (lives in the server's `instructions`, in the `roku-dev-studio://quick-start.md` resource, and in the `roku-action-script-quickstart` prompt): **single deterministic action → direct op**; **multi-step / conditional / polling / saved-or-reviewed flow → Action Script**.
@@ -126,6 +126,7 @@ esbuild's `text` loader inlines every `.md` import at build time — the dist is
 | `list_app_connector_functions` | live | RALE `getExternalControlFunctions` for the focused channel. |
 | `rale_get_node_by_id` | live | Read-only SceneGraph lookup (wraps `rale_command`'s `getNodeById`). |
 | `query_app_ui` | live | Rendered SceneGraph tree from ECP `/query/app-ui` (BrightScript + TypeScript apps, no App Connector), condensed to a filtered node list. |
+| `wait_for_app_ui` | live | Polls ECP `/query/app-ui` until the foreground app has rendered its first scene (or a named node) — call it right after `launch_app` instead of polling screenshots. |
 | `send_script_to_builder` | live | Pushes a validated Action Script into the Builder UI for human review. |
 | `run_action_script` | live | Runs a validated Action Script in the Executor on the target tab. Main answers **403** unless Settings → Action Scripts → "Let AI Agents Run Action Scripts" is On (`probe_bridge` → `actionScriptAgentRun`). Returns a `runId` as soon as the run starts. |
 | `get_action_script_run` | live | Status + per-step results for a `runId` (`running` / `completed` / `stopped` / `failed`). |
@@ -382,7 +383,7 @@ Cursor caches the tool / resource / prompt list at `~/.cursor/projects/<project>
 1. **Cursor → Settings → MCP** → toggle `user-roku-dev-studio` off, then on. Cursor respawns the child process and re-runs discovery.
 2. *Or* `rm -rf ~/.cursor/projects/<project>/mcps/user-roku-dev-studio` and restart Cursor.
 
-After refresh you should see 78 tools (56 bespoke + 22 op-backed), 11 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
+After refresh you should see 79 tools (57 bespoke + 22 op-backed), 11 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts src/tool-requests.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-dev-studio-api/lib/operations.ts | wc -l` for op-backed tools.
 
 ## Design background
 
