@@ -122,8 +122,21 @@ async function openPage(port: number, target: CdpTargetInfo): Promise<CdpPage> {
     const { nodeId } = await send<{ nodeId: number }>('DOM.querySelector', { nodeId: root.nodeId, selector });
     if (!nodeId) throw new Error(`click: nothing matches selector ${selector} in ${target.url}`);
     await send('DOM.scrollIntoViewIfNeeded', { nodeId });
-    const { model } = await send<{ model: { content: number[] } }>('DOM.getBoxModel', { nodeId });
-    const q = model.content;
+    // Wait for the target to stop moving before pressing: on a slow (emulated) guest the roundtrips between
+    // reading the box and dispatching the events span a layout transition (e.g. the welcome grid re-centering
+    // during the 0.36 s sidebar width tween), so press and release land on different elements and no `click`
+    // fires — the C-01 "nothing matches .welcome-detail-close" flake on rds-win11, 2026-09-24 and 2026-12-04.
+    // The sample window must outlast that tween: on rds-win11 the tiles sat still for ~300 ms after the class
+    // flipped and then jumped, so two reads 150 ms apart agreed and the click still missed.
+    const box = async () => (await send<{ model: { content: number[] } }>('DOM.getBoxModel', { nodeId })).model.content;
+    let q = await box();
+    for (let i = 0; i < 6; i++) {
+      await sleep(450);
+      const next = await box();
+      const moved = next.some((v, k) => Math.abs(v - q[k]) > 0.5);
+      q = next;
+      if (!moved) break;
+    }
     const x = (q[0] + q[2] + q[4] + q[6]) / 4;
     const y = (q[1] + q[3] + q[5] + q[7]) / 4;
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
