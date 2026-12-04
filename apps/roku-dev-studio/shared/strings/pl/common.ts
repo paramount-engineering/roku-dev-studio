@@ -9,6 +9,7 @@ export const common = {
   cancel: 'Anuluj',
   allFiles: 'Wszystkie pliki',
   close: 'Zamknij',
+  openInNewWindow: 'Otwórz w nowym oknie',
   resume: 'Wznów',
   pause: 'Wstrzymaj',
   status: 'Stan',

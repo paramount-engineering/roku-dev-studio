@@ -561,9 +561,12 @@ export function setupTelnet(
   function isTelnetContentModalOpen(): boolean {
     const s = document.getElementById('telnetStructuredViewerOverlay');
     const u = document.getElementById('telnetUrlViewerOverlay');
+    // XML lines open the XML Viewer (components/queries/query-tree-modal.ts), not the structured singleton.
+    const x = document.querySelector('.query-tree-modal-overlay');
     return (
       (s instanceof HTMLElement && s.classList.contains('active')) ||
-      (u instanceof HTMLElement && u.classList.contains('active'))
+      (u instanceof HTMLElement && u.classList.contains('active')) ||
+      (x instanceof HTMLElement && x.classList.contains('active'))
     );
   }
 

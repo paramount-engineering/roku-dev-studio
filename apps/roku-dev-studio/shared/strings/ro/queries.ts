@@ -8,7 +8,8 @@ export const queries = {
   // Results card
   findInResults: 'Găsește în rezultate',
   saveResultsDialog: 'Salvează rezultatele',
-  treeView: 'Vizualizare arbore',
+  treeView: 'Vizualizator XML',
+  treeTabXml: 'XML',
   treeTabTree: 'Arbore',
   treeTabGraph: 'Graf',
   expandAll: 'Extinde tot',

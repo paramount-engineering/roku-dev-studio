@@ -10,7 +10,9 @@ export const queries = {
   // Results card
   findInResults: 'Find in Results',
   saveResultsDialog: 'Save Results',
-  treeView: 'Tree View',
+  /** Results → tree button, the XML / Tree / Graph modal title and its pop-out window title. */
+  treeView: 'XML Viewer',
+  treeTabXml: 'XML',
   treeTabTree: 'Tree',
   treeTabGraph: 'Graph',
   expandAll: 'Expand All',

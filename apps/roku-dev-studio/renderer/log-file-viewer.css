@@ -420,7 +420,9 @@ body {
   font-weight: 600;
 }
 
-.modal-close {
+/* Close shares its box with other header icon buttons (the viewer modals' Open in New Window). */
+.modal-close,
+.modal-header-icon-btn {
   width: 28px;
   height: 28px;
   background: var(--bg-tertiary);
@@ -435,6 +437,10 @@ body {
 .modal-close:hover {
   background: var(--accent-red-dim);
   color: var(--accent-red);
+}
+.modal-header-icon-btn:hover {
+  background: var(--accent-purple-dim);
+  color: var(--accent-purple);
 }
 
 .modal-body {

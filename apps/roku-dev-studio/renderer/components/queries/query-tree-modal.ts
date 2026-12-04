@@ -1,20 +1,25 @@
 /**
- * Results → Tree button: the current XML result in a modal with two views, switched by a segmented
- * control in the header. Tree = foldable rows (`tag {n}` · attributes · `: text`) with a breadcrumb of
+ * The XML Viewer: an XML document in a modal with three views, switched by a segmented control in the header.
+ * Opened by the Queries Results card ("XML Viewer") and by every XML the Console / Network Inspector / Log File
+ * Viewer detect (console-structured-view-modal.ts routes `kind: 'xml'` here, titled "<origin>: XML"). XML = the pretty-printed source with fold twisties (the Results card's renderer). Tree = foldable rows (`tag {n}` · attributes · `: text`) with a breadcrumb of
  * the selected row and Expand/Collapse All. Graph = boxes and connectors laid out by document shape
  * (xml-graph.ts: compact / grid / outline) with zoom, click-to-open subtrees and a raisable draw cap.
- * Both use the XML highlight palette. Shared modal chrome + motion, Escape stack, backdrop close.
+ * Both use the XML highlight palette. Shared modal chrome + motion, Escape stack, backdrop close; the header's
+ * Open in New Window pops the same view out into a Viewer window (modules/ui/viewer-popout.ts).
  */
 import { S } from '@shared/strings/index.js';
-import { icon, setSafeHTML } from '../../modules/utils/index.js';
+import { escapeHtml, icon, setSafeHTML } from '../../modules/utils/index.js';
 import { openModalOverlayActiveFromOpener, closeModalWithOriginMotion } from '../../modules/utils/modal-origin-motion.js';
 import { attachBackdropClickToClose, attachEscToClose } from '../../modules/utils/modal-backdrop-click.js';
-import { attachFoldToggle } from '../../modules/ui/structured-body.js';
+import { attachFoldToggle, renderStructuredInto } from '../../modules/ui/structured-body.js';
+import { createViewerPopoutButton } from '../../modules/ui/viewer-popout.js';
+import { setupCopyButton } from '../../modules/ui/copy-button.js';
 import { toggleFoldGroup } from '../../modules/console-log/console-structured-syntax.js';
 import { renderXmlTree } from './app-ui-tree.js';
 import { renderXmlGraph, type XmlGraph } from './xml-graph.js';
 
-type View = 'tree' | 'graph';
+export type QueryTreeView = 'xml' | 'tree' | 'graph';
+type View = QueryTreeView;
 const ZOOM_STEPS = [0.1, 0.15, 0.2, 0.3, 0.4, 0.55, 0.7, 0.85, 1, 1.25, 1.5, 2, 3];
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 3;
@@ -36,19 +41,27 @@ function toolBtn(cls: string, label: string, html: string): HTMLButtonElement {
   return b;
 }
 
-export function openQueryTreeModal(xml: string, opener: HTMLElement | null): void {
+/** `title` overrides the "XML Viewer" header (the Console passes "<origin>: XML"); `initialView` = the tab to open on (a
+ *  pop-out reopens on the view it left); `onClosed` fires once the modal is gone (any close path) — the Viewer window
+ *  closes itself on it, the Console resumes its deferred work. */
+export function openQueryTreeModal(
+  xml: string,
+  opener: HTMLElement | null,
+  opts: { title?: string; initialView?: View; onClosed?: () => void } = {}
+): void {
+  const titleText = opts.title ?? S.queries.treeView;
   document.querySelectorAll<HTMLElement>('.query-tree-modal-overlay').forEach((o) => o.remove());
 
   const overlay = el('div', 'modal-overlay query-tree-modal-overlay');
   const modal = el('div', 'modal query-tree-modal');
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-label', S.queries.treeView);
+  modal.setAttribute('aria-label', titleText);
 
-  // ── Header: title · [Tree | Graph] · × ──
+  // ── Header: title · [XML | Tree | Graph] · Copy · pop-out · × ──
   const header = el('div', 'modal-header query-tree-modal-header');
   const title = el('span', 'modal-title');
-  setSafeHTML(title, `${icon('ui-tree', 'icon-sm')} <span>${S.queries.treeView}</span>`);
+  setSafeHTML(title, `${icon('ui-tree', 'icon-sm')} <span>${escapeHtml(titleText)}</span>`);
   const tabs = el('div', 'ni-pane-tabs query-tree-tabs');
   tabs.setAttribute('role', 'tablist');
   const tabBtn = (view: View, label: string): HTMLButtonElement => {
@@ -60,15 +73,29 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
     tabs.appendChild(b);
     return b;
   };
+  tabBtn('xml', S.queries.treeTabXml);
   tabBtn('tree', S.queries.treeTabTree);
   tabBtn('graph', S.queries.treeTabGraph);
   const closeBtn = el('button', 'modal-close');
   closeBtn.type = 'button';
   closeBtn.setAttribute('aria-label', S.common.close);
   setSafeHTML(closeBtn, icon('x', 'icon-sm'));
-  header.append(title, tabs, closeBtn);
+  const copyBtn = el('button', 'btn btn-secondary query-tree-copy', S.common.copy);
+  copyBtn.type = 'button';
+  copyBtn.title = S.consoleLog.copyFormattedTitle;
+  setupCopyButton(copyBtn, () => xml);
+  const actions = el('div', 'query-tree-modal-actions');
+  actions.append(copyBtn, closeBtn);
+  header.append(title, tabs, actions);
 
-  // ── Tree view: breadcrumb + expand/collapse all, foldable rows ──
+  // ── XML view: the pretty-printed source with fold twisties — the same renderer as the Results card ──
+  const xmlPane = el('div', 'query-tree-pane');
+  xmlPane.dataset.view = 'xml';
+  xmlPane.hidden = true;
+  renderStructuredInto(xmlPane, xml, { kind: 'xml' });
+  attachFoldToggle(xmlPane);
+
+  // ── Tree view: breadcrumb + expand/collapse all, foldable rows (the toolbar is shared with XML, crumbs hidden there) ──
   const treeBar = el('div', 'query-tree-toolbar');
   const crumbs = el('div', 'query-tree-crumbs');
   const expandBtn = toolBtn('', S.queries.expandAll, icon('expand', 'icon-xs'));
@@ -104,8 +131,9 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
     const node = t.closest<HTMLElement>('.aui-node');
     if (node && treePane.contains(node)) select(node, false);
   });
+  let view: View = 'tree';
   const foldAll = (collapsed: boolean): void => {
-    treePane.querySelectorAll<HTMLElement>('.telnet-fold-group').forEach((g) => {
+    (view === 'xml' ? xmlPane : treePane).querySelectorAll<HTMLElement>('.telnet-fold-group').forEach((g) => {
       if (g.classList.contains('telnet-fold-collapsed') !== collapsed) toggleFoldGroup(g);
     });
   };
@@ -294,22 +322,26 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
 
   // ── Assemble + view switch ──
   const body = el('div', 'modal-body query-tree-modal-body');
-  body.append(treeBar, treePane, graphBar, graphPane);
+  body.append(treeBar, xmlPane, treePane, graphBar, graphPane);
   modal.append(header, body);
   overlay.appendChild(modal);
   document.body.appendChild(overlay);
 
-  function show(view: View): void {
+  function show(next: View): void {
+    view = next;
     tabs.querySelectorAll<HTMLButtonElement>('.ni-pane-tab').forEach((b) => {
-      const on = b.dataset.view === view;
+      const on = b.dataset.view === next;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    treeBar.hidden = treePane.hidden = view !== 'tree';
-    graphBar.hidden = graphPane.hidden = view !== 'graph';
-    if (view === 'graph') ensureGraph();
+    treeBar.hidden = next === 'graph';
+    crumbs.hidden = next !== 'tree';
+    xmlPane.hidden = next !== 'xml';
+    treePane.hidden = next !== 'tree';
+    graphBar.hidden = graphPane.hidden = next !== 'graph';
+    if (next === 'graph') ensureGraph();
   }
-  show('tree');
+  show(opts.initialView ?? 'tree');
 
   let closed = false;
   let detachEsc = (): void => {};
@@ -318,8 +350,11 @@ export function openQueryTreeModal(xml: string, opener: HTMLElement | null): voi
     closed = true;
     detachEsc();
     overlay.remove();
+    opts.onClosed?.();
   };
   const requestClose = (): void => closeModalWithOriginMotion(overlay, teardown);
+  const popout = createViewerPopoutButton(() => ({ kind: 'xml', title: titleText, xml, view }), requestClose);
+  if (popout) closeBtn.before(popout);
   closeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     requestClose();

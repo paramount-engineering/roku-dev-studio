@@ -11,6 +11,7 @@ export const common = {
   cancel: 'Cancel',
   allFiles: 'All Files',
   close: 'Close',
+  openInNewWindow: 'Open in New Window',
   resume: 'Resume',
   pause: 'Pause',
   status: 'Status',

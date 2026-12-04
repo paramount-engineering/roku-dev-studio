@@ -1,6 +1,7 @@
 import { createSingletonConsoleModal } from './singleton-console-modal.js';
 import { consoleViewerModalTitle } from './console-modal-title.js';
 import { S } from '@shared/strings/index.js';
+import { createViewerPopoutButton } from '../ui/viewer-popout.js';
 
 const OVERLAY_ID = 'telnetUrlViewerOverlay';
 
@@ -169,6 +170,18 @@ const urlModal = createSingletonConsoleModal({
   `,
   closeButtonSelector: '.telnet-url-view-close',
   onMount: (overlay, { close }) => {
+    const closeBtn = overlay.querySelector('.telnet-url-view-close');
+    const popout = createViewerPopoutButton(
+      () => ({
+        kind: 'url',
+        title: overlay.querySelector('#telnetUrlViewerTitle')?.textContent ?? '',
+        titlePrefix: overlay.dataset.titlePrefix || '',
+        url: overlay.dataset.currentUrl || ''
+      }),
+      close
+    );
+    if (popout && closeBtn) closeBtn.before(popout);
+
     overlay.querySelector('.telnet-url-view-open')?.addEventListener('click', async () => {
       const raw = overlay.dataset.currentUrl || '';
       if (!raw || (!raw.startsWith('http://') && !raw.startsWith('https://'))) {
@@ -214,12 +227,9 @@ export function openConsoleUrlViewer(
   urlModal.open(opener, (overlay) => {
     const title = overlay.querySelector('#telnetUrlViewerTitle');
     overlay.dataset.currentUrl = url.trim();
-    if (title) {
-      const prefix = options?.titlePrefix?.trim();
-      title.textContent = prefix
-        ? `${prefix}: ${S.consoleLog.urlLabel}`
-        : consoleViewerModalTitle(S.consoleLog.urlLabel);
-    }
+    const titlePrefix = options?.titlePrefix?.trim() || consoleViewerModalTitle('');
+    overlay.dataset.titlePrefix = titlePrefix;
+    if (title) title.textContent = `${titlePrefix}: ${S.consoleLog.urlLabel}`;
     populateUrlModalBody(overlay, url);
   });
 }

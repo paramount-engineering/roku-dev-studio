@@ -8,7 +8,8 @@ export const queries = {
   // Results card
   findInResults: 'Znajdź w wynikach',
   saveResultsDialog: 'Zapisz wyniki',
-  treeView: 'Widok drzewa',
+  treeView: 'Przeglądarka XML',
+  treeTabXml: 'XML',
   treeTabTree: 'Drzewo',
   treeTabGraph: 'Graf',
   expandAll: 'Rozwiń wszystko',

@@ -11,6 +11,7 @@ export const common = {
   cancel: 'Скасувати',
   allFiles: 'Усі файли',
   close: 'Закрити',
+  openInNewWindow: 'Відкрити в новому вікні',
   resume: 'Відновити',
   pause: 'Призупинити',
   status: 'Стан',

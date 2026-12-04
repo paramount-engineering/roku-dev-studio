@@ -6691,7 +6691,10 @@
     .query-tree-tabs {
       justify-self: center;
     }
-    .query-tree-modal-header .modal-close {
+    .query-tree-modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       justify-self: end;
     }
     .modal-body.query-tree-modal-body {
@@ -6774,6 +6777,10 @@
     }
     .query-tree-pane[hidden] {
       display: none;
+    }
+    /* XML tab: the breadcrumb stays in flow as the toolbar's spacer so Expand/Collapse keep their right-edge spot. */
+    .query-tree-crumbs[hidden] {
+      visibility: hidden;
     }
     .query-tree-pane[data-view="graph"] {
       padding: 0; /* the canvas carries its own margin */
@@ -19990,7 +19997,7 @@
                   <button class="btn btn-secondary btn-icon save-query-btn" title="Save" data-i18n-title="common.save" aria-label="Save" data-i18n-aria-label="common.save" style="display: none;"><span class="icon icon-xs"><svg><use href="#icon-download"/></svg></span></button>
                   <button class="btn btn-secondary btn-icon clear-query-btn" title="Clear" data-i18n-title="common.clear" aria-label="Clear" data-i18n-aria-label="common.clear" style="display: none;"><span class="icon icon-xs"><svg><use href="#icon-clear-results"/></svg></span></button>
                 </div>
-                <button type="button" class="btn btn-secondary btn-icon query-tree-btn" hidden title="Tree View" data-i18n-title="queries.treeView" aria-label="Tree View" data-i18n-aria-label="queries.treeView"><span class="icon icon-xs"><svg><use href="#icon-ui-tree"/></svg></span></button>
+                <button type="button" class="btn btn-secondary btn-icon query-tree-btn" hidden title="XML Viewer" data-i18n-title="queries.treeView" aria-label="XML Viewer" data-i18n-aria-label="queries.treeView"><span class="icon icon-xs"><svg><use href="#icon-ui-tree"/></svg></span></button>
               </div>
               <div class="card-body">
                 <div class="remove-plugin-section" style="display: none;">

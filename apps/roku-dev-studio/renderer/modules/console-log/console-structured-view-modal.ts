@@ -4,9 +4,15 @@ import type { StructuredConsolePayload } from './structured-log-detect.js';
 import { toggleFoldGroup } from './console-structured-syntax.js';
 import { renderStructuredInto, structuredBodyText } from '../ui/structured-body.js';
 import { attachSelectAll } from '../ui/select-all.js';
+import { createViewerPopoutButton } from '../ui/viewer-popout.js';
+import { notifyConsoleViewerClosed } from './console-viewer-bridge.js';
+import { openQueryTreeModal } from '../../components/queries/query-tree-modal.js';
 import { S } from '@shared/strings/index.js';
 
 const OVERLAY_ID = 'telnetStructuredViewerOverlay';
+
+/** What the singleton currently shows — the pop-out button snapshots it. */
+let current: { payload: StructuredConsolePayload; titlePrefix: string } | null = null;
 
 /** First Element on the event path (skips Text nodes, etc.). */
 export function firstHitElementOnConsoleClick(e: MouseEvent): Element | null {
@@ -134,7 +140,7 @@ const structuredModal = createSingletonConsoleModal({
     </div>
   `,
   closeButtonSelector: '.telnet-structured-view-close',
-  onMount: (overlay) => {
+  onMount: (overlay, { close }) => {
     // Delegated twisty handler: one listener for the whole modal regardless
     // of how many fold groups the current payload rendered. We attach to the
     // <pre> (not the body) so text selection inside the body doesn't pay the
@@ -159,6 +165,19 @@ const structuredModal = createSingletonConsoleModal({
       attachSelectAll(preForFold);
     }
 
+    const closeBtn = overlay.querySelector('.telnet-structured-view-close');
+    const popout = createViewerPopoutButton(
+      () => ({
+        kind: 'json',
+        title: overlay.querySelector('#telnetStructuredViewerTitle')?.textContent ?? '',
+        titlePrefix: current!.titlePrefix,
+        raw: current!.payload.raw,
+        formatted: current!.payload.formatted
+      }),
+      close
+    );
+    if (popout && closeBtn) closeBtn.before(popout);
+
     const copyBtn = overlay.querySelector('.telnet-structured-view-copy');
     copyBtn?.addEventListener('click', async () => {
       const pre = overlay.querySelector('.telnet-structured-view-pre');
@@ -180,24 +199,28 @@ const structuredModal = createSingletonConsoleModal({
 });
 
 /**
- * Open the shared formatted JSON/XML viewer (singleton overlay).
+ * Open the shared formatted viewer for a detected JSON/XML payload. JSON renders in this singleton overlay; XML goes
+ * to the XML Viewer (XML · Tree · Graph — the same modal the Queries card opens), titled "<origin>: XML" and
+ * reporting its close through the console viewer bridge so the Console resumes deferred work as before.
  */
 export function openConsoleStructuredViewer(
   opener: HTMLElement | null,
   payload: StructuredConsolePayload,
   options?: { titlePrefix?: string }
 ): void {
+  // The structured viewer is a shared singleton (Console + Network Inspector). Honor an explicit
+  // prefix so a payload opened from the Network Inspector isn't mislabeled "Console".
+  const titlePrefix = options?.titlePrefix?.trim() || consoleViewerModalTitle('');
+  if (payload.kind === 'xml') {
+    openQueryTreeModal(payload.formatted, opener, { title: `${titlePrefix}: ${S.consoleLog.xmlLabel}`, onClosed: notifyConsoleViewerClosed });
+    return;
+  }
+  current = { payload, titlePrefix };
   structuredModal.open(opener, (overlay) => {
     const title = overlay.querySelector('#telnetStructuredViewerTitle');
     const pre = overlay.querySelector('.telnet-structured-view-pre');
 
-    if (title) {
-      const label = payload.kind === 'json' ? S.consoleLog.jsonLabel : S.consoleLog.xmlLabel;
-      const prefix = options?.titlePrefix?.trim();
-      // The structured viewer is a shared singleton (Console + Network Inspector). Honor an explicit
-      // prefix so a payload opened from the Network Inspector isn't mislabeled "Console".
-      title.textContent = prefix ? `${prefix}: ${label}` : consoleViewerModalTitle(label);
-    }
+    if (title) title.textContent = `${titlePrefix}: ${S.consoleLog.jsonLabel}`;
     if (pre instanceof HTMLElement) {
       // `pre.dataset.formatted` backs the Copy button and stays decoupled from the rendered DOM
       // regardless of which fold groups the user collapses. `payload.formatted` is already

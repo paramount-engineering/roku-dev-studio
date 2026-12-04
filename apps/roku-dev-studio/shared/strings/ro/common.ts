@@ -11,6 +11,7 @@ export const common = {
   cancel: 'Anulează',
   allFiles: 'Toate fișierele',
   close: 'Închide',
+  openInNewWindow: 'Deschide într-o fereastră nouă',
   resume: 'Reia',
   pause: 'Pauză',
   status: 'Stare',

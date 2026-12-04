@@ -9,7 +9,8 @@ export const queries = {
   // Results card
   findInResults: 'Buscar en los resultados',
   saveResultsDialog: 'Guardar resultados',
-  treeView: 'Vista de árbol',
+  treeView: 'Visor XML',
+  treeTabXml: 'XML',
   treeTabTree: 'Árbol',
   treeTabGraph: 'Grafo',
   expandAll: 'Expandir todo',
