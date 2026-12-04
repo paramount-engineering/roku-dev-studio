@@ -38,6 +38,7 @@
     "verify:tool-requests": "tsx scripts/verify-tool-requests.ts",
     "verify:tool-requests-view": "cross-env TSX_TSCONFIG_PATH=./tsconfig.scripts.json tsx scripts/verify-tool-requests-view.ts",
     "verify:escape-layers": "tsx scripts/verify-escape-layers.ts",
+    "verify:xml-graph": "cross-env TSX_TSCONFIG_PATH=./tsconfig.scripts.json tsx scripts/verify-xml-graph.ts",
     "verify:rale-expand": "cross-env TSX_TSCONFIG_PATH=./tsconfig.scripts.json tsx scripts/verify-rale-expand.ts",
     "verify:lan-health": "tsx scripts/verify-lan-health.ts",
     "verify:mcp-tools": "tsx scripts/verify-mcp-tools-catalog.ts",
