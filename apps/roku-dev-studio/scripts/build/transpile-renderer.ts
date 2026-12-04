@@ -55,6 +55,9 @@ export function extractIndexStyleToCss(rendererRoot: string, rendererDist: strin
   // The Ports window mounts the shared console surface (.telnet-output / .telnet-log-line /
   // .telnet-find-bar) and the .btn / .rds-tip primitives — same full stylesheet.
   fs.writeFileSync(path.join(rendererDist, 'port-terminal.css'), header + match[1], 'utf-8');
+  // The Viewer window opens one of the shared viewer modals (.modal + telnet-*/query-tree-* rules,
+  // highlight palette) docked — same full stylesheet so a pop-out is pixel-identical to the modal.
+  fs.writeFileSync(path.join(rendererDist, 'viewer.css'), header + match[1], 'utf-8');
 }
 
 /**
@@ -433,6 +436,7 @@ export function transpileRenderer(appDir: string): void {
     path.join(rendererRoot, 'components', 'settings'),
     path.join(rendererRoot, 'components', 'static-analysis'),
     path.join(rendererRoot, 'components', 'port-terminal'),
+    path.join(rendererRoot, 'components', 'viewer'),
   ];
   const entryPoints = roots.flatMap((r) => walkTsFiles(r));
   const appTs = path.join(rendererRoot, 'app.ts');

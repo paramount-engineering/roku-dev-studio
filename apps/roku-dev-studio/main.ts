@@ -123,6 +123,7 @@ const {
 const { openActionScriptsViewerWindow } = require('./main/action-scripts-viewer-window');
 const { registerPackagerIpc, openPackagerWindow } = require('./main/packager-window');
 const { registerPortTerminalIpc } = require('./main/port-terminal-window');
+const { registerViewerIpc } = require('./main/viewer-window');
 const { broadcastPrivacyModeToAllWindows, registerPrivacyModeForNewWindows } = require('./main/privacy-broadcast');
 const { S, setLocale, getLocale, effectiveLocale } = require('@shared/strings/index.js');
 const { broadcastLocaleToAllWindows } = require('./main/locale-broadcast');
@@ -914,6 +915,7 @@ app.whenReady().then(() => {
   registerDemoAppIpc(ipcMain);
   registerStaticAnalysisIpc(ipcMain, app);
   registerPortTerminalIpc(ipcMain, () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null));
+  registerViewerIpc(ipcMain);
 
   // Current language preference, so a window opened while a non-default locale is active can
   // resolve + apply it on load (each renderer has its own catalog instance).

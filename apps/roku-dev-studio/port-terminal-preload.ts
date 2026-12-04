@@ -71,6 +71,8 @@ contextBridge.exposeInMainWorld('roku', {
   saveTextFile: (opts: { content: string; defaultName?: string; dialogTitle?: string }) =>
     ipcRenderer.invoke(IPC.RokuSaveTextFile, opts),
   openExternal: (url: string) => ipcRenderer.invoke(IPC.ShellOpenExternal, url),
+  /** Pop the formatted JSON/XML or URL viewer modal out into its own window (main/viewer-window.ts). */
+  openViewer: (payload: unknown) => ipcRenderer.invoke(IPC.ViewerOpen, payload),
   openSettings: (section?: string, highlightId?: string) => ipcRenderer.send(IPC.SettingsOpen, { section, highlightId }),
   openFile: (filePath: string) => ipcRenderer.invoke(IPC.OpenFile, { filePath }),
   getSetting: (key: string) => ipcRenderer.invoke(IPC.SettingsGet, key),

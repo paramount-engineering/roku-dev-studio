@@ -19,6 +19,7 @@ apps/roku-dev-studio/packager-preload.bundled.cjs
 apps/roku-dev-studio/log-viewer-preload.bundled.cjs
 apps/roku-dev-studio/network-session-viewer-preload.bundled.cjs
 apps/roku-dev-studio/static-analysis-preload.bundled.cjs
+apps/roku-dev-studio/viewer-preload.bundled.cjs
 apps/roku-dev-studio/preload-settings.js
 
 # worker_threads entries (see transpile-main-process.ts) — each needs its own standalone bundle,

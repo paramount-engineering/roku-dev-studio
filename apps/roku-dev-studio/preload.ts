@@ -723,6 +723,8 @@ contextBridge.exposeInMainWorld('roku', {
   // Open (or focus) the Ports window for one device — the Console card header's pop-out button.
   openPortTerminal: (device: { ip: string; kind?: 'local' | 'remote' | 'rce'; serverUrl?: string | null; accountName?: string; name?: string; serialNumber?: string; locationName?: string; debuggerSupported?: boolean }) =>
     ipcRenderer.invoke(IPC.PortTerminalOpen, device),
+  // Pop a viewer modal (formatted JSON/XML, URL, Queries Tree View) out into its own window (main/viewer-window.ts).
+  openViewer: (payload: unknown) => ipcRenderer.invoke(IPC.ViewerOpen, payload),
 
   // ============================================
   // Settings Storage (file-based)

@@ -37,6 +37,7 @@ const PRELOAD_ENTRIES: ReadonlyArray<readonly [string, string]> = [
   ['network-session-viewer-preload.ts', 'network-session-viewer-preload.bundled.cjs'],
   ['static-analysis-preload.ts', 'static-analysis-preload.bundled.cjs'],
   ['port-terminal-preload.ts', 'port-terminal-preload.bundled.cjs'],
+  ['viewer-preload.ts', 'viewer-preload.bundled.cjs'],
 ];
 
 /**

@@ -318,6 +318,11 @@ export const IPC = {
   /** Main → windows: the socket for `{ ip, port, connectionId }` closed (device drop, relay idle
    *  sweep, explicit disconnect). */
   TelnetSystemDisconnected: 'telnet-system:disconnected',
+  // Viewer window (main/viewer-window.ts) — a viewer modal (formatted JSON/XML, URL, Queries Tree View)
+  // popped out into its own window. `ViewerOpen` (any window → main, invoke) carries the `ViewerPayload`
+  // snapshot; `ViewerGetPayload` (viewer window → main, invoke) returns the one that window was opened for.
+  ViewerOpen: 'viewer:open',
+  ViewerGetPayload: 'viewer:get-payload',
   // Ports window (main/port-terminal-window.ts) — one per device, opened from the Console header.
   PortTerminalOpen: 'port-terminal:open',
   /** Window → main: `{ device, ports }` for this window's device (available ports honor the relay's
