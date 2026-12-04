@@ -102,30 +102,7 @@ Each release attaches the installers listed in the generated **Downloads** table
 
 ### Downloads
 
-The **Downloads** table in the release body is **generated at release time from the assets actually uploaded** (one row per `.dmg` / `.zip` / `.exe` / `.deb` / `.AppImage`, grouped by platform), so it cannot drift from the real file names. Artifact file names come from `build.artifactName` in `apps/roku-dev-studio/package.json` (with `nsis` / `portable` overrides for the two Windows builds) — the single source of truth; `npm run verify:artifact-names -w roku-dev-studio` prints the exact names for every target and fails if two collide. Current scheme: `Roku-Dev-Studio-<version>-<arch>.<ext>`, with `Roku-Dev-Studio-Setup-…` / `Roku-Dev-Studio-Portable-…` for the Windows installer / portable build; x64 appears as `amd64` in `.deb` and `x86_64` in `.AppImage` names.
-
-### Installation
-
-**macOS**
-1. Download the `.dmg` file (Apple Silicon)
-2. Open the disk image
-3. Drag the app to your Applications folder
-4. Open the app — it is signed with a Developer ID certificate and notarized by Apple, so Gatekeeper opens it without any override.
-
-**Windows**
-1. Download the **Setup** `.exe` file
-2. Run the installer
-3. If you see "Windows protected your PC":
-   - Click "More info"
-   - Click "Run anyway"
-4. Follow the installation wizard
-
-**Note for Windows:** The app is not code-signed. Windows SmartScreen will show a warning initially.
-
-**Linux**
-- **Debian/Ubuntu:** Download the `.deb` file and install with `sudo dpkg -i filename.deb`
-- **Other distros:** Download the `.AppImage` file, make it executable (`chmod +x filename.AppImage`), and run it
-
+The **Downloads** table in the release body is **generated at release time from the assets actually uploaded** (one row per platform, Intel/x64 and ARM64/Apple Silicon columns, every attached `.dmg` / `.exe` / `.deb` / `.AppImage` in its cell; the `.zip`, `.blockmap` and `latest*.yml` updater files stay out of it), so it cannot drift from the real file names. Artifact file names come from `build.artifactName` in `apps/roku-dev-studio/package.json` (with `nsis` / `portable` overrides for the two Windows builds) — the single source of truth; `npm run verify:artifact-names -w roku-dev-studio` prints the exact names for every target and fails if two collide. Current scheme: `Roku-Dev-Studio-<version>-<arch>.<ext>`, with `Roku-Dev-Studio-Setup-…` / `Roku-Dev-Studio-Portable-…` for the Windows installer / portable build; x64 appears as `amd64` in `.deb` and `x86_64` in `.AppImage` names.
 
 ## Troubleshooting
 

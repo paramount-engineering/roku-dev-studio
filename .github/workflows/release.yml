@@ -201,47 +201,37 @@ jobs:
             echo
             echo "### Downloads"
             echo
-            echo "| Platform | File |"
-            echo "|----------|------|"
+            echo "| Platform | Intel/x64 | ARM64/Apple Silicon |"
+            echo "|----------|-----------|----------------------|"
+            # One cell per platform × architecture, filled from the attached installers. The `.zip`,
+            # `.blockmap` and `latest*.yml` files belong to the in-app updater and stay out of the table.
+            mac_x64=""; mac_arm=""; win_x64=""; win_arm=""; lin_x64=""; lin_arm=""
             while IFS= read -r f; do
+              n="$(basename "$f")"
               case "$f" in
-                ./artifacts/mac-builds/*)     p="macOS" ;;
-                ./artifacts/windows-builds/*) p="Windows" ;;
-                ./artifacts/linux-builds/*)   p="Linux" ;;
-                *)                            p="Other" ;;
+                ./artifacts/mac-builds/*-arm64.*)     mac_arm="${mac_arm:+$mac_arm, }$n" ;;
+                ./artifacts/mac-builds/*)             mac_x64="${mac_x64:+$mac_x64, }$n" ;;
+                ./artifacts/windows-builds/*-arm64.*) win_arm="${win_arm:+$win_arm, }$n" ;;
+                ./artifacts/windows-builds/*)         win_x64="${win_x64:+$win_x64, }$n" ;;
+                ./artifacts/linux-builds/*-arm64.*)   lin_arm="${lin_arm:+$lin_arm, }$n" ;;
+                ./artifacts/linux-builds/*)           lin_x64="${lin_x64:+$lin_x64, }$n" ;;
               esac
-              printf '| **%s** | `%s` |\n' "$p" "$(basename "$f")"
             done < <(for d in mac-builds windows-builds linux-builds; do
-              [ -d "./artifacts/$d" ] && find "./artifacts/$d" -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' \) | sort
-            done)
+              # Installer first within a platform (Setup before Portable, .deb before .AppImage).
+              for pat in '*.dmg' '*Setup*.exe' '*.exe' '*.deb' '*.AppImage'; do
+                [ -d "./artifacts/$d" ] && find "./artifacts/$d" -type f -name "$pat" | sort
+              done
+            done | awk '!seen[$0]++')
+            : "${mac_x64:=— (Intel builds disabled by default; run \`npm run build:mac:intel\` locally if needed)}"
+            printf '| **macOS** | %s | %s |\n'   "$mac_x64"      "${mac_arm:--}"
+            printf '| **Windows** | %s | %s |\n' "${win_x64:--}" "${win_arm:--}"
+            printf '| **Linux** | %s | %s |\n'   "${lin_x64:--}" "${lin_arm:--}"
             echo
             cat <<'EOF'
-          Which file: the `.dmg` is for Apple Silicon Macs (Intel builds are not produced by default; run `npm run build:mac:intel` locally if needed). On Windows, the **Setup** `.exe` is the installer and the **Portable** `.exe` runs without installing. Linux `.deb` / `.AppImage` files come in `amd64` / `x86_64` (Intel/AMD) and `arm64` flavours. The `.zip` and `.blockmap` files are used by the in-app updater.
+          On Windows, the **Setup** `.exe` is the installer and the **Portable** `.exe` runs without installing. The `.zip`, `.blockmap` and `latest*.yml` files are used by the in-app updater.
 
           ### What's New
           See [CHANGELOG.md](https://github.com/paramount-engineering/roku-dev-studio/blob/main/CHANGELOG.md) for a curated summary, or "What's Changed" below for the full commit list.
-
-          ### Installation
-
-          **macOS**
-          1. Download the `.dmg` file
-          2. Open the disk image
-          3. Drag the app to your Applications folder
-          4. Open the app — it is signed with a Developer ID certificate and notarized by Apple, so Gatekeeper opens it without any override.
-
-          **Windows**
-          1. Download the **Setup** `.exe` file
-          2. Run the installer
-          3. If you see "Windows protected your PC":
-            - Click "More info"
-            - Click "Run anyway"
-          4. Follow the installation wizard
-
-          **Note for Windows:** The app is not code-signed. Windows SmartScreen will show a warning initially.
-
-          **Linux**
-          - **Debian/Ubuntu:** Download the `.deb` file and install with `sudo dpkg -i filename.deb`
-          - **Other distros:** Download the `.AppImage` file, make it executable (`chmod +x filename.AppImage`), and run it
           EOF
           } > release-body.md
           cat release-body.md
@@ -253,7 +243,7 @@ jobs:
           name: Roku Dev Studio v${{ steps.get_version.outputs.VERSION }}
           # Appends GitHub's own auto-compiled "What's Changed" (commits/PRs since the last
           # tag) after the body below — supplements the curated CHANGELOG.md entry rather than
-          # replacing the templated downloads/install instructions.
+          # replacing the templated Downloads table.
           generate_release_notes: true
           body_path: release-body.md
           draft: false
