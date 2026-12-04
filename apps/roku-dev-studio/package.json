@@ -69,7 +69,7 @@
     "roku-dev-studio-platform": "file:../../packages/roku-dev-studio-platform",
     "roku-dev-studio-rce": "file:../../packages/roku-dev-studio-rce",
     "solid-js": "^1.9.14",
-    "ws": "^8.21.0"
+    "ws": "^8.23.1"
   },
   "optionalDependencies": {
     "cap": "^0.2.1"

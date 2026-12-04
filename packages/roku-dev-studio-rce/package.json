@@ -26,7 +26,7 @@
   "dependencies": {
     "roku-dev-studio-api": "^1.1.0",
     "roku-dev-studio-platform": "^1.0.0",
-    "ws": "^8.21.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "22.19.21",
