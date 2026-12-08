@@ -31,6 +31,7 @@ export const SKILLS_INSTALL_COMMAND = 'npx skills add paramount-engineering/roku
 const REVISION_LINE = /^Revision (\d+) of this skill\./m;
 
 function parseSkill(raw: string): Skill {
+  raw = raw.replace(/\r\n/g, '\n');
   const fm = /^---\n([\s\S]*?)\n---\n/.exec(raw);
   if (!fm) throw new Error('SKILL.md without frontmatter');
   const field = (key: string): string => (new RegExp(`^${key}:\\s*(.+)$`, 'm').exec(fm[1]) || [])[1]?.trim() ?? '';
