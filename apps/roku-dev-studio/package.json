@@ -105,7 +105,7 @@
     "@types/ws": "8.18.2",
     "concurrently": "10.0.5",
     "cross-env": "10.1.0",
-    "electron": "42.11.16",
+    "electron": "42.11.18",
     "electron-builder": "26.16.1",
     "esbuild": "0.28.2",
     "jsdom": "29.1.1",
