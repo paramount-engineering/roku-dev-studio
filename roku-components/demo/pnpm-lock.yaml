@@ -25,7 +25,7 @@ importers:
         version: 2.19.1(@roku-sdk/runtime@2.19.1)(solid-js@1.9.18)(supports-color@8.1.1)
     devDependencies:
       typescript:
-        specifier: ^5.9.3
+        specifier: 5.9.3
         version: 5.9.3
 
 packages:
